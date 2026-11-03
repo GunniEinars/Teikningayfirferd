@@ -1,0 +1,632 @@
+{
+  "evaluation": "CORE-AI-1",
+  "model": {
+    "repo": "Qwen/Qwen3-VL-2B-Instruct-GGUF",
+    "revision": "52d6c8ffea26cc873ac5ad116f8631268d7eb503",
+    "license": "Apache-2.0",
+    "quantization": "Q4_K_M LM + Q8_0 mmproj",
+    "runtime": "llama.cpp b12017 Vulkan x64",
+    "runtime_bytes": 105463808,
+    "model_bytes": 1107409952,
+    "mmproj_bytes": 445053216,
+    "manifest": "snapshots/wp4a/model_manifest.json",
+    "hashes_verified": true
+  },
+  "primary_run": {
+    "backend": "Vulkan0, Intel Arc integrated, shared memory",
+    "tasks_planned": 10,
+    "model_calls": 10,
+    "visual_candidates": 10,
+    "engineering_admitted": 0,
+    "comparisons_created": 0,
+    "findings_created": 0,
+    "tasks_with_deterministic_verification_path": 0,
+    "status": "partial",
+    "wall_elapsed_s": 310.966,
+    "seconds_per_task": 31.1,
+    "load_ms": null,
+    "peak_rss_mb": 4872.9,
+    "coverage_limitations": [
+      {
+        "code": "bounded_task_budget",
+        "detail": "384 additional eligible questions exceeded the configured per-run cap"
+      },
+      {
+        "code": "no_candidate_identifiers",
+        "detail": "650 annotation(s) had fewer than two plausible printed identifiers"
+      }
+    ],
+    "tasks": [
+      {
+        "page_index": 0,
+        "sheet": "DWG-018",
+        "printed_text": "1505",
+        "printed_value": 1505.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned local view declaration 1:20 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:20. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "K12",
+            "kind": "element_mark",
+            "distance_pt": 180.741
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "U1",
+            "kind": "element_mark",
+            "distance_pt": 258.422
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 1505 (dimension text orientation V) measures? Choose one of: K12, U1. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 13,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "U1"
+          ]
+        },
+        "selected_candidate_id": "candidate_A",
+        "selected_identifier": "K12",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 1505 is located on the vertical line of the column, and its element mark is K10c200. The printed identifier K12 is shown on the same vertical line, and the dimension text is 1505. The evidence indicates that the dimension 1505 measures the distance from the top of the column to the top of the K10c200 element, which is consistent with the element mark K12. The dimension text orientation V is indicated, and the element mark K12 is located at the same vertical line as the dimension 1505.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 36073,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-005",
+        "printed_text": "200",
+        "printed_value": 200.0,
+        "orientation": "H",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned local view declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "V4",
+            "kind": "element_mark",
+            "distance_pt": 146.07
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "D2",
+            "kind": "element_mark",
+            "distance_pt": 178.423
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 200 (dimension text orientation H) measures? Choose one of: V4, D2. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 13,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "D2"
+          ]
+        },
+        "selected_candidate_id": "candidate_B",
+        "selected_identifier": "D2",
+        "abstain": false,
+        "confidence": 0.8,
+        "explanation": "The dimension 200 (with orientation H) is located on the drawing. The printed identifier D2 is shown in the drawing, and it is positioned at the same location as the dimension 200. The evidence indicates that D2 is the element being measured by the dimension 200.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 29708,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-008",
+        "printed_text": "2020",
+        "printed_value": 2020.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:100 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:100. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "U2",
+            "kind": "element_mark",
+            "distance_pt": 185.179
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "A7",
+            "kind": "element_mark",
+            "distance_pt": 296.629
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 2020 (dimension text orientation V) measures? Choose one of: U2, A7. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 13,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "U2"
+          ]
+        },
+        "selected_candidate_id": "candidate_A",
+        "selected_identifier": "U2",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 2020 (V orientation) is located on the drawing, and its element mark is U2. The evidence shows that U2 is a printed element mark positioned at the same location as the dimension, indicating a direct relationship. The dimension text is 2020, and the element mark U2 is located at the same position, so the relationship is that the dimension measures the element marked U2.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 33233,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-012",
+        "printed_text": "1670",
+        "printed_value": 1670.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "U2",
+            "kind": "element_mark",
+            "distance_pt": 97.074
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "A9",
+            "kind": "element_mark",
+            "distance_pt": 193.237
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 1670 (dimension text orientation V) measures? Choose one of: U2, A9. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 13,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "U2"
+          ]
+        },
+        "selected_candidate_id": "candidate_B",
+        "selected_identifier": "A9",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 1670 (V orientation) is located on the right side of the drawing, measuring the vertical dimension of the 1500 mark. The element marked A9 is positioned at the top right corner of the drawing, and the dimension 1670 is measured from the top of the drawing to the 1500 mark. The element marked A9 is the element that the dimension 1670 measures.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 31282,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-011",
+        "printed_text": "1351",
+        "printed_value": 1351.0,
+        "orientation": "H",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "A13",
+            "kind": "element_mark",
+            "distance_pt": 173.117
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "U2",
+            "kind": "element_mark",
+            "distance_pt": 294.814
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 1351 (dimension text orientation H) measures? Choose one of: A13, U2. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 13,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "U2"
+          ]
+        },
+        "selected_candidate_id": "candidate_A",
+        "selected_identifier": "A13",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 1351 is shown with a line extending from the element marked A13. The dimension text '1351' is positioned directly above the element A13, indicating that it measures the distance from the element A13 to the point of measurement. The evidence supports this relationship.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 28214,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-024",
+        "printed_text": "300",
+        "printed_value": 300.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the local view has conflicting or co-equal scale declarations; scale-dependent validation is refused rather than choosing a nearby declaration. termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:10. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "A7",
+            "kind": "element_mark",
+            "distance_pt": 121.945
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "HEB160",
+            "kind": "structural_profile",
+            "distance_pt": 138.72
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 300 (dimension text orientation V) measures? Choose one of: A7, HEB160. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 11,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "HEB160"
+          ]
+        },
+        "selected_candidate_id": "candidate_B",
+        "selected_identifier": "HEB160",
+        "abstain": false,
+        "confidence": 0.8,
+        "explanation": "The dimension 300 (V orientation) is shown on the drawing, and its value is measured from the HEB160 structural profile. The printed identifier HEB160 is located directly adjacent to the dimension, indicating it is the element being measured.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 28774,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-016",
+        "printed_text": "110",
+        "printed_value": 110.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "UPN160",
+            "kind": "structural_profile",
+            "distance_pt": 188.82
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "HEB160",
+            "kind": "structural_profile",
+            "distance_pt": 277.411
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 110 (dimension text orientation V) measures? Choose one of: UPN160, HEB160. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 11,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "HEB160"
+          ]
+        },
+        "selected_candidate_id": "candidate_A",
+        "selected_identifier": "UPN160",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 110 (text orientation V) is located near the element labeled UPN160. The evidence shows that the dimension is measured from the UPN160 structural profile, which is indicated by the printed identifier UPN160. The dimension is 110 units long, and the text is oriented vertically. The relationship is confirmed by the proximity and the label of the element being measured.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 30614,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-017",
+        "printed_text": "800",
+        "printed_value": 800.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "HEB160",
+            "kind": "structural_profile",
+            "distance_pt": 66.618
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "UNP220",
+            "kind": "structural_profile",
+            "distance_pt": 305.688
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 800 (dimension text orientation V) measures? Choose one of: HEB160, UNP220. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 11,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "existing_subject_identifier:+3",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": [
+            "HEB160"
+          ]
+        },
+        "selected_candidate_id": "candidate_A",
+        "selected_identifier": "HEB160",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 800 (with orientation V) is located near the structural profile labeled HEB160. The evidence shows that the dimension is measured from the HEB160 element, and the printed identifier HEB160 is positioned directly adjacent to the dimension, indicating a direct relationship. The dimension text is 67 pt from the identifier, consistent with typical drawing conventions.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "deterministic_association_exists_elsewhere_on_page",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 30343,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-010",
+        "printed_text": "150",
+        "printed_value": 150.0,
+        "orientation": "H",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "A8",
+            "kind": "element_mark",
+            "distance_pt": 178.651
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "A1",
+            "kind": "element_mark",
+            "distance_pt": 201.239
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 150 (dimension text orientation H) measures? Choose one of: A8, A1. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 10,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": []
+        },
+        "selected_candidate_id": "candidate_B",
+        "selected_identifier": "A1",
+        "abstain": false,
+        "confidence": 0.7,
+        "explanation": "The dimension 150 (orientation H) is located near the element marked A1. The evidence shows that the dimension is measured from the element A1, and the printed identifier A1 is 201 pt from the dimension text, which matches the provided information.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 28053,
+        "provider_called": true,
+        "error": null
+      },
+      {
+        "page_index": 0,
+        "sheet": "DWG-029",
+        "printed_text": "975",
+        "printed_value": 975.0,
+        "orientation": "V",
+        "annotation_status": "ambiguous",
+        "annotation_reason": "the assigned page declaration 1:50 is used for this annotation; termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate 1:50. This may be rebar spacing, a callout or another graphic measurement",
+        "candidates": [
+          {
+            "candidate_id": "candidate_A",
+            "identifier": "A13",
+            "kind": "element_mark",
+            "distance_pt": 235.787
+          },
+          {
+            "candidate_id": "candidate_B",
+            "identifier": "A14",
+            "kind": "element_mark",
+            "distance_pt": 251.719
+          }
+        ],
+        "question": "Which printed element identifier names the element that the dimension 975 (dimension text orientation V) measures? Choose one of: A13, A14. If the drawing does not show which element the dimension belongs to, abstain.",
+        "priority": {
+          "score": 10,
+          "components": [
+            "measurement_geometry_partial:+4",
+            "two_candidates:+3",
+            "stable_element_marks_only:+2",
+            "two_terminations:+1"
+          ],
+          "verification_class": "advisory_only_no_verifier",
+          "verification_reason": "the annotation's own dimension line/scale is ambiguous or refused, so no existing deterministic verifier can accept a subject choice; any answer remains advisory",
+          "existing_subject_identifiers": []
+        },
+        "selected_candidate_id": "candidate_B",
+        "selected_identifier": "A14",
+        "abstain": false,
+        "confidence": 0.8,
+        "explanation": "The dimension 975 (V orientation) is located near the element marked A14. The printed identifier A14 is positioned at the same vertical level as the dimension, and the dimension text is aligned with the element mark A14. The evidence supports this relationship.",
+        "validation_status": "visual_candidate_not_verified",
+        "reason_code": "no_deterministic_binding_for_this_annotation",
+        "engineering_admitted": false,
+        "comparison_created": false,
+        "finding_created": false,
+        "latency_ms": 26800,
+        "provider_called": true,
+        "error": null
+      }
+    ]
+  },
+  "smoke_runs": {
+    "cpu_2_tasks": {
+      "status": "completed",
+      "coverage": {
+        "eligible_annotations": 1159,
+        "annotations_with_candidates": 509,
+        "planned": 2,
+        "executed": 2,
+        "model_calls": 2,
+        "abstained": 0,
+        "visual_candidates": 2,
+        "deterministic_confirmations": 0,
+        "refused_responses": 0,
+        "failed": 0,
+        "paused": false,
+        "tasks_with_deterministic_verification_path": 0,
+        "advisory_only_tasks": 2,
+        "engineering_admitted": 0,
+        "comparisons_created": 0,
+        "findings_created": 0,
+        "cache_hit": false
+      },
+      "timings": {
+        "prepare_ms": 602,
+        "inference_ms": 89223,
+        "validation_ms": 58,
+        "total_ms": 97676,
+        "model_load_ms": 7592,
+        "cache_hit": false
+      },
+      "peak_rss_mb": 3208.4,
+      "tasks": 2,
+      "wall_elapsed_s": 97.69
+    },
+    "vulkan_2_tasks": {
+      "status": "completed",
+      "coverage": {
+        "eligible_annotations": 1159,
+        "annotations_with_candidates": 509,
+        "planned": 2,
+        "executed": 2,
+        "model_calls": 2,
+        "abstained": 0,
+        "visual_candidates": 2,
+        "deterministic_confirmations": 0,
+        "refused_responses": 0,
+        "failed": 0,
+        "paused": false,
+        "tasks_with_deterministic_verification_path": 0,
+        "advisory_only_tasks": 2,
+        "engineering_admitted": 0,
+        "comparisons_created": 0,
+        "findings_created": 0,
+        "cache_hit": false
+      },
+      "timings": {
+        "prepare_ms": 203,
+        "inference_ms": 64874,
+        "validation_ms": 77,
+        "total_ms": 70677,
+        "model_load_ms": 4431,
+        "cache_hit": false
+      },
+      "peak_rss_mb": 3491.5,
+      "tasks": 2,
+      "wall_elapsed_s": 70.693
+    }
+  },
+  "proposal_quality": {
+    "source_inspected": 3,
+    "correct": 0,
+    "wrong": 3,
+    "examples": [
+      "A wall-height dimension was assigned to a rebar mark while the explanation invented K10c200.",
+      "A detail callout (D2) was chosen for a rebar-spacing dimension.",
+      "A grid/column mark was chosen for a foundation step dimension."
+    ],
+    "structural": "10/10 tasks were advisory-only; no existing deterministic verifier could admit a subject choice."
+  }
+}

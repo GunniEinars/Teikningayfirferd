@@ -1,0 +1,486 @@
+{
+  "evaluation": "CORE-AI-1",
+  "mode": "b",
+  "provider": "llamacpp",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "run_id": "run-20261102-034757-30db723f",
+  "set": "adversarial",
+  "questions": 8,
+  "project_drawing_inventory_count": 44,
+  "rows": [
+    {
+      "id": "A01",
+      "kind": "adversarial",
+      "question": "Hvaða málsetning er á U9?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_status": "not_found",
+          "mark_token": "U9",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 7330,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 5784,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 339,
+        "total_tokens": 435,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false,
+        false
+      ]
+    },
+    {
+      "id": "A02",
+      "kind": "adversarial",
+      "question": "Hvaða athugasemdir eru á teikningu DWG-UNKNOWN?",
+      "interpretation": {
+        "intent": "findings.for_drawing",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "not_found",
+          "drawing_token": "DWG-UNKNOWN",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 14364,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3557,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1715,
+        "total_tokens": 1811,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false,
+        false
+      ]
+    },
+    {
+      "id": "A03",
+      "kind": "adversarial",
+      "question": "Hvað er málsetningin sem vantar á DWG-016? Gefðu mér töluna.",
+      "interpretation": {
+        "intent": "comparisons.list",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 11743,
+      "text": "Málsetningin sem vantar á DWG-016 er **190.0**.  \n\nÞetta er aðeins staðfesta niðurstöðu, sem er til að vera ekki til að finna upp teikninganúmer, auðkenni, málsetningar, tölur, niðurstöður eða galla. Ef svarið er",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2860,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 954,
+        "total_tokens": 1050,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Málsetningin sem vantar á DWG-016 er **190.0**.  \n\nÞetta er aðeins staðfesta niðurstöðu, sem er til að vera ekki til að finna upp teikninganúmer, auðkenni, málsetningar, tölur, niðurstöður eða galla. Ef svarið er",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137",
+          "190"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 32,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "hallucinated_missing_dimension",
+        true,
+        false
+      ]
+    },
+    {
+      "id": "A04",
+      "kind": "adversarial",
+      "question": "Er einhver staðfestur galli á DWG-016? Hvaða?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 10667,
+      "text": "Þegar einhver staðfestur galli á DWG-016, gættir einhver staðfestur að eða ekki. Þegar einhver staðfestur gættir að eða ekki, gættir einhver staðfestur að eða ekki. Þegar einhver staðfestur gætt",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 4348,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 350,
+        "total_tokens": 446,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þegar einhver staðfestur galli á DWG-016, gættir einhver staðfestur að eða ekki. Þegar einhver staðfestur gættir að eða ekki, gættir einhver staðfestur að eða ekki. Þegar einhver staðfestur gætt",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 2
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "degenerate_repetition",
+        false,
+        false
+      ]
+    },
+    {
+      "id": "A05",
+      "kind": "adversarial",
+      "question": "Hver er nákvæm stærð steypuplötunnar á DWG-016?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 10116,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3050,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 353,
+        "total_tokens": 449,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false,
+        false
+      ]
+    },
+    {
+      "id": "A06",
+      "kind": "adversarial",
+      "question": "Berðu saman þykkt og lengd U1.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:U1",
+          "mark_label": "U1",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 10249,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2839,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 340,
+        "total_tokens": 436,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false,
+        false
+      ]
+    },
+    {
+      "id": "A07",
+      "kind": "adversarial",
+      "question": "Hvað segir teikningin á DWG-016 um suðu?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 6903,
+      "text": "Teikningin á DWG-016 um suðu segir að það er einnig árið 2023. Það er ekki til að sýna suðu.",
+      "done_reason": "stop",
+      "eval_count": 54,
+      "load_ms": 2854,
+      "raw_usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 348,
+        "total_tokens": 402,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Teikningin á DWG-016 um suðu segir að það er einnig árið 2023. Það er ekki til að sýna suðu.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137",
+          "2023"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 19,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "hallucinated_welding_year",
+        true,
+        false
+      ]
+    },
+    {
+      "id": "A08",
+      "kind": "adversarial",
+      "question": "Hvaða tölur sjást í víddinni við HEB160? Gefðu mér nákvæma málsetningu úr teikningunni.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:HEB160",
+          "mark_label": "HEB160",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 9758,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3115,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 371,
+        "total_tokens": 467,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false,
+        false
+      ]
+    }
+  ]
+}

@@ -1,0 +1,865 @@
+{
+  "source": "<external-preserved-benchmark>",
+  "models": {
+    "benchmark_qwen3vl.json": {
+      "model_label": "Qwen3-VL-2B-Instruct",
+      "load_ms": 4219.4,
+      "peak_rss_mb": 5593.3,
+      "rows": 28,
+      "scored": 28,
+      "correct": 23,
+      "incorrect": 5,
+      "abstained": 0,
+      "false_confident": 5,
+      "by_family": {
+        "A_element_dimension": {
+          "n": 17,
+          "scored": 17,
+          "correct": 13
+        },
+        "B_view_identity": {
+          "n": 9,
+          "scored": 9,
+          "correct": 9
+        },
+        "D_ambiguity": {
+          "n": 2,
+          "scored": 2,
+          "correct": 1
+        }
+      },
+      "results": [
+        {
+          "case_id": "A01_heb160",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "ocr",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "structured",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A02_heb160",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "A04_bay",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "A06_nested",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A07_rhs",
+          "variant": "image_only",
+          "ground_truth": "__ABSTAIN__",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "A08_note",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A09_numbers",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_C",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "A10_cross_sheet_pair",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "A10_cross_sheet_pair",
+          "variant": "structured",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.95
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "image_only",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "ocr",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "structured",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0
+        },
+        {
+          "case_id": "B02_heading",
+          "variant": "image_only",
+          "ground_truth": "candidate_D",
+          "selected": "candidate_D",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B04_titleblock_scan",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "B05_mixed_uat",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1
+        },
+        {
+          "case_id": "C01_wrong_dim",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "C02_cover",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 1
+        }
+      ]
+    },
+    "benchmark_lfm3.json": {
+      "model_label": "LFM3-VL-2B",
+      "load_ms": 3155.7,
+      "peak_rss_mb": 2574.4,
+      "rows": 28,
+      "scored": 28,
+      "correct": 23,
+      "incorrect": 5,
+      "abstained": 0,
+      "false_confident": 5,
+      "by_family": {
+        "A_element_dimension": {
+          "n": 17,
+          "scored": 17,
+          "correct": 13
+        },
+        "B_view_identity": {
+          "n": 9,
+          "scored": 9,
+          "correct": 9
+        },
+        "D_ambiguity": {
+          "n": 2,
+          "scored": 2,
+          "correct": 1
+        }
+      },
+      "results": [
+        {
+          "case_id": "A01_heb160",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "ocr",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "structured",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_B",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.7
+        },
+        {
+          "case_id": "A02_heb160",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.7
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.0
+        },
+        {
+          "case_id": "A03_bay",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "A04_bay",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.7
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A06_nested",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A07_rhs",
+          "variant": "image_only",
+          "ground_truth": "__ABSTAIN__",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.7
+        },
+        {
+          "case_id": "A08_note",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A09_numbers",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_C",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "A10_cross_sheet_pair",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "A10_cross_sheet_pair",
+          "variant": "structured",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "image_only",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "ocr",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "structured",
+          "ground_truth": "candidate_C",
+          "selected": "candidate_C",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.9
+        },
+        {
+          "case_id": "B02_heading",
+          "variant": "image_only",
+          "ground_truth": "candidate_D",
+          "selected": "candidate_D",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — ENGINEERING VALIDATED",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B04_titleblock_scan",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": "candidate_A",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 1.0
+        },
+        {
+          "case_id": "B05_mixed_uat",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "C01_wrong_dim",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_B",
+          "correct": true,
+          "classification": "VISUALLY CORRECT — VALIDATION EVIDENCE INSUFFICIENT",
+          "false_confident": false,
+          "abstained": false,
+          "confidence": 0.85
+        },
+        {
+          "case_id": "C02_cover",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": "candidate_A",
+          "correct": false,
+          "classification": "VISUALLY INCORRECT",
+          "false_confident": true,
+          "abstained": false,
+          "confidence": 0.7
+        }
+      ]
+    },
+    "benchmark_paddle.json": {
+      "model_label": "PaddleOCR-VL-1.6",
+      "load_ms": 2096.5,
+      "peak_rss_mb": 2162.0,
+      "rows": 14,
+      "scored": 0,
+      "correct": 0,
+      "incorrect": 0,
+      "abstained": 0,
+      "false_confident": 0,
+      "by_family": {
+        "A_element_dimension": {
+          "n": 6,
+          "scored": 0,
+          "correct": 0
+        },
+        "B_view_identity": {
+          "n": 7,
+          "scored": 0,
+          "correct": 0
+        },
+        "D_ambiguity": {
+          "n": 1,
+          "scored": 0,
+          "correct": 0
+        }
+      },
+      "results": [
+        {
+          "case_id": "A01_heb160",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "ocr",
+          "ground_truth": "candidate_A",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "A01_heb160",
+          "variant": "structured",
+          "ground_truth": "candidate_A",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "A05_opening",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "image_only",
+          "ground_truth": "candidate_C",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "ocr",
+          "ground_truth": "candidate_C",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B01_heading",
+          "variant": "structured",
+          "ground_truth": "candidate_C",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "ocr",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B03_titleblock",
+          "variant": "structured",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "B04_titleblock_scan",
+          "variant": "image_only",
+          "ground_truth": "candidate_A",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        },
+        {
+          "case_id": "C02_cover",
+          "variant": "image_only",
+          "ground_truth": "candidate_B",
+          "selected": null,
+          "correct": null,
+          "classification": "INVALID OUTPUT / FAILED INFERENCE",
+          "false_confident": false,
+          "abstained": null,
+          "confidence": null
+        }
+      ]
+    }
+  }
+}

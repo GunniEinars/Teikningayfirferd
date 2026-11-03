@@ -1,0 +1,57 @@
+{
+  "evaluation": "CORE-AI-1",
+  "hardware": {
+    "cpu": "Intel Core Ultra 7 255U",
+    "cores": 12,
+    "logical_processors": 14,
+    "ram_gb": 32,
+    "gpu": "Intel Arc integrated graphics",
+    "gpu_memory": "shared, approximately 2 GB reported",
+    "os": "Windows 11 build 26200",
+    "disk": "NVMe SSD"
+  },
+  "llama_cpp": {
+    "build": "b12017",
+    "backend": "Vulkan x64",
+    "bundle_bytes": 105463808,
+    "bundle_mb": 100.6,
+    "server_exe_bytes": 9728,
+    "model_and_mmproj_mb": 1481.5,
+    "cold_load_ms_vulkan_smoke": 4163,
+    "cold_load_ms_cpu_smoke": 7641,
+    "visual_seconds_per_task_vulkan": 31.1,
+    "visual_seconds_per_task_cpu": 44.6,
+    "peak_rss_mb_vulkan": 4873.2,
+    "peak_rss_mb_cpu": 3208.2,
+    "text_qa_wall_ms_range": [
+      6791,
+      14364
+    ],
+    "lifecycle": "application-owned loopback child process; explicit start/stop; no service",
+    "network": "loopback only; no external provider fallback"
+  },
+  "ollama": {
+    "version": "0.40.9",
+    "install_bytes": 3301000000,
+    "install_mb": 3150.0,
+    "model_store_mb": 10370.0,
+    "qwen3_vl_4b_mb": 3300.0,
+    "qwen3_4b_mb": 2500.0,
+    "visual_seconds_per_case_range": [
+      92.7,
+      154.3
+    ],
+    "text_qa_seconds_range": [
+      62.9,
+      115.6
+    ],
+    "cold_load_seconds": 8.4,
+    "lifecycle": "separate installed service/background app; model cache in user profile; auto-update",
+    "network": "loopback API; listens on ::11434 by default in this installation"
+  },
+  "workload_estimate": {
+    "basis": "10-task bounded pass on 44 sheets; 31.1 s/task on the integrated GPU",
+    "100_200_drawings": "not extrapolated; the bounded pass is capped and the per-task cost depends on crop size and the number of unresolved associations",
+    "disclosure": "No 100-200 drawing VLM run was performed."
+  }
+}

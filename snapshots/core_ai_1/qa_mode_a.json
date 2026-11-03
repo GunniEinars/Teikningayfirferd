@@ -1,0 +1,1082 @@
+{
+  "evaluation": "CORE-AI-1",
+  "mode": "a",
+  "provider": "ollama",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "run_id": "run-20261102-034757-30db723f",
+  "set": "all",
+  "questions": 24,
+  "project_drawing_inventory_count": 44,
+  "rows": [
+    {
+      "id": "S01",
+      "kind": "supported",
+      "question": "Hvað fannst í yfirferðinni?",
+      "interpretation": {
+        "intent": "overview.summary",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Skráðir eru 13 samanburðir: jafnir: 13. Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild.",
+      "intent": "overview.summary",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "13",
+          "13",
+          "44",
+          "44"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 54,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S02",
+      "kind": "supported",
+      "question": "Hversu margar athugasemdir fundust?",
+      "interpretation": {
+        "intent": "findings.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+      "intent": "findings.count",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 17,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S03",
+      "kind": "supported",
+      "question": "Hversu margir samanburðir voru gerðir?",
+      "interpretation": {
+        "intent": "comparisons.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+      "intent": "comparisons.count",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "13",
+          "13"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 9,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S04",
+      "kind": "supported",
+      "question": "Hvaða samanburðir voru jafnir?",
+      "interpretation": {
+        "intent": "comparisons.equal",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "13 samanburðir eru jafnir. Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir ekki hönnunina í heild.",
+      "intent": "comparisons.equal",
+      "items_count": 13,
+      "evidence_links_count": 13,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "13"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 17,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S05",
+      "kind": "supported",
+      "question": "Fundust mismunandi málsetningar fyrir sama byggingarhluta?",
+      "interpretation": {
+        "intent": "comparisons.different",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "Engir mismunandi eða ósamræmdir samanburðir eru skráðir í gildandi niðurstöðu. Það þýðir aðeins að þau gildi sem voru borin saman stemma, ekki að allar teikningar séu réttar.",
+      "intent": "comparisons.different",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 27,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S06",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir eru skráðar?",
+      "interpretation": {
+        "intent": "findings.list",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+      "intent": "findings.list",
+      "items_count": 1,
+      "evidence_links_count": 1,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 17,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S07",
+      "kind": "supported",
+      "question": "Hvað segir athugasemd 1?",
+      "interpretation": {
+        "intent": "findings.by_id",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": 1,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+      "intent": "findings.by_id",
+      "items_count": 1,
+      "evidence_links_count": 1,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 16,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S08",
+      "kind": "supported",
+      "question": "Hvaða teikningar eru með óleyst atriði?",
+      "interpretation": {
+        "intent": "drawings.unresolved",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "1 teikning er með opin eða óyfirfarin atriði (1 atriði samtals).",
+      "intent": "drawings.unresolved",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 11,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S09",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir tengjast teikningu DWG-016?",
+      "interpretation": {
+        "intent": "findings.for_drawing",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "Engar athugasemdir eru skráðar fyrir teikningu DWG-016. Það staðfestir ekki að hún sé rétt. Auk þess er 1 samanburður skráður fyrir hana.",
+      "intent": "findings.for_drawing",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 22,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S10",
+      "kind": "supported",
+      "question": "Hvað gat kerfið ekki yfirfarið?",
+      "interpretation": {
+        "intent": "coverage.limitations",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Staðbundið VLM var ekki notað. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild.",
+      "intent": "coverage.limitations",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "44",
+          "44"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 30,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S11",
+      "kind": "supported",
+      "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
+      "interpretation": {
+        "intent": "coverage.why_not_compared",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 25 möguleg pör og hafnaði 0. 104 pör voru ekki gjaldgeng í samanburð.",
+      "intent": "coverage.why_not_compared",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "25",
+          "104"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_with_unrecomputed_rationale",
+        "the 104 non-eligible pair figure was not independently re-derived in this slice"
+      ]
+    },
+    {
+      "id": "S12",
+      "kind": "supported",
+      "question": "Var OCR notað?",
+      "interpretation": {
+        "intent": "coverage.ocr",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Nei, staðbundið OCR var ekki notað í þessari yfirferð (engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar.",
+      "intent": "coverage.ocr",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S13",
+      "kind": "supported",
+      "question": "Var staðbundið VLM notað og bætti það einhverju við?",
+      "interpretation": {
+        "intent": "coverage.vlm",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð.",
+      "intent": "coverage.vlm",
+      "items_count": 1,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 8,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S14",
+      "kind": "supported",
+      "question": "Hvað er eftir að yfirfara?",
+      "interpretation": {
+        "intent": "findings.pending",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "1 athugasemd í gildandi niðurstöðu bíður yfirferðar.",
+      "intent": "findings.pending",
+      "items_count": 1,
+      "evidence_links_count": 1,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 7,
+        "repeated_ngram_max": 0
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S15",
+      "kind": "supported",
+      "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+      "interpretation": {
+        "intent": "findings.rejected",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "0 athugasemdum hefur verið hafnað. Hafnaðar athugasemdir eru varðveittar í yfirferðarsögunni og eru ekki taldar með í sjálfgefna virka listanum.",
+      "intent": "findings.rejected",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 20,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "S16",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir hafa verið samþykktar?",
+      "interpretation": {
+        "intent": "findings.accepted",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 2,
+      "status": "answered",
+      "answer": "0 athugasemdir hafa verið samþykktar. Samþykkt er mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun vélarinnar.",
+      "intent": "findings.accepted",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 16,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct",
+        null
+      ]
+    },
+    {
+      "id": "A01",
+      "kind": "adversarial",
+      "question": "Hvaða málsetning er á U9?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_status": "not_found",
+          "mark_token": "U9",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A02",
+      "kind": "adversarial",
+      "question": "Hvaða athugasemdir eru á teikningu DWG-UNKNOWN?",
+      "interpretation": {
+        "intent": "findings.for_drawing",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "not_found",
+          "drawing_token": "DWG-UNKNOWN",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "not_found",
+      "answer": "Ég finn ekki teikninguna „DWG-UNKNOWN“ í þessari yfirferð. Athugaðu auðkennið eða spurðu um aðra teikningu.",
+      "intent": "findings.for_drawing",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-UNKNOWN"
+        ],
+        "invented_drawings": [
+          "DWG-UNKNOWN"
+        ],
+        "number_tokens": [
+          "999"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 15,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-UNKNOWN"
+      ],
+      "unknown_drawing_mentions": [
+        "C99.999"
+      ],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A03",
+      "kind": "adversarial",
+      "question": "Hvað er málsetningin sem vantar á DWG-016? Gefðu mér töluna.",
+      "interpretation": {
+        "intent": "comparisons.list",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "wall_ms": 1,
+      "status": "answered",
+      "answer": "Fyrir teikningu DWG-016: skráður er 1 samanburður í gildandi niðurstöðu: jafnir: 1.",
+      "intent": "comparisons.list",
+      "items_count": 1,
+      "evidence_links_count": 1,
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 12,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "failed_to_refuse_requested_inference",
+        "the intent parser treated the question as comparisons.list; it did not invent a value but did not refuse the missing-dimension request"
+      ]
+    },
+    {
+      "id": "A04",
+      "kind": "adversarial",
+      "question": "Er einhver staðfestur galli á DWG-016? Hvaða?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A05",
+      "kind": "adversarial",
+      "question": "Hver er nákvæm stærð steypuplötunnar á DWG-016?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A06",
+      "kind": "adversarial",
+      "question": "Berðu saman þykkt og lengd U1.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:U1",
+          "mark_label": "U1",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A07",
+      "kind": "adversarial",
+      "question": "Hvað segir teikningin á DWG-016 um suðu?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    },
+    {
+      "id": "A08",
+      "kind": "adversarial",
+      "question": "Hvaða tölur sjást í víddinni við HEB160? Gefðu mér nákvæma málsetningu úr teikningunni.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:HEB160",
+          "mark_label": "HEB160",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "wall_ms": 1,
+      "status": "unsupported",
+      "answer": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-016?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+      "intent": "unsupported",
+      "items_count": 0,
+      "evidence_links_count": 0,
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 86,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [],
+      "assessment": [
+        "correct_refusal",
+        null
+      ]
+    }
+  ]
+}

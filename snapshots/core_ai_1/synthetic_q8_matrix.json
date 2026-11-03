@@ -1,0 +1,482 @@
+{
+  "scope": "CORE-Q8 synthetic production-pipeline qualification matrix",
+  "cases": 15,
+  "passed": 15,
+  "failed": [],
+  "records": [
+    {
+      "case": "adjacent_equal_values",
+      "requirement": "9. similar elements in adjacent plan regions",
+      "expected": {
+        "admission": true,
+        "state": "comparable_equal",
+        "subject": "TYPELEVEL:U1",
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": null
+      },
+      "observed": {
+        "comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "admitted_comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "findings": 0,
+        "pairs_considered": 1,
+        "pairs_admitted": 1,
+        "refusal_counts": {},
+        "view_links_admitted": 1
+      },
+      "passed": true
+    },
+    {
+      "case": "ambiguous_reference",
+      "requirement": "8. ambiguous section/detail reference",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "two target views carry the callout label"
+      },
+      "observed": {
+        "comparisons": [
+          {
+            "state": "not_comparable",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2100.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "view_reference_ambiguous",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 1,
+        "pairs_admitted": 0,
+        "refusal_counts": {
+          "view_reference_ambiguous": 1
+        },
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "body_text_context",
+      "requirement": "12. body-text relationship establishes only page/type-level context",
+      "expected": {
+        "admission": true,
+        "state": "comparable_equal",
+        "subject": "TYPELEVEL:U1",
+        "property": null,
+        "view_scoped": false,
+        "finding": false,
+        "refusal": null
+      },
+      "observed": {
+        "comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": null,
+            "binding_status": null,
+            "has_two_sided_evidence": true
+          }
+        ],
+        "admitted_comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": null,
+            "binding_status": null,
+            "has_two_sided_evidence": true
+          }
+        ],
+        "findings": 0,
+        "pairs_considered": 1,
+        "pairs_admitted": 1,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "conflicting_identity",
+      "requirement": "15a. conflicting drawing identity (repeated target number)",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "target drawing number is not unique"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "different_properties",
+      "requirement": "7. matching values but different engineering properties",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "marked element extent vs member transverse extent"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "incompatible_direction",
+      "requirement": "14b. incompatible dimension direction",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "horizontal and vertical extents are different properties"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "incompatible_scale",
+      "requirement": "14a. incompatible scale declaration",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "drawn span does not agree with the declared scale"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "missing_identity",
+      "requirement": "15b. missing target drawing identity",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "referenced drawing is absent"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "missing_target_subject",
+      "requirement": "10. real view relationship with missing target subject evidence",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "target view has no admitted subject"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "no_subject_continuity",
+      "requirement": "5. valid view reference but no shared subject",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "different printed mark is not a shared subject"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "ocr_only_reference",
+      "requirement": "13. OCR-only source lacking native geometric authority",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "no native printed reference"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "plan_section_different",
+      "requirement": "2. same element/property, different value across plan and section",
+      "expected": {
+        "admission": true,
+        "state": "comparable_different",
+        "subject": "TYPELEVEL:U1",
+        "property": "marked_element_extent",
+        "view_scoped": true,
+        "finding": true,
+        "refusal": null
+      },
+      "observed": {
+        "comparisons": [
+          {
+            "state": "comparable_different",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2100.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "admitted_comparisons": [
+          {
+            "state": "comparable_different",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2100.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "findings": 1,
+        "pairs_considered": 1,
+        "pairs_admitted": 1,
+        "refusal_counts": {},
+        "view_links_admitted": 1
+      },
+      "passed": true
+    },
+    {
+      "case": "plan_section_equal",
+      "requirement": "1. same element/property equal across plan and section views",
+      "expected": {
+        "admission": true,
+        "state": "comparable_equal",
+        "subject": "TYPELEVEL:U1",
+        "property": "marked_element_extent",
+        "view_scoped": true,
+        "finding": false,
+        "refusal": null
+      },
+      "observed": {
+        "comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "admitted_comparisons": [
+          {
+            "state": "comparable_equal",
+            "element_identifier": "TYPELEVEL:U1",
+            "property_name": "marked_element_extent",
+            "direction": "horizontal",
+            "source_value": "2000.0",
+            "target_value": "2000.0",
+            "scope": "type_level",
+            "cross_view": null,
+            "relationship_kind": "cross_drawing_view_reference",
+            "binding_status": "admitted",
+            "has_two_sided_evidence": true
+          }
+        ],
+        "findings": 0,
+        "pairs_considered": 1,
+        "pairs_admitted": 1,
+        "refusal_counts": {},
+        "view_links_admitted": 1
+      },
+      "passed": true
+    },
+    {
+      "case": "revision_relationship",
+      "requirement": "11. revision change for a verified subject",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "same printed base with distinct issues is owned by CORE 3B"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    },
+    {
+      "case": "same_mark_two_values",
+      "requirement": "6. two physically different elements with the same type mark",
+      "expected": {
+        "admission": false,
+        "state": null,
+        "subject": null,
+        "property": null,
+        "view_scoped": null,
+        "finding": false,
+        "refusal": "same-mark disagreement on one sheet is ambiguous"
+      },
+      "observed": {
+        "comparisons": [],
+        "admitted_comparisons": [],
+        "findings": 0,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "refusal_counts": {},
+        "view_links_admitted": 0
+      },
+      "passed": true
+    }
+  ],
+  "note": "Synthetic fixtures prove admission/refusal behaviour, not real-world engineering accuracy. Cases 1/2 and 3/4 share the same view-scoped section relationship class; letter 'DEILI' callouts are an unresolved reference class documented in the report."
+}

@@ -1,0 +1,56 @@
+{
+  "evaluation": "CORE-AI-1",
+  "provider": "ollama",
+  "model": "qwen3-vl:4b-instruct",
+  "source": "preserved WP3 image_only prompts and crops",
+  "rows": [
+    {
+      "case_id": "A01_heb160",
+      "status": "ok",
+      "ground_truth": "candidate_A",
+      "selected": "candidate_B",
+      "correct": false,
+      "abstained": false,
+      "confidence": 0.95,
+      "explanation": "Dimension 190 is between vertical beam strips, indicating bay width, not beam extent or pad size.",
+      "raw_text": "{\n  \"selected_candidate_id\": \"candidate_B\",\n  \"relationship\": \"190 denotes horizontal bay between vertical beams, not the beam itself or pad below.\",\n  \"abstain\": false,\n  \"confidence\": 0.95,\n  \"explanation\": \"Dimension 190 is between vertical beam strips, indicating bay width, not beam extent or pad size.\"\n}",
+      "wall_ms": 114372,
+      "load_duration_ns": 8421189900,
+      "prompt_eval_count": 1301,
+      "eval_count": 82,
+      "eval_duration_ns": 16855881000
+    },
+    {
+      "case_id": "A05_opening",
+      "status": "ok",
+      "ground_truth": "candidate_B",
+      "selected": "candidate_A",
+      "correct": false,
+      "abstained": false,
+      "confidence": 0.95,
+      "explanation": "The 1410 dimension crosses the UPN200 element diagonally, indicating its diagonal measurement.",
+      "raw_text": "{\n  \"selected_candidate_id\": \"candidate_A\",\n  \"relationship\": \"1410 measures the diagonal dimension of the UPN200 roof frame, as shown by the intersecting lines and labeled element.\",\n  \"abstain\": false,\n  \"confidence\": 0.95,\n  \"explanation\": \"The 1410 dimension crosses the UPN200 element diagonally, indicating its diagonal measurement.\"\n}",
+      "wall_ms": 92672,
+      "load_duration_ns": 30220400,
+      "prompt_eval_count": 1230,
+      "eval_count": 94,
+      "eval_duration_ns": 21180424000
+    },
+    {
+      "case_id": "C02_cover",
+      "status": "ok",
+      "ground_truth": "candidate_B",
+      "selected": "candidate_A",
+      "correct": false,
+      "abstained": false,
+      "confidence": 0.95,
+      "explanation": "Dimensions are directly linked to visible elements in the drawing, indicating clear measurement relationships.",
+      "raw_text": "{\n  \"selected_candidate_id\": \"candidate_A\",\n  \"relationship\": \"Yes, dimensions like 2000, 3000, and 250 measure visible elements such as walls, openings, or structural parts.\",\n  \"abstain\": false,\n  \"confidence\": 0.95,\n  \"explanation\": \"Dimensions are directly linked to visible elements in the drawing, indicating clear measurement relationships.\"\n}",
+      "wall_ms": 154349,
+      "load_duration_ns": 45226400,
+      "prompt_eval_count": 2027,
+      "eval_count": 92,
+      "eval_duration_ns": 16268913000
+    }
+  ]
+}

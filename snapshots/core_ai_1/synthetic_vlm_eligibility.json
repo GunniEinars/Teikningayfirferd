@@ -1,0 +1,282 @@
+{
+  "scope": "CORE-Q8 synthetic cases, VLM eligibility probe (no model call)",
+  "cases": 15,
+  "rows": [
+    {
+      "case": "adjacent_equal_values",
+      "eligibility": {
+        "annotations_total": 3,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "ambiguous_reference",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "body_text_context",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "conflicting_identity",
+      "eligibility": {
+        "annotations_total": 3,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "different_properties",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "incompatible_direction",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "incompatible_scale",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 1,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 1,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0,
+        "priority": {
+          "ordering": "verification_path,score,page,y,x,annotation_key",
+          "with_deterministic_verification_path": 0,
+          "advisory_only": 0,
+          "score_distribution": {}
+        }
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "missing_identity",
+      "eligibility": {
+        "annotations_total": 1,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "missing_target_subject",
+      "eligibility": {
+        "annotations_total": 1,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "no_subject_continuity",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "ocr_only_reference",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "plan_section_different",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "plan_section_equal",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "revision_relationship",
+      "eligibility": {
+        "annotations_total": 2,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    },
+    {
+      "case": "same_mark_two_values",
+      "eligibility": {
+        "annotations_total": 3,
+        "eligible_annotations": 0,
+        "with_candidates": 0,
+        "selected": 0,
+        "excluded_no_candidates": 0,
+        "excluded_no_source": 0,
+        "excluded_source_unverified": 0,
+        "excluded_page_cap": 0,
+        "excluded_run_cap": 0,
+        "excluded_no_bbox": 0
+      },
+      "planned": 0,
+      "verification_classes": [],
+      "verification_paths": 0
+    }
+  ]
+}

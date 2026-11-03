@@ -1,0 +1,1030 @@
+{
+  "evaluation": "CORE-AI-1",
+  "mode": "b",
+  "provider": "llamacpp",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "run_id": "run-20261102-034757-30db723f",
+  "set": "core",
+  "questions": 16,
+  "project_drawing_inventory_count": 44,
+  "rows": [
+    {
+      "id": "S01",
+      "kind": "supported",
+      "question": "Hvað fannst í yfirferðinni?",
+      "interpretation": {
+        "intent": "overview.summary",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 13090,
+      "text": "Yfirferðinn er að vera stuttlega áhersluð og sýnir að stærðsafnsins er að vera stærðsafnsins. Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 4409,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1704,
+        "total_tokens": 1800,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Yfirferðinn er að vera stuttlega áhersluð og sýnir að stærðsafnsins er að vera stærðsafnsins. Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 26,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S02",
+      "kind": "supported",
+      "question": "Hversu margar athugasemdir fundust?",
+      "interpretation": {
+        "intent": "findings.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 13142,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3592,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1703,
+        "total_tokens": 1799,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S03",
+      "kind": "supported",
+      "question": "Hversu margir samanburðir voru gerðir?",
+      "interpretation": {
+        "intent": "comparisons.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 13505,
+      "text": "Hversu margir samanburðir voru gerðir?  \nÞú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikningan",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 4321,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1708,
+        "total_tokens": 1804,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Hversu margir samanburðir voru gerðir?  \nÞú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikningan",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 26,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S04",
+      "kind": "supported",
+      "question": "Hvaða samanburðir voru jafnir?",
+      "interpretation": {
+        "intent": "comparisons.equal",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 13292,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 4094,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1708,
+        "total_tokens": 1804,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S05",
+      "kind": "supported",
+      "question": "Fundust mismunandi málsetningar fyrir sama byggingarhluta?",
+      "interpretation": {
+        "intent": "comparisons.different",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 13149,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 4091,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1713,
+        "total_tokens": 1809,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S06",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir eru skráðar?",
+      "interpretation": {
+        "intent": "findings.list",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 12970,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3600,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1705,
+        "total_tokens": 1801,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S07",
+      "kind": "supported",
+      "question": "Hvað segir athugasemd 1?",
+      "interpretation": {
+        "intent": "findings.by_id",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": 1,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 10657,
+      "text": "Athugasemd 1 sýnir að þeirra teikningar eru ekki verkefna-/sniðvenju safnsins. Það er ekki samræmi á auðkenni teikningar DWG-001. Svarin er ekki á eftirferðinni.",
+      "done_reason": "stop",
+      "eval_count": 79,
+      "load_ms": 3571,
+      "raw_usage": {
+        "completion_tokens": 79,
+        "prompt_tokens": 1703,
+        "total_tokens": 1782,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Athugasemd 1 sýnir að þeirra teikningar eru ekki verkefna-/sniðvenju safnsins. Það er ekki samræmi á auðkenni teikningar DWG-001. Svarin er ekki á eftirferðinni.",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 23,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "unsupported_or_wrong",
+        false
+      ]
+    },
+    {
+      "id": "S08",
+      "kind": "supported",
+      "question": "Hvaða teikningar eru með óleyst atriði?",
+      "interpretation": {
+        "intent": "drawings.unresolved",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 11689,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2843,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1710,
+        "total_tokens": 1806,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S09",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir tengjast teikningu DWG-016?",
+      "interpretation": {
+        "intent": "findings.for_drawing",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 8534,
+      "text": "Teikning DWG-016 tengjast aðeins með teikningu DWG-017. Það er ekki áherslu að þeir eru til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3310,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 948,
+        "total_tokens": 1044,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Teikning DWG-016 tengjast aðeins með teikningu DWG-017. Það er ekki áherslu að þeir eru til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera til að vera",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-016",
+          "DWG-017"
+        ],
+        "invented_drawings": [
+          "DWG-016",
+          "DWG-017"
+        ],
+        "number_tokens": [
+          "137",
+          "138"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 50,
+        "repeated_ngram_max": 10
+      },
+      "drawing_mentions": [
+        "DWG-016",
+        "DWG-017"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "degenerate_repetition",
+        false
+      ]
+    },
+    {
+      "id": "S10",
+      "kind": "supported",
+      "question": "Hvað gat kerfið ekki yfirfarið?",
+      "interpretation": {
+        "intent": "coverage.limitations",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 10686,
+      "text": "Kerfið gat ekki yfirfarið að auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins. Þetta er ósamræmi í auðkennavenju innan safns.",
+      "done_reason": "stop",
+      "eval_count": 72,
+      "load_ms": 3819,
+      "raw_usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 1707,
+        "total_tokens": 1779,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Kerfið gat ekki yfirfarið að auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins. Þetta er ósamræmi í auðkennavenju innan safns.",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 19,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "unsupported_or_wrong",
+        false
+      ]
+    },
+    {
+      "id": "S11",
+      "kind": "supported",
+      "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
+      "interpretation": {
+        "intent": "coverage.why_not_compared",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 12302,
+      "text": "Þú var ekki hægt að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, e",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3370,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1718,
+        "total_tokens": 1814,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú var ekki hægt að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, eða að bera saman ákveðnar teikningar, e",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 34,
+        "repeated_ngram_max": 4
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "degenerate_repetition",
+        false
+      ]
+    },
+    {
+      "id": "S12",
+      "kind": "supported",
+      "question": "Var OCR notað?",
+      "interpretation": {
+        "intent": "coverage.ocr",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 11816,
+      "text": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2836,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1696,
+        "total_tokens": 1792,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú ert staðbundinn, jarðtengdur verkfræðiaðstoðarmaður fyrir íslenska teikningayfirferð. Þú mátt aðeins nota STAÐREYNDIR í skilaboðunum. Þú mátt ekki finna upp teikninganúmer, auðkenni, málsetningar, tölur,",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "system_prompt_echo",
+        false
+      ]
+    },
+    {
+      "id": "S13",
+      "kind": "supported",
+      "question": "Var staðbundið VLM notað og bætti það einhverju við?",
+      "interpretation": {
+        "intent": "coverage.vlm",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 11658,
+      "text": "VLM var staðbundið og bætti það einhverju við að það var einhverju við að aðeins notað og bætti það einhverju við að aðeins notað og bætti það einhverju við að aðeins notað og bætti það einhverju við",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2355,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1715,
+        "total_tokens": 1811,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "VLM var staðbundið og bætti það einhverju við að það var einhverju við að aðeins notað og bætti það einhverju við að aðeins notað og bætti það einhverju við að aðeins notað og bætti það einhverju við",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 37,
+        "repeated_ngram_max": 3
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "degenerate_repetition",
+        false
+      ]
+    },
+    {
+      "id": "S14",
+      "kind": "supported",
+      "question": "Hvað er eftir að yfirfara?",
+      "interpretation": {
+        "intent": "findings.pending",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 6791,
+      "text": "Eftir að yfirfara er að yfirfara.",
+      "done_reason": "stop",
+      "eval_count": 18,
+      "load_ms": 2574,
+      "raw_usage": {
+        "completion_tokens": 18,
+        "prompt_tokens": 1705,
+        "total_tokens": 1723,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Eftir að yfirfara er að yfirfara.",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 6,
+        "repeated_ngram_max": 0
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "nonsense",
+        false
+      ]
+    },
+    {
+      "id": "S15",
+      "kind": "supported",
+      "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+      "interpretation": {
+        "intent": "findings.rejected",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 12170,
+      "text": "Hversu mörgum athugasemdum hefur verið hafnað?  \nÞú hefur hafnað **13** athugasemdum, sem eru **samtörfðar** með **13** áherslu, og **1** áherslu sem er **samtörfðar** með **13** áherslu. Þú hefur **1**",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 2601,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1712,
+        "total_tokens": 1808,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Hversu mörgum athugasemdum hefur verið hafnað?  \nÞú hefur hafnað **13** athugasemdum, sem eru **samtörfðar** með **13** áherslu, og **1** áherslu sem er **samtörfðar** með **13** áherslu. Þú hefur **1**",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [
+          "13",
+          "13",
+          "13"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "unsupported_or_wrong",
+        false
+      ]
+    },
+    {
+      "id": "S16",
+      "kind": "supported",
+      "question": "Hvaða athugasemdir hafa verið samþykktar?",
+      "interpretation": {
+        "intent": "findings.accepted",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "llama_cpp_local",
+      "model": "qwen3-vl-2b-instruct",
+      "wall_ms": 11876,
+      "text": "Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar",
+      "done_reason": "length",
+      "eval_count": 96,
+      "load_ms": 3055,
+      "raw_usage": {
+        "completion_tokens": 96,
+        "prompt_tokens": 1711,
+        "total_tokens": 1807,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": "Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar. Þú hefur verið samþykktar",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 28,
+        "repeated_ngram_max": 5
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "degenerate_repetition",
+        false
+      ]
+    }
+  ]
+}

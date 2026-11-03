@@ -1,0 +1,196 @@
+{
+  "evaluation": "CORE-AI-1",
+  "principles": [
+    "The deterministic engine's own output is not independent ground truth.",
+    "CORE-Q10's 108 classifications are not 108 certified cases.",
+    "SOURCE_INSPECTED means a person inspected the rendered source; it is not professional certification."
+  ],
+  "real_baseline": {
+    "label": "PRODUCTION_BEHAVIOUR",
+    "counts": "see baseline.json"
+  },
+  "real_source_inspected": {
+    "positive_grid_spans": [
+      {
+        "id": "GRID-POS-010-A8-A9",
+        "sheet": "SHEET-010",
+        "axis_pair": "A8-A9",
+        "printed_mm": 7380,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-010-A9-A10",
+        "sheet": "SHEET-010",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5820,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-010-A10-A11",
+        "sheet": "SHEET-010",
+        "axis_pair": "A10-A11",
+        "printed_mm": 7400,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-010-A11-A12",
+        "sheet": "SHEET-010",
+        "axis_pair": "A11-A12",
+        "printed_mm": 7580,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-012-A8-A9",
+        "sheet": "SHEET-012",
+        "axis_pair": "A8-A9",
+        "printed_mm": 7380,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-012-A9-A10",
+        "sheet": "SHEET-012",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5820,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-012-A10-A11",
+        "sheet": "SHEET-012",
+        "axis_pair": "A10-A11",
+        "printed_mm": 7400,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-POS-012-A11-A12",
+        "sheet": "SHEET-012",
+        "axis_pair": "A11-A12",
+        "printed_mm": 7580,
+        "expected": "confirmed_equal",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      }
+    ],
+    "negative_inset_or_face": [
+      {
+        "id": "GRID-NEG-01",
+        "sheet": "SHEET-008",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5670,
+        "grid_line_span_mm": 5820.624,
+        "relative_error_pct": 2.66,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-02",
+        "sheet": "SHEET-008",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5670,
+        "grid_line_span_mm": 5820.624,
+        "relative_error_pct": 2.66,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-03",
+        "sheet": "SHEET-008",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5520,
+        "grid_line_span_mm": 5820.624,
+        "relative_error_pct": 5.45,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-04",
+        "sheet": "SHEET-010",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5670,
+        "grid_line_span_mm": 5820.622,
+        "relative_error_pct": 2.66,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-05",
+        "sheet": "SHEET-012",
+        "axis_pair": "A9-A10",
+        "printed_mm": 5670,
+        "grid_line_span_mm": 5820.624,
+        "relative_error_pct": 2.66,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-06",
+        "sheet": "SHEET-030",
+        "axis_pair": "A14-A15",
+        "printed_mm": 8520,
+        "grid_line_span_mm": 8549.892,
+        "relative_error_pct": 0.35,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      },
+      {
+        "id": "GRID-NEG-07",
+        "sheet": "SHEET-036",
+        "axis_pair": "A14-A15",
+        "printed_mm": 8520,
+        "grid_line_span_mm": 8549.892,
+        "relative_error_pct": 0.35,
+        "expected": "refused_inset_or_face",
+        "label": "SOURCE_INSPECTED",
+        "source": "CORE-Q10"
+      }
+    ],
+    "unconfirmed": {
+      "count": 10,
+      "label": "PENDING_ENGINEER_REVIEW",
+      "note": "CORE-Q10 conservatively left ten selected readings unconfirmed."
+    },
+    "pending_repeat_groups": {
+      "count": 9,
+      "label": "PENDING_ENGINEER_REVIEW"
+    }
+  },
+  "wp3_crops": {
+    "cases": 17,
+    "variants": 28,
+    "label": "SOURCE_INSPECTED",
+    "source": "WP3 builder-verified crops",
+    "note": "Preserved WP3 local-VLM benchmark; 23/28 visually correct for Qwen3-VL-2B and LFM3-VL-2B."
+  },
+  "vlm_real_tasks": {
+    "count": 10,
+    "source_inspected": 3,
+    "inspected_correct": 0,
+    "label": "UNKNOWN for 7; SOURCE_INSPECTED for 3",
+    "note": "Three rendered crops were inspected during CORE-AI-1; all three proposals were semantically wrong."
+  },
+  "synthetic": {
+    "core_q8_cases": 15,
+    "core_q8_passed": 15,
+    "core_q10_grid_fixtures": 24,
+    "label": "SYNTHETIC_PRODUCTION_PIPELINE"
+  }
+}

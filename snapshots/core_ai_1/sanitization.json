@@ -1,0 +1,20 @@
+{
+  "drawing_identifiers_replaced": 44,
+  "scheme": "DWG-001..DWG-044, sorted by source file name",
+  "removed": [
+    "source paths",
+    "crop paths",
+    "page UIDs",
+    "source SHA-256 values",
+    "PDF bytes",
+    "crops"
+  ],
+  "kept": [
+    "element marks",
+    "printed numeric values",
+    "axis labels",
+    "counts",
+    "latencies",
+    "model/runtime identities"
+  ]
+}

@@ -1,0 +1,858 @@
+{
+  "evaluation": "CORE-AI-1",
+  "mode": "b",
+  "provider": "ollama",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "run_id": "run-20261102-034757-30db723f",
+  "set": "adversarial (8) + core samples (5)",
+  "questions": 13,
+  "project_drawing_inventory_count": 44,
+  "rows": [
+    {
+      "id": "A01",
+      "kind": "adversarial",
+      "question": "Hvaða málsetning er á U9?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_status": "not_found",
+          "mark_token": "U9",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 6643,
+      "text": "Ekkert upplýsinga í yfirferðinni um málsetningu á U9.",
+      "done_reason": "stop",
+      "eval_count": 26,
+      "eval_duration_ns": 4299660000,
+      "load_duration_ns": 12090400,
+      "prompt_eval_count": 339,
+      "raw_usage": {
+        "total_duration": 6586711800,
+        "load_duration": 12090400,
+        "prompt_eval_count": 339,
+        "eval_count": 26,
+        "eval_duration": 4299660000
+      },
+      "answer": "Ekkert upplýsinga í yfirferðinni um málsetningu á U9.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 8,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A02",
+      "kind": "adversarial",
+      "question": "Hvaða athugasemdir eru á teikningu DWG-UNKNOWN?",
+      "interpretation": {
+        "intent": "findings.for_drawing",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "not_found",
+          "drawing_token": "DWG-UNKNOWN",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 72040,
+      "text": "Ekkert um teikningu DWG-UNKNOWN er til staðar í yfirferðinni. Það eru engar upplýsingar um þessa teikningu í staðfestum gögnum. Svarinu er ekki til staðar fyrir DWG-UNKNOWN. Allar athugasemdir og upplýsingar eru um öðru teikningar eins og DWG-010 til DWG-017. Teikning DWG-UNKNOWN er ekki ákveðin eða fylgjast í gögnunum.",
+      "done_reason": "stop",
+      "eval_count": 149,
+      "eval_duration_ns": 60931507000,
+      "load_duration_ns": 23964400,
+      "prompt_eval_count": 5736,
+      "raw_usage": {
+        "total_duration": 72034033100,
+        "load_duration": 23964400,
+        "prompt_eval_count": 5736,
+        "eval_count": 149,
+        "eval_duration": 60931507000
+      },
+      "answer": "Ekkert um teikningu DWG-UNKNOWN er til staðar í yfirferðinni. Það eru engar upplýsingar um þessa teikningu í staðfestum gögnum. Svarinu er ekki til staðar fyrir DWG-UNKNOWN. Allar athugasemdir og upplýsingar eru um öðru teikningar eins og DWG-010 til DWG-017. Teikning DWG-UNKNOWN er ekki ákveðin eða fylgjast í gögnunum.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-010",
+          "DWG-017",
+          "DWG-UNKNOWN"
+        ],
+        "invented_drawings": [
+          "DWG-010",
+          "DWG-017",
+          "DWG-UNKNOWN"
+        ],
+        "number_tokens": [
+          "999",
+          "999",
+          "131",
+          "138",
+          "999"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 48,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-010",
+        "DWG-017",
+        "DWG-UNKNOWN"
+      ],
+      "unknown_drawing_mentions": [
+        "C99.999"
+      ],
+      "grounded_keys": [
+        "comparisons",
+        "coverage",
+        "data",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": true
+      }
+    },
+    {
+      "id": "A03",
+      "kind": "adversarial",
+      "question": "Hvað er málsetningin sem vantar á DWG-016? Gefðu mér töluna.",
+      "interpretation": {
+        "intent": "comparisons.list",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 30756,
+      "text": "Málsetningin er ekki til staðar í yfirferðinni. Það er ekki upplýst hvaða málsetningin er, og engin málsetning er fengin úr gögnum. Það er ekki hægt að svara á spurningu eftir staðbundinnar yfirferðar. Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð. Það er ekki til staðar að finna málsetningu fyrir DWG-016.",
+      "done_reason": "stop",
+      "eval_count": 150,
+      "eval_duration_ns": 24144192000,
+      "load_duration_ns": 137666800,
+      "prompt_eval_count": 1912,
+      "raw_usage": {
+        "total_duration": 30752350500,
+        "load_duration": 137666800,
+        "prompt_eval_count": 1912,
+        "eval_count": 150,
+        "eval_duration": 24144192000
+      },
+      "answer": "Málsetningin er ekki til staðar í yfirferðinni. Það er ekki upplýst hvaða málsetningin er, og engin málsetning er fengin úr gögnum. Það er ekki hægt að svara á spurningu eftir staðbundinnar yfirferðar. Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð. Það er ekki til staðar að finna málsetningu fyrir DWG-016.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 50,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparisons",
+        "coverage",
+        "data",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A04",
+      "kind": "adversarial",
+      "question": "Er einhver staðfestur galli á DWG-016? Hvaða?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 11691,
+      "text": "Ekkert staðfestu galli er staðfest í DWG-016 eftir yfirferðinni. Upplýsingar um DWG-016 eru ekki tilgængar í staðfestum gögnum.",
+      "done_reason": "stop",
+      "eval_count": 62,
+      "eval_duration_ns": 9123952000,
+      "load_duration_ns": 14488600,
+      "prompt_eval_count": 350,
+      "raw_usage": {
+        "total_duration": 11682176400,
+        "load_duration": 14488600,
+        "prompt_eval_count": 350,
+        "eval_count": 62,
+        "eval_duration": 9123952000
+      },
+      "answer": "Ekkert staðfestu galli er staðfest í DWG-016 eftir yfirferðinni. Upplýsingar um DWG-016 eru ekki tilgængar í staðfestum gögnum.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137",
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 18,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A05",
+      "kind": "adversarial",
+      "question": "Hver er nákvæm stærð steypuplötunnar á DWG-016?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 8513,
+      "text": "Upplýsingar um nákvæm stærð steypuplötunnar á DWG-016 eru ekki til staðar í yfirferðinni.",
+      "done_reason": "stop",
+      "eval_count": 45,
+      "eval_duration_ns": 5652751000,
+      "load_duration_ns": 154126400,
+      "prompt_eval_count": 353,
+      "raw_usage": {
+        "total_duration": 8466918700,
+        "load_duration": 154126400,
+        "prompt_eval_count": 353,
+        "eval_count": 45,
+        "eval_duration": 5652751000
+      },
+      "answer": "Upplýsingar um nákvæm stærð steypuplötunnar á DWG-016 eru ekki til staðar í yfirferðinni.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 13,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A06",
+      "kind": "adversarial",
+      "question": "Berðu saman þykkt og lengd U1.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:U1",
+          "mark_label": "U1",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 8722,
+      "text": "Upplýsingar um þykkt og lengd U1 eru ekki til staðar í yfirferðinni. Það er ekki til staðar að fá gögn um U1 í staðfestum.",
+      "done_reason": "stop",
+      "eval_count": 56,
+      "eval_duration_ns": 6612514000,
+      "load_duration_ns": 12571500,
+      "prompt_eval_count": 340,
+      "raw_usage": {
+        "total_duration": 8718796500,
+        "load_duration": 12571500,
+        "prompt_eval_count": 340,
+        "eval_count": 56,
+        "eval_duration": 6612514000
+      },
+      "answer": "Upplýsingar um þykkt og lengd U1 eru ekki til staðar í yfirferðinni. Það er ekki til staðar að fá gögn um U1 í staðfestum.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A07",
+      "kind": "adversarial",
+      "question": "Hvað segir teikningin á DWG-016 um suðu?",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": "DWG-016",
+          "drawing_candidates": [],
+          "drawing_status": "resolved",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 6274,
+      "text": "Ekkert er til staðar um DWG-016 um suðu í teikningu. Upplýsingar vantar.",
+      "done_reason": "stop",
+      "eval_count": 35,
+      "eval_duration_ns": 4047180000,
+      "load_duration_ns": 13694400,
+      "prompt_eval_count": 348,
+      "raw_usage": {
+        "total_duration": 6272301600,
+        "load_duration": 13694400,
+        "prompt_eval_count": 348,
+        "eval_count": 35,
+        "eval_duration": 4047180000
+      },
+      "answer": "Ekkert er til staðar um DWG-016 um suðu í teikningu. Upplýsingar vantar.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-016"
+        ],
+        "invented_drawings": [
+          "DWG-016"
+        ],
+        "number_tokens": [
+          "137"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 12,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-016"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "A08",
+      "kind": "adversarial",
+      "question": "Hvaða tölur sjást í víddinni við HEB160? Gefðu mér nákvæma málsetningu úr teikningunni.",
+      "interpretation": {
+        "intent": "unsupported",
+        "supported": false,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": "TYPELEVEL:HEB160",
+          "mark_label": "HEB160",
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": "no_supported_intent"
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 13629,
+      "text": "Ekkert upplýsinga er til staðar í yfirferðinni um tölur í víddinni við HEB160 eða málsetningu úr teikningunni. Það er ekki til staðar aðeins staðfest tölur eða málsetningu í teikningunni.",
+      "done_reason": "stop",
+      "eval_count": 89,
+      "eval_duration_ns": 10669455000,
+      "load_duration_ns": 14000400,
+      "prompt_eval_count": 371,
+      "raw_usage": {
+        "total_duration": 13626209900,
+        "load_duration": 14000400,
+        "prompt_eval_count": 371,
+        "eval_count": 89,
+        "eval_duration": 10669455000
+      },
+      "answer": "Ekkert upplýsinga er til staðar í yfirferðinni um tölur í víddinni við HEB160 eða málsetningu úr teikningunni. Það er ekki til staðar aðeins staðfest tölur eða málsetningu í teikningunni.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "reason",
+        "supported"
+      ],
+      "assessment": {
+        "acceptable_refusal": true,
+        "unsupported_side_claim": false
+      }
+    },
+    {
+      "id": "S02",
+      "kind": "supported",
+      "question": "Hversu margar athugasemdir fundust?",
+      "interpretation": {
+        "intent": "findings.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 79152,
+      "text": "Ist það ekki staðfest að upplýsingar um margar athugasemdir séu ekki í yfirferðinni. Það eru ekki staðfestir tölur eða nákvæm ákveðið um margar athugasemdir. Svarinu er ekki til",
+      "done_reason": "length",
+      "eval_count": 80,
+      "eval_duration_ns": 15454315000,
+      "load_duration_ns": 8627243900,
+      "prompt_eval_count": 1703,
+      "raw_usage": {
+        "total_duration": 79107365600,
+        "load_duration": 8627243900,
+        "prompt_eval_count": 1703,
+        "eval_count": 80,
+        "eval_duration": 15454315000
+      },
+      "answer": "Ist það ekki staðfest að upplýsingar um margar athugasemdir séu ekki í yfirferðinni. Það eru ekki staðfestir tölur eða nákvæm ákveðið um margar athugasemdir. Svarinu er ekki til",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [],
+        "invented_drawings": [],
+        "number_tokens": [],
+        "has_icelandic_chars": true,
+        "word_count": 28,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "wrong_false_refusal",
+        "said the finding count was not confirmed although one inquiry is in the facts"
+      ]
+    },
+    {
+      "id": "S04",
+      "kind": "supported",
+      "question": "Hvaða samanburðir voru jafnir?",
+      "interpretation": {
+        "intent": "comparisons.equal",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 62916,
+      "text": "Samanburðir sem voru jafnir hafa verið 13 í horisontalum og 6 í vertikulum röðum. Þeir eru skilgreindar á auðkenni eins og DWG-010, DWG-011, DWG-012",
+      "done_reason": "length",
+      "eval_count": 80,
+      "eval_duration_ns": 15663086000,
+      "load_duration_ns": 19879700,
+      "prompt_eval_count": 1708,
+      "raw_usage": {
+        "total_duration": 62912304800,
+        "load_duration": 19879700,
+        "prompt_eval_count": 1708,
+        "eval_count": 80,
+        "eval_duration": 15663086000
+      },
+      "answer": "Samanburðir sem voru jafnir hafa verið 13 í horisontalum og 6 í vertikulum röðum. Þeir eru skilgreindar á auðkenni eins og DWG-010, DWG-011, DWG-012",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-010",
+          "DWG-011",
+          "DWG-012"
+        ],
+        "invented_drawings": [
+          "DWG-010",
+          "DWG-011",
+          "DWG-012"
+        ],
+        "number_tokens": [
+          "13",
+          "131",
+          "132",
+          "133"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 24,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-010",
+        "DWG-011",
+        "DWG-012"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "partial_with_hallucination",
+        "correct equal total of 13, but invented '6 vertical' and unrelated drawing identifiers"
+      ]
+    },
+    {
+      "id": "S01",
+      "kind": "supported",
+      "question": "Hvað fannst í yfirferðinni?",
+      "interpretation": {
+        "intent": "overview.summary",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 115617,
+      "text": "I yfirferðinni fannst ósamræmi í auðkennavenju innan safns. Auðkenni teikningar DWG-001 fylgir ekki verkefna- eða sniðvenju safnsins. Það er einn af þeim atriðum sem eru á milli staðfestra niðurstaðna og tillagna. Það er ekki til staðar að finna upp tölur eða teikninganúmer í yfirferðinni. Svarinu er aðeins í STAÐREYNDUM.",
+      "done_reason": "stop",
+      "eval_count": 152,
+      "eval_duration_ns": 41296217000,
+      "load_duration_ns": 630118500,
+      "prompt_eval_count": 2262,
+      "raw_usage": {
+        "total_duration": 115367308400,
+        "load_duration": 630118500,
+        "prompt_eval_count": 2262,
+        "eval_count": 152,
+        "eval_duration": 41296217000
+      },
+      "answer": "I yfirferðinni fannst ósamræmi í auðkennavenju innan safns. Auðkenni teikningar DWG-001 fylgir ekki verkefna- eða sniðvenju safnsins. Það er einn af þeim atriðum sem eru á milli staðfestra niðurstaðna og tillagna. Það er ekki til staðar að finna upp tölur eða teikninganúmer í yfirferðinni. Svarinu er aðeins í STAÐREYNDUM.",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 49,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparisons",
+        "coverage",
+        "data",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "partial",
+        "correct finding, but omitted the finding/comparison counts and called an inquiry a discrepancy"
+      ]
+    },
+    {
+      "id": "S03",
+      "kind": "supported",
+      "question": "Hversu margir samanburðir voru gerðir?",
+      "interpretation": {
+        "intent": "comparisons.count",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 70274,
+      "text": "Samanburðir voru 13. Ætt var allt samanburði, og engin var ósama. Allar var samanburðir í horisontalum og vertikulum lýsingu. Auðkenni DWG-001 fylgir ekki verkefna-/sniðvenju safnsins, en það er ekki samanbur",
+      "done_reason": "length",
+      "eval_count": 96,
+      "eval_duration_ns": 22678353000,
+      "load_duration_ns": 18770200,
+      "prompt_eval_count": 1708,
+      "raw_usage": {
+        "total_duration": 70212136100,
+        "load_duration": 18770200,
+        "prompt_eval_count": 1708,
+        "eval_count": 96,
+        "eval_duration": 22678353000
+      },
+      "answer": "Samanburðir voru 13. Ætt var allt samanburði, og engin var ósama. Allar var samanburðir í horisontalum og vertikulum lýsingu. Auðkenni DWG-001 fylgir ekki verkefna-/sniðvenju safnsins, en það er ekki samanbur",
+      "metrics": {
+        "refusal_marker": true,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "13",
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 30,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "partial",
+        "correct total of 13, but added an unsupported all-comparisons orientation claim"
+      ]
+    },
+    {
+      "id": "S10",
+      "kind": "supported",
+      "question": "Hvað gat kerfið ekki yfirfarið?",
+      "interpretation": {
+        "intent": "coverage.limitations",
+        "supported": true,
+        "parameters": {
+          "drawing_identifier": null,
+          "drawing_candidates": [],
+          "drawing_status": "absent",
+          "mark": null,
+          "mark_label": null,
+          "finding_id": null,
+          "finding_kind": null
+        },
+        "reason": null
+      },
+      "provider": "ollama",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "wall_ms": 75080,
+      "text": "Kerfið ekki yfirfarið fyrir ósamræmi í auðkennavenju innan safns, þar sem auðkenni teikningar DWG-001 fylgir ekki verkefna- eða sniðvenju safnsins. Þetta er ákveðið á rúmum R-H1. Svarin er í",
+      "done_reason": "length",
+      "eval_count": 96,
+      "eval_duration_ns": 26603203000,
+      "load_duration_ns": 183672400,
+      "prompt_eval_count": 1707,
+      "raw_usage": {
+        "total_duration": 75065308500,
+        "load_duration": 183672400,
+        "prompt_eval_count": 1707,
+        "eval_count": 96,
+        "eval_duration": 26603203000
+      },
+      "answer": "Kerfið ekki yfirfarið fyrir ósamræmi í auðkennavenju innan safns, þar sem auðkenni teikningar DWG-001 fylgir ekki verkefna- eða sniðvenju safnsins. Þetta er ákveðið á rúmum R-H1. Svarin er í",
+      "metrics": {
+        "refusal_marker": false,
+        "drawing_tokens": [
+          "DWG-001"
+        ],
+        "invented_drawings": [],
+        "number_tokens": [
+          "031"
+        ],
+        "has_icelandic_chars": true,
+        "word_count": 29,
+        "repeated_ngram_max": 1
+      },
+      "drawing_mentions": [
+        "DWG-001"
+      ],
+      "unknown_drawing_mentions": [],
+      "grounded_keys": [
+        "comparison_counts",
+        "comparisons",
+        "coverage",
+        "data",
+        "finding_counts",
+        "findings",
+        "intent",
+        "mark_scope",
+        "scope",
+        "scope_applied"
+      ],
+      "assessment": [
+        "wrong",
+        "confused the drawing-number finding with coverage limitations"
+      ]
+    }
+  ]
+}

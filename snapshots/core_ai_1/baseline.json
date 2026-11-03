@@ -1,0 +1,38 @@
+{
+  "evaluation": "CORE-AI-1",
+  "repository": {
+    "head": "6a6af04ba2c57e95b5e8406fbf81eb3c27acf472",
+    "tree": "b8b0dd90e8b37ae667f472a9f799f1996a96db0a",
+    "branch": "review/stage3-source-freeze-2026-10-23",
+    "production_source_changed": false
+  },
+  "run": {
+    "pages": 44,
+    "drawings": 44,
+    "identity_agreement": "44 agree, 0 disagree",
+    "annotations_total": 2983,
+    "annotations_supported": 1602,
+    "subject_observations": 55,
+    "comparisons_current": 13,
+    "comparisons_equal": 13,
+    "comparisons_different": 0,
+    "findings_total": 1,
+    "deterministic_findings": 1,
+    "pairs_considered": 25,
+    "pairs_admitted": 13,
+    "pairs_suppressed": 12,
+    "related_page_pairs_without_subject": 108,
+    "contract_version": "1.32.0",
+    "coverage_version": "1.6.0",
+    "index_rule_version": "2.7.4",
+    "native_comparison_version": "1.14.0"
+  },
+  "timings_seconds": {
+    "extract": 13.324,
+    "index": 35.685,
+    "detect": 1.48,
+    "native_comparison": 0.3,
+    "grid_classification_historical": 10.16
+  },
+  "note": "Counts are production-output behaviour; they are not independent engineering certification."
+}

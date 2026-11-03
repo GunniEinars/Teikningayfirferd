@@ -1,0 +1,26 @@
+{
+  "evaluation": "CORE-AI-1",
+  "production_source_changed": false,
+  "focused_tests": {
+    "core_q8_q10_wp4a_wp6": "121 passed in 11.38 s",
+    "core_q1_q7": "104 passed in 17.83 s",
+    "total_focused": 225
+  },
+  "synthetic_core_q8": "15/15 passed",
+  "core_q10_grid_fixtures": "24/24 passed (preserved CORE-Q10 result)",
+  "full_isolated_suite": {
+    "status": "not completed in the bounded window",
+    "files_completed": 67,
+    "passed": 722,
+    "skipped": 7,
+    "failed": 1,
+    "failure": "tests/test_detection.py::test_package_has_no_network_or_ai_imports — known pre-existing run_liveness.py: socket audit failure",
+    "optional_exit_5": 4,
+    "note": "The single-process suite was not run; the isolated runner was stopped after 67 files to bound the evaluation window."
+  },
+  "known_unresolved": [
+    "run_liveness.py socket-import offline audit",
+    "single-process CPython native access-violation risk",
+    "WP9-R Defender-flagged frozen executable"
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "evaluation": "CORE-AI-1",
+  "as_of": "2026-11-02",
+  "disclaimer": "Published vendor figures are not independently measured Teikningayfirferð results.",
+  "measured_local_models": [
+    {
+      "model": "Qwen3-VL-2B-Instruct Q4_K_M",
+      "runtime": "llama.cpp b12017 Vulkan",
+      "status": "measured",
+      "visual": "23/28 preserved WP3; 0 engineering admissions; current 10-task run 0 admitted",
+      "qa": "0/16 acceptable; 12 system-prompt echoes, 4 degenerate/unsupported",
+      "bytes": 1552463168
+    },
+    {
+      "model": "LFM3-VL-2B Q4_K_M",
+      "runtime": "llama.cpp b12017 (preserved WP3)",
+      "status": "historical only",
+      "visual": "23/28, 5 false-confident",
+      "bytes": 1302659680,
+      "license": "LFM Open License v1.0"
+    },
+    {
+      "model": "Qwen3-VL-4B-Instruct",
+      "runtime": "Ollama 0.40.9",
+      "status": "measured probe",
+      "visual": "0/3 preserved WP3 crops, 0.95 confidence",
+      "latency_s": [
+        92.7,
+        154.3
+      ],
+      "bytes": 3300000000
+    },
+    {
+      "model": "Qwen3-4B-Instruct",
+      "runtime": "Ollama 0.40.9",
+      "status": "measured Q&A",
+      "qa": "8/8 adversarial refusals; 0/5 core fully correct; unsupported claims",
+      "bytes": 2500000000
+    },
+    {
+      "model": "PaddleOCR-VL-1.6",
+      "runtime": "llama.cpp (preserved WP3)",
+      "status": "historical OCR-only",
+      "visual": "not a general VLM; 0 scored rows",
+      "bytes": 1817539616
+    }
+  ],
+  "published_candidates": [
+    {
+      "model": "Qwen3.5-2B",
+      "license": "Apache-2.0",
+      "params": "2B",
+      "mmmu": 64.2,
+      "ocrbench": 84.5,
+      "languages": 201,
+      "gguf": "community quantizations",
+      "note": "strongest small unified candidate; not locally available for this evaluation"
+    },
+    {
+      "model": "Qwen3.5-4B",
+      "license": "Apache-2.0",
+      "params": "4B",
+      "mmmu": 77.6,
+      "ocrbench": 85.0,
+      "mmlu_pro": 79.1,
+      "languages": 201,
+      "gguf": "community quantizations",
+      "note": "best published small unified candidate; not locally available"
+    },
+    {
+      "model": "Gemma 4 E2B",
+      "license": "Apache-2.0",
+      "params": "E2B",
+      "mmlu_pro": 60.0,
+      "gguf": "official QAT Q4_0",
+      "note": "llama.cpp listed; not locally available"
+    },
+    {
+      "model": "Gemma 4 E4B",
+      "license": "Apache-2.0",
+      "params": "E4B",
+      "mmlu_pro": 69.4,
+      "gguf": "official QAT Q4_0",
+      "note": "llama.cpp listed; not locally available"
+    },
+    {
+      "model": "MiniCPM-V 4.7 1B",
+      "license": "Apache-2.0",
+      "params": "1B",
+      "mmmu": 56.89,
+      "ocrbench": 86.1,
+      "gguf": "official/available",
+      "note": "OCR-focused; llama.cpp support merged; open spatial-localization issue; not locally available"
+    },
+    {
+      "model": "MiniCPM-V 4.7 35B-A3B",
+      "license": "Apache-2.0",
+      "params": "35B-A3B",
+      "mmmu": 74.76,
+      "note": "too large for the target 32 GB laptop without a discrete GPU; not shortlisted"
+    },
+    {
+      "model": "InternVL 3.5",
+      "license": "MIT",
+      "params": "1B-241B",
+      "note": "PyTorch-first; no verified official GGUF for 3.5; not shortlisted"
+    },
+    {
+      "model": "LFM2.5-VL-3B",
+      "license": "LFM Open License v1.0",
+      "params": "3B",
+      "languages": 16,
+      "gguf": "1.67 GB + 583 MB mmproj",
+      "note": "low-memory visual-only candidate; 16 languages, Icelandic not established; license review required"
+    }
+  ],
+  "runtime_shortlist": [
+    {
+      "runtime": "llama.cpp / libmtmd",
+      "status": "measured",
+      "embedding": "single app-owned process",
+      "bundle_mb": 100.6,
+      "pros": "loopback only, explicit lifecycle, no service, no auto-update, existing verified manifest and sandbox-safe failure path",
+      "cons": "CPU/Vulkan tuning, per-build model support, no separate OCR model hosting"
+    },
+    {
+      "runtime": "Ollama",
+      "status": "measured",
+      "embedding": "separate installed service",
+      "install_mb": 3150,
+      "pros": "simple model management, broad model catalog",
+      "cons": "service dependency, user-profile model store, auto-update, broader default listen address, 0/3 visual accuracy in this probe, 3-5x slower"
+    },
+    {
+      "runtime": "ONNX Runtime GenAI",
+      "status": "not verified",
+      "embedding": "native library",
+      "pros": "MIT, Windows x64, edge deployment",
+      "cons": "model conversion/quantization burden; Qwen3.5/Gemma 4 multimodal support not established in this environment; no local models"
+    },
+    {
+      "runtime": "OpenVINO GenAI",
+      "status": "not verified",
+      "embedding": "native library",
+      "pros": "Intel CPU/GPU/NPU, Qwen3-VL-4B and Gemma 4 listed",
+      "cons": "large runtime, IR conversion, NPU context limits, no local models"
+    }
+  ],
+  "decision": "VLM value not proven; defer runtime selection. If a later model earns its place, embedded llama.cpp is the only runtime with a measured, app-owned, offline lifecycle in this environment."
+}
