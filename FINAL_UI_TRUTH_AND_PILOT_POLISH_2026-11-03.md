@@ -164,7 +164,9 @@ not treated as the final candidate.
 | `a01ddcf` | stopped/interrupted/partial badge truthfulness; **built as 0.9.2** |
 
 The release build recorded `source_commit=a01ddcfc443f56b5532cc7a17cc5ba519409e4cb`,
-`source_dirty=false`, `source_override=false`.
+`source_dirty=false`, `source_override=false`. The documentation successor
+`3a4681b` records the accepted candidate, installed evidence and USB hashes; it
+changes no production source.
 
 ### 5.2 Intermediate 0.9.1 (not delivered)
 
