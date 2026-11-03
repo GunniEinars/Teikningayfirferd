@@ -1,0 +1,741 @@
+{
+  "case": "mixed-legacy",
+  "pipeline": {
+    "offline_full_review": true,
+    "offline_ocr": true,
+    "native_dimension_comparison": true,
+    "visual_step": true,
+    "provider_configured": false
+  },
+  "stages": {
+    "scan": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 0.441,
+      "stderr_tail": null
+    },
+    "extract": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 0.548,
+      "stderr_tail": null
+    },
+    "index": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 293.144,
+      "stderr_tail": null,
+      "indexed": 4,
+      "references": 62,
+      "analysis_coverage": {
+        "coverage_version": "1.6.0",
+        "run_id": "run-20261103-162007-856df3bd",
+        "pass_id": "covpass-70c97cfa8abe4c46b2be0799cc776d76",
+        "pass_status": "completed",
+        "pages_evaluated": 4,
+        "status": "fully_analyzed",
+        "task_complete": true,
+        "pages_total": 4,
+        "extraction": {
+          "extracted": 3,
+          "alternative_required": 1,
+          "failed": 0,
+          "pending": 0,
+          "processing": 0
+        },
+        "ocr_required_pages": 3,
+        "ocr_completed_pages": 3,
+        "ocr_regions_total": 27,
+        "ocr_regions_completed": 27,
+        "ocr_regions_unread": 0,
+        "ocr_regions_inspected_no_text": 0,
+        "ocr_regions_no_text": 0,
+        "indexing_eligible_pages": 4,
+        "indexing_states": {
+          "indexed": 4
+        },
+        "reference_extraction": {
+          "references": 62,
+          "pages_with_references": 4,
+          "resolution_states": {
+            "resolved_self": 6,
+            "resolved_unique": 6,
+            "target_absent": 50
+          }
+        },
+        "engineering_rules": "not_run",
+        "engineering_analysis_status": "not_evaluated",
+        "findings_total": null,
+        "identity_coverage": {
+          "required_pages": 4,
+          "selected_pages": 4,
+          "resolved_pages": 4,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 2,
+          "native_supported_pages": 2,
+          "ocr_supported_pages": 2,
+          "filename_only_pages": 0,
+          "conflicting_pages": 4,
+          "competing_titleblock_pages": 0
+        },
+        "engineering_evidence": {
+          "annotations_total": 98,
+          "annotations_native": 78,
+          "annotations_ocr": 20,
+          "pages_with_annotations": 4
+        },
+        "ocr_engineering_evidence": {
+          "annotations_total": 20,
+          "annotations_current": 20,
+          "annotations_stale": 0,
+          "geometry_corroborated": 0,
+          "geometry_corroborated_stale": 0,
+          "comparison_admitted": 0,
+          "comparison_admitted_stale": 0,
+          "observed_advisory": 20,
+          "ambiguous_advisory": 0,
+          "other_advisory": 0,
+          "advisory_stale": 0,
+          "pages": 2,
+          "pages_current": 2,
+          "pages_stale": 0,
+          "deferred_comparison_candidates": 0
+        },
+        "overall_status": "partially_analyzed",
+        "limitations": [
+          "1 page(s) required an alternative read",
+          "native extraction is incomplete",
+          "native evidence is complete; OCR not required",
+          "50 reference(s) are unresolved or ambiguous",
+          "20 printed dimension annotation(s) were recovered by local OCR; an OCR value is advisory unless independent native vector geometry and scale corroborate it",
+          "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+        ]
+      }
+    },
+    "detect": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 0.842,
+      "stderr_tail": null,
+      "findings_total": 19,
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.14.0",
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "comparisons_inserted": 0,
+        "findings_inserted": 0,
+        "ocr_observations": 0,
+        "ocr_assisted_comparisons": 0,
+        "ocr_assisted_findings": 0,
+        "cross_view_status": "completed",
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_pairs_admitted": 0,
+        "engineering_complete": false,
+        "engineering_gap_reason": "no_comparable_subjects",
+        "refusal_counts": {}
+      }
+    },
+    "visual": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 1.463,
+      "stderr_tail": null,
+      "status": "insufficient",
+      "analysis_coverage": null
+    },
+    "run_status": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 0.444
+    },
+    "review_contract": {
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 0.676
+    }
+  },
+  "run_id": "run-20261103-162007-856df3bd",
+  "run_status": {
+    "status": "completed",
+    "pages": 4,
+    "files": 3,
+    "errors": 0,
+    "counts": {
+      "phase3": 19,
+      "visual": 0,
+      "total": 19,
+      "by_review_status": {
+        "unreviewed": 19
+      },
+      "by_severity": {
+        "inquiry": 15,
+        "warning": 4
+      }
+    },
+    "reconciliation": {
+      "pages_requiring_ocr": 3,
+      "pages_ocr_completed": 3,
+      "pages_ocr_incomplete": 0,
+      "v1_complete": true,
+      "processing_complete": true,
+      "accountability_complete": true,
+      "outstanding_work": 1
+    }
+  },
+  "contract": {
+    "run_status": "completed",
+    "pages": 4,
+    "files": 3,
+    "counts": {
+      "findings_total": 19,
+      "findings_by_review_status": {
+        "unreviewed": 19
+      },
+      "findings_by_severity": {
+        "warning": 4,
+        "inquiry": 15
+      },
+      "finding_kinds": {
+        "phase3_finding": 19
+      }
+    },
+    "comparisons": {
+      "total": 0,
+      "by_outcome": {},
+      "by_state": {},
+      "by_kind": {},
+      "current": 0,
+      "stale": 0,
+      "by_current_state": {}
+    },
+    "engineering_evidence": {
+      "annotations_total": 98,
+      "annotations_native": 78,
+      "annotations_ocr": 20
+    },
+    "identity_coverage": {
+      "required_pages": 4,
+      "resolved_pages": 4,
+      "ambiguous_pages": 0,
+      "unresolved_pages": 0,
+      "ocr_supported_pages": 2,
+      "native_supported_pages": 2
+    },
+    "ocr": {
+      "required_pages": 3,
+      "completed_pages": 3,
+      "regions_total": 27,
+      "regions_completed": 27,
+      "annotations_total": 20,
+      "annotations_current": 20,
+      "annotations_stale": 0,
+      "geometry_corroborated": 0,
+      "comparison_admitted": 0,
+      "advisory": 20
+    },
+    "coverage": {
+      "status": "fully_analyzed",
+      "pass_status": "completed",
+      "task_complete": true,
+      "engineering_rules": "partial",
+      "visual_pass_complete": true,
+      "overall_status": "partially_analyzed",
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "failure_reason": null,
+          "durable_status": "insufficient",
+          "durable_paused": false,
+          "durable_stopped": false,
+          "task_states": {
+            "completed": 6,
+            "deferred": 2
+          },
+          "pending_tasks": 0,
+          "running_tasks": 0,
+          "failed_tasks": 0,
+          "provider_live": false,
+          "live_requests": 0,
+          "unresolved_mandatory": 54,
+          "unresolved_advisory": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          }
+        },
+        "v1": null
+      }
+    },
+    "native_comparison": {
+      "status": "completed",
+      "version": "1.14.0",
+      "pairs_considered": 0,
+      "pairs_admitted": 0,
+      "pairs_refused": 0,
+      "equal_comparisons": 0,
+      "different_comparisons": 0,
+      "comparisons_inserted": 0,
+      "findings_inserted": 0,
+      "ocr_observations": 0,
+      "ocr_assisted_comparisons": 0,
+      "ocr_assisted_findings": 0,
+      "cross_view_status": "completed",
+      "cross_view_pairs_admitted": 0,
+      "cross_revision_status": "not_applicable",
+      "cross_revision_pairs_admitted": 0,
+      "engineering_complete": false,
+      "engineering_gap_reason": "no_comparable_subjects"
+    },
+    "provider_accounting": null,
+    "source_freshness": {
+      "status": "current",
+      "current": true,
+      "stale": false,
+      "verification_limited": false,
+      "source_root_available": true,
+      "checked_files": 3
+    }
+  },
+  "assistant_info": {
+    "version": "1.3.0",
+    "language": "is",
+    "answer_language": "is",
+    "question_languages": [
+      "is",
+      "en"
+    ],
+    "capabilities": {
+      "review_assistant": true,
+      "grounded_retrieval": true,
+      "selected_record_context": true,
+      "english_question_variants": true,
+      "short_selected_record_followups": true,
+      "model_required": false,
+      "network_required": false
+    },
+    "intent_count": 17
+  },
+  "assistant": {
+    "overview": {
+      "ok": true,
+      "elapsed_s": 0.79,
+      "intent": "overview.summary",
+      "status": "answered",
+      "supported": true,
+      "warnings": [],
+      "facts_summary": {
+        "findings": {
+          "total": 19,
+          "current": 19,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 19
+          },
+          "total_by_review_status": {
+            "unreviewed": 19
+          },
+          "pending_current": 19,
+          "pending_stale": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "resolved": 0,
+          "accepted_current": 0,
+          "rejected_current": 0,
+          "resolved_current": 0
+        },
+        "comparisons": {
+          "current": 0,
+          "stale": 0,
+          "equal": 0,
+          "different": 0,
+          "not_comparable": 0,
+          "unresolved": 0,
+          "incomplete": 0,
+          "unknown": 0,
+          "other": 0,
+          "by_group": {
+            "equal": 0,
+            "different": 0,
+            "notComparable": 0,
+            "unresolved": 0,
+            "incomplete": 0,
+            "unknown": 0
+          },
+          "group_labels": {
+            "equal": "Samanburði lokið — gildi samsvara",
+            "different": "Mögulegur munur — krefst yfirferðar",
+            "notComparable": "Ekki sambærilegt — samanburði hafnað",
+            "unresolved": "Óleyst — ekki hægt að meta",
+            "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+            "unknown": "Niðurstaða óskilgreind"
+          },
+          "by_state": {},
+          "different_revision_change": 0,
+          "by_kind": {}
+        }
+      }
+    },
+    "status": {
+      "ok": true,
+      "elapsed_s": 0.669,
+      "intent": "findings.pending",
+      "status": "answered",
+      "supported": true,
+      "warnings": [],
+      "facts_summary": {
+        "findings": {
+          "total": 19,
+          "current": 19,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 19
+          },
+          "total_by_review_status": {
+            "unreviewed": 19
+          },
+          "pending_current": 19,
+          "pending_stale": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "resolved": 0,
+          "accepted_current": 0,
+          "rejected_current": 0,
+          "resolved_current": 0
+        },
+        "comparisons": {
+          "current": 0,
+          "stale": 0,
+          "equal": 0,
+          "different": 0,
+          "not_comparable": 0,
+          "unresolved": 0,
+          "incomplete": 0,
+          "unknown": 0,
+          "other": 0,
+          "by_group": {
+            "equal": 0,
+            "different": 0,
+            "notComparable": 0,
+            "unresolved": 0,
+            "incomplete": 0,
+            "unknown": 0
+          },
+          "group_labels": {
+            "equal": "Samanburði lokið — gildi samsvara",
+            "different": "Mögulegur munur — krefst yfirferðar",
+            "notComparable": "Ekki sambærilegt — samanburði hafnað",
+            "unresolved": "Óleyst — ekki hægt að meta",
+            "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+            "unknown": "Niðurstaða óskilgreind"
+          },
+          "by_state": {},
+          "different_revision_change": 0,
+          "by_kind": {}
+        }
+      }
+    },
+    "ocr": {
+      "ok": true,
+      "elapsed_s": 0.767,
+      "intent": "coverage.ocr",
+      "status": "answered",
+      "supported": true,
+      "warnings": [],
+      "facts_summary": {
+        "findings": {
+          "total": 19,
+          "current": 19,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 19
+          },
+          "total_by_review_status": {
+            "unreviewed": 19
+          },
+          "pending_current": 19,
+          "pending_stale": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "resolved": 0,
+          "accepted_current": 0,
+          "rejected_current": 0,
+          "resolved_current": 0
+        },
+        "comparisons": {
+          "current": 0,
+          "stale": 0,
+          "equal": 0,
+          "different": 0,
+          "not_comparable": 0,
+          "unresolved": 0,
+          "incomplete": 0,
+          "unknown": 0,
+          "other": 0,
+          "by_group": {
+            "equal": 0,
+            "different": 0,
+            "notComparable": 0,
+            "unresolved": 0,
+            "incomplete": 0,
+            "unknown": 0
+          },
+          "group_labels": {
+            "equal": "Samanburði lokið — gildi samsvara",
+            "different": "Mögulegur munur — krefst yfirferðar",
+            "notComparable": "Ekki sambærilegt — samanburði hafnað",
+            "unresolved": "Óleyst — ekki hægt að meta",
+            "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+            "unknown": "Niðurstaða óskilgreind"
+          },
+          "by_state": {},
+          "different_revision_change": 0,
+          "by_kind": {}
+        }
+      }
+    },
+    "why_not": {
+      "ok": true,
+      "elapsed_s": 0.89,
+      "intent": "coverage.why_not_compared",
+      "status": "answered",
+      "supported": true,
+      "warnings": [],
+      "facts_summary": {
+        "findings": {
+          "total": 19,
+          "current": 19,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 19
+          },
+          "total_by_review_status": {
+            "unreviewed": 19
+          },
+          "pending_current": 19,
+          "pending_stale": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "resolved": 0,
+          "accepted_current": 0,
+          "rejected_current": 0,
+          "resolved_current": 0
+        },
+        "comparisons": {
+          "current": 0,
+          "stale": 0,
+          "equal": 0,
+          "different": 0,
+          "not_comparable": 0,
+          "unresolved": 0,
+          "incomplete": 0,
+          "unknown": 0,
+          "other": 0,
+          "by_group": {
+            "equal": 0,
+            "different": 0,
+            "notComparable": 0,
+            "unresolved": 0,
+            "incomplete": 0,
+            "unknown": 0
+          },
+          "group_labels": {
+            "equal": "Samanburði lokið — gildi samsvara",
+            "different": "Mögulegur munur — krefst yfirferðar",
+            "notComparable": "Ekki sambærilegt — samanburði hafnað",
+            "unresolved": "Óleyst — ekki hægt að meta",
+            "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+            "unknown": "Niðurstaða óskilgreind"
+          },
+          "by_state": {},
+          "different_revision_change": 0,
+          "by_kind": {}
+        }
+      }
+    },
+    "english": {
+      "ok": true,
+      "elapsed_s": 0.704,
+      "intent": "overview.summary",
+      "status": "answered",
+      "supported": true,
+      "warnings": [],
+      "facts_summary": {
+        "findings": {
+          "total": 19,
+          "current": 19,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 19
+          },
+          "total_by_review_status": {
+            "unreviewed": 19
+          },
+          "pending_current": 19,
+          "pending_stale": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "resolved": 0,
+          "accepted_current": 0,
+          "rejected_current": 0,
+          "resolved_current": 0
+        },
+        "comparisons": {
+          "current": 0,
+          "stale": 0,
+          "equal": 0,
+          "different": 0,
+          "not_comparable": 0,
+          "unresolved": 0,
+          "incomplete": 0,
+          "unknown": 0,
+          "other": 0,
+          "by_group": {
+            "equal": 0,
+            "different": 0,
+            "notComparable": 0,
+            "unresolved": 0,
+            "incomplete": 0,
+            "unknown": 0
+          },
+          "group_labels": {
+            "equal": "Samanburði lokið — gildi samsvara",
+            "different": "Mögulegur munur — krefst yfirferðar",
+            "notComparable": "Ekki sambærilegt — samanburði hafnað",
+            "unresolved": "Óleyst — ekki hægt að meta",
+            "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+            "unknown": "Niðurstaða óskilgreind"
+          },
+          "by_state": {},
+          "different_revision_change": 0,
+          "by_kind": {}
+        }
+      }
+    }
+  },
+  "reports": {
+    "management": {
+      "ok": true,
+      "elapsed_s": 1.625,
+      "bytes": 258763,
+      "pages": 5,
+      "report_version": "1.5.9",
+      "contract_version": null,
+      "exists": true
+    },
+    "detailed": {
+      "ok": true,
+      "elapsed_s": 27.423,
+      "bytes": 5328878,
+      "pages": 61,
+      "report_version": "1.5.9",
+      "contract_version": null,
+      "exists": true
+    }
+  },
+  "funnel": {
+    "pages": 4,
+    "identities": 4,
+    "annotations_total": 98,
+    "annotation_status": {
+      "ambiguous": 1,
+      "observed": 31,
+      "refused": 5,
+      "supported": 61
+    },
+    "boundary_basis": {
+      "dimension_line_stroke": 67,
+      "not_applicable": 31
+    },
+    "subject_associations": {},
+    "comparisons": {},
+    "native_comparison": {
+      "status": "completed",
+      "version": "1.14.0",
+      "pairs_considered": 0,
+      "pairs_admitted": 0,
+      "pairs_refused": 0,
+      "pairs_suppressed_by_subject_anchor": 0,
+      "related_page_pairs": 3,
+      "related_page_pairs_without_subject": 3,
+      "subject_pages_covered": 0,
+      "equal_comparisons": 0,
+      "different_comparisons": 0,
+      "findings_inserted": 0,
+      "engineering_complete": false,
+      "engineering_gap_reason": "no_comparable_subjects",
+      "refusal_counts": {},
+      "cross_view_status": "completed",
+      "cross_view_pairs_admitted": 0,
+      "cross_revision_status": "not_applicable",
+      "cross_revision_pairs_admitted": 0,
+      "cross_revision_refusal_counts": {},
+      "ocr_observations": 0,
+      "duration_ms": 14.057
+    },
+    "relationships": {
+      "drawing_mentions_drawing": 18,
+      "drawing_references_drawing": 38,
+      "identity_of_page": 4,
+      "marker_belongs_to_drawing": 46,
+      "marker_points_to_drawing": 3
+    }
+  },
+  "total_elapsed_s": 297.558
+}
