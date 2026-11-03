@@ -403,6 +403,14 @@ ok(
   /v2ResumeModeRefused\(job\)/.test(verkefniTs) &&
     /analysis\.resume\.v2FreshRequired/.test(verkefniTs),
 );
+const i18nResumeCopy = readFileSync(join(srcDir, "i18n.ts"), "utf8");
+ok(
+  "a stopped/interrupted badge does not promise a resume the engine may refuse",
+  !/runStatus\.(stopped|interrupted|partial)": "[^"]*hægt að halda áfram/.test(i18nResumeCopy) &&
+    !/analysis\.stage\.stopped": "[^"]*hægt að halda áfram/.test(i18nResumeCopy) &&
+    !/results\.reconciliation\.stopped": "[^"]*hægt að halda áfram/.test(i18nResumeCopy) &&
+    /analysis\.resumeAvailable/.test(i18nResumeCopy),
+);
 ok(
   "a resume success toast is not shown before the engine accepts it",
   /Beiðni um að halda greiningu áfram send/.test(stateTsNav),

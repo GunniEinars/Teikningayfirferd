@@ -1,0 +1,26 @@
+{
+  "record": "FINAL UI TRUTH - installed 0.9.1 status display after correction",
+  "date": "2026-11-03",
+  "environment": "installed Teikningayfirferd 0.9.1, isolated copy of the preserved 44-sheet V2 run, CDP target http://tauri.localhost/",
+  "observed": {
+    "samples": 100,
+    "samples_with_false_not_started": 0,
+    "samples_with_false_ocr_unknown": 0,
+    "samples_with_both_false_labels": 0,
+    "samples_with_loading_placeholder": 31,
+    "first_false_label_ms": null,
+    "last_false_label_ms": null,
+    "first_correct_state_ms": 6395,
+    "correct_state": "V2 = Að hluta (43 unresolved), OCR = available"
+  },
+  "source_shapes": {
+    "run_status_reconciliation_has_v2": false,
+    "visual_status_reconciliation_has_v2": true,
+    "visual_status_v2_status": "insufficient",
+    "visual_status_v2_complete": false,
+    "visual_status_unresolved_mandatory": 43,
+    "contract_comparisons_current": 13
+  },
+  "classification": "installed 0.9.1 corrected projection: 0/100 samples showed the false pair; 31/100 in-flight samples showed the loading placeholder, then V2 = Að hluta / OCR available",
+  "correction": "statusLoading flag + loading/unavailable placeholders; merged contract/visual reconciliation priority; OCR status refresh and subscription"
+}

@@ -23,8 +23,9 @@ Record: `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`; sanitized evidence:
   resume a non-V2 run as V2 is unchanged. A historical-V1 run now shows the
   fresh-full-review guidance instead of `Hægt er að halda greiningu áfram`; a
   structured `analysis_mode_refused` failure kind produces the same guidance
-  instead of engine prose, and a resume request no longer shows a premature
-  success toast.
+  instead of engine prose, a resume request no longer shows a premature success
+  toast, and the stopped/interrupted/partial status badges no longer promise
+  "hægt að halda áfram" when the engine may refuse the resume.
 - **Detailed PDF native Save As (verified).** The installed 0.9.0 app wrote a
   valid 47-page detailed report through the native Windows Save As dialog
   (1,763,055 bytes, SHA-256 `587D29AF…`); the artifact was relocated from the

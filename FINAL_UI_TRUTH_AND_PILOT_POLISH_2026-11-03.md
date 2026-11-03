@@ -120,6 +120,10 @@ UI correction:
   `Greiningu haldið áfram.`; it shows the truthful
   `Beiðni um að halda greiningu áfram send.` and the card reports the actual
   outcome.
+- The stopped/interrupted/partial status badges no longer append
+  `— hægt að halda áfram`; they state the status only. The progress card still
+  says explicitly when a resume is available, and the fresh-review guidance is
+  shown when it is not.
 - A fresh full review is the next action and reuses completed extraction work;
   the engine's recovery/resume semantics and full-review admission are unchanged.
 
