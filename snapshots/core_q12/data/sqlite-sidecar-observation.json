@@ -1,0 +1,28 @@
+{
+ "scope": "CORE-Q12R2 read-only SQLite sidecar observation",
+ "journal_mode": "wal",
+ "source_had_wal_sidecar": false,
+ "source_had_shm_sidecar": false,
+ "initial_files": {
+  "bim_review.sqlite3": 34988032
+ },
+ "after_first_read": {
+  "bim_review.sqlite3": 34988032,
+  "bim_review.sqlite3-shm": 32768,
+  "bim_review.sqlite3-wal": 0
+ },
+ "after_second_read": {
+  "bim_review.sqlite3": 34988032,
+  "bim_review.sqlite3-shm": 32768,
+  "bim_review.sqlite3-wal": 0
+ },
+ "created_by_first_read": [
+  "bim_review.sqlite3-shm",
+  "bim_review.sqlite3-wal"
+ ],
+ "removed_by_first_read": [],
+ "modified_by_first_read": [],
+ "second_read_changed_sizes": false,
+ "immutable_mode_used": false,
+ "note": "The builder uses a mode=ro SQLite URI. A read-only connection to a WAL database can still create or touch -wal/-shm sidecars because SQLite must map the shared-memory index. This observation records the actual effect on a copy; it does not use immutable mode, which would be unsafe for a changing database."
+}

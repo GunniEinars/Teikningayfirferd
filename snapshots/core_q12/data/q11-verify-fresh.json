@@ -1,0 +1,130 @@
+{
+ "scope": "CORE-Q11 adversarial verification of grid-axis classification and review package",
+ "checks": {
+  "status_counts": {
+   "non_grid_dimension": 1466,
+   "grid_axis_span_confirmed": 108,
+   "inset_or_face_dimension": 9,
+   "ambiguous_axis_identity": 8,
+   "ambiguous_geometry": 10,
+   "insufficient_scale_evidence": 1
+  },
+  "confirmed_count": 108,
+  "confirmed_primary": 98,
+  "confirmed_duplicate": 10,
+  "inset_count": 9,
+  "ambiguous_geometry_count": 10,
+  "ambiguous_axis_identity_count": 8,
+  "insufficient_scale_count": 1,
+  "value_independent_pair_identities": 98,
+  "distinct_inset_values": [
+   5520.0,
+   5670.0,
+   7380.0,
+   8520.0,
+   14290.0
+  ],
+  "q9_selected": 108,
+  "q9_confirmed_current": 98,
+  "q9_unconfirmed_current": 10,
+  "q9_unmatched_current": 0,
+  "persisted_counts": {
+   "visual_comparisons": 13,
+   "visual_findings": 0,
+   "dimension_annotations": 2983
+  },
+  "relationship_readiness": {
+   "AMBIGUOUS_OR_COMPETING_EVIDENCE": 28,
+   "READY_FOR_ENGINEER_SIGNOFF": 7,
+   "REQUIRES_MORE_SOURCE_EVIDENCE": 356
+  },
+  "relationship_candidate_count": 391,
+  "ready_pairs": [
+   "SHEET-010->SHEET-012",
+   "SHEET-011->SHEET-013"
+  ],
+  "inspection_validation": {
+   "supplied": true,
+   "valid_relationship_count": 7,
+   "valid_relationship_keys": [
+    {
+     "source_page": "SHEET-010",
+     "target_page": "SHEET-012",
+     "axis_pair": [
+      "A10",
+      "A11"
+     ],
+     "printed_value": 7400.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-010",
+     "target_page": "SHEET-012",
+     "axis_pair": [
+      "A10",
+      "A9"
+     ],
+     "printed_value": 5820.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-010",
+     "target_page": "SHEET-012",
+     "axis_pair": [
+      "A11",
+      "A12"
+     ],
+     "printed_value": 7580.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-010",
+     "target_page": "SHEET-012",
+     "axis_pair": [
+      "A8",
+      "A9"
+     ],
+     "printed_value": 7380.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-011",
+     "target_page": "SHEET-013",
+     "axis_pair": [
+      "A12",
+      "A13"
+     ],
+     "printed_value": 7580.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-011",
+     "target_page": "SHEET-013",
+     "axis_pair": [
+      "A13",
+      "A14"
+     ],
+     "printed_value": 7400.0,
+     "scale_denominator": 50
+    },
+    {
+     "source_page": "SHEET-011",
+     "target_page": "SHEET-013",
+     "axis_pair": [
+      "A14",
+      "A15"
+     ],
+     "printed_value": 8549.0,
+     "scale_denominator": 50
+    }
+   ],
+   "errors": []
+  }
+ },
+ "failures": [],
+ "passed": true,
+ "limitations": [
+  "This verifies deterministic invariants and the preserved evidence set, not engineering correctness of any real grid span.",
+  "No comparison admission, finding generation, provider, OCR, VLM, installer or installed-data path was exercised."
+ ]
+}

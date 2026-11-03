@@ -1,0 +1,388 @@
+{
+ "scope": "CORE-Q12 preserved uncommitted-work baseline",
+ "branch": "review/stage3-source-freeze-2026-10-23",
+ "head": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "core_q11_checkpoint": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "core_q11_checkpoint_type": "commit",
+ "status_sha256": "8ca328686f6c1a2ab2560c3dde906a9de9378129a7f962237d23c2bd6f9cc3ca",
+ "status_line_count": 58,
+ "entries": [
+  {
+   "status": " M",
+   "path": "AGENTS.md",
+   "sha256": "7d916009a7704d1e5767190ae3f6d143868c0e12c7262add9b96a8050c9f3830",
+   "size": 106987
+  },
+  {
+   "status": " M",
+   "path": "ARCHITECTURE.md",
+   "sha256": "fa2c2a3a9519ee29874c2edc1e8c8d92b0b06a20b8631b219f9478a848955d6a",
+   "size": 203644
+  },
+  {
+   "status": " M",
+   "path": "BUILD.md",
+   "sha256": "3337715048f2053888992b829c43f3f613af85666f2e1b4a502a65849ef4c706",
+   "size": 42253
+  },
+  {
+   "status": " M",
+   "path": "CHANGELOG.md",
+   "sha256": "633cdeb62a86379a40417fa8f4425085e8dfed1e1e110ab56859b2052c3b627c",
+   "size": 493012
+  },
+  {
+   "status": " M",
+   "path": "README.md",
+   "sha256": "9754ef71509a314aa05e6c3735bda453049d6eea28489ce87cd69be5a121bdb8",
+   "size": 99868
+  },
+  {
+   "status": " M",
+   "path": "TESTING.md",
+   "sha256": "ad9b98f293bdc955d78d56904cb647155db3bdd4c8d148353c4003db92a9e224",
+   "size": 216936
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/report_pdf.py",
+   "sha256": "06992cc80fcca8c53604fc87b05475bdbae8f1dab21cd99a461712c37c24a04f",
+   "size": 205664
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/review_assistant.py",
+   "sha256": "cf7b7a4e7e0503a6c6d57e714a95458f4e4df09a348fdda3c472bef7f2c5bda0",
+   "size": 132133
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/review_contract.py",
+   "sha256": "49123c1ca3a1d5ac01464aac381cb7d09c3b78d3a4c371c099e06bfd6ba515e9",
+   "size": 209435
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_core_q7_comparison_relationship_truth.py",
+   "sha256": "fcb119ddae4ae21fa1dbc04cca1aceb5bd5abf2644d9daff15b8d0ae782f7283",
+   "size": 22900
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_phase23_release_integration.py",
+   "sha256": "b77bf06cb5d00e2ebb6b2b9f736004c16e30ec626cbb0ba8b84f5a480148edaa",
+   "size": 6514
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_stage4b_p1_provenance.py",
+   "sha256": "cdfb9726469e257afd2d0816962023c77b6edc4ff1ca78c7d80e735964a5b621",
+   "size": 11937
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_wp6_review_assistant.py",
+   "sha256": "4e3778a2b6dce4bb4d31a3d6ae52339dd66a6c75b76e0bffcb3184de74df6baf",
+   "size": 42551
+  },
+  {
+   "status": " M",
+   "path": "build_release.ps1",
+   "sha256": "117794e8618f6e65bdcd318d44349db8226cdbeee0951e32a589fb0333343de4",
+   "size": 56941
+  },
+  {
+   "status": " M",
+   "path": "desktop/bridge/bim_bridge.py",
+   "sha256": "163b884e2129f5bf09fe66ea7f48f34c523a999fa949035ebdd74ed8bae1ab76",
+   "size": 180920
+  },
+  {
+   "status": " M",
+   "path": "desktop/package.json",
+   "sha256": "073b289ae4a0a12fa66e515e5f823cf745082bc0af3097e89743375d5bd6ccc5",
+   "size": 1529
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/assistant_contract_test.mjs",
+   "sha256": "cd7386dde58bad94aa2803f0831d2d3f1bda229455586a0788c166c6d2d27797",
+   "size": 8626
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/assistant_state_test.mjs",
+   "sha256": "6b8fe61b1dca189881f7fa00c2ba5bb861cff341926b96789e92daebdb7e5db9",
+   "size": 3308
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/layout_contract_test.mjs",
+   "sha256": "9a60690527de4980cd9c330283de2afd1002e40a9d924ccbef283aa377c241b4",
+   "size": 35728
+  },
+  {
+   "status": " M",
+   "path": "desktop/src-tauri/src/commands.rs",
+   "sha256": "abd3d06cbb57e3c8caab14e003a28ecb5a55ee49632fd7ba049ec26d1ac537a3",
+   "size": 145151
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/api.ts",
+   "sha256": "6d5019e5f003e0be3a3957ba731f314f37ce677959789b420d325a1f8432a875",
+   "size": 10991
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/assistant_state.ts",
+   "sha256": "8b0ae6aa5555aba27604e25e383204c1981c3b64516bc8d95167149eb62d053a",
+   "size": 2477
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/i18n.ts",
+   "sha256": "4f31b9d9e8a87f17b8488bbeb2efbad9ec179ec514492685204f30e80251c67d",
+   "size": 92325
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/styles/components.css",
+   "sha256": "a9083b6364ca6dfc8fc18053ef3284d6c196676ff783af13ae3ed301a2bf06ef",
+   "size": 20820
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/types.ts",
+   "sha256": "197d7206f5bffd5e971dc80133feb00e1c48c179839320171b3eee6192305f73",
+   "size": 54962
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/views/nidurstodur.ts",
+   "sha256": "6b4e69022c68d5c0084139f4dd6242c7684605a35d99d172d123456a9d4843f4",
+   "size": 163823
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+   "sha256": "eef5155c51f6ba1ddfed5520756039067d0ba9707f47bfee8afb69491a48a3b6",
+   "size": 45802
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md",
+   "sha256": "ba65fa12d98dbb0afef134e67966300b82c9139b2dff0610f8096e4432406f97",
+   "size": 43657
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md",
+   "sha256": "60fa91f7f93cfd23bb11006c9bb83f493610b12677107df205e56b7bdc80d711",
+   "size": 29071
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md",
+   "sha256": "419e3a59967280ddb083eaa2c9241b205f0ecb0f4ce598403108b1744c464e8f",
+   "size": 64477
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_5_TOOL_AUGMENTED_RESULTS_QA_QUALIFICATION.md",
+   "sha256": "07f9fa84a04b9a8b33ced2704b45336b8c3b325cf6da968ae902507457a0367f",
+   "size": 37515
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md",
+   "sha256": "8a02114a25d93686b88d538cef8e26132fd76edf5c7acb71bff67e06c8373bf3",
+   "size": 22562
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md",
+   "sha256": "28c5b0302a36864ec31117e340174617c51ec95393d6e5ce241c0f2c023b18b5",
+   "size": 20848
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md",
+   "sha256": "05a273d932ff05b70652db75bb58b709c4ab5f9f90c873088d1c24b7f8f0ab53",
+   "size": 17340
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md",
+   "sha256": "ec3973b88a4422791d333c86128a50789ff767ba77810319cf4a9fa51b798319",
+   "size": 33239
+  },
+  {
+   "status": "??",
+   "path": "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+   "sha256": "628a5b0337d5fe6b417472710aeb2c09fc6c7e1182e0b9011524a9d8bbfd41af",
+   "size": 32033
+  },
+  {
+   "status": "??",
+   "path": "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+   "sha256": "6a44c47deb7d27b8e8c508dd11b6152366045d39c11f4fd09a3ee77665e54dcd",
+   "size": 22806
+  },
+  {
+   "status": "??",
+   "path": "CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md",
+   "sha256": "eb9c09c1c65213c2ab148af10fadac9113e581f7fc5b2c9045edcc548cbc9713",
+   "size": 27689
+  },
+  {
+   "status": "??",
+   "path": "CORE_RESULTS_9_FINDING_EVIDENCE_NATIVE_ACCEPTANCE.md",
+   "sha256": "4a02d0f835e908f1f057975e20faf442f077384049b99db3a168bb01c9bb6c8f",
+   "size": 19605
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/_core_q8_fixture.py",
+   "sha256": "52eac3fa96fdb06bb6ce17fef82ad1eaaf540d698ca7a3730148258b68825929",
+   "size": 11661
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_ai_6_context_assistant.py",
+   "sha256": "dbaa629bce7f5ce07f358e0c21c48cc7a1422bd4894f6dcf1d459abcc9a73e07",
+   "size": 17983
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+   "sha256": "f9b2f635badf055a70ed437146213370fe8a1f1e445fbc1b63c2e865ae6905b2",
+   "size": 7236
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_reports_1_consistency.py",
+   "sha256": "71ceb34754c8fcff33d2cae0c97cf4693922e57e7d380ed6ecac803fc8b49187",
+   "size": 7139
+  },
+  {
+   "status": "??",
+   "path": "desktop/scripts/assistant_context_test.mjs",
+   "sha256": "9c2d9ece3a2f5a73a151430d17987e7cdf4d6e087a78c124a2ee4fd3726f0fc6",
+   "size": 4202
+  },
+  {
+   "status": "??",
+   "path": "desktop/src/assistant_context.ts",
+   "sha256": "f87fe64cb9fbef9d9b04a01dd25f93422acc23a4db33fdd28f4f57ad0eff5988",
+   "size": 3559
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_1/",
+   "file_count": 24,
+   "aggregate_sha256": "768bdd4233f0750f63c71b0625fea10a4b15f20d1b4655cf81659f67913340bd"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_2/",
+   "file_count": 39,
+   "aggregate_sha256": "fbd376def68cd238450bd64d50a2f678e134db686d7c3a4be7a48f83f86c5087"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_3/",
+   "file_count": 29,
+   "aggregate_sha256": "9c0d2d7457f84fcb5be3dda8a6adeb8a2464c7d7ae800118ce356d528903ecd3"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_4/",
+   "file_count": 15,
+   "aggregate_sha256": "7e031b254298b5bf6a8ae8f71a8f40426b24129f68bfed21736f5a94bf5d1ae5"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_5/",
+   "file_count": 15,
+   "aggregate_sha256": "df6fd1fd3cfeecdc0ee8ad4cd75edc248ac2e35d5bddad182dc70556fe4d76f9"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_6/",
+   "file_count": 4,
+   "aggregate_sha256": "d81285b87ce975b002a537d904cd48b9f85cc23599e02cf933f0731d209f35d4"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_6r/",
+   "file_count": 15,
+   "aggregate_sha256": "2c2d55df302c970c5f75dac3837cce32bfee233c4570fd064299676e7e8eab4f"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_7/",
+   "file_count": 14,
+   "aggregate_sha256": "aeddec3e10d70560b2054d4b6f5fc14a8a046649b61cbced5814cfb30fee3ebe"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_8/",
+   "file_count": 15,
+   "aggregate_sha256": "3a73655c131e107d2baba57a19cf70bd144ecd171a14d608ebc0f113564f34c6"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_q8/",
+   "file_count": 13,
+   "aggregate_sha256": "923d056cc09152f7ed20e0468505ebe3cf00ed566d64aec867164701530146ad"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_q9/",
+   "file_count": 8,
+   "aggregate_sha256": "7e84efb8bd549318b2de71054656a0b61906326ea9472e8ea0f3bb5fb8b54d80"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_reports_1/",
+   "file_count": 98,
+   "aggregate_sha256": "8ed1705ffe165f7020c78b25be5fe0e4abb826accbc7ba5ee2d1f9605eaaf4bf"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_results_9/",
+   "file_count": 14,
+   "aggregate_sha256": "ad5998ca8913a8328946ca33b171bb08d44b052b3e87e74e144e46aa2cb6de82"
+  }
+ ],
+ "note": "CORE-Q12 preserved every unrelated tracked/untracked path. The entries above are the pre-slice baseline captured before the slice. CORE-Q12 intentionally updated only the four canonical Markdown files listed in q12_intentional_doc_updates; their pre-slice hashes remain in entries, and their post-slice hashes are recorded here. No other pre-existing path was modified.",
+ "q12_intentional_doc_updates": [
+  {
+   "path": "AGENTS.md",
+   "pre_slice_sha256": "7d916009a7704d1e5767190ae3f6d143868c0e12c7262add9b96a8050c9f3830",
+   "post_slice_sha256": "8aeebcaad82deeae67fc976c26773c4c80e8a0d5e0cb4282f5531a227857faec",
+   "size": 109787
+  },
+  {
+   "path": "ARCHITECTURE.md",
+   "pre_slice_sha256": "fa2c2a3a9519ee29874c2edc1e8c8d92b0b06a20b8631b219f9478a848955d6a",
+   "post_slice_sha256": "d4b8c7161a8ba614b9426df9be01c48e46969dafe4658a15dc0da8efb9f0c8bd",
+   "size": 206686
+  },
+  {
+   "path": "CHANGELOG.md",
+   "pre_slice_sha256": "633cdeb62a86379a40417fa8f4425085e8dfed1e1e110ab56859b2052c3b627c",
+   "post_slice_sha256": "eab76e2bd10763be7561c46baaf9785aa896e22483efb59c078d61b90b61bc6d",
+   "size": 495654
+  },
+  {
+   "path": "TESTING.md",
+   "pre_slice_sha256": "ad9b98f293bdc955d78d56904cb647155db3bdd4c8d148353c4003db92a9e224",
+   "post_slice_sha256": "eeb2bb249582853efd15dd10cfeaba2fa9f0f0014cbb2242775ca0d4366460fe",
+   "size": 217855
+  }
+ ],
+ "raw_status_line_count": 63,
+ "preserved_entries_sha256": "3869a96e9c4b569003ee1f494ce40e92ea73bc66b2d1d8b3ef0e81cb77bfa60b"
+}

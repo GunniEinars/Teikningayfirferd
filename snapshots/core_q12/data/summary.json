@@ -1,0 +1,73 @@
+{
+ "scope": "CORE-Q12 read-only cross-page grid-system correspondence",
+ "version": "1.2.0",
+ "authority": "read_only_correspondence_not_admitted",
+ "run_id_sha_prefix": "b7f0c14aec8a97da",
+ "engine_versions": {
+  "grid_correspondence": "1.2.0",
+  "grid_axis_classification": "1.0.0",
+  "dimension_annotation": "2.10.0",
+  "spatial_geometry": "2.1.0",
+  "index_rule": "2.7.4",
+  "schema": 18
+ },
+ "grid_system_scope": "cross_page",
+ "cross_page_identity": "established_by_supported_evidence_only",
+ "source": {
+  "source_file_count": 44,
+  "source_manifest_digest": "286a464a0a366e710e2edd19ad644960",
+  "source_hashes_sha256": "a3a842a37ec9922de1362a62fffe6ecc58f78c2461044d9505b868039d677671",
+  "expected_source_set_supplied": true,
+  "expected_source_set_digest": "d2afd5f63bd592b21bfb2aea2c41be16d808965a5ab252f3a3dccae2f653f934",
+  "source_set_agreement": true,
+  "source_set_missing_count": 0,
+  "source_set_unexpected_count": 0,
+  "current_on_disk_source_verified": false,
+  "source_freshness_scope": "preserved_source_set_agreement_not_on_disk",
+  "source_freshness_note": "The run's file hashes are compared with the preserved CORE-Q11 source set. This proves the same source bytes are represented, not that those bytes are still present unchanged on disk. On-disk freshness was not established in this isolated build."
+ },
+ "pages": 44,
+ "pages_with_confirmed_grid_systems": 19,
+ "page_pairs_evaluated": 171,
+ "systems_evaluated": 177,
+ "by_classification": {
+  "AMBIGUOUS_OR_COMPETING_GRID_SYSTEM": 18,
+  "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW": 101,
+  "CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE": 2,
+  "INSUFFICIENT_EVIDENCE": 56
+ },
+ "page_pairs_by_classification": {
+  "AMBIGUOUS_OR_COMPETING_GRID_SYSTEM": 18,
+  "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW": 95,
+  "CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE": 2,
+  "INSUFFICIENT_EVIDENCE": 56
+ },
+ "confirmed_page_pairs": 2,
+ "confirmed_systems": 2,
+ "visual_comparisons_created": 0,
+ "visual_findings_created": 0,
+ "subject_identities_created": 0,
+ "review_decisions_created": 0,
+ "q11_reconciliation": {
+  "q11_relationship_candidates": 391,
+  "mapped": 391,
+  "unmapped_count": 0,
+  "counts": [
+   {
+    "q11_readiness": "AMBIGUOUS_OR_COMPETING_EVIDENCE",
+    "q12_classification": "AMBIGUOUS_OR_COMPETING_GRID_SYSTEM",
+    "count": 28
+   },
+   {
+    "q11_readiness": "READY_FOR_ENGINEER_SIGNOFF",
+    "q12_classification": "CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE",
+    "count": 7
+   },
+   {
+    "q11_readiness": "REQUIRES_MORE_SOURCE_EVIDENCE",
+    "q12_classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+    "count": 356
+   }
+  ]
+ }
+}

@@ -1,0 +1,437 @@
+{
+ "version": "1.0.0",
+ "scope": "CORE-Q12R preserved repository baseline and touched-path hashes",
+ "branch": "review/stage3-source-freeze-2026-10-23",
+ "head": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "q11_checkpoint": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "q11_checkpoint_type": "commit",
+ "working_tree_entries": [
+  {
+   "status": " M",
+   "path": "AGENTS.md",
+   "sha256": "0d33956fd8fd0a3970ebabd479bf88c4694e3ad2315a7dbb5aeaf13e18357aa2"
+  },
+  {
+   "status": " M",
+   "path": "ARCHITECTURE.md",
+   "sha256": "aac616d001046e76f47437ad9550a785d99fe815ee6e2e7979a3dee27a35f215"
+  },
+  {
+   "status": " M",
+   "path": "BUILD.md",
+   "sha256": "3337715048f2053888992b829c43f3f613af85666f2e1b4a502a65849ef4c706"
+  },
+  {
+   "status": " M",
+   "path": "CHANGELOG.md",
+   "sha256": "80cce7f5baf2eb7ebbe8ad4fdef3190b3eb4538a8c5b5ac7a97ffb72d3161125"
+  },
+  {
+   "status": " M",
+   "path": "README.md",
+   "sha256": "9754ef71509a314aa05e6c3735bda453049d6eea28489ce87cd69be5a121bdb8"
+  },
+  {
+   "status": " M",
+   "path": "TESTING.md",
+   "sha256": "b4b3a62926f54e7a6ddcf7727c4de44a848f116e3e39d243eb6346bd16588eed"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/report_pdf.py",
+   "sha256": "06992cc80fcca8c53604fc87b05475bdbae8f1dab21cd99a461712c37c24a04f"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/review_assistant.py",
+   "sha256": "cf7b7a4e7e0503a6c6d57e714a95458f4e4df09a348fdda3c472bef7f2c5bda0"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/bim_engine/review_contract.py",
+   "sha256": "49123c1ca3a1d5ac01464aac381cb7d09c3b78d3a4c371c099e06bfd6ba515e9"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/_core_q10_fixture.py",
+   "sha256": "55db997df4a540f88a6955edb25dd3a49e4c902c7d9b07f5d4224349ce073316"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_core_q7_comparison_relationship_truth.py",
+   "sha256": "fcb119ddae4ae21fa1dbc04cca1aceb5bd5abf2644d9daff15b8d0ae782f7283"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_phase23_release_integration.py",
+   "sha256": "b77bf06cb5d00e2ebb6b2b9f736004c16e30ec626cbb0ba8b84f5a480148edaa"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_stage4b_p1_provenance.py",
+   "sha256": "cdfb9726469e257afd2d0816962023c77b6edc4ff1ca78c7d80e735964a5b621"
+  },
+  {
+   "status": " M",
+   "path": "bim_review_engine/tests/test_wp6_review_assistant.py",
+   "sha256": "4e3778a2b6dce4bb4d31a3d6ae52339dd66a6c75b76e0bffcb3184de74df6baf"
+  },
+  {
+   "status": " M",
+   "path": "build_release.ps1",
+   "sha256": "117794e8618f6e65bdcd318d44349db8226cdbeee0951e32a589fb0333343de4"
+  },
+  {
+   "status": " M",
+   "path": "desktop/bridge/bim_bridge.py",
+   "sha256": "163b884e2129f5bf09fe66ea7f48f34c523a999fa949035ebdd74ed8bae1ab76"
+  },
+  {
+   "status": " M",
+   "path": "desktop/package.json",
+   "sha256": "073b289ae4a0a12fa66e515e5f823cf745082bc0af3097e89743375d5bd6ccc5"
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/assistant_contract_test.mjs",
+   "sha256": "cd7386dde58bad94aa2803f0831d2d3f1bda229455586a0788c166c6d2d27797"
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/assistant_state_test.mjs",
+   "sha256": "6b8fe61b1dca189881f7fa00c2ba5bb861cff341926b96789e92daebdb7e5db9"
+  },
+  {
+   "status": " M",
+   "path": "desktop/scripts/layout_contract_test.mjs",
+   "sha256": "9a60690527de4980cd9c330283de2afd1002e40a9d924ccbef283aa377c241b4"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src-tauri/src/commands.rs",
+   "sha256": "abd3d06cbb57e3c8caab14e003a28ecb5a55ee49632fd7ba049ec26d1ac537a3"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/api.ts",
+   "sha256": "6d5019e5f003e0be3a3957ba731f314f37ce677959789b420d325a1f8432a875"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/assistant_state.ts",
+   "sha256": "8b0ae6aa5555aba27604e25e383204c1981c3b64516bc8d95167149eb62d053a"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/i18n.ts",
+   "sha256": "4f31b9d9e8a87f17b8488bbeb2efbad9ec179ec514492685204f30e80251c67d"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/styles/components.css",
+   "sha256": "a9083b6364ca6dfc8fc18053ef3284d6c196676ff783af13ae3ed301a2bf06ef"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/types.ts",
+   "sha256": "197d7206f5bffd5e971dc80133feb00e1c48c179839320171b3eee6192305f73"
+  },
+  {
+   "status": " M",
+   "path": "desktop/src/views/nidurstodur.ts",
+   "sha256": "6b4e69022c68d5c0084139f4dd6242c7684605a35d99d172d123456a9d4843f4"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+   "sha256": "eef5155c51f6ba1ddfed5520756039067d0ba9707f47bfee8afb69491a48a3b6"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md",
+   "sha256": "ba65fa12d98dbb0afef134e67966300b82c9139b2dff0610f8096e4432406f97"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md",
+   "sha256": "60fa91f7f93cfd23bb11006c9bb83f493610b12677107df205e56b7bdc80d711"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md",
+   "sha256": "419e3a59967280ddb083eaa2c9241b205f0ecb0f4ce598403108b1744c464e8f"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_5_TOOL_AUGMENTED_RESULTS_QA_QUALIFICATION.md",
+   "sha256": "07f9fa84a04b9a8b33ced2704b45336b8c3b325cf6da968ae902507457a0367f"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md",
+   "sha256": "8a02114a25d93686b88d538cef8e26132fd76edf5c7acb71bff67e06c8373bf3"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md",
+   "sha256": "28c5b0302a36864ec31117e340174617c51ec95393d6e5ce241c0f2c023b18b5"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md",
+   "sha256": "05a273d932ff05b70652db75bb58b709c4ab5f9f90c873088d1c24b7f8f0ab53"
+  },
+  {
+   "status": "??",
+   "path": "CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md",
+   "sha256": "ec3973b88a4422791d333c86128a50789ff767ba77810319cf4a9fa51b798319"
+  },
+  {
+   "status": "??",
+   "path": "CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md",
+   "sha256": "704370d1c4d49c9e0ad763bad0f0afc7355938db9ddda7ebe69aa6981470da93"
+  },
+  {
+   "status": "??",
+   "path": "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+   "sha256": "628a5b0337d5fe6b417472710aeb2c09fc6c7e1182e0b9011524a9d8bbfd41af"
+  },
+  {
+   "status": "??",
+   "path": "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+   "sha256": "6a44c47deb7d27b8e8c508dd11b6152366045d39c11f4fd09a3ee77665e54dcd"
+  },
+  {
+   "status": "??",
+   "path": "CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md",
+   "sha256": "eb9c09c1c65213c2ab148af10fadac9113e581f7fc5b2c9045edcc548cbc9713"
+  },
+  {
+   "status": "??",
+   "path": "CORE_RESULTS_9_FINDING_EVIDENCE_NATIVE_ACCEPTANCE.md",
+   "sha256": "4a02d0f835e908f1f057975e20faf442f077384049b99db3a168bb01c9bb6c8f"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/bim_engine/grid_correspondence.py",
+   "sha256": "a9880cafed19c1e17be5b80d6b3cef3c09e04157e4972d14f36b51a8d1c789a7"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/_core_q12_fixture.py",
+   "sha256": "1ed31636610fa8d71333f05d61f1f26aa7e94e0cf1d872cad465c3ef0fd368db"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/_core_q8_fixture.py",
+   "sha256": "52eac3fa96fdb06bb6ce17fef82ad1eaaf540d698ca7a3730148258b68825929"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_ai_6_context_assistant.py",
+   "sha256": "dbaa629bce7f5ce07f358e0c21c48cc7a1422bd4894f6dcf1d459abcc9a73e07"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_q12_grid_correspondence.py",
+   "sha256": "1f89a435d20990bdf864f8e8710642a8baaa23c133c40d2dd9ebb5aba9e30283"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_q12_reconciliation.py",
+   "sha256": "e64bd394465a5cb47d62083265c0af89f8d337699cd4bb8122856c80cc6da781"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+   "sha256": "f9b2f635badf055a70ed437146213370fe8a1f1e445fbc1b63c2e865ae6905b2"
+  },
+  {
+   "status": "??",
+   "path": "bim_review_engine/tests/test_core_reports_1_consistency.py",
+   "sha256": "71ceb34754c8fcff33d2cae0c97cf4693922e57e7d380ed6ecac803fc8b49187"
+  },
+  {
+   "status": "??",
+   "path": "desktop/scripts/assistant_context_test.mjs",
+   "sha256": "9c2d9ece3a2f5a73a151430d17987e7cdf4d6e087a78c124a2ee4fd3726f0fc6"
+  },
+  {
+   "status": "??",
+   "path": "desktop/src/assistant_context.ts",
+   "sha256": "f87fe64cb9fbef9d9b04a01dd25f93422acc23a4db33fdd28f4f57ad0eff5988"
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_1/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_2/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_3/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_4/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_5/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_6/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_6r/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_7/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_ai_8/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_q12/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_q8/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_q9/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_reports_1/",
+   "sha256": null
+  },
+  {
+   "status": "??",
+   "path": "snapshots/core_results_9/",
+   "sha256": null
+  }
+ ],
+ "working_tree_counts": {
+  "modified_tracked": 27,
+  "untracked": 38,
+  "total": 65
+ },
+ "q12r_paths": [
+  {
+   "path": "CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md",
+   "sha256": "704370d1c4d49c9e0ad763bad0f0afc7355938db9ddda7ebe69aa6981470da93"
+  },
+  {
+   "path": "AGENTS.md",
+   "sha256": "0d33956fd8fd0a3970ebabd479bf88c4694e3ad2315a7dbb5aeaf13e18357aa2"
+  },
+  {
+   "path": "ARCHITECTURE.md",
+   "sha256": "aac616d001046e76f47437ad9550a785d99fe815ee6e2e7979a3dee27a35f215"
+  },
+  {
+   "path": "CHANGELOG.md",
+   "sha256": "80cce7f5baf2eb7ebbe8ad4fdef3190b3eb4538a8c5b5ac7a97ffb72d3161125"
+  },
+  {
+   "path": "TESTING.md",
+   "sha256": "b4b3a62926f54e7a6ddcf7727c4de44a848f116e3e39d243eb6346bd16588eed"
+  },
+  {
+   "path": "bim_review_engine/bim_engine/grid_correspondence.py",
+   "sha256": "a9880cafed19c1e17be5b80d6b3cef3c09e04157e4972d14f36b51a8d1c789a7"
+  },
+  {
+   "path": "bim_review_engine/tests/_core_q12_fixture.py",
+   "sha256": "1ed31636610fa8d71333f05d61f1f26aa7e94e0cf1d872cad465c3ef0fd368db"
+  },
+  {
+   "path": "bim_review_engine/tests/test_core_q12_grid_correspondence.py",
+   "sha256": "1f89a435d20990bdf864f8e8710642a8baaa23c133c40d2dd9ebb5aba9e30283"
+  },
+  {
+   "path": "bim_review_engine/tests/test_core_q12_reconciliation.py",
+   "sha256": "e64bd394465a5cb47d62083265c0af89f8d337699cd4bb8122856c80cc6da781"
+  },
+  {
+   "path": "snapshots/core_q12/README.md",
+   "sha256": "32c36976dbe75bac67ed3713634c2367565a7d0cb237991d171c27590cf444f1"
+  },
+  {
+   "path": "snapshots/core_q12/adversarial-checks.json",
+   "sha256": "fa65402d7cbe04d71acc56a1710dbac1f88745d970ac073a7f6e17ab10656e71"
+  },
+  {
+   "path": "snapshots/core_q12/data/correspondence-package.json",
+   "sha256": "11f184d2b298e91a1b9288645f6b8053a1abe3e1f3c1fc872e48f17e7719e077"
+  },
+  {
+   "path": "snapshots/core_q12/data/summary.json",
+   "sha256": "1bbcb85b73432610496d6ab68946674489911ae48e9b6b5f6cc441f609a0720e"
+  },
+  {
+   "path": "snapshots/core_q12/data/expected-source-set.json",
+   "sha256": "28f72a10bf9c7126072038c6d4c978d8d4df6f3fb1c3676b216ee29e209c11ad"
+  },
+  {
+   "path": "snapshots/core_q12/data/q10-reproduction.json",
+   "sha256": "8dc3cdec138d64ed9147efebea154d3e062c3fee7e9cb4c9602adf968ddc64cb"
+  },
+  {
+   "path": "snapshots/core_q12/data/q11-verify-fresh.json",
+   "sha256": "de554e88079f7166e443f525631501d82fd3dbb1b0148e9b4921e5983cc2eeeb"
+  },
+  {
+   "path": "snapshots/core_q12/data/q12r-blocker-reproduction.json",
+   "sha256": "5aed27c1cd7187a54ee362afa28f6e0dc09de108e3c56b828ab1adec0ba80198"
+  },
+  {
+   "path": "snapshots/core_q12/data/regression-fresh.json",
+   "sha256": "491a83d4d1ef0352d77589dfcc7cb74d2a09ffb082efdbc0e18109194efc75a6"
+  },
+  {
+   "path": "snapshots/core_q12/tools/build_correspondence_package.py",
+   "sha256": "ef0953437f506dd6af06e4d91af44b41d1a773fd8c7f4bcf919813aa2801f7b6"
+  },
+  {
+   "path": "snapshots/core_q12/tools/verify_correspondence_package.py",
+   "sha256": "0b6fabd5ddd2f21bea8119308fc67360bbdb322b12b2dd7902b1022a2c7f1515"
+  }
+ ],
+ "record_path": "snapshots/core_q12/data/preservation-q12r.json",
+ "record_excluded_from_status": true,
+ "operations": {
+  "reset": false,
+  "clean": false,
+  "stash": false,
+  "checkout": false,
+  "commit": false,
+  "push": false,
+  "tag": false,
+  "package": false,
+  "distribute": false,
+  "installed_data_touched": false
+ },
+ "note": "The working tree already contained unrelated CORE-AI, Results, CORE-REPORTS and prior-slice changes before CORE-Q12R. This record preserves them; it does not claim they are part of this slice. The preservation record itself is excluded from the recorded entry count."
+}

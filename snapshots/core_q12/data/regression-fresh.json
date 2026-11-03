@@ -1,0 +1,282 @@
+{
+ "scope": "CORE-Q8 reproducible real-collection regression (native-only)",
+ "source_set": "real 44-sheet reference collection, read only",
+ "run_id": "run-20261102-225805-43c1decc",
+ "pages": 44,
+ "drawing_identities": 44,
+ "annotation_status": {
+  "ambiguous": 997,
+  "observed": 217,
+  "partial": 5,
+  "refused": 162,
+  "supported": 1602
+ },
+ "subject_observations": 55,
+ "distinct_subject_identities": 6,
+ "subject_records": [
+  {
+   "subject": "TYPELEVEL:HEB160",
+   "property": "member_transverse_extent",
+   "direction": "H",
+   "identity_scope": "type_level_member_profile",
+   "observations": 22
+  },
+  {
+   "subject": "TYPELEVEL:U1",
+   "property": "marked_element_extent",
+   "direction": "H",
+   "identity_scope": "type_level_printed_mark",
+   "observations": 8
+  },
+  {
+   "subject": "TYPELEVEL:U1",
+   "property": "marked_element_extent",
+   "direction": "V",
+   "identity_scope": "type_level_printed_mark",
+   "observations": 8
+  },
+  {
+   "subject": "TYPELEVEL:U2",
+   "property": "marked_element_extent",
+   "direction": "H",
+   "identity_scope": "type_level_printed_mark",
+   "observations": 12
+  },
+  {
+   "subject": "TYPELEVEL:U2",
+   "property": "marked_element_extent",
+   "direction": "V",
+   "identity_scope": "type_level_printed_mark",
+   "observations": 4
+  },
+  {
+   "subject": "TYPELEVEL:U2",
+   "property": "view_overall_extent",
+   "direction": "H",
+   "identity_scope": "type_level_view_heading",
+   "observations": 1
+  }
+ ],
+ "comparisons": {
+  "count": 13,
+  "by_state": {
+   "comparable_equal": 13
+  },
+  "records": [
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:HEB160",
+    "property_name": "member_transverse_extent",
+    "direction": "horizontal",
+    "source_value": "190.0",
+    "target_value": "190.0",
+    "source_sheet": "SHEET-016",
+    "target_sheet": "SHEET-017",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-013",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-012",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-011",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-013",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-012",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "2000.0",
+    "target_value": "2000.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-011",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-013",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-012",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-011",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-013",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-012",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   },
+   {
+    "state": "comparable_equal",
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "source_value": "1500.0",
+    "target_value": "1500.0",
+    "source_sheet": "SHEET-010",
+    "target_sheet": "SHEET-011",
+    "scope": "type_level",
+    "pipeline": "v1_general_annotation",
+    "edge_basis": "shared_section_reference_context",
+    "revision_claim": null
+   }
+  ]
+ },
+ "native_report": {
+  "status": "completed",
+  "pairs_considered": 25,
+  "pairs_admitted": 13,
+  "pairs_refused": 0,
+  "pairs_suppressed_by_subject_anchor": 12,
+  "related_page_pairs": 108,
+  "related_page_pairs_without_subject": 108,
+  "equal_comparisons": 13,
+  "different_comparisons": 0,
+  "incompatible_comparisons": 0,
+  "comparisons_inserted": 13,
+  "comparisons_deduplicated": 0,
+  "findings_inserted": 0,
+  "refusal_counts": {},
+  "cross_view_status": "completed",
+  "cross_view_pairs_considered": 0,
+  "cross_view_pairs_admitted": 0,
+  "cross_view_distinct_views": 267,
+  "view_reference_status": "not_applicable",
+  "view_reference_subject_pairs_considered": 0,
+  "view_reference_subject_pairs_admitted": 0,
+  "view_reference_subject_pairs_refused": 0,
+  "cross_revision_status": "not_applicable",
+  "engineering_complete": true
+ },
+ "timing_seconds": {
+  "extract": 10.29,
+  "index": 24.0,
+  "detect": 0.44,
+  "total": 34.72
+ }
+}

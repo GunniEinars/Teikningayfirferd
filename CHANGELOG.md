@@ -4,6 +4,122 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q12 / CORE-Q12R - CROSS-PAGE GRID-SYSTEM CORRESPONDENCE (read-only; 2026-11-02)
+
+Record: `CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md`,
+`snapshots/core_q12/`. A read-only production projection
+(`bim_engine/grid_correspondence.py`, `GRID_CORRESPONDENCE_VERSION` 1.1.0); no
+schema, comparator, comparison admission, finding, subject identity, Results/PDF,
+provider, OCR/VLM, scheduler, bridge/installer or installed-data change.
+
+- **CORE-Q12R correction.** The identity/field-authority gate now requires native
+  text evidence, native title-block identity, `agree`/`titleblock_only` printed
+  identity agreement and native origins for drawing number, project number and
+  discipline. A native project *name* is not authority for a fused/OCR project
+  *number*; filename-only, OCR-only and fused identity cannot confirm. Each page
+  must carry exactly one canonical project number equal to the relationship
+  project; a missing value is not agreement. Multiple differing identity rows
+  fail closed. `STATUS_INSUFFICIENT_SCOPE` is an unresolved grid state.
+- **Independence.** `independent_support` now contains only the shared-section
+  relationship and the two page-scoped native classifications. Project/
+  discipline agreement, source identity, native identity, shared labels, matched
+  spans and spacing agreement are `consistency_gates`, not additional independent
+  corroboration. Page-identity hash tokens never establish distinct printed
+  drawing identifiers.
+- **Reuse.** Consumes the CORE-Q10 `classify_page_grid_axes` result, canonical
+  axis identity, persisted native drawing identity/title-block authority, the
+  reconciled cross-drawing graph and the persisted
+  `shared_section_reference_context` relationship payload. It does not create a
+  second grid parser, comparator or relationship mechanism.
+- **Confirmation rule.** A pair is confirmed only with one contiguous shared
+  axis interval of at least three labels (two independent native spans), agreeing
+  printed values and declared scale, scale-normalised spacing agreement within
+  0.1 %, same coordinate progression, no page-wide/competing/duplicate ambiguity,
+  current native source/identity authority, one valid project number per page,
+  and an existing shared-section relationship.
+- **Fresh 44-sheet result.** 171 page pairs / 177 systems: 2
+  `CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE` (SHEET-010 / SHEET-012 with
+  four spans; SHEET-011 / SHEET-013 with three spans), 101
+  `CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW`, 18
+  `AMBIGUOUS_OR_COMPETING_GRID_SYSTEM` (all involving SHEET-016 page-wide
+  ambiguity) and 56 `INSUFFICIENT_EVIDENCE` (partial overlapping intervals). No
+  `UNSUPPORTED` system in the default candidate set. No count was special-cased.
+- **CORE-Q11 reconciliation.** All 391 CORE-Q11 relationship candidates map:
+  7 `READY_FOR_ENGINEER_SIGNOFF` -> confirmed, 356
+  `REQUIRES_MORE_SOURCE_EVIDENCE` -> candidate, 28
+  `AMBIGUOUS_OR_COMPETING_EVIDENCE` -> ambiguous; 0 unmapped. Every
+  non-ambiguous Q11 axis pair is contained in the applicable Q12 shared interval;
+  the verifier recomputes this from the Q11 records.
+- **Source freshness.** The package verifies agreement with the preserved
+  CORE-Q11 source-hash set (`source_set_agreement: true`); current on-disk source
+  bytes were not verified (`current_on_disk_source_verified: false`).
+- **Boundary.** A confirmed correspondence is not engineering sign-off and does
+  not authorize a comparison, finding, subject identity or review decision;
+  zero such rows were written. `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0,
+  `INDEX_RULE_VERSION` 2.7.4, schema v18 and the comparator are unchanged.
+- **Evidence.** 40 CORE-Q12 grid correspondence tests (39 production-PDF
+  integration + 1 rule check), 11 reconciliation/verifier tests, 24 CORE-Q10
+  tests, 17 CORE-Q11 package tests and 85 focused regressions passed; the Q12
+  package verifier reports 0 failures over 2,258 checks; the fresh run reproduces
+  108 confirmed observations / 98 primary axis pairs and the CORE-Q11 verifier
+  passes with 0 failures.
+
+### CORE-Q12R2 final evidence-integrity correction (2026-11-03)
+
+Record: same result document, `snapshots/core_q12/`. `GRID_CORRESPONDENCE_VERSION`
+1.2.0; still read-only, with no schema, comparator, comparison admission, finding,
+subject identity, Results/PDF, provider/OCR/VLM, installer or installed-data
+change.
+
+- **W1 span claims.** The package verifier now re-derives each confirmed system's
+  consecutive shared axis pairs, matched-span order, printed-value equality,
+  scale, grid/spacing error, coordinate progression and family identity, and
+  rejects a changed axis pair, a fabricated 9999-mm value or an unrelated label
+  sequence.
+- **W2 Q11 authority.** All readiness totals are recomputed from the authoritative
+  CORE-Q11 records, not the copied reconciliation field; each Q11 readiness is
+  independently re-derived from its own evidence and cross-checked against every
+  reconciliation record, the embedded summary and the standalone summary JSON.
+- **W3/W4 relationship authority.** A shared-section basis without a genuine,
+  non-empty shared target page/identifier set is only a candidate. The verifier
+  requires positive target counts/witnesses, printed identity presence, page/system
+  authority agreement, usable project/discipline identity and the exact allowed
+  independent-support roles.
+- **W5 placeholders.** The existing conservative placeholder vocabulary is reused;
+  a native field origin no longer makes `N/A`, `NA`, `---`, `UNKNOWN`, `TBD`, an
+  empty discipline or a placeholder printed identifier authoritative.
+- **W6 filename-only truth.** The fixture now models the real persisted state
+  (`agreement=filename_only`, `titleblock_evidence_origin=none`,
+  `ocr_only_titleblock_identity=false`), which is conservative **candidate**; the
+  contradictory native-origin state is retained only as an explicit
+  inconsistent-contract **insufficient** test.
+- **W7 insufficient scope.** Production-path reproduction confirms
+  `insufficient_grid_system_scope` blocks only the affected same-pair reading, not
+  an independent confirmed interval on the same page.
+- **W8 equality audit.** Each system records deterministic one-way project,
+  discipline and drawing-identity equality witnesses under a versioned
+  normalisation contract. Equal witnesses are package-invariant evidence only;
+  they are not an independent source re-read. Raw confidential values remain
+  excluded.
+- **Counts.** The regenerated 44-sheet package remains 171 page pairs / 177
+  systems: 2 confirmed, 101 candidate, 18 ambiguous and 56 insufficient; all 391
+  CORE-Q11 relationships map (7/356/28), 0 unmapped. The verifier reports 0
+  failures over 2,361 checks. Two builds and two blocker-reproduction runs are
+  byte-identical.
+- **Tests.** 55 production-PDF + 33 reconciliation/verifier + 24 CORE-Q10 tests
+  passed (112 focused); 17 CORE-Q11 package tests and 81 neighbouring
+  dimension/spatial/report/Q7/Q3A regressions passed. SQLite read-only sidecar
+  behavior is recorded truthfully: a DB-only WAL copy gains a 0-byte `-wal` and a
+  32 KiB `-shm` on first read; the database bytes are unchanged and `immutable=1`
+  is not used.
+- **Test support.** `tests/_core_q10_fixture.py` gained optional `mm_per_pt` and
+  per-axis `label_x` support used only by the CORE-Q12 production-PDF fixtures;
+  no production behavior changed.
+- **Final acceptance.** The independent uncommitted review returned APPROVE with
+  no findings. The reviewed content is recorded in a local CORE-Q12 checkpoint;
+  it remains unreleased, not pushed and not an installed build. No comparison,
+  finding, subject identity, review or installed-data write was performed.
+
 ## CORE-Q11 - GRID-AXIS ENGINEERING-REVIEW READINESS (read-only; 2026-11-02)
 
 Record: `CORE_Q11_GRID_AXIS_ENGINEERING_REVIEW_RESULT.md`,

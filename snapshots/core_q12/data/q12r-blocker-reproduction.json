@@ -1,0 +1,130 @@
+{
+ "scope": "CORE-Q12R/R2 production-path reproduction of the reviewed counterexamples and valid native control",
+ "generator": "snapshots/core_q12/tools/build_blocker_reproduction.py",
+ "cases": [
+  {
+   "case": "fused_text_origin",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's title-block text evidence origin is fused, not native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "ocr_project_number_native_name",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's project_number field authority is ocr, not native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "fused_project_number_native_name",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's project_number field authority is fused, not native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "ocr_drawing_number",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's drawing_number field authority is ocr, not native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "ocr_only_titleblock_identity",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's title-block identity is OCR-only/fused, not native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "filename_only_real_producer_state",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's title-block identity origin is not recorded as native"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "filename_only_contradictory_native_titleblock",
+   "classification": "INSUFFICIENT_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's drawing identity is filename-only, not a printed title-block identity"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "missing_project_number",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page has no single usable project number"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "conflicting_project_numbers",
+   "classification": "AMBIGUOUS_OR_COMPETING_GRID_SYSTEM",
+   "conflicts": [
+    "the target page carries more than one different project number"
+   ],
+   "refusal_reasons": [],
+   "limitations": []
+  },
+  {
+   "case": "shared_section_basis_without_targets",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [],
+   "limitations": [
+    "the shared-section relationship carries no shared target page evidence; a basis label alone is not proof"
+   ]
+  },
+  {
+   "case": "shared_section_basis_without_identifiers",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [],
+   "limitations": [
+    "the shared-section relationship names no printed shared section/detail identifier; the target count is not backed by actual identifiers"
+   ]
+  },
+  {
+   "case": "placeholder_discipline",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's discipline is placeholder and is not usable discipline authority"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "placeholder_printed_identifier",
+   "classification": "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW",
+   "conflicts": [],
+   "refusal_reasons": [
+    "the target page's printed drawing identifier is placeholder and is not usable identity"
+   ],
+   "limitations": []
+  },
+  {
+   "case": "valid_native_control",
+   "classification": "CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE",
+   "conflicts": [],
+   "refusal_reasons": [],
+   "limitations": []
+  }
+ ]
+}

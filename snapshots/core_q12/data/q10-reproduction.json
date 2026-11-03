@@ -1,0 +1,30 @@
+{
+ "scope": "CORE-Q12R reproduction of the CORE-Q10 classification on the fresh 44-sheet run",
+ "version": "1.0.0",
+ "authority": "read_only_classification_not_admitted",
+ "run_id": "run-20261102-225805-43c1decc",
+ "engine_versions": {
+  "grid_axis_classification": "1.0.0",
+  "dimension_annotation": "2.10.0",
+  "spatial_geometry": "2.1.0",
+  "index_rule": "2.7.4",
+  "schema": 18
+ },
+ "summary": {
+  "pages": 44,
+  "pages_with_axes": 43,
+  "pages_with_confirmed_axis_pairs": 19,
+  "annotations_by_status": {
+   "ambiguous_axis_identity": 8,
+   "ambiguous_geometry": 10,
+   "grid_axis_span_confirmed": 108,
+   "inset_or_face_dimension": 9,
+   "insufficient_scale_evidence": 1,
+   "non_grid_dimension": 1466
+  },
+  "grid_axis_span_confirmed_observations": 108,
+  "unique_confirmed_axis_pairs": 98,
+  "visual_comparisons_created": 0,
+  "visual_findings_created": 0
+ }
+}

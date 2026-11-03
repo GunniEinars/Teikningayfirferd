@@ -1222,6 +1222,63 @@ The reconciliation is reproducible from
 `snapshots/core_q11/tools/reconcile_runs.py`. Do not convert classifications into
 comparisons automatically and do not begin CORE-Q12 automatically.
 
+**CORE-Q12 / CORE-Q12R / CORE-Q12R2 cross-page grid-system correspondence
+(2026-11-02; integrity correction 2026-11-03) is implemented in source,
+unreleased, independently reviewed (uncommitted review: APPROVE, no findings) and
+recorded in the local CORE-Q12 checkpoint; it is not an installed release.** It
+adds one read-only production capability
+(`bim_engine/grid_correspondence.py`, `GRID_CORRESPONDENCE_VERSION` 1.2.0) and no
+schema, comparator, comparison admission, finding, subject identity, Results/PDF,
+provider, OCR/VLM, scheduler, bridge/installer or installed-data change. It
+reuses `classify_page_grid_axes`, `canonical_axis_label`, persisted drawing
+identity/title-block authority, the reconciled cross-drawing graph and the
+persisted `shared_section_reference_context` relationship payload. A page pair is
+`CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE` only when both pages have one
+contiguous shared axis interval of at least three canonical labels (two
+independent spans), every shared span is a primary native
+`grid_axis_span_confirmed` with agreeing printed value and the same declared
+scale, scale-normalised spacings agree within 0.1 %, coordinate progression has
+the same direction, neither page has a page-wide unresolved axis identity or a
+competing family on the border, both pages have native text evidence, native
+title-block identity, `agree`/`titleblock_only` printed identity agreement and
+native origins for drawing number, project number and discipline, each page has
+exactly one canonical project number equal to the relationship project, the
+source identity is current, and an existing shared-section relationship
+independently joins the pair. A native project *name* is never authority for a
+fused/OCR project *number*; filename-only, OCR-only and fused identity are
+refused. Matching labels/values alone, one span, a different scale cohort, a
+weaker mention-only relationship, a missing project number or missing/unknown
+identity authority is at most `CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW`; a
+contradiction is `AMBIGUOUS_OR_COMPETING_GRID_SYSTEM` or `UNSUPPORTED`. On the
+fresh 44-sheet run it evaluates 171 page pairs / 177 systems: 2 confirmed systems
+(SHEET-010 / SHEET-012 with 4 spans and SHEET-011 / SHEET-013 with 3 spans), 101
+candidate, 18 ambiguous (all involving SHEET-016 page-wide ambiguity) and 56
+insufficient (partial overlapping axis intervals). It maps all 391 CORE-Q11
+relationship candidates: 7 `READY_FOR_ENGINEER_SIGNOFF` -> confirmed, 356
+`REQUIRES_MORE_SOURCE_EVIDENCE` -> candidate, 28
+`AMBIGUOUS_OR_COMPETING_EVIDENCE` -> ambiguous; every non-ambiguous Q11 axis pair
+is contained in the applicable Q12 shared interval. The package records native
+authority and unresolved observations, distinguishes independent support from
+consistency prerequisites, and verifies agreement with the preserved CORE-Q11
+source-hash set; current on-disk source bytes were **not** verified
+(`current_on_disk_source_verified: false`). A confirmed correspondence is **not**
+engineering sign-off and does not authorize a comparison, finding, subject
+identity or review decision; no such row was written. A shared-section
+relationship must carry a genuine non-empty shared target page/identifier set
+distinct from both compared pages; native field origin does not make a
+placeholder/empty discipline or printed identifier authoritative; project,
+discipline and drawing-identity equality witnesses are package-invariant
+evidence, not an independent source re-read.
+`GRID_CORRESPONDENCE_VERSION` is 1.2.0; `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0,
+`INDEX_RULE_VERSION` 2.7.4 and schema v18 are unchanged. Evidence: 55
+production-PDF + 33 reconciliation/verifier + 24 CORE-Q10 tests (112 focused),
+17 CORE-Q11 package tests and neighbouring dimension/spatial/Q7/Q3A regressions;
+the Q12 package verifier independently recomputes the span and Q11 invariants and
+reports 0 failures over 2,361 checks; the fresh 44-sheet run reproduces 108
+confirmed observations / 98 primary pairs and the Q11 verifier passes. See
+`CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md` and `snapshots/core_q12/`.
+Do not convert a confirmed correspondence into a comparison, finding or sign-off
+and do not begin CORE-Q13 automatically.
 
 ## Documentation is a release gate
 

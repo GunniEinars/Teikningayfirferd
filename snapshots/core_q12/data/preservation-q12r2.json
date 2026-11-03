@@ -1,0 +1,113 @@
+{
+ "version": "1.0.0",
+ "scope": "CORE-Q12 family preserved repository baseline and touched-path hashes",
+ "branch": "review/stage3-source-freeze-2026-10-23",
+ "head": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "q11_checkpoint": "631148bacb709a8a250dfd6ff7db3101e7b8b185",
+ "q11_checkpoint_type": "commit",
+ "working_tree_counts": {
+  "modified_tracked": 27,
+  "untracked": 38,
+  "total": 65
+ },
+ "status_sha256": "b52f12433f922f49bab62a818d8629cc4aae5646bc2bb1849a2f7946151e862e",
+ "touched_paths": [
+  {
+   "path": "CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md",
+   "sha256": "918b23b2587a77f783ca96d380dd7c994c676f65c4ced192dd80092942395627"
+  },
+  {
+   "path": "ARCHITECTURE.md",
+   "sha256": "b29c2a887e292fb272690f1f951805f7c20d4f0d4fcbd9f2eadb6bef34782269"
+  },
+  {
+   "path": "CHANGELOG.md",
+   "sha256": "6dde34388337366955b59a9bfd06a2f53815287f8725a36021484afd6b1cade7"
+  },
+  {
+   "path": "TESTING.md",
+   "sha256": "b18ddbf5e95318186022426562fb6f982caf8691ba2bc864fe3d30b487f2c539"
+  },
+  {
+   "path": "README.md",
+   "sha256": "54528cb1a2f811f26c5e5d366ba629bbdbf8231ed9d4f61f252cfc22f5b34094"
+  },
+  {
+   "path": "bim_review_engine/bim_engine/grid_correspondence.py",
+   "sha256": "4e2467b5314ad3ebfbe3281e18fea68dcd9b01a77feddba640a1f97eed662dee"
+  },
+  {
+   "path": "bim_review_engine/tests/_core_q12_fixture.py",
+   "sha256": "62b5d09f5235cbec9f2795008af1818fd4b9fd046fdc94c25273e5ed70c7107f"
+  },
+  {
+   "path": "bim_review_engine/tests/_core_q10_fixture.py",
+   "sha256": "55db997df4a540f88a6955edb25dd3a49e4c902c7d9b07f5d4224349ce073316"
+  },
+  {
+   "path": "bim_review_engine/tests/test_core_q12_grid_correspondence.py",
+   "sha256": "005ca0837e4baaf15f0cab03e7f0dbdd9f70e4773edcbc8dc312d83c32313c17"
+  },
+  {
+   "path": "bim_review_engine/tests/test_core_q12_reconciliation.py",
+   "sha256": "98ee7a3dbd21655ede8c1d429996ec038b3c8541ee040dd7927f322011873381"
+  },
+  {
+   "path": "snapshots/core_q12/README.md",
+   "sha256": "782946738e9329470420fbb73196aae98e5aea6d96acb809a0ef197f165c1c89"
+  },
+  {
+   "path": "snapshots/core_q12/adversarial-checks.json",
+   "sha256": "34155fc7c2609b2c3706c703a68016df5fc99abc68636860fe71d79e24b02c66"
+  },
+  {
+   "path": "snapshots/core_q12/data/correspondence-package.json",
+   "sha256": "2a76c190eecc98ee79e5dc985748699b07bdb93ea5bfe5b17d789d890e68000f"
+  },
+  {
+   "path": "snapshots/core_q12/data/summary.json",
+   "sha256": "80394ecfbe2e4afdd08fd67cee5b1944616b8ac8bf4e2154eec92f6ebbc147d5"
+  },
+  {
+   "path": "snapshots/core_q12/data/q12r-blocker-reproduction.json",
+   "sha256": "9b7d39c2eca68cfa8a334f37e0a045ac08d3736cd42fde8aa9ee0314aaff728d"
+  },
+  {
+   "path": "snapshots/core_q12/data/sqlite-sidecar-observation.json",
+   "sha256": "50086d528aca5d368782463e4e656369af139312aa8c466905e2d29929ba26bb"
+  },
+  {
+   "path": "snapshots/core_q12/tools/build_correspondence_package.py",
+   "sha256": "e732e5bb87773a20cb1d97f103ceffb9e5052bfa963978c073c733895c666a0f"
+  },
+  {
+   "path": "snapshots/core_q12/tools/verify_correspondence_package.py",
+   "sha256": "1ec83a133e90d0bc3fa1b1a8082c6443c616f3b1da828d9ef2ca983a5adb9989"
+  },
+  {
+   "path": "snapshots/core_q12/tools/build_blocker_reproduction.py",
+   "sha256": "03ff6c6637d35222f146c95a83906b296eeffd7cd377fcb50a2bd990e4d1a970"
+  },
+  {
+   "path": "snapshots/core_q12/tools/observe_sqlite_sidecars.py",
+   "sha256": "7f0870e98d506044e2553f5931ab07ea353a60ae031f5a743b736e16d15addb6"
+  },
+  {
+   "path": "snapshots/core_q12/tools/record_preservation_q12r2.py",
+   "sha256": "566bdc6a13fb6d7074b4ce06ff1d8abf93406badf78fd3b3efea032f2ece5f7e"
+  }
+ ],
+ "operations": {
+  "reset": false,
+  "clean": false,
+  "stash": false,
+  "checkout": false,
+  "commit": false,
+  "push": false,
+  "tag": false,
+  "package": false,
+  "distribute": false,
+  "installed_data_touched": false
+ },
+ "note": "The pre-existing CORE-AI, Results, CORE-REPORTS and CORE-Q8/Q9/Q10/Q11 evidence is preserved. This record lists the CORE-Q12 family paths represented in the final checkpoint (including the earlier test-only _core_q10_fixture.py support change) and the current baseline; it does not claim the unrelated paths are part of this slice."
+}

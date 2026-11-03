@@ -103,6 +103,7 @@ def grid_sheet(
     scale_mismatch_ratio: float = 1.0,
     number: str = "21031-TC-902-20000-1-01",
     project: str = "77031",
+    mm_per_pt: float = MM_PER_PT,
 ) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = fitz.open()
@@ -138,7 +139,13 @@ def grid_sheet(
             if edge == "top":
                 _text(page, coord - 5.0, 99.0, str(label), 11.0)
             else:
-                _text(page, 58.0, coord + 4.0, str(label), 11.0)
+                _text(
+                    page,
+                    float(axis.get("label_x", 58.0)),
+                    coord + 4.0,
+                    str(label),
+                    11.0,
+                )
         if axis.get("line", True):
             _draw_axis_line(
                 page, edge, coord, fragments=int(axis.get("fragments", 1))
@@ -158,7 +165,7 @@ def grid_sheet(
 
     for spec in ((dimension,) if dimension else ()) + extra_dimensions:
         value = float(spec["value"])
-        span = value / MM_PER_PT
+        span = value / mm_per_pt
         endpoints = spec.get("endpoints") or (
             float(spec.get("x0", 150.0)),
             float(spec.get("x0", 150.0)) + span,

@@ -452,6 +452,99 @@ schema v18 and the comparator are unchanged. See
 The reconciliation is reproducible from `data/reconciliation-inputs.json` with
 `tools/reconcile_runs.py`.
 
+**CORE-Q12 / CORE-Q12R cross-page grid-system correspondence (2026-11-02).** A
+read-only production projection (`bim_engine/grid_correspondence.py`,
+`GRID_CORRESPONDENCE_VERSION` 1.2.0) asks whether two pages' independently
+classified grid spans belong to the same physical grid system. It reuses the
+CORE-Q10 page classifier, the canonical axis identity, the persisted native
+drawing identity/title-block authority, the reconciled cross-drawing graph and
+the persisted `shared_section_reference_context` relationship payload. It writes
+nothing: no `visual_comparison`, `visual_finding`, subject identity or review
+decision, and every result carries
+`authority=read_only_correspondence_not_admitted`.
+
+- **Confirmation rule.** A pair is
+  `CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE` only when both pages have one
+  contiguous shared axis interval of at least three canonical labels (two
+  independent spans); every shared span is a primary native
+  `grid_axis_span_confirmed` with agreeing printed value and the same declared
+  scale; the scale-normalised millimetre spacings agree within the CORE-Q10
+  0.1 % tolerance; coordinate progression has the same direction; neither page
+  has a page-wide unresolved axis identity (including
+  `insufficient_grid_system_scope`), an unresolved same-pair reading, a duplicate
+  label or a competing confirmed family on the same border; both source
+  identities are current; both pages have native text evidence, native
+  title-block identity, `agree`/`titleblock_only` printed identity agreement and
+  native origins for drawing number, project number and discipline; each page has
+  exactly one canonical project number equal to the relationship project; and an
+  existing shared-section relationship independently joins the pair. A native
+  project *name* is never authority for a fused/OCR project *number*. A matching
+  measurement alone is never sufficient.
+- **Independent versus dependent evidence.** `independent_support` records only
+  the shared-section relationship and the two page-scoped native classifications.
+  Project/discipline agreement, current source identity, native printed identity,
+  shared labels, matched spans and spacing agreement are `consistency_gates`;
+  they are preconditions or derived observations, not additional independent
+  corroboration. Page-identity hash tokens are page-scoped and do not establish
+  distinct printed drawing identifiers.
+- **Candidate and refusal.** Consistent grid evidence without the independent
+  relationship, native identity authority, a single canonical project number, a
+  scale cohort or a compatible coordinate frame is
+  `CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW`. Explicit fused/OCR/filename-only
+  identity, a changed source hash or a partial/one-span overlap is
+  `INSUFFICIENT_EVIDENCE`. A contradiction (page-wide ambiguity, competing
+  family, reversed view, value/spacing disagreement, identity ambiguity, two
+  conflicting project numbers) is `AMBIGUOUS_OR_COMPETING_GRID_SYSTEM`; a
+  project mismatch or no confirmed shared system is `UNSUPPORTED`. The project
+  checks run after the relationship and authority gates, so "different project"
+  is `AMBIGUOUS_OR_COMPETING_GRID_SYSTEM` when the earlier gates pass.
+- **CORE-Q11 reconciliation.** On the fresh 44-sheet run the projection evaluates
+  171 page pairs / 177 systems. It maps all 391 CORE-Q11 relationship candidates:
+  7 `READY_FOR_ENGINEER_SIGNOFF` -> 2 confirmed page-pair systems (SHEET-010 /
+  SHEET-012 with four spans and SHEET-011 / SHEET-013 with three spans), 356
+  `REQUIRES_MORE_SOURCE_EVIDENCE` -> 101 candidate systems, and 28
+  `AMBIGUOUS_OR_COMPETING_EVIDENCE` -> 18 ambiguous systems (all involving
+  SHEET-016's page-wide ambiguity). The remaining 56 systems are partial
+  overlaps not counted as CORE-Q11 relationships. Every non-ambiguous Q11 axis
+  pair must be contained in the applicable Q12 shared interval; the verifier
+  recomputes this from the Q11 records.
+- **Source freshness.** `source_ok` is run-internal consistency. The package also
+  verifies agreement with the preserved CORE-Q11 source-hash set
+  (`source_set_agreement: true`). Current on-disk source bytes were not verified
+  (`current_on_disk_source_verified: false`).
+- **CORE-Q12R2 evidence integrity.** A shared-section relationship must carry a
+  genuine, non-empty set of shared target page identifiers distinct from both
+  compared pages; a basis label with an empty target set is only a candidate.
+  Native field origin does not make a placeholder or empty discipline/printed
+  identifier authoritative: the existing conservative placeholder vocabulary and
+  `norm_identifier` rules are reused. Each system records deterministic one-way
+  equality witnesses for the project, discipline and drawing identity under a
+  versioned canonical-normalisation contract; equal witnesses make the retained
+  claim internally auditable, but they do not independently re-read source bytes.
+- **Verifier trust boundary.** The package verifier independently re-derives the
+  confirmed system's consecutive axis pairs, printed-value equality, scale,
+  recomputed grid/spacing errors, coordinate progression, family identity,
+  shared-target presence and page/system authority agreement. It re-reads every
+  CORE-Q11 candidate, recomputes the Q11 readiness decision from that record's
+  own evidence, and requires identical counts across the authoritative Q11
+  records, every reconciliation record, the embedded package summary and the
+  standalone summary JSON. It rejects a modified Q11 readiness field, an altered
+  summary, an empty shared-target set and a placeholder discipline. It does not
+  treat a producer-asserted boolean or a zero-write counter as proof.
+- **Insufficient-scope semantics.** `insufficient_grid_system_scope` is an
+  annotation-scoped unresolved pair, not a page-wide block: the producer retains
+  the associated axis labels and pair, and a label with no native grid line is
+  not part of the confirmed system. A different, independently confirmed axis
+  interval on the same page may still be confirmed (production reproduction in
+  the Q12 result record); a page-wide flag is used only when the observation has
+  no resolved axis pair.
+- **Boundary.** A confirmed correspondence is not engineering sign-off. It does
+  not authorize a comparison, finding, subject identity, Results/PDF grid panel
+  or review decision. `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0,
+  `INDEX_RULE_VERSION` 2.7.4, schema v18 and the comparator are unchanged. See
+  `CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md` and
+  `snapshots/core_q12/`.
+
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a
 `target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,
