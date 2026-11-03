@@ -1,0 +1,53 @@
+{
+  "evaluation": "CORE-AI-4",
+  "verified_at": "2026-11-02",
+  "repository": {
+    "root": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+    "head": "6a6af04ba2c57e95b5e8406fbf81eb3c27acf472",
+    "tree": "b8b0dd90e8b37ae667f472a9f799f1996a96db0a",
+    "branch": "review/stage3-source-freeze-2026-10-23",
+    "worktrees": [
+      "C:/Users/goe/Build/Formatting/Yfirferð teikninga númera sniða 6a6af04 [review/stage3-source-freeze-2026-10-23]",
+      "C:/Users/goe/.local/share/kilo/worktree-pool/yfirfer-teikninga-n-mera-sni-a-ac3cf25310d6/alluring-feather 7b78f38 (detached HEAD)"
+    ],
+    "tracked_diff": "none",
+    "untracked_preserved": [
+      "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+      "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md",
+      "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md",
+      "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+      "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+      "bim_review_engine/tests/_core_q8_fixture.py",
+      "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+      "snapshots/core_ai_1/",
+      "snapshots/core_ai_2/",
+      "snapshots/core_ai_3/",
+      "snapshots/core_q8/",
+      "snapshots/core_q9/"
+    ],
+    "preserved_file_sha256": {
+      "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md": "EEF5155C51F6BA1DDFED5520756039067D0BA9707F47BFEE8AFB69491A48A3B6",
+      "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md": "BA65FA12D98DBB0AFEF134E67966300B82C9139B2DFF0610F8096E4432406F97",
+      "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md": "60FA91F7F93CFD23BB11006C9BB83F493610B12677107DF205E56B7BDC80D711",
+      "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md": "628A5B0337D5FE6B417472710AEB2C09FC6C7E1182E0B9011524A9D8BBFD41AF",
+      "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md": "6A44C47DEB7D27B8E8C508DD11B6152366045D39C11F4FD09A3EE77665E54DCD",
+      "CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md": "96F340435233F4E129E548FB026B1E16BB45777A833AE72DFEFA9D1FAD781F7E"
+    }
+  },
+  "operations": {
+    "reset": false,
+    "clean": false,
+    "push": false,
+    "tag": false,
+    "installer": false,
+    "distribution": false,
+    "production_data_read_or_written": false,
+    "installed_data_path_referenced": "%LOCALAPPDATA%\\Teikningayfirferd (not accessed)"
+  },
+  "isolated_evaluation_input": {
+    "source": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_ai_1\\data_base_qa\\bim_review.sqlite3",
+    "copy": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_ai_4\\bim_review.sqlite3",
+    "run_id": "run-20261102-034757-30db723f",
+    "note": "The copy is outside the repository and outside the installed data root. All reads and timings used the copy. No committed snapshot contains client drawing identifiers, absolute source paths or raw PDF content."
+  }
+}

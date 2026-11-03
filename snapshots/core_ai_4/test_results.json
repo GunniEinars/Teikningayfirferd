@@ -1,0 +1,69 @@
+{
+  "evaluation": "CORE-AI-4",
+  "environment": {
+    "platform": "Windows x64",
+    "python": "3.12.10",
+    "node": "available via desktop package scripts",
+    "rust": "GNU toolchain with C:\\msys64\\mingw64\\bin on PATH"
+  },
+  "executed": [
+    {
+      "command": "cd bim_review_engine; python -m pytest tests\\test_wp6_review_assistant.py -q",
+      "result": "50 passed",
+      "log": "snapshots/core_ai_4/pytest_wp6_review_assistant.log"
+    },
+    {
+      "command": "cd bim_review_engine; python -m pytest tests\\test_phase5c_review.py tests\\test_phase5c_bridge_review.py tests\\test_phase4e4_contracts.py tests\\test_phase9_evidence_identity.py -q",
+      "result": "79 passed, 1 skipped",
+      "log": "snapshots/core_ai_4/pytest_review_contract_evidence.log"
+    },
+    {
+      "command": "cd desktop; npm run typecheck",
+      "result": "passed",
+      "log": "snapshots/core_ai_4/npm_typecheck.log"
+    },
+    {
+      "command": "cd desktop; npm run test:assistant",
+      "result": "passed; 17 intent families; read-only scoped transport; evidence navigation reused",
+      "log": "snapshots/core_ai_4/npm_test_assistant.log"
+    },
+    {
+      "command": "cd desktop; npm run test:assistant-state",
+      "result": "passed",
+      "log": "snapshots/core_ai_4/npm_test_assistant_state.log"
+    },
+    {
+      "command": "cd desktop; npm run test:layout",
+      "result": "128/128 checks passed",
+      "log": "snapshots/core_ai_4/npm_test_layout.log"
+    },
+    {
+      "command": "cd desktop; npm run test:review-list",
+      "result": "passed",
+      "log": "snapshots/core_ai_4/npm_test_review_list.log"
+    },
+    {
+      "command": "cd desktop; npm run test:localization",
+      "result": "passed; 9 states, 36 reasons, 10 dimension clauses",
+      "log": "snapshots/core_ai_4/npm_test_localization.log"
+    },
+    {
+      "command": "cd desktop/src-tauri; $env:PATH=\"C:\\msys64\\mingw64\\bin;$env:PATH\"; cargo test",
+      "result": "170 passed, 1 ignored; 3 integration tests passed; doc-tests 0",
+      "log": "snapshots/core_ai_4/cargo_test.log"
+    },
+    {
+      "command": "python snapshots\\core_ai_1\\tools\\qa_benchmark.py --data-dir <isolated-copy> --run-id run-20261102-034757-30db723f --mode a --set all --out <temp>",
+      "result": "24 rows; 16 supported, 8 adversarial; 17 answered, 1 not_found, 6 unsupported; in-process mean 1 ms, max 2 ms",
+      "log": "snapshots/core_ai_4/qa_mode_a_current_summary.json"
+    }
+  ],
+  "not_executed": [
+    "Complete single-process Python suite (the long suite is not a prerequisite for this read-only baseline; no production code changed).",
+    "Installed/frozen GUI on this exact HEAD (no installed-candidate execution in this increment).",
+    "Frozen engine review-assistant packaging probe (the source bridge probe and BUILD.md gate were inspected; actual frozen probe was not rerun).",
+    "Native Save As, real client data, OCR/VLM inference, any provider call."
+  ],
+  "network": "No network request or provider call was made by this increment. All bridge and test runs used local files copied from the isolated evaluation root.",
+  "production_data": "Not read, written, migrated, resumed or reset."
+}

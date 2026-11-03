@@ -1,0 +1,125 @@
+{
+  "evaluation": "CORE-AI-4",
+  "contract": "bim_review_engine.drawing_review",
+  "contract_version": "1.32.0",
+  "evidence_contract_version": "1.2.0",
+  "schema_user_version": 18,
+  "sqlite_read_only": true,
+  "run": {
+    "status": "completed",
+    "total_files": 44,
+    "total_pages": 44
+  },
+  "counts": {
+    "total": 1,
+    "phase3": 1,
+    "visual": 0,
+    "comparisons": 13,
+    "observations": 0,
+    "declared_questions": 0,
+    "current": 1,
+    "stale": 0,
+    "by_severity": {
+      "inquiry": 1
+    },
+    "by_review_status": {
+      "unreviewed": 1
+    }
+  },
+  "comparisons": {
+    "count": 13,
+    "current_count": 13,
+    "stale_count": 0,
+    "by_state": {
+      "comparable_equal": 13
+    },
+    "pair_coverage": {
+      "candidate_pairs_total": 108,
+      "planned_pair_requirements": 4,
+      "planned_pairs": 4,
+      "pairs_compared": 4,
+      "pairs_refused": 0,
+      "pairs_unexamined": 0,
+      "pairs_not_eligible": 104
+    }
+  },
+  "analysis_coverage": {
+    "status": "analyzed_with_findings",
+    "pages_evaluated": 44,
+    "pages_total": 44,
+    "engineering_rules": "complete",
+    "native_annotations_total": 2983,
+    "identity_pages_resolved": 44,
+    "ocr_required_pages": 0,
+    "ocr_completed_pages": 0
+  },
+  "native_dimension_comparison": {
+    "status": "completed",
+    "version": "1.14.0",
+    "engineering_complete": true,
+    "pairs_considered": 25,
+    "pairs_admitted": 13,
+    "pairs_refused": 0
+  },
+  "analysis_mode": {
+    "mode": "v1",
+    "recorded": false,
+    "v1_status": "not_started"
+  },
+  "source_freshness": {
+    "version": "1.1.0",
+    "status": "current",
+    "current": true,
+    "stale": false,
+    "verification_limited": false,
+    "checked_files": 44
+  },
+  "assistant": {
+    "contract": "bim_review_engine.review_assistant",
+    "version": "1.1.1",
+    "language": "is",
+    "capabilities": {
+      "review_assistant": true,
+      "grounded_retrieval": true,
+      "model_required": false,
+      "network_required": false
+    },
+    "intents": 17
+  },
+  "payload": {
+    "contract_json_bytes": 305913,
+    "max_observed_assistant_answer_json_bytes": 18972,
+    "max_observed_assistant_items_bytes": 9965,
+    "note": "Sizes measured on the isolated 44-page copy. They include no client drawing content in this snapshot."
+  },
+  "timing": {
+    "environment": "Windows x64, Python 3.12.10, source bridge subprocess per call",
+    "contract_build_in_process_ms": [
+      495.7,
+      311.4,
+      338.9,
+      335.0,
+      513.8,
+      444.6
+    ],
+    "contract_build_min_ms": 311.4,
+    "contract_build_median_ms": 444.6,
+    "contract_bridge_end_to_end_ms": [
+      1784.0,
+      1232.7,
+      1167.9
+    ],
+    "assistant_bridge_end_to_end_ms": [
+      1982.7,
+      1857.2,
+      1392.9,
+      1425.3
+    ],
+    "drawing_evidence_bridge_end_to_end_ms": 527.6,
+    "assistant_in_process_ms": {
+      "mean": 1.0,
+      "max": 2.0
+    },
+    "interpretation": "The user-visible deterministic assistant latency is dominated by spawning the Python bridge and rebuilding the review contract, not by intent/retrieval/rendering. The existing question does not reuse the Results page's already-built contract."
+  }
+}

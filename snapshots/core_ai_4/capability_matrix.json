@@ -1,0 +1,257 @@
+{
+  "evaluation": "CORE-AI-4",
+  "status_vocabulary": [
+    "IMPLEMENTED",
+    "INTEGRATED",
+    "TESTED",
+    "INCOMPLETE",
+    "MISSING",
+    "NOT VERIFIED"
+  ],
+  "capabilities": [
+    {
+      "id": "results.open",
+      "description": "Results page opens the selected project's review contract.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/main.ts bootstrap/buildShell",
+        "desktop/src/state.ts selectProject/loadContract",
+        "desktop/src/api.ts readReviewContract",
+        "desktop/src-tauri/src/commands.rs read_review_contract",
+        "desktop/bridge/bim_bridge.py cmd_review_contract",
+        "bim_review_engine/bim_engine/review_contract.py build_review_contract"
+      ]
+    },
+    {
+      "id": "results.finding_list",
+      "description": "Findings table, filters and counts.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts findingsSection/findingsTable",
+        "desktop/src/findings.ts applyFilters/findingStats",
+        "desktop/scripts/layout_contract_test.mjs",
+        "desktop/scripts/layout_browser_check.mjs"
+      ]
+    },
+    {
+      "id": "results.finding_selection",
+      "description": "Selecting a finding opens the Drawing Review workspace at that finding.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts findingsTable -> openFindingInReview",
+        "desktop/src/state.ts openFindingInReview/selectFinding/setView",
+        "desktop/src/views/teikningayfirferd.ts mountTeikningayfirferd",
+        "desktop/scripts/layout_contract_test.mjs",
+        "desktop/scripts/layout_browser_check.mjs"
+      ]
+    },
+    {
+      "id": "results.comparison_modal",
+      "description": "Comparison evidence opens the existing two-sided PDF modal.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts comparisonsSection/comparisonRow/openComparisonDetail/comparisonPane",
+        "desktop/src/pdf/viewer.ts PdfPane",
+        "desktop/scripts/layout_contract_test.mjs",
+        "bim_review_engine/tests/test_phase4e4_contracts.py",
+        "bim_review_engine/tests/test_phase9_evidence_identity.py"
+      ]
+    },
+    {
+      "id": "results.side_by_side_viewer",
+      "description": "Independent source/target PDF panes with page, zoom, rotate and fit controls.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/teikningayfirferd.ts sourcePane/targetPane/updatePanes",
+        "desktop/src/pdf/viewer.ts PdfPane.load/focusActive/render/gotoPage/zoomBy/rotate",
+        "desktop/src-tauri/src/commands.rs read_source_pdf",
+        "desktop/scripts/layout_contract_test.mjs"
+      ]
+    },
+    {
+      "id": "results.marked_evidence",
+      "description": "Evidence rectangles and points are drawn over the rendered PDF page.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/pdf/viewer.ts rectToUser/pointToUser/drawOverlay",
+        "desktop/src/styles/pdf.css .evidence-box/.evidence-marker/.evidence-label",
+        "bim_review_engine/bim_engine/drawing_evidence.py build_finding_evidence/build_comparison_side"
+      ]
+    },
+    {
+      "id": "results.evidence_navigation",
+      "description": "Previous/next evidence location within one finding side.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/teikningayfirferd.ts renderEvidenceNav",
+        "desktop/src/state.ts Selection.sourceIndex/targetIndex",
+        "desktop/src/pdf/viewer.ts focusActive"
+      ]
+    },
+    {
+      "id": "results.review_decision",
+      "description": "Human accept/reject/defer/resolve decision and append-only history.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/teikningayfirferd.ts reviewPanel/renderHistory",
+        "desktop/src/state.ts saveReview/loadReviewHistory",
+        "desktop/src-tauri/src/commands.rs review_finding/review_history",
+        "bim_review_engine/bim_engine/review_mutation.py apply_review/list_review_events",
+        "bim_review_engine/tests/test_phase5c_review.py",
+        "bim_review_engine/tests/test_phase5c_bridge_review.py"
+      ]
+    },
+    {
+      "id": "results.return_overview",
+      "description": "Returning from Drawing Review restores the project-scoped Results viewport and selection.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/state.ts setView/returningFromReview",
+        "desktop/src/navigation.ts rememberViewport/restoreViewport",
+        "desktop/src/main.ts applyRoute",
+        "desktop/scripts/layout_browser_check.mjs NAVIGATION_RESTORE_CHECK"
+      ]
+    },
+    {
+      "id": "assistant.deterministic_transport",
+      "description": "Spyrja um yfirferðina transport from Results to the engine.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts assistantSection",
+        "desktop/src/api.ts askReview/reviewAssistantInfo",
+        "desktop/src-tauri/src/commands.rs ask_review/review_assistant_info",
+        "desktop/bridge/bim_bridge.py cmd_review_assistant/cmd_review_assistant_info",
+        "bim_review_engine/bim_engine/review_assistant.py answer_question"
+      ]
+    },
+    {
+      "id": "assistant.intent_retrieval_rendering",
+      "description": "Explicit intent table, authoritative retrieval and deterministic Icelandic rendering.",
+      "status": ["IMPLEMENTED", "TESTED"],
+      "evidence": [
+        "bim_review_engine/bim_engine/review_assistant.py SUPPORTED_INTENTS/interpret_question/retrieve_facts/answer_question",
+        "bim_review_engine/tests/test_wp6_review_assistant.py",
+        "desktop/scripts/assistant_contract_test.mjs"
+      ]
+    },
+    {
+      "id": "assistant.finding_link",
+      "description": "A finding item in an answer opens the existing review workspace.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "bim_review_engine/bim_engine/review_assistant.py _items_for_intent",
+        "desktop/src/views/nidurstodur.ts assistantSection openFinding/itemRow",
+        "desktop/scripts/assistant_contract_test.mjs"
+      ]
+    },
+    {
+      "id": "assistant.comparison_link",
+      "description": "A comparison item in an answer opens the existing two-sided comparison modal.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+      "evidence": [
+        "bim_review_engine/bim_engine/review_assistant.py _items_for_intent",
+        "desktop/src/views/nidurstodur.ts assistantSection openComparison",
+        "desktop/scripts/assistant_contract_test.mjs"
+      ]
+    },
+    {
+      "id": "assistant.region_level_link",
+      "description": "A chat answer can request one specific evidence location inside a finding.",
+      "status": ["INCOMPLETE"],
+      "evidence": [
+        "AssistantEvidenceLink carries no evidence id/index or page coordinate",
+        "selectFinding resets sourceIndex/targetIndex to 0",
+        "desktop/src/state.ts selectFinding"
+      ]
+    },
+    {
+      "id": "assistant.conversation_state",
+      "description": "Multi-turn conversation or selected-finding follow-up context.",
+      "status": ["MISSING"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts assistantMemory keeps one question/answer per project/run",
+        "bim_review_engine/bim_engine/review_assistant.py interpret_question uses only the current question and contract",
+        "No conversation/session table or message history"
+      ]
+    },
+    {
+      "id": "assistant.model_backed",
+      "description": "A production embedded language model answers review questions.",
+      "status": ["MISSING"],
+      "evidence": [
+        "review_assistant.py has no model/provider/network import",
+        "local_vlm.py is a local VLM adapter for advisory analysis, not a text Q&A path",
+        "CORE-AI-1/2/3 found no model improvement over the deterministic baseline"
+      ]
+    },
+    {
+      "id": "assistant.tool_augmented_mode_c",
+      "description": "A model with allowlisted read-only review tools.",
+      "status": ["MISSING"],
+      "evidence": [
+        "snapshots/core_ai_1/tools/qa_benchmark.py implements mode A and mode B only",
+        "CORE-AI-3 records mode C as not implemented"
+      ]
+    },
+    {
+      "id": "local_vlm.lifecycle",
+      "description": "Loopback-only local llama.cpp lifecycle and advisory VLM pass.",
+      "status": ["IMPLEMENTED", "TESTED"],
+      "evidence": [
+        "bim_review_engine/bim_engine/local_vlm.py LocalLlamaServer/LocalLlamaCppProvider/frozen_build_refusal",
+        "bim_review_engine/bim_engine/vlm_assist.py plan_vlm_tasks/validation",
+        "bim_review_engine/tests/test_wp4a_local_vlm.py",
+        "bim_review_engine/tests/test_wp4b_evidence_completion.py"
+      ]
+    },
+    {
+      "id": "local_vlm.desktop_integration",
+      "description": "Installed desktop can start local VLM assistance.",
+      "status": ["MISSING", "NOT VERIFIED"],
+      "evidence": [
+        "desktop/src/views/verkefni.ts forwards offline OCR but not local VLM",
+        "local_vlm.py frozen_build_refusal refuses frozen builds",
+        "README/WP4A: source CLI/bridge only; not packaged"
+      ]
+    },
+    {
+      "id": "installed.assistant",
+      "description": "Frozen/installed Results assistant availability.",
+      "status": ["IMPLEMENTED", "INTEGRATED", "NOT VERIFIED"],
+      "evidence": [
+        "desktop/packaging/bim_bridge.spec collect_submodules('bim_engine')",
+        "BUILD.md grounded-review-assistant packaging gate",
+        "Prior WP6-C-R/WP8/WP9 installed/source-app proof reports",
+        "Not executed on this HEAD in this increment"
+      ]
+    },
+    {
+      "id": "observations.individual_navigation",
+      "description": "Individual model observations can be opened as evidence.",
+      "status": ["MISSING"],
+      "evidence": [
+        "desktop/src/views/nidurstodur.ts comparisonsSection renders only observations.count/by_type",
+        "No observation row selection or viewer path"
+      ]
+    },
+    {
+      "id": "viewer.viewport_persistence",
+      "description": "Viewer zoom/pan/page position persisted across restart.",
+      "status": ["MISSING"],
+      "evidence": [
+        "desktop/src/pdf/viewer.ts scale/pageNum/rotation/fitMode are instance fields",
+        "No persisted viewer state",
+        "desktop/src/navigation.ts persists only in-memory Results scroll offset"
+      ]
+    },
+    {
+      "id": "viewer.region_crops",
+      "description": "Viewer or chat generates source-region image crops on demand.",
+      "status": ["MISSING"],
+      "evidence": [
+        "Viewer renders the full local PDF page with pdf.js and overlays CSS rectangles",
+        "vlm_assist._render_task_crop is an analysis-only VLM crop path, not a Results/chat feature"
+      ]
+    }
+  ]
+}
