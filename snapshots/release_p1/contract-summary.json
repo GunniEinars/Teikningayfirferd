@@ -1,0 +1,48 @@
+{
+ "contract_version": "1.32.1",
+ "coverage_version": "1.6.0",
+ "coverage_status": "partially_analyzed",
+ "coverage_task_complete": true,
+ "pages_total": 44,
+ "pages_evaluated": 44,
+ "extraction": {
+  "extracted": 44,
+  "alternative_required": 0,
+  "failed": 0,
+  "pending": 0,
+  "processing": 0
+ },
+ "engineering_rules": "complete",
+ "counts": {
+  "total": 1,
+  "phase3": 1,
+  "visual": 0,
+  "native_dimension_comparison_findings": 0,
+  "revision_change_findings": 0,
+  "v2_deterministic_comparison_findings": 0,
+  "ocr_assisted_findings": 0,
+  "deterministic_dimension_findings": 0,
+  "provider_visual_findings": 0,
+  "comparisons": 13,
+  "observations": 0,
+  "declared_questions": 0,
+  "by_review_status": {
+   "unreviewed": 1
+  },
+  "by_severity": {
+   "inquiry": 1
+  },
+  "current": 1,
+  "stale": 0,
+  "current_by_review_status": {
+   "unreviewed": 1
+  },
+  "confirmed_current": 0,
+  "verification_limited": 0
+ },
+ "native_comparison": {
+  "comparisons_inserted": 13,
+  "advisory_candidates": 0,
+  "comparison_input_digest": "3f5e22c54486cec18fee7dc2aa29934f4d2da93e90c4adb97dcbd2750fb93bc0"
+ }
+}

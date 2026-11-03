@@ -1,0 +1,130 @@
+{
+ "scope": "Release P1 native extraction baseline (sanitized aggregate)",
+ "corpus": "44-sheet native reference collection; sheets labelled by order only",
+ "run": [
+  {
+   "status": "completed",
+   "engine_version": "0.4.0",
+   "schema_version": 18,
+   "total_files": 44,
+   "total_pages": 44,
+   "min_native_text_chars": 20
+  }
+ ],
+ "layers": {
+  "A_present_on_page": {
+   "native_text_chars_reported_by_pymupdf": 152963,
+   "note_chars_raw_equals_span_chars_plus_line_terminators": true,
+   "native_text_lines": 13987,
+   "native_vector_path_objects": 234837,
+   "embedded_images": 1,
+   "rotated_pages": 4
+  },
+  "B_native_extraction": {
+   "persisted_span_text_chars": 138976,
+   "persisted_text_spans": 14241,
+   "persisted_text_lines": 13987,
+   "persisted_text_blocks": 7807,
+   "persisted_vector_primitives": 130813,
+   "pages_with_no_native_text": 0,
+   "replacement_characters": 0,
+   "control_characters": 0,
+   "fragmented_adjacent_numeric_pairs": 0,
+   "pages": 44,
+   "identity_records": 44
+  },
+  "C_ocr": {
+   "source": "WP6/WP6A preserved evidence (image-only and mixed collections)",
+   "image_17184": {
+    "pages": 5,
+    "ocr_lines": 2799,
+    "ocr_regions": 65,
+    "annotation_rows": 74,
+    "geometry_corroborated": 0,
+    "comparison_admitted": 0,
+    "comparisons": 0
+   },
+   "mixed_17184": {
+    "pages": 3,
+    "comparison_admitted": 0
+   },
+   "native_44": {
+    "ocr_recommended_pages": 4,
+    "ocr_completed_pages_native_only_run": 0,
+    "ocr_texts_admitted_to_comparison": 0
+   }
+  },
+  "D_recognised_annotation": {
+   "annotation_rows": 2983,
+   "by_status": {
+    "ambiguous": 997,
+    "observed": 217,
+    "partial": 5,
+    "refused": 162,
+    "supported": 1602
+   },
+   "by_kind": {
+    "linear_dimension": 2766,
+    "unclassified_numeric_annotation": 217
+   }
+  },
+  "E_geometric_property_support": {
+   "by_status_property": {
+    "supported::none": 1335,
+    "ambiguous::none": 997,
+    "supported::geometric_extent_only": 264,
+    "observed::none": 217,
+    "refused::none": 162,
+    "partial::none": 5,
+    "supported::ambiguous_geometry": 3
+   },
+   "associated_annotations": {
+    "supported::associated=0": 1335,
+    "ambiguous::associated=0": 997,
+    "supported::associated=1": 267,
+    "observed::associated=0": 217,
+    "refused::associated=0": 162,
+    "partial::associated=0": 5
+   },
+   "engineering_subjects": {
+    "observations": 55,
+    "distinct_identities": 6
+   }
+  },
+  "F_comparison_eligible": {
+   "comparisons": {
+    "equal_comparable::v1_native_dimension_consistency": 13
+   },
+   "findings": 1,
+   "findings_by_severity": {
+    "inquiry": 1
+   }
+  }
+ },
+ "failure_taxonomy_counts": {
+  "native_text_not_extracted": 0,
+  "replacement_or_control_characters": 0,
+  "fragmented_adjacent_numeric_pairs": 0,
+  "ocr_unavailable_in_native_only_run": 4,
+  "no_dimension_line_with_termination": 217,
+  "annotation_ambiguity_conservative": 997,
+  "annotation_refusal_conservative": 162,
+  "annotation_partial": 5,
+  "supported_total": 1602,
+  "supported_with_property_name": 267,
+  "supported_with_engineering_subject": 55,
+  "supported_without_engineering_subject": 1547,
+  "supported_property_status_none": 1335,
+  "annotation_comparison_eligible_flag_set": 0,
+  "comparison_rows_created_by_native_comparator": 13
+ },
+ "observed_geometry_probe": {
+  "observed_total": 217,
+  "no_aligned_line_in_260pt_window": 81,
+  "near_hair_aligned_line": 67,
+  "near_solid_aligned_line": 130,
+  "supported_sample_with_near_hair": 121,
+  "supported_sample_total": 200,
+  "interpretation": "Nearby raw strokes are common for both observed and supported readings, so mere presence is not evidence of a missed dimension line; the stage-A refusal remains the conservative result of the termination/scale contract."
+ }
+}
