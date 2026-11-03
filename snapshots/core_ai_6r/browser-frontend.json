@@ -1,0 +1,48 @@
+{
+  "initial": {
+    "nav": "Niðurstöður",
+    "findings": 32,
+    "comparisons": 0,
+    "review": false,
+    "overview": "Niðurstöður",
+    "assistantCard": true,
+    "assistantUnavailable": true,
+    "assistantInputDisabled": true,
+    "chip": "Samhengi: athugasemd #1"
+  },
+  "review": {
+    "nav": "Teikningayfirferð",
+    "findings": 0,
+    "comparisons": 0,
+    "review": true,
+    "overview": "",
+    "assistantCard": false,
+    "assistantUnavailable": null,
+    "assistantInputDisabled": null,
+    "chip": null
+  },
+  "afterFindingContextChange": {
+    "nav": "Niðurstöður",
+    "findings": 32,
+    "comparisons": 0,
+    "review": false,
+    "overview": "Niðurstöður",
+    "assistantCard": true,
+    "assistantUnavailable": true,
+    "assistantInputDisabled": true,
+    "chip": "Samhengi: athugasemd #1"
+  },
+  "comparisonModal": {
+    "skipped": "browser demo fixture has no comparisons; comparison navigation is covered by the Tauri/WebView2 run"
+  },
+  "afterSwitchBack": {
+    "chip": "Samhengi: athugasemd #1",
+    "selectedRows": [],
+    "assistantUnavailable": true
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "failedRequests": []
+  }
+}

@@ -1,0 +1,41 @@
+CORE-AI-6R git state
+====================
+
+Repository root (authoritative):
+C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða
+
+START
+  HEAD   6a6af04ba2c57e95b5e8406fbf81eb3c27acf472
+  tree   b8b0dd90e8b37ae667f472a9f799f1996a96db0a
+  branch review/stage3-source-freeze-2026-10-23
+
+  Tracked modifications (21) and untracked evidence (CORE-AI-1..6, CORE-Q8/Q9,
+  their tests and snapshots, plus the uncommitted CORE-AI-6 implementation)
+  were present before this task and were preserved. No reset, clean, stash,
+  checkout, commit or push was performed.
+
+END
+  HEAD   6a6af04ba2c57e95b5e8406fbf81eb3c27acf472  (unchanged)
+  tree   b8b0dd90e8b37ae667f472a9f799f1996a96db0a  (unchanged)
+  branch review/stage3-source-freeze-2026-10-23      (unchanged)
+
+  Working tree changes made by this task:
+    M  desktop/src/views/nidurstodur.ts   (two presentation-state corrections)
+    M  README.md
+    M  ARCHITECTURE.md
+    M  TESTING.md
+    M  AGENTS.md
+    M  CHANGELOG.md
+    M  CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md (superseded-in-part note)
+    ?? CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md
+    ?? snapshots/core_ai_6r/
+
+  No Python engine, bridge, Rust, schema, comparator, finding/evidence,
+  provider, OCR/VLM, packaging or release file was changed by this task.
+
+Production state
+----------------
+%LOCALAPPDATA%\Teikningayfirferd was not used by the GUI acceptance. The app ran
+with BIM_APP_ROOT and BIM_ENGINE_DATA_ROOT pointing at
+%TEMP%\kilo\coreai6r\gui; the production root's last write time remained
+2026-10-29 01:14:39.

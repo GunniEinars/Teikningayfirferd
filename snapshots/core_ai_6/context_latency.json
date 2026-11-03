@@ -1,0 +1,55 @@
+{
+  "evaluation": "CORE-AI-6",
+  "host": "win32",
+  "python": "3.12.10",
+  "in_process": {
+    "no_context_overview": {
+      "mean_ms": 0.147,
+      "median_ms": 0.125,
+      "p95_ms": 0.232,
+      "max_ms": 1.886,
+      "iterations": 500
+    },
+    "selected_finding_explain": {
+      "mean_ms": 0.167,
+      "median_ms": 0.166,
+      "p95_ms": 0.25,
+      "max_ms": 0.531,
+      "iterations": 500
+    },
+    "selected_comparison_explain": {
+      "mean_ms": 0.168,
+      "median_ms": 0.16,
+      "p95_ms": 0.264,
+      "max_ms": 0.333,
+      "iterations": 500
+    },
+    "selected_finding_evidence": {
+      "mean_ms": 0.185,
+      "median_ms": 0.156,
+      "p95_ms": 0.277,
+      "max_ms": 0.424,
+      "iterations": 500
+    }
+  },
+  "bridge_end_to_end": {
+    "no_context": {
+      "mean_ms": 947.25,
+      "median_ms": 922.274,
+      "p95_ms": 1010.044,
+      "max_ms": 1010.044,
+      "iterations": 3
+    },
+    "selected_finding": {
+      "mean_ms": 1049.964,
+      "median_ms": 1017.987,
+      "p95_ms": 1204.034,
+      "max_ms": 1204.034,
+      "iterations": 3
+    },
+    "note": "Each sample spawns a Python bridge and rebuilds the review contract; the deterministic context resolution itself is the in-process figure."
+  },
+  "engineering_analysis_unchanged": true,
+  "model_calls": 0,
+  "network_requests": 0
+}

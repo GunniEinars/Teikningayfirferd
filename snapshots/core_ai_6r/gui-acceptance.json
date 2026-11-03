@@ -1,0 +1,202 @@
+{
+  "environment": {
+    "native": "actual Tauri/WebView2 source app launched with `npm run tauri dev` (debug build), CDP on 127.0.0.1:9334",
+    "browser": "built dist served over local HTTP and driven by Playwright Chromium (headless)",
+    "isolation": {
+      "BIM_APP_ROOT": "%TEMP%\\kilo\\coreai6r\\gui\\app",
+      "BIM_ENGINE_DATA_ROOT": "%TEMP%\\kilo\\coreai6r\\gui\\engine",
+      "WEBVIEW2_USER_DATA_FOLDER": "%TEMP%\\kilo\\coreai6r\\gui\\webview2",
+      "BIM_DEBUG_WS_PORT": "9334",
+      "fixture": "read-only copy of the preserved isolated 44-sheet run; demo fixture for the browser frontend"
+    }
+  },
+  "native_fixture_counts": {
+    "pages": 44,
+    "current_findings": 1,
+    "current_comparisons": 13,
+    "source_freshness": "current"
+  },
+  "native_journeys": {
+    "results-initialization": {
+      "pass": true,
+      "findings": 1,
+      "comparisons": 13
+    },
+    "finding-selection-detail": {
+      "pass": true,
+      "review_layout": true,
+      "canvases": 2
+    },
+    "finding-marked-source-evidence": {
+      "pass": false,
+      "classification": "not applicable to this fixture",
+      "reason": "the canonical finding records no source drawing, page uid or evidence rectangle; the review pane truthfully says the drawing is not available",
+      "evidence_rects": 0
+    },
+    "finding-context-and-answer": {
+      "pass": true,
+      "chip": "Samhengi: athugasemd #1",
+      "context_status": "resolved",
+      "status": "answered",
+      "answer_length_chars": 298,
+      "open_finding_link": true,
+      "open_comparison_link": false
+    },
+    "open-finding-navigation": {
+      "pass": true,
+      "view": "Teikningayfirferð",
+      "review_layout": true,
+      "canvases": 2
+    },
+    "comparison-selection-detail": {
+      "pass": true,
+      "modal_title": "Samanburður #1",
+      "both_sides_present": true,
+      "coordinates_present": true,
+      "canvases": 2,
+      "pdf_panes_rendered": true,
+      "canvas_size": [
+        309,
+        218
+      ],
+      "dark_pixels_per_pane": [
+        22714,
+        22006
+      ],
+      "evidence_overlay_markers_per_pane": 1,
+      "render_wait_observed_s": 8,
+      "screenshot_stored": false,
+      "screenshot_reason": "contains client drawing content"
+    },
+    "comparison-context-and-answer": {
+      "pass": true,
+      "chip": "Samhengi: samanburður #1",
+      "context_status": "resolved",
+      "status": "answered",
+      "answer_length_chars": 523,
+      "open_comparison_link": true
+    },
+    "open-comparison-navigation": {
+      "pass": true,
+      "modal_title": "Samanburður #1",
+      "canvases": 2
+    },
+    "change-selected-record": {
+      "pass": true,
+      "previous_chip": "Samhengi: samanburður #1",
+      "previous_answer_chars": 523,
+      "new_chip": "Samhengi: samanburður #2",
+      "answer_after_switch_chars": 0,
+      "previous_answer_reused": false
+    },
+    "switch-back-to-finding": {
+      "pass": true,
+      "chip": "Samhengi: athugasemd #1",
+      "answer_after_switch_chars": 0,
+      "stale_comparison_row_highlight": false
+    },
+    "clear-context": {
+      "pass": true,
+      "chip_after": null,
+      "answer_after_chars": 0
+    },
+    "contextless-question-after-clear": {
+      "pass": true,
+      "status": "clarification_required",
+      "clarification_shown": true
+    },
+    "project-navigation-state": {
+      "pass": true,
+      "project_view": "Verkefni",
+      "returned_to_results": true
+    }
+  },
+  "browser_frontend": {
+    "results_initialization": {
+      "pass": true,
+      "findings": 32,
+      "comparisons": 0,
+      "assistant_capability_unavailable": true
+    },
+    "finding_review_back": {
+      "pass": true,
+      "assistant_capability_notice_preserved": true,
+      "context_chip": "Samhengi: athugasemd #1"
+    },
+    "comparison_navigation": {
+      "pass": null,
+      "classification": "not applicable to the browser demo fixture",
+      "reason": "the demo contract carries no comparisons; the comparison modal is covered by the native run"
+    },
+    "repeat_context_change": {
+      "pass": true,
+      "assistant_capability_notice_preserved": true,
+      "selected_comparison_rows": []
+    },
+    "console_warnings_or_errors": [],
+    "page_errors": [],
+    "failed_requests": []
+  },
+  "devtools_native": {
+    "console": [
+      {
+        "type": "debug",
+        "text": "[vite] connecting..."
+      },
+      {
+        "type": "debug",
+        "text": "[vite] connected."
+      }
+    ],
+    "log_entries": [
+      {
+        "level": "error",
+        "source": "network",
+        "text": "Failed to load resource: 404",
+        "url": "http://127.0.0.1:1420/favicon.ico",
+        "classification": "pre-existing development-server asset gap; no UI/resource consequence observed"
+      }
+    ],
+    "exceptions": [],
+    "network_requests": 22,
+    "network_failures": [],
+    "bad_responses": []
+  },
+  "bridge_observation": {
+    "method": "sampled Win32 process list for bim_bridge.py while the assistant requests ran",
+    "parent_process": "bim-teikningar.exe",
+    "commands_observed": [
+      "review-contract",
+      "run-status",
+      "visual-status",
+      "ocr-status",
+      "review-assistant-info",
+      "dimension-annotations (8 calls)",
+      "view-references (7 calls)",
+      "review-assistant --context-json (finding, 0.44 s)",
+      "review-assistant --context-json (comparison, 0.83 s)",
+      "resolve-file (both comparison sides)",
+      "review-history (finding)",
+      "review-assistant (contextless, 1.25 s)"
+    ],
+    "context_json_reached_bridge": true
+  },
+  "latency": {
+    "assistant_bridge_call_finding_s": 0.44,
+    "assistant_bridge_call_comparison_s": 0.83,
+    "ui_ask_to_answer_comparison_ms": 1655,
+    "ui_ask_to_answer_first_finding_ms": 37875,
+    "explanation": "the first contextual ask after a fresh Results render was queued behind the page's pre-existing background bridge calls (review-contract, 8x dimension-annotations, 7x view-references); the assistant bridge call itself took 0.44 s. This serialization is pre-existing and outside CORE-AI-6R; it is not a CORE-AI-6R regression.",
+    "warm_cli_median_ms": {
+      "finding": 1084.3,
+      "comparison": 772.9
+    },
+    "comparison_pdf_paint_s": 8
+  },
+  "not_verified": [
+    "installed/frozen GUI",
+    "native Save As",
+    "provider, OCR and VLM paths",
+    "finding-level marked evidence (the fixture has none)"
+  ]
+}

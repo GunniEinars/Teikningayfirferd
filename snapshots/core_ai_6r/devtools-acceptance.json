@@ -1,0 +1,187 @@
+{
+  "environment": "actual Tauri/WebView2 source app (tauri dev debug build), CDP",
+  "diagnostics": {
+    "consoleMessages": 2,
+    "console": [
+      {
+        "type": "debug",
+        "text": "[vite] connecting..."
+      },
+      {
+        "type": "debug",
+        "text": "[vite] connected."
+      }
+    ],
+    "exceptions": [],
+    "logEntries": [
+      {
+        "level": "error",
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:1420/favicon.ico"
+      },
+      {
+        "level": "verbose",
+        "source": "worker",
+        "text": "[vite] connecting...",
+        "url": "http://127.0.0.1:1420/@vite/client"
+      },
+      {
+        "level": "verbose",
+        "source": "worker",
+        "text": "[vite] connecting...",
+        "url": "http://127.0.0.1:1420/@vite/client"
+      },
+      {
+        "level": "verbose",
+        "source": "worker",
+        "text": "[vite] connected.",
+        "url": "http://127.0.0.1:1420/@vite/client"
+      }
+    ],
+    "networkRequests": 22,
+    "networkFailures": [],
+    "badResponses": []
+  },
+  "journeys": {
+    "results-initialization": {
+      "pass": true,
+      "observed": {
+        "activeNav": "Niðurstöður",
+        "findings": 1,
+        "comparisons": 13
+      },
+      "duration_ms": 76
+    },
+    "finding-selection-detail": {
+      "pass": true,
+      "observed": {
+        "activeNav": "Teikningayfirferð",
+        "reviewLayout": true,
+        "canvases": 2,
+        "pdfPanes": 0,
+        "evidenceMarks": 0,
+        "sourceUnavailableMessage": true,
+        "noLinkedDrawing": true,
+        "backButton": true
+      },
+      "duration_ms": 1238
+    },
+    "finding-context-and-answer": {
+      "pass": true,
+      "observed": {
+        "context": {
+          "chip": "Samhengi: athugasemd #1",
+          "selected": true
+        },
+        "chipAfter": "Samhengi: athugasemd #1",
+        "answerChars": 298,
+        "openFindingLink": true,
+        "openComparisonLink": false
+      },
+      "duration_ms": 38521
+    },
+    "open-finding-navigation": {
+      "pass": true,
+      "observed": {
+        "activeNav": "Teikningayfirferð",
+        "reviewLayout": true,
+        "findingTitleShown": true,
+        "canvases": 2
+      },
+      "duration_ms": 939
+    },
+    "comparison-selection-detail": {
+      "pass": true,
+      "observed": {
+        "title": "Samanburður #1",
+        "hasSourceHeader": true,
+        "hasTargetHeader": true,
+        "hasCoordinates": true,
+        "canvases": 2,
+        "selectedRows": [
+          "1"
+        ],
+        "chipAfterClose": "Samhengi: samanburður #1"
+      },
+      "duration_ms": 2474
+    },
+    "comparison-context-and-answer": {
+      "pass": true,
+      "observed": {
+        "chip": "Samhengi: samanburður #1",
+        "answerChars": 523,
+        "openComparisonLink": true,
+        "openFindingLink": false
+      },
+      "duration_ms": 1657
+    },
+    "open-comparison-navigation": {
+      "pass": true,
+      "observed": {
+        "title": "Samanburður #1",
+        "canvases": 2
+      },
+      "duration_ms": 906
+    },
+    "change-selected-record": {
+      "pass": true,
+      "observed": {
+        "previous": {
+          "chip": "Samhengi: samanburður #1",
+          "answerChars": 523
+        },
+        "observed": {
+          "chip": "Samhengi: samanburður #2",
+          "answerChars": 0
+        },
+        "answerReused": false
+      },
+      "duration_ms": 878
+    },
+    "switch-back-to-finding": {
+      "pass": true,
+      "observed": {
+        "chip": "Samhengi: athugasemd #1",
+        "answerChars": 0,
+        "selectedFinding": true,
+        "selectedComparisons": []
+      },
+      "duration_ms": 1465
+    },
+    "clear-context": {
+      "pass": true,
+      "observed": {
+        "before": {
+          "chip": "Samhengi: athugasemd #1",
+          "answerChars": 0
+        },
+        "chipAfter": null,
+        "answerAfterChars": 0
+      },
+      "duration_ms": 535
+    },
+    "contextless-question-after-clear": {
+      "pass": true,
+      "observed": {
+        "chip": null,
+        "answerChars": 200,
+        "clarificationShown": true
+      },
+      "duration_ms": 2774
+    },
+    "project-navigation-state": {
+      "pass": true,
+      "observed": {
+        "projectView": "Verkefni",
+        "backOnResults": true,
+        "chip": null
+      },
+      "duration_ms": 171
+    }
+  },
+  "latency_ms": {
+    "finding_context_answer": 37875,
+    "comparison_context_answer": 1655
+  }
+}

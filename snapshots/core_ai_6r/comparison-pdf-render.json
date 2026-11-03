@@ -1,0 +1,31 @@
+{
+  "modal": "Samanburður #1",
+  "panes": [
+    {
+      "role": "source",
+      "title": "Upprunateikning: <drawing>",
+      "canvas": [
+        309,
+        218
+      ],
+      "opaque_pixels": 67362,
+      "dark_pixels": 22714,
+      "overlay_markers": 1,
+      "loader_hidden": true
+    },
+    {
+      "role": "target",
+      "title": "Markteikning: <drawing>",
+      "canvas": [
+        309,
+        218
+      ],
+      "opaque_pixels": 67362,
+      "dark_pixels": 22006,
+      "overlay_markers": 1,
+      "loader_hidden": true
+    }
+  ],
+  "observation": "Both PDFs rendered side by side from the recorded sources, with one evidence marker per pane. Rendering completed about 8 s after the modal opened in this environment; the loader was visible before that.",
+  "screenshot": "not stored: it contains client drawing content"
+}

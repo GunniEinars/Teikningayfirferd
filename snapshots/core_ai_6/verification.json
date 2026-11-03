@@ -1,0 +1,71 @@
+﻿{
+  "increment": "CORE-AI-6",
+  "date": "2026-11-02",
+  "start": {
+    "head": "6a6af04ba2c57e95b5e8406fbf81eb3c27acf472",
+    "tree": "b8b0dd90e8b37ae667f472a9f799f1996a96db0a",
+    "branch": "review/stage3-source-freeze-2026-10-23"
+  },
+  "end": {
+    "head": "6a6af04ba2c57e95b5e8406fbf81eb3c27acf472",
+    "tree": "b8b0dd90e8b37ae667f472a9f799f1996a96db0a",
+    "working_tree": "modified and untracked; not committed by this increment"
+  },
+  "python": {
+    "existing_assistant_tests": {
+      "command": "python -m pytest tests/test_wp6_review_assistant.py -q",
+      "result": "50 passed (after the intentional ASSISTANT_VERSION expectation update)"
+    },
+    "new_context_tests": {
+      "command": "python -m pytest tests/test_core_ai_6_context_assistant.py -q",
+      "result": "21 passed",
+      "includes_real_bridge_subprocess": true
+    },
+    "adjacent": {
+      "command": "python -m pytest tests/test_core_q7_comparison_relationship_truth.py tests/test_wp6_review_assistant.py tests/test_core_ai_6_context_assistant.py -q",
+      "result": "88 passed"
+    },
+    "full_suite": {
+      "command": "python -m pytest tests -q",
+      "result": "2799 passed, 20 skipped, 1 failed",
+      "failure": "tests/test_detection.py::test_package_has_no_network_or_ai_imports (pre-existing documented run_liveness.py: socket import)"
+    }
+  },
+  "desktop": {
+    "typecheck": "passed",
+    "test:layout": "128/128 checks passed",
+    "test:analysis": "passed",
+    "test:analysis-copy": "passed",
+    "test:assistant": "passed",
+    "test:assistant-context": "passed",
+    "test:assistant-state": "passed",
+    "test:localization": "passed",
+    "test:review-status": "passed",
+    "test:review-list": "passed",
+    "test:layout:browser": {
+      "result": "FAILED (7)",
+      "results_interaction": "PASS",
+      "failures": [
+        "1920x1080 navigation restore",
+        "1600x900 navigation restore",
+        "1600x900 verkefni: 1 vertically-unreachable control",
+        "1366x768 navigation restore",
+        "1366x768 verkefni: 1 vertically-unreachable control",
+        "1180x720 navigation restore",
+        "1180x720 verkefni: 1 vertically-unreachable control"
+      ],
+      "note": "The failures are in project-page reachability and the existing navigation-restore check; the Results interaction check passed. They are reported as observed, not claimed as a pass or proven pre-existing."
+    }
+  },
+  "rust": {
+    "command": "cargo test --quiet",
+    "result": "170 unit passed / 1 ignored; 3 integration passed"
+  },
+  "no_model": {
+    "model_calls": 0,
+    "network_requests": 0,
+    "schema_changes": 0,
+    "engineering_result_changes": 0,
+    "installed_data_changes": 0
+  }
+}

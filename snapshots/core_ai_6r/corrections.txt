@@ -1,0 +1,54 @@
+CORE-AI-6R production corrections (desktop/src/views/nidurstodur.ts)
+===================================================================
+
+1. renderContext(): a context change no longer destroys a capability notice.
+
+Before
+------
+    if (nextContextKey !== renderedContextKey) {
+      renderedContextKey = nextContextKey;
+      assistantMemory.delete(memoryKey);
+      clear(answerHost);
+    }
+
+After
+-----
+    if (nextContextKey !== renderedContextKey) {
+      renderedContextKey = nextContextKey;
+      assistantMemory.delete(memoryKey);
+      // The unavailable notice is a capability state, not a record-specific
+      // answer: dropping it would remove the explanation (and change the page
+      // height) while the engine is still unavailable. A real answer must not
+      // survive a selection change, because it belongs to the previous record.
+      if (!assistantInfoUnavailable) clear(answerHost);
+    }
+
+Why: with the assistant capability unavailable, the answer host held the 45 px
+"engine does not support this" callout. Selecting a finding cleared it while the
+operator was scrolled down, the Results page became 45 px shorter, and the saved
+scroll offset taken during the click differed from the pre-click offset. A real
+answer is still cleared, so the selected-record stale-answer guarantee is
+unchanged.
+
+2. selection handler: clear a previous comparison-row highlight.
+
+Before
+------
+    syncFindingSelection?.();
+    syncAssistantContext?.();
+  });
+
+After
+-----
+    syncFindingSelection?.();
+    // The previous comparison workspace may be the origin of this selection.
+    // Its row highlight is context state, so it must not survive a switch to a
+    // finding (or to no selection) and imply two active records at once.
+    syncComparisonSelection?.();
+    syncAssistantContext?.();
+  });
+
+Why: selecting a finding after opening a comparison detail left the comparison
+row styled as selected while the context chip named the finding. Only the DOM
+highlight is corrected; the comparison context and navigation admission are
+unchanged.
