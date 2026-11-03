@@ -1501,6 +1501,24 @@ export interface AssistantEvidenceLink {
   property_name?: string | null;
   source_page_uid?: string | null;
   target_page_uid?: string | null;
+  /** True when the link is the record the user explicitly selected. */
+  context_selected?: boolean;
+}
+
+/**
+ * Optional selected-record reference for a contextual question.
+ *
+ * The reference is validated in the Rust command against the registered
+ * project/run and again in the engine against the exact review contract. It is
+ * never a free-form id that can select another project or run.
+ */
+export interface ReviewAssistantContext {
+  kind: "finding" | "comparison";
+  project_id: string;
+  run_id: string;
+  finding_kind?: string;
+  finding_id?: number;
+  comparison_id?: number;
 }
 
 /** One grounded answer. `data_layer` is the machine-readable retrieval result. */
@@ -1516,6 +1534,18 @@ export interface ReviewAssistantAnswer {
     run_id: string;
     contract_version: string;
     generated_at: string;
+  };
+  context?: {
+    version?: string;
+    status?: "absent" | "resolved" | "rejected";
+    reason?: string | null;
+    kind?: "finding" | "comparison" | null;
+    mode?: string | null;
+    project_id?: string | null;
+    run_id?: string | null;
+    finding_kind?: string;
+    finding_id?: number;
+    comparison_id?: number;
   };
   status:
     | "answered"

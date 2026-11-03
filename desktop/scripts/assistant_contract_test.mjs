@@ -79,7 +79,11 @@ for (const id of [
 }
 assert.ok(engine.includes("capabilities"), "engine capability contract");
 assert.ok(engine.includes('"review_assistant": True'), "review-assistant capability");
-assert.ok(engine.includes("ASSISTANT_VERSION = \"1.1.1\""), "assistant version");
+assert.ok(engine.includes("ASSISTANT_VERSION = \"1.2.0\""), "assistant version");
+assert.ok(engine.includes('"selected_record_context": True'), "selected-record context capability");
+assert.ok(engine.includes("ASSISTANT_CONTEXT_VERSION = \"1.0.0\""), "context contract version");
+assert.ok(engine.includes("def validate_context("), "engine context validator");
+assert.ok(engine.includes("context.record"), "record-relative intent");
 assert.ok(engine.includes("answer_question"), "engine entry point");
 assert.ok(engine.includes("assistant_info"), "engine question contract");
 assert.ok(
@@ -103,9 +107,21 @@ for (const forbidden of [
 
 // Desktop transport: scoped to the selected project; no caller-supplied run id.
 assert.ok(api.includes('call<ReviewAssistantAnswer>("ask_review"'), "ask_review wrapper");
+assert.ok(api.includes("context?: ReviewAssistantContext"), "ask_review accepts optional context");
+assert.ok(types.includes("interface ReviewAssistantContext"), "typed context contract");
+assert.ok(types.includes('status?: "absent" | "resolved" | "rejected"'), "answer context state");
 assert.ok(api.includes('"review_assistant_info"'), "assistant info wrapper");
 assert.ok(commands.includes("pub async fn ask_review("), "Tauri ask_review command");
 assert.ok(commands.includes("question: String"), "ask_review accepts a question");
+assert.ok(commands.includes("context: Option<Value>"), "Tauri accepts optional context");
+assert.ok(
+  commands.includes("samhengið tilheyrir ekki opnu verkefni"),
+  "Tauri rejects a foreign project context",
+);
+assert.ok(
+  commands.includes("samhengið tilheyrir ekki gildandi greiningarkeyrslu"),
+  "Tauri rejects a stale run context",
+);
 assert.ok(
   !/pub (?:async )?fn ask_review\([^)]*run_id/s.test(commands),
   "ask_review must not accept a caller-supplied run id",
@@ -118,8 +134,17 @@ assert.ok(
 );
 assert.ok(view.includes("assistantSection"), "Results assistant section");
 assert.ok(view.includes("api.askReview("), "Results calls the grounded endpoint");
+assert.ok(view.includes("currentResultsContext"), "Results sends the selected record");
+assert.ok(view.includes("resultsContextDismissedKey"), "selected context can be cleared");
+assert.ok(view.includes("data-comparison-id"), "comparison row exposes its identity");
 assert.ok(view.includes("openFindingInReview("), "finding evidence navigation reused");
 assert.ok(view.includes("openComparisonDetail("), "comparison evidence navigation reused");
+assert.ok(view.includes("resolveFindingTarget("), "finding navigation is validated");
+assert.ok(view.includes("resolveComparisonTarget("), "comparison navigation is validated");
+assert.ok(
+  readFileSync(join(srcDir, "assistant_context.ts"), "utf8").includes("answerIsCurrent"),
+  "navigation validates project/run scope",
+);
 assert.ok(view.includes("assistantMemory"), "answer survives Results refresh");
 assert.ok(view.includes("assistantFingerprint"), "review/source freshness fingerprint");
 assert.ok(view.includes("loadAssistantInfo"), "cached capability probe");
@@ -133,6 +158,7 @@ assert.ok(types.includes("interface ReviewAssistantAnswer"), "typed answer contr
 // Bridge: read-only assistant command and an info command.
 assert.ok(bridge.includes('"review-assistant"'), "bridge review-assistant command");
 assert.ok(bridge.includes('"review-assistant-info"'), "bridge info command");
+assert.ok(bridge.includes("--context-json"), "bridge accepts optional context");
 assert.ok(bridge.includes("def cmd_review_assistant("), "bridge handler");
 assert.ok(
   bridge.includes("from bim_engine.review_assistant import answer_question"),

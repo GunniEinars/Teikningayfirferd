@@ -301,4 +301,4 @@ def test_review_contract_version_is_additive_minor_bump():
     # 1.31.0 adds the printed view-reference scope constraint (CORE-Q5).
     # 1.32.0 separates comparison observation-view location from validated view
     # relationship evidence (CORE-Q7).
-    assert REVIEW_CONTRACT_VERSION == "1.32.0"
+    assert REVIEW_CONTRACT_VERSION == "1.32.1"

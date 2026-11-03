@@ -19,6 +19,12 @@ correctness.
 | WP1 real local OCR | `cd bim_review_engine; .venv-ocr\Scripts\python -m pytest tests/test_wp1_project_metadata_ocr_real.py -q` | Pinned-model image-only, mixed, `/Rotate 270`, missing-field and native-conflict cases; primary proof blocks the Python socket |
 | WP2A rotation geometry | `cd bim_review_engine; python -m pytest tests/test_wp2a_rotation_geometry.py -q` | 0/90/180/270 stored-frame vectors, CropBox origin, display orientation, equivalent displayed drawing, evidence/viewer mapping, legacy requeue; the opt-in real-collection test runs only when `BIM_REAL_17184_ROOT` points at a local copy |
 | Review-assistant scoping | `cd bim_review_engine; python -m pytest tests/test_wp6_review_assistant.py -q` | Unknown short element marks (`U9`) are refused/clarified, never answered project-wide; known short marks still filter; drawing/mark ambiguity, coverage and reviewer-state honesty |
+| CORE-AI-6 selected-record assistant context | `cd bim_review_engine; python -m pytest tests/test_core_ai_6_context_assistant.py -q`; `cd desktop; npm run test:assistant-context; npm run test:assistant` | Validated finding/comparison context, project/run/stale/unknown-record refusals, ambiguous-reference clarification, inquiry/rejected/pending wording, evidence/drawing/admission answers, navigation-target validation and a real bridge subprocess |
+| CORE-AI-6R browser/navigation acceptance | `cd desktop; npm run build; npm run test:layout:browser`; isolated Tauri/WebView2 run with `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` | 4/4 navigation-restore cases, Results/project/review interaction, assistant context chip, contextual finding/comparison answers and `openFindingInReview`/`openComparisonDetail`; 3 pre-existing `verkefni` closed-details audit failures are reported separately, never counted as passes |
+| CORE-AI-7 Results/bridge responsiveness | `cd desktop; npm run build; node ..\snapshots\core_ai_7\responsiveness_probe.mjs --out ..\snapshots\core_ai_7\probe.json`; isolated Tauri/WebView2 run | Duplicate projection calls 7+7 → 0+1 per cold open, ask queue wait 8.116 s → 1.034 s (processing unchanged ~0.45 s), native cold ask 37.9 s → ~3.08 s median, contextual finding/comparison navigation, 0 console/page/request errors |
+| CORE-AI-8 projection cache/run identity + bridge concurrency | `cd desktop; npm run build; node ..\snapshots\core_ai_8\cache_safety_probe.mjs --out ..\snapshots\core_ai_8\cache-safety.json`; `python ..\snapshots\core_ai_8\bridge_concurrency_probe.py --rounds 5 --out ..\snapshots\core_ai_8\perf-concurrency.json`; `python ..\snapshots\core_ai_8\engine_time_probe.py`; isolated Tauri/WebView2 run | Eight cache/invalidation cases plus a reproduced run-identity mix (new run's evidence under the old run) now refused with an explicit notice; six read-only bridge children concurrent with identical facts (2.51× wall speed-up), 417 writer commits interleaved with 0 read/writer errors, locked/corrupt/missing database and killed-child paths fail truthfully; native Results/contextual/finding/comparison journeys with 0 console/page/request errors; no async conversion |
+| CORE-RESULTS-9 finding-evidence native acceptance | `python snapshots\core_results_9\tools\build_fixture.py --force`; isolated Tauri/WebView2 debug app on `%TEMP%\kilo\core_results_9\gui`; `node snapshots\core_results_9\tools\native_evidence_probe.mjs --fixture ... --out ...` | 8/8 native journeys: Results initialization, accepted finding with two-sided PDFs and recorded point markers, fresh contextual evidence answer from persisted facts, existing finding navigation, finding switch, project switch, project-B answer, and contract refresh; drawing/path/page/uid/status agreement and no cross-finding/project/run leakage; 0 console/page/request errors; one real `review-assistant --context-json` bridge child observed. No production source change |
+| CORE-REPORTS-1 PDF reporting acceptance | `cd bim_review_engine; python -m pytest tests/test_core_reports_1_consistency.py tests/test_phase5d_report.py tests/test_reporting.py tests/test_report_export_honesty.py tests/test_pdf_template.py tests/test_phase27_pdf_localization.py tests/test_core3bp_pdf_truth.py tests/test_core_q7_comparison_relationship_truth.py -q`; `python snapshots\core_reports_1\tools\report_probe.py --force`; isolated Tauri/WebView2 app + `node snapshots\core_reports_1\tools\native_export_probe.mjs --out <isolated core_reports_1 dir>` | 13 production-builder variants (both kinds/templates, all/confirmed scope, evidence on/off, changed source, unavailable source, empty run) with rendered-page inspection and 0 failed assertions; native management/detailed/confirmed-default-no-evidence exports saved, page-counted and opened, cancel notice verified; stale comparisons never current, no mojibake, no empty evidence heading. Installed/frozen GUI export remains NOT VERIFIED |
 | CORE-Q1 detection quality | `cd bim_review_engine; python -m pytest tests/test_core_q1_detection_quality.py -q` | 4 rule regressions (termination-corroborated span, unchanged agreeing span, contradictory value still refused, annotation version) + 5 production-pipeline ground-truth cases (equal, discrepancy, discrepancy drawn with production overshoot, distinct subjects, missing scale); the overshoot rules fail against the pre-CORE-Q1 implementation |
 | CORE-Q1 bridge measurement | `cd bim_review_engine; .venv-ocr\Scripts\python.exe tools\core_q1_measure.py --label after --work-dir $env:TEMP\core_q1_after --output snapshots\core_q1\measure-after.json` | Runs the 9 ground-truth collections through the real bridge (`scan` -> `extract` -> `index` -> `detect`, typed offline full review); the OCR case uses the pinned local engine. No provider, no network |
 | CORE-Q11 grid-axis review package | `python -m pytest snapshots\core_q11\tests -q`; `python snapshots\core_q11\tools\verify_package.py ...`; `python snapshots\core_q11\tools\reconcile_runs.py --inputs snapshots\core_q11\data\reconciliation-inputs.json --out <result>` | Validated-inspection readiness, stale source/hash/ROI/annotation/manual-reading/scale refusals, page-wide ambiguity blocking, exact-pair blocking, missing/shared-context downgrade, 1,602-row reconciliation; no production database or comparison/finding write |
@@ -1095,7 +1101,7 @@ nine V1 equal type-level comparisons (`U1` 6 + `U2` 3) and 44/44 identities.
 
 ### 1.0p WP6 grounded review assistant (2026-10-31; corrected by WP6-C-R)
 
-`tests/test_wp6_review_assistant.py` (45 tests) exercises the production
+`tests/test_wp6_review_assistant.py` (50 tests) exercises the production
 `review_assistant` functions:
 
 - every published example maps to its own explicit intent; unsupported questions
@@ -1143,6 +1149,231 @@ passed in 211.89 s. Do not report the full suite as passing until it completes i
 suitable environment. `desktop/packaging/workspace_paths.tests.ps1` has one
 pre-existing environment failure: the real sibling folder name is mojibake and
 does not match the pinned stale-leaf list.
+
+### 1.0q CORE-AI-6 selected-record Results context (2026-11-02)
+
+`tests/test_core_ai_6_context_assistant.py` (21 tests) uses the production
+assistant and the real bridge CLI:
+
+- a selected finding is explained only from its current record; a selected
+  comparison explains the recorded subject, values, state and drawings;
+- unknown, stale, cross-project and stale-run references return `not_found` with
+  no items, links or project-wide facts;
+- a question with no selected record returns `clarification_required` instead of
+  guessing; a selected record of the wrong type is also clarified;
+- missing source evidence is stated as missing; rejected, pending and accepted
+  review states are distinguished; a pending inquiry is never called a confirmed
+  defect;
+- admission answers use the recorded comparison state/reason and keep a
+  mechanical difference separate from a confirmed design defect;
+- no-context questions preserve the previous intent and answer;
+- a real `bim_bridge.py review-assistant --context-json` subprocess persists and
+  revalidates the context, including a stale-run refusal.
+
+Desktop: `desktop/scripts/assistant_context_test.mjs` imports the production
+`assistant_context.ts` helpers and proves that finding/comparison keys do not
+collide, a cross-project or stale-run answer cannot navigate, a link that
+disagrees with the resolved context is rejected, and an ordinary uncontextual
+answer still resolves its own current record. `assistant_contract_test.mjs`
+checks the optional context in the TS/Rust/bridge transport and the unchanged 17
+published question intents. `npm run test:layout` passes. No installed/frozen
+GUI was exercised. The full single-process Python suite completed in this
+environment: **2799 passed, 20 skipped, 1 failed** — the pre-existing
+`run_liveness.py: socket` import check, not this increment.
+
+**CORE-AI-6R (2026-11-02) browser/navigation acceptance.** The seven rendered
+`npm run test:layout:browser` failures were investigated against a safe HEAD
+export (no destructive Git operation). Four were a genuine CORE-AI-6 regression:
+changing the assistant context cleared the pre-existing engine-unavailable
+notice from the answer host, shrinking the Results page by 45 px while the
+finding row was clicked and breaking the saved-scroll restore at all four
+viewports. `renderContext` now leaves that capability notice in place (a real
+answer is still cleared on any selection change). The selection handler also
+clears the previous comparison-row highlight so a finding context cannot leave
+two rows looking selected. The three remaining `verkefni` failures reproduce
+identically on the unmodified HEAD baseline: the audit treats a control inside a
+closed `<details class="ai-optional">` (the AI-consent button) as reachable
+because it has a layout box even though Chromium does not render closed-details
+content; this is a pre-existing test-harness visibility defect, not an
+application or CORE-AI-6 defect, and was not modified. After the fixes, all four
+navigation-restore cases and all Results/project/review interaction checks pass
+with exact offsets; only the three baseline `verkefni` cases still fail. The
+actual Tauri/WebView2 source app was exercised with `BIM_APP_ROOT`/
+`BIM_ENGINE_DATA_ROOT` on an isolated copy of the preserved 44-sheet run, driven
+through the WebView2 DevTools/CDP endpoint. Twelve journeys passed: Results
+initialization, finding selection/review, contextual explain, clickable
+`openFindingInReview`, comparison modal, comparison-context explain, clickable
+`openComparisonDetail`, selected-record change with the previous answer cleared,
+switch back to a finding with no stale comparison-row highlight, context clear,
+a contextless clarification after clearing, and project navigation/return. The
+Rust parent (`bim-teikningar.exe`) spawned the Python bridge with
+`review-assistant --context-json` for both finding and comparison asks; the
+assistant call itself took 0.44 s and 0.83 s. The first contextual ask after a
+fresh Results render waited ~37 s behind the page's pre-existing background
+bridge calls (contract, eight dimension-annotation calls and seven view-reference
+calls); that serialization is pre-existing and not a CORE-AI-6R regression.
+Console capture contained only Vite debug messages and one development-server
+`/favicon.ico` 404; there were no JavaScript exceptions, failed requests or
+non-404 responses. The Chromium browser frontend was also run from
+the rendered dist: no console warnings/errors, page errors or failed requests;
+the engine-unavailable assistant notice survived finding selection and repeated
+context changes. The finding in the preserved run has no recorded source drawing
+or marked rectangle, so finding-level marked evidence is not available; the
+comparison detail displayed both recorded sides and coordinates, and both PDF
+panes painted with one evidence-overlay marker each (about 8 s in this
+development environment). Warm bridge
+CLI context latency was ~0.77 s (comparison) and ~1.08 s median (finding). No
+installed/frozen GUI, native Save As, provider, OCR, VLM or packaging path was
+exercised.
+
+### 1.0r CORE-AI-7 Results/bridge responsiveness (2026-11-02)
+
+`snapshots/core_ai_7/responsiveness_probe.mjs` exercises the **real built
+frontend** (`desktop/dist`) in headless Chromium with a controlled fake Tauri IPC
+that models Tauri 2's blocking-command main thread. It does not use demo mode.
+On the unmodified source it reproduces the CORE-AI-6R shape: 7
+`dimension-annotations` + 7 `view-references` on bootstrap, 5 + 5 on a project
+switch, and an assistant request queued behind 10 blocking commands
+(8.116 s queue + 0.451 s processing). The corrections reuse the two evidence
+sections per materialized contract and make the DEV dimension inspector
+explicit-load. The final probe reports 0 + 1 projection calls and 1.034 s queue +
+0.455 s processing. The probe intentionally excludes V8 paint.
+
+The actual isolated Tauri/WebView2 debug app was run against the preserved
+44-sheet fixture with `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` and driven through the
+WebView2 CDP endpoint. A Win32 process sampler recorded every `bim_bridge.py`
+child. The final timeline contains no `dimension-annotations` call and one
+`view-references`; the assistant bridge child took 0.75–1.10 s (direct CLI
+0.80–0.94 s). Three fresh questions (overview, status, evidence) measured
+3.182 s, 2.982 s and 3.081 s end-to-end (median 3.08 s) against the CORE-AI-6R
+37.9 s baseline. A repeated identical question can render from the in-memory
+answer cache in ~7 ms; that is not reported as a bridge result. The finding was
+opened through the existing assistant link and a comparison showed two painted
+PDF panes. Console warnings/errors, page errors and failed requests were all 0.
+
+`npm run typecheck`, `npm run test:layout` (130/130), all assistant/state/
+analysis/localization/review/wizard contract scripts, the focused Python
+assistant suite (71 passed) and Rust 170 unit + 3 integration (1 ignored) passed.
+`npm run test:layout:browser` reproduced exactly the CORE-AI-6R baseline: 4/4
+navigation-restore and all Results/project/review interaction checks pass, with
+the same 3 pre-existing `verkefni` closed-details failures. The pre-existing
+`run_liveness.py: socket` audit issue was not modified; the full single-process
+Python suite was not rerun in this slice. No provider, model, network, OCR, VLM,
+installer, release or production-data path was exercised.
+
+### 1.0s CORE-AI-8 projection cache/run identity and bridge concurrency (2026-11-02)
+
+`snapshots/core_ai_8/cache_safety_probe.mjs` runs the real built frontend in
+headless Chromium with a blocking fake Tauri IPC and exercises: opening a
+project, switching projects, a new analysis contract, analysis completion, a
+reviewer decision, manual projection refresh, an outdated response after a
+project switch, navigation away/back, and an analysis-run identity change. The
+first eight cases keep one projection load per materialized contract, keep the
+displayed project/run identity correct, reuse the cached projection after a
+review decision and navigation, and never display a late response for a
+different project. The ninth case reproduced a genuine defect: a fresh review
+moved the stored run id while the previous Results contract was still shown, and
+a manual view-reference reload displayed the new run's evidence under the old
+run. The contract-bound guard (`projectionRunIsCurrent`) now refuses that load,
+shows an explicit Icelandic notice, and the probe records
+`mixedRunDisplayed: false`.
+
+`snapshots/core_ai_8/bridge_concurrency_probe.py` copies the isolated 44-sheet
+database with SQLite's backup API into `%TEMP%\kilo\coreai_8`, then runs the real
+`desktop/bridge/bim_bridge.py` commands. Sequential p50 totals were 4 845 ms for
+the six commands; all six simultaneously took 1 934 ms wall (2.51×), with
+identical command facts, 0 failed batches, and 417 synthetic reviewer commits
+interleaved with 0 read or writer errors. A rollback-journal exclusive lock made
+`review-contract` fail truthfully (`database is locked`, 8.16 s); a corrupt copy
+failed with `file is not a database`; a missing database failed; a killed child
+left the next read working. `engine_time_probe.py` separates the cost:
+`review-contract` engine p50 171 ms vs 1 131 ms full process,
+`view-references` 614 ms vs 1 432 ms, `run-status` 1.3 ms vs 425 ms,
+`ocr-status` 35 ms vs 345 ms, Python startup 97 ms and a no-DB bridge call
+339 ms. The remaining cost is dominated by per-call process launch, engine import
+and JSON serialization, not SQLite execution. No async conversion was made.
+
+The actual isolated Tauri/WebView2 debug app (CDP on `127.0.0.1:9334`) repeated
+the Results initialization, fresh project open, finding detail, fresh contextual
+ask, assistant finding navigation and two-pane comparison modal. After the
+guard: fresh project open 3.938–3.987 s and first contextual ask 2.539 / 2.978 /
+4.533 s (median 2.978 s) across three fresh questions; 0 console, page or request
+errors. Installed/frozen GUI, native Save As and packaging remain NOT VERIFIED.
+
+### 1.0t CORE-RESULTS-9 finding-evidence native acceptance (2026-11-02)
+
+`snapshots/core_results_9/tools/build_fixture.py` writes real synthetic PDFs and
+drives them through the production extract → index → detect path with
+`Config.native_dimension_comparison_enabled = true`. It creates two isolated
+projects: A has two findings (one receives a validated `accepted` review
+decision through `review_mutation.apply_review`) and B has one finding. Every
+finding has an available source PDF and target PDF, one recorded native point
+anchor per side, two target locations (anchor plus printed reference) and a
+non-stale contract. No finding row is hand-seeded.
+
+`snapshots/core_results_9/tools/native_evidence_probe.mjs` drives the actual
+Tauri/WebView2 debug source app over CDP. 8/8 journeys pass:
+
+1. Results initialization (2 findings, 2 comparisons, run-pill match);
+2. accepted finding: `Samþykkt` row, both canvases painted, one
+   `.evidence-marker` per pane inside the stage, `loc-approximate`, source and
+   target drawing labels, relative paths, page 1 and source page uid matching
+   the contract, plus reviewer/revision/note/provenance;
+3. fresh contextual evidence question (1.451 s; 1628 chars; chip
+   `Samhengi: athugasemd #1`; recorded source/target drawing and page uids;
+   recorded-evidence notice; no other finding's drawing; existing link);
+4. existing assistant link opens the same finding's review workspace;
+5. finding switch to the unreviewed finding with correct panes/markers and no
+   previous finding's drawing;
+6. project switch to B with run-pill match, correct panes/markers and no
+   project-A drawing;
+7. project-B contextual evidence question (1.337 s) with B's own drawings/pages
+   and no project-A leakage;
+8. permitted same-project contract refresh (real DOM mutation observed) with the
+   accepted status/evidence restored and no project-B drawing.
+
+The host produced one real assistant bridge child
+(`python3.12.exe` → `bim_bridge.py review-assistant --project-id ...
+--context-json {...finding_id:1...}`, parent `bim-teikningar.exe`). Console
+warnings/errors, page errors and failed requests were 0. The evidence is
+sanitized in `snapshots/core_results_9/native-acceptance.json` and
+`bridge-timeline.txt`. No production source changed.
+
+### 1.0u CORE-REPORTS-1 PDF reporting acceptance (2026-11-02)
+
+`snapshots/core_reports_1/tools/report_probe.py` reuses the preserved
+CORE-RESULTS-9 production-pipeline fixture and derives changed-source,
+unavailable-source and empty/no-comparison variants. It generates 13 reports
+through `report_pdf.build_review_report_pdf`: management and detailed, Verkís
+and neutral templates, all/confirmed scope, evidence on/off, source history
+on/off, plus stale, unavailable and empty runs. Every report is checked for page
+count, footer `Bls. X af Y`, Icelandic content, absence of double-encoded text,
+evidence-image expectations, current/stale separation and explicit empty
+coverage. Selected pages are rendered for visual inspection in
+`snapshots/core_reports_1/rendered/`.
+
+The actual Tauri/WebView2 debug source app was driven over CDP against the same
+isolated synthetic run. `native_export_probe.mjs` configured the existing
+Results report controls and used the native Save As dialog with an absolute path
+inside a disposable `core_reports_1` root. It exported management (6 pages),
+detailed (10 pages) and confirmed/default/no-evidence (5 pages) reports, verified
+the UI page count matched the PDF, opened the last report in the OS PDF viewer,
+and verified the cancel notice. The save helper refuses a relative path or any
+path outside a disposable `core_reports_1` root. Installed/frozen GUI export and
+release remain NOT VERIFIED.
+
+Desktop `typecheck`, 131/131 layout/contract checks, state, review-list, wizard,
+analysis, assistant and localization contracts pass. `test:layout:browser` passes
+the Results/report/navigation interactions at all four viewports and retains the
+3 pre-existing `verkefni` closed-details harness failures (reported separately,
+never counted as passes).
+
+The corrections and their regressions are covered by
+`tests/test_core_reports_1_consistency.py`: empty `by_current_state` does not
+fall back to history, subject rows/examples are current-only, a stale detail row
+is marked `ÚRELDT`, changed-source notes are valid Icelandic in both PDF kinds,
+an unavailable source produces no empty examples heading, the approximate label
+is not a model assessment, and a single-finding summary uses singular Icelandic.
 
 ## 2. Synthetic drawing fixtures and ground truth
 

@@ -670,11 +670,17 @@ try {
     if (-not $assistantProbe.ok -or -not $assistantProbe.data.capabilities.review_assistant) {
         Fail "staged engine does not expose the grounded review assistant capability"
     }
+    if (-not $assistantProbe.data.capabilities.selected_record_context) {
+        Fail "staged engine does not expose the selected-record assistant context capability"
+    }
+    if ($assistantProbe.data.context.version -ne "1.0.0") {
+        Fail "staged engine assistant context version '$($assistantProbe.data.context.version)' != 1.0.0"
+    }
     $assistantIntents = @($assistantProbe.data.intents).Count
     if ($assistantIntents -ne 17) {
         Fail "staged engine assistant intent count $assistantIntents != 17"
     }
-    Write-Host ("Grounded review assistant capability: {0} intents, version {1}" -f $assistantIntents, $assistantProbe.data.version)
+    Write-Host ("Grounded review assistant capability: {0} intents, version {1}, context {2}" -f $assistantIntents, $assistantProbe.data.version, $assistantProbe.data.context.version)
 
     if ($FreezeOnly) {
         $requirementsNative = Join-Path $RepoRoot "bim_review_engine\requirements.txt"

@@ -1144,7 +1144,7 @@ def test_f13_all_known_statuses_have_icelandic_labels():
 
 def test_f19_assistant_info_declares_capability_and_exact_intent_count():
     info = ra.assistant_info()
-    assert info["version"] == "1.1.1"
+    assert info["version"] == "1.2.0"
     assert info["capabilities"]["review_assistant"] is True
     assert info["capabilities"]["model_required"] is False
     assert len(info["intents"]) == 17

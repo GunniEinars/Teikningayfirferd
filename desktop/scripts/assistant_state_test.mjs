@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import {
   assistantFingerprint,
+  isAnswerContextCurrent,
   isAnswerFresh,
   pruneDetachedRenderers,
 } from "../src/assistant_state.ts";
@@ -46,6 +47,20 @@ const entry = {
 
 assert.equal(isAnswerFresh(entry, contract()), true, "unchanged facts are fresh");
 assert.equal(isAnswerFresh(entry, contract({ generated_at: "later" })), true, "generated_at alone is not freshness");
+assert.equal(isAnswerContextCurrent(entry, null), true, "a project-wide answer has no record context");
+assert.equal(
+  isAnswerContextCurrent({ ...entry, contextKey: "finding:prj:run-1:phase3_finding:1" }, null),
+  false,
+  "a selected-record answer is not reused after the selection is cleared",
+);
+assert.equal(
+  isAnswerContextCurrent(
+    { ...entry, contextKey: "finding:prj:run-1:phase3_finding:1" },
+    "finding:prj:run-1:phase3_finding:1",
+  ),
+  true,
+  "the same selected record keeps its answer",
+);
 
 const rejected = contract({
   counts: { total: 1, by_review_status: { rejected: 1 }, current: 1, stale: 0 },
@@ -86,4 +101,4 @@ const renderers = new Map([
 pruneDetachedRenderers(renderers);
 assert.deepEqual([...renderers.keys()], ["live"], "detached renderers are pruned");
 
-console.log("Assistant state OK: reviewer/source/comparison changes invalidate answers; detached renderers are pruned.");
+console.log("Assistant state OK: reviewer/source/comparison/context changes invalidate answers; detached renderers are pruned.");

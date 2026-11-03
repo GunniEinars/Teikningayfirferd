@@ -1527,24 +1527,63 @@ pub async fn ask_review(
     state: State<'_, AppState>,
     project_id: String,
     question: String,
+    context: Option<Value>,
 ) -> AppResult<Value> {
     let project = state.project(&project_id)?;
     let bridge = state.bridge()?;
     let data_dir = project.engine_data_dir.clone();
     let run_id = project.run_id.clone();
     let project_id = project.id.clone();
+    // The optional selected-record reference may name a finding or comparison,
+    // but it can never select another project or analysis run. The engine
+    // revalidates the same identity against the contract it actually reads.
+    let context_json = match context {
+        Some(value) => {
+            let object = value
+                .as_object()
+                .ok_or_else(|| AppError::Message("ógilt samhengisgagn".into()))?;
+            let context_project = object
+                .get("project_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let context_run = object
+                .get("run_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if context_project != project_id {
+                return Err(AppError::Message(
+                    "samhengið tilheyrir ekki opnu verkefni".into(),
+                ));
+            }
+            if context_run != run_id {
+                return Err(AppError::Message(
+                    "samhengið tilheyrir ekki gildandi greiningarkeyrslu".into(),
+                ));
+            }
+            Some(serde_json::to_string(&value).map_err(|e| {
+                AppError::Message(format!("ógilt samhengisgagn: {e}"))
+            })?)
+        }
+        None => None,
+    };
     let result = tauri::async_runtime::spawn_blocking(move || {
-        bridge.call(&[
-            "review-assistant",
-            "--data-dir",
-            &data_dir,
-            "--run-id",
-            &run_id,
-            "--question",
-            &question,
-            "--project-id",
-            &project_id,
-        ])
+        let mut args: Vec<String> = vec![
+            "review-assistant".to_string(),
+            "--data-dir".to_string(),
+            data_dir,
+            "--run-id".to_string(),
+            run_id,
+            "--question".to_string(),
+            question,
+            "--project-id".to_string(),
+            project_id,
+        ];
+        if let Some(context_json) = context_json {
+            args.push("--context-json".to_string());
+            args.push(context_json);
+        }
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        bridge.call(&refs)
     })
     .await
     .map_err(|e| AppError::Message(format!("spjall við greiningarvél mistókst: {e}")))??;

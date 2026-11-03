@@ -19,6 +19,7 @@
     "test:wizard": "node --experimental-strip-types scripts/wizard_helpers_test.mjs",
     "test:analysis-copy": "node scripts/analysis_copy_contract_test.mjs",
     "test:assistant": "node scripts/assistant_contract_test.mjs",
+    "test:assistant-context": "node --experimental-strip-types scripts/assistant_context_test.mjs",
     "test:assistant-state": "node --experimental-strip-types scripts/assistant_state_test.mjs",
     "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs"
   },

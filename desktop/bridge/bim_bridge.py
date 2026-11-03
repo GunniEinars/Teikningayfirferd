@@ -644,11 +644,22 @@ def cmd_review_assistant(args: argparse.Namespace) -> int:
         from bim_engine.review_assistant import answer_question
         from bim_engine.review_contract import build_review_contract
 
+        context = None
+        raw_context = getattr(args, "context_json", None)
+        if raw_context:
+            try:
+                context = json.loads(raw_context)
+            except (TypeError, ValueError):
+                return _fail("ógilt samhengisgagn (JSON)", 2)
+            if not isinstance(context, dict):
+                return _fail("samhengisgagn verður að vera hlutur", 2)
+
         contract = build_review_contract(db, args.run_id)
         answer = answer_question(
             contract,
             args.question,
             project_id=getattr(args, "project_id", None),
+            context=context,
         )
         return _ok(answer)
     except KeyError as exc:
@@ -3611,6 +3622,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_ra.add_argument("--run-id", dest="run_id", required=True)
     p_ra.add_argument("--question", required=True)
     p_ra.add_argument("--project-id", dest="project_id", default=None)
+    p_ra.add_argument(
+        "--context-json",
+        dest="context_json",
+        default=None,
+        help="Optional selected finding/comparison context, validated by the engine.",
+    )
     p_ra.set_defaults(func=cmd_review_assistant)
 
     p_rai = sub.add_parser(

@@ -64,11 +64,14 @@ A freeze includes `bim_engine/review_assistant.py` and the bridge
 `review-assistant`/`review-assistant-info` commands. After staging,
 `build_release.ps1` runs `bim_bridge.exe review-assistant-info` against the
 staged engine and refuses the build unless it reports
-`capabilities.review_assistant=true` and 17 intents. This prevents a stale
-engine from being packaged with a UI that advertises **Spyrja um yfirferðina**.
-The desktop probe is cached; at runtime an unsupported engine disables the
-assistant form and shows an explicit unavailable message instead of falling back
-to a provider. See `WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md`.
+`capabilities.review_assistant=true`, `capabilities.selected_record_context=true`
+and 17 published question intents. This prevents a stale engine from being
+packaged with a UI that advertises **Spyrja um yfirferðina** or the optional
+selected-record context. The desktop probe is cached; at runtime an unsupported
+engine disables the assistant form and shows an explicit unavailable message
+instead of falling back to a provider. See
+`WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md` and
+`CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md`.
 
 ### Offline OCR packaging (qualification only; not a release)
 

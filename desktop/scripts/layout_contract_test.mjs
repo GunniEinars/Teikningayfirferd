@@ -237,7 +237,7 @@ ok(
 );
 ok(
   "selection changes update the highlight without rebuilding the page",
-  /on\("selection", \(\) => syncFindingSelection\?\.\(\)\);/.test(nidurstodurTs),
+  /on\("selection", \(\) => \{[\s\S]*?syncFindingSelection\?\.\(\);/.test(nidurstodurTs),
 );
 const browserCheck = readFileSync(join(here, "layout_browser_check.mjs"), "utf8");
 const demoTs = readFileSync(join(srcDir, "demo.ts"), "utf8");
@@ -528,6 +528,54 @@ ok(
     /view-reference-evidence/.test(nidurstodurTs) &&
     /comparison_record_written/.test(bridgePy) &&
     !/comparison_record_written: true/.test(bridgePy),
+);
+// CORE-AI-7: the two read-only evidence projections must be reused for one
+// materialized contract. Unconditionally rebuilding them on every Results render
+// spawned repeated Python bridge processes ahead of the contextual assistant.
+ok(
+  "read-only evidence projections are reused per materialized contract",
+  /const inspectorSectionsByContract = new WeakMap</.test(nidurstodurTs) &&
+    /function inspectorSectionsFor\(contract: object\)/.test(nidurstodurTs) &&
+    /const inspectorSections = inspectorSectionsFor\(contract\);/.test(nidurstodurTs) &&
+    /inspectorSections\.dimension = dimensionEvidenceSection\(contract\);/.test(nidurstodurTs) &&
+    /inspectorSections\.references = viewReferenceSection\(contract\);/.test(nidurstodurTs) &&
+    !/const dimensionEvidence = dimensionEvidenceSection\(\);/.test(nidurstodurTs) &&
+    !/const viewReferences = viewReferenceSection\(\);/.test(nidurstodurTs),
+);
+// CORE-AI-7: the DEV-only dimension inspector can contain thousands of rows and
+// its eager parse/render blocks subsequent IPC dispatch. It is explicit-load;
+// the card controls are unchanged and the empty state explains the change.
+const dimensionSectionSource = nidurstodurTs.slice(
+  nidurstodurTs.indexOf("function dimensionEvidenceSection"),
+  nidurstodurTs.indexOf("function openDimensionAnnotationDetail"),
+);
+ok(
+  "DEV dimension evidence is explicit-load and cannot block the initial Results render",
+  dimensionSectionSource.length > 0 &&
+    /results\.dimension\.loadPrompt/.test(i18nTs) &&
+    /status\.textContent = t\("results\.dimension\.loadPrompt"\);/.test(dimensionSectionSource) &&
+    !/void load\(false\);/.test(dimensionSectionSource),
+);
+// CORE-AI-8: a fresh review moves the project's stored run id immediately while
+// the previous Results contract is intentionally still shown. A projection
+// reload must never read the new run's evidence into the old run's contract.
+const referenceSectionSource = nidurstodurTs.slice(
+  nidurstodurTs.indexOf("function viewReferenceSection"),
+  nidurstodurTs.indexOf("function reportSection"),
+);
+ok(
+  "evidence projections are bound to the contract run and refuse a changed run",
+  /function projectionRunIsCurrent\(/.test(nidurstodurTs) &&
+    /project\.run_id === contract\.run\.run_id/.test(nidurstodurTs) &&
+    /if \(!projectionRunIsCurrent\(contract\)\) \{/.test(dimensionSectionSource) &&
+    /if \(state\.contract !== contract \|\| !projectionRunIsCurrent\(contract\)\) \{/.test(
+      dimensionSectionSource,
+    ) &&
+    /if \(!projectionRunIsCurrent\(contract\)\) \{/.test(referenceSectionSource) &&
+    /if \(state\.contract !== contract \|\| !projectionRunIsCurrent\(contract\)\) \{/.test(
+      referenceSectionSource,
+    ) &&
+    /results\.projection\.runChanged/.test(i18nTs),
 );
 
 console.log("project page state-preservation contract");

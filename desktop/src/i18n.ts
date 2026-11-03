@@ -366,6 +366,10 @@ const is: Record<string, string> = {
   "results.assistant.title": "Spyrja um yfirferðina",
   "results.assistant.intro":
     "Spyrðu um vistaðar niðurstöður þessarar greiningar. Svarið er reiknað úr skráðum gögnum; engin nettenging, API-lykill eða líkan er notað.",
+  "results.assistant.context": "Samhengi: {label}",
+  "results.assistant.contextFinding": "athugasemd #{id}",
+  "results.assistant.contextComparison": "samanburður #{id}",
+  "results.assistant.clearContext": "Hreinsa samhengi",
   "results.assistant.placeholder": "Skrifaðu spurningu…",
   "results.assistant.ask": "Spyrja",
   "results.assistant.thinking": "Leita í vistaðri greiningu…",
@@ -503,6 +507,8 @@ const is: Record<string, string> = {
   "results.dimension.load": "Hlaða sönnunargögnum",
   "results.dimension.reload": "Endurhlaða",
   "results.dimension.loading": "Hleður sönnunargögnum…",
+  "results.dimension.loadPrompt":
+    "Víddarsönnunargögn eru ekki hlaðin sjálfkrafa; smelltu á „Hlaða sönnunargögnum“ til að sækja þau.",
   "results.dimension.empty": "Engar víddarmerkingar eru vistaðar fyrir þessa greiningu.",
   "results.dimension.unavailable": "DEV-skoðun á víddarmerkingum er ekki í boði",
   "results.dimension.total": "Samtals",
@@ -566,6 +572,8 @@ const is: Record<string, string> = {
   "results.dimension.assignment.unknown": "Óþekkt staðsetning",
   "results.dimension.kind.linear": "Línuleg vídd",
   "results.dimension.kind.unclassified": "Óflokkuð tölumerking",
+  "results.projection.runChanged":
+    "Ný greining er í gangi fyrir þetta verkefni. Sönnunargögn eru ekki endurhlaðin fyrr en henni lýkur og nýtt samningsgildi liggur fyrir.",
   "results.reference.title": "Teikningatengsl",
   "results.reference.subtitle":
     "Prentuð hringtenging á upprunasýn sem vísar á eina prentaða marksýn. Þetta er leiðsögn, ekki sönnun um sömu einingu.",

@@ -96,7 +96,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: ``source_observation_view_key`` / ``target_observation_view_key``. Legacy
 #: rows that stored the observation view under the relationship names are
 #: normalized on read, never rewritten.
-CONTRACT_VERSION = "1.32.0"
+CONTRACT_VERSION = "1.32.1"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -3794,24 +3794,24 @@ def _source_freshness(
     limitations: list[str] = []
     if not root_available:
         limitations.append(
-            "Upprunamappa greiningarinnar er ekki aÃ°gengileg; ekki er hÃ¦gt aÃ° "
-            "sannreyna aÃ° skrÃ¡rnar sÃ©u Ã³breyttar. NiÃ°urstÃ¶Ã°ur eru ekki merktar "
-            "Ãºreltar eingÃ¶ngu vegna Ã¾essa, en nÃºverandi staÃ°festing er felld niÃ°ur."
+            "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að "
+            "sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar "
+            "úreltar eingöngu vegna þessa, en núverandi staðfesting er felld niður."
         )
     if changed:
         limitations.append(
-            f"{len(changed)} upprunateikning(ar) hafa breyst Ã¡ diski eftir greiningu; "
-            "nÃºverandi niÃ°urstÃ¶Ã°ur Ãºr Ã¾eim eru ekki staÃ°festar fyrir breytta skrÃ¡."
+            f"{len(changed)} upprunateikning(ar) hafa breyst á diski eftir greiningu; "
+            "núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá."
         )
     if missing:
         limitations.append(
-            f"{len(missing)} upprunateikning(ar) sem greiningin byggir Ã¡ hafa horfiÃ° "
-            "eÃ°a eru ekki aÃ°gengilegar."
+            f"{len(missing)} upprunateikning(ar) sem greiningin byggir á hafa horfið "
+            "eða eru ekki aðgengilegar."
         )
     if unreadable:
         limitations.append(
-            f"{len(unreadable)} upprunateikning(ar) eru ekki lÃ¦silegar Ã­ nÃºverandi "
-            "stÃ¶Ã°u."
+            f"{len(unreadable)} upprunateikning(ar) eru ekki læsilegar í núverandi "
+            "stöðu."
         )
     missing_hash = sorted(
         rel for rel in unverifiable
@@ -3822,13 +3822,13 @@ def _source_freshness(
     )
     if missing_hash:
         limitations.append(
-            f"{len(missing_hash)} upprunaskrÃ¡(r) hafa ekki vistaÃ° efnisÃ¾ekkt; ekki "
-            "er hÃ¦gt aÃ° sannreyna aÃ° Ã¾Ã¦r sÃ©u Ã³breyttar."
+            f"{len(missing_hash)} upprunaskrá(r) hafa ekki vistað efnisþekkt; ekki "
+            "er hægt að sannreyna að þær séu óbreyttar."
         )
     if verification_limited and root_available:
         limitations.append(
-            f"{len(unverifiable)} upprunaskrÃ¡(r) er ekki hÃ¦gt aÃ° sannreyna Ã­ "
-            "nÃºverandi stÃ¶Ã°u; nÃºverandi staÃ°festing er felld niÃ°ur."
+            f"{len(unverifiable)} upprunaskrá(r) er ekki hægt að sannreyna í "
+            "núverandi stöðu; núverandi staðfesting er felld niður."
         )
     status = (
         "current" if is_current
@@ -4121,20 +4121,20 @@ def build_review_contract(
             analysis_mode["v2"]["stale_results"] = True
     if source_freshness.get("stale"):
         notes.append(
-            "VIÃVÃ–RUN: Upprunateikningar hafa breyst, horfiÃ° eÃ°a eru ekki lÃ¦silegar "
-            "eftir aÃ° greiningin var gerÃ°. NiÃ°urstÃ¶Ã°ur sem byggja Ã¡ Ã¾eim eru ekki "
-            "staÃ°festar fyrir nÃºverandi skrÃ¡r og eru sÃ½ndar sem Ãºreltar; "
-            "mannleg yfirferÃ° er varÃ°veitt sem sÃ¶guleg Ã¡kvÃ¶rÃ°un. KeyrÃ°u nÃ½ja "
-            "greiningu Ã¡ breyttum skrÃ¡m til aÃ° staÃ°festa nÃºverandi niÃ°urstÃ¶Ã°ur."
+            "VIÐVÖRUN: Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
+            "eftir að greiningin var gerð. Niðurstöður sem byggja á þeim eru ekki "
+            "staðfestar fyrir núverandi skrár og eru sýndar sem úreltar; "
+            "mannleg yfirferð er varðveitt sem söguleg ákvörðun. Keyrðu nýja "
+            "greiningu á breyttum skrám til að staðfesta núverandi niðurstöður."
         )
         notes.extend(source_freshness.get("limitations") or [])
     elif source_freshness.get("verification_limited"):
         notes.append(
-            "VIÃVÃ–RUN: Ekki tÃ³kst aÃ° sannreyna aÃ° upprunateikningar sÃ©u Ã³breyttar "
-            "(t.d. vegna Ã¾ess aÃ° upprunamappa er ekki aÃ°gengileg). NÃºverandi "
-            "vÃ©lrÃ¦n staÃ°festing er felld niÃ°ur Ã¾ar til sannreyning tekst; Ã¾etta "
-            "er ekki fullyrÃ°ing um aÃ° skrÃ¡rnar hafi breyst. Mannleg yfirferÃ° er "
-            "varÃ°veitt."
+            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
+            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
+            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
+            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
+            "varðveitt."
         )
         notes.extend(source_freshness.get("limitations") or [])
     detection_coverage = _detection_coverage_projection(
@@ -4153,8 +4153,8 @@ def build_review_contract(
         detection_coverage["source_freshness_stale"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
         cov_limitations.append(
-            "Upprunateikningar hafa breyst eftir greiningu; verkfrÃ¦Ã°ileg Ã¾ekja "
-            "nÃºverandi skrÃ¡a er ekki staÃ°fest."
+            "Upprunateikningar hafa breyst eftir greiningu; verkfræðileg þekja "
+            "núverandi skráa er ekki staðfest."
         )
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     elif source_freshness.get("verification_limited"):
@@ -4162,8 +4162,8 @@ def build_review_contract(
         detection_coverage["source_verification_limited"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
         cov_limitations.append(
-            "Upprunateikningar eru ekki sannreynanlegar Ã­ nÃºverandi stÃ¶Ã°u; "
-            "nÃºverandi vÃ©lrÃ¦n staÃ°festing er felld niÃ°ur en gÃ¶gnin eru ekki "
+            "Upprunateikningar eru ekki sannreynanlegar í núverandi stöðu; "
+            "núverandi vélræn staðfesting er felld niður en gögnin eru ekki "
             "merkt sem breytt."
         )
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))

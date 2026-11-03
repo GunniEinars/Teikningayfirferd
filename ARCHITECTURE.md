@@ -955,7 +955,13 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    skills are scheduled/persisted for each drawing and related pair and records
    its reasoning; the legacy plan-time skill-extraction fallback
    (`_skill_model_fallback_pages`) selects any model task.
-8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
+8. **Report:** `report_pdf.py` builds both user-facing PDF kinds
+   (management and detailed) from the persisted review contract; the desktop
+   Results card calls `generate_review_report` → `bim_bridge.py review-report`
+   → `build_review_report_pdf` and writes the path chosen in the native Save As
+   dialog. `findings_report.py` / `visual_reporting.py` are separate
+   machine-readable JSON projections for the bridge/CLI, not a second PDF
+   pipeline.
    **Branding (Phase 25):** the Verkís template places the operator-supplied
    authentic `bim_engine/assets/verkis-logo.png` (SHA-256
    `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its
@@ -969,7 +975,9 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    comparison state.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.15.0**) carries a complete **input/page inventory** —
+   `CONTRACT_VERSION` **1.32.1**, PDF report **1.5.8**; the inventory was
+   introduced at 1.15.0)
+   carries a complete **input/page inventory** —
    every selected occurrence with its kind, status, disposition, reason,
    duplicate-content source, native drawing identifier and per-page evidence
    mapping — plus the run's explicit **analysis mode** (V1 default / V2
@@ -1016,17 +1024,18 @@ identity schema or a relationship-resolution algorithm. Historical persisted
 evaluation rows are not rewritten, and no rule version was bumped because rule
 semantics, applicability and results are unchanged.
 
-### 12.2 Grounded review assistant (WP6B + WP6-C-R)
+### 12.2 Grounded review assistant (WP6B + WP6-C-R + CORE-AI-6)
 
 The Results card **Spyrja um yfirferðina** is a read-only view over the same
 `build_review_contract` projection. Its transport is:
 
 ```
-nidurstodur.ts → api.askReview(projectId, question)
-→ Tauri ask_review (only project id + question; run/data dir resolved from the
-  registered project)
-→ bridge review-assistant
-→ bim_engine.review_assistant.answer_question(contract, question)
+nidurstodur.ts → api.askReview(projectId, question, optional context)
+→ Tauri ask_review (project id + question + optional selected-record context;
+  run/data dir resolved only from the registered project; a context whose
+  project/run differs is refused before the bridge is spawned)
+→ bridge review-assistant --context-json
+→ bim_engine.review_assistant.answer_question(contract, question, context=...)
 ```
 
 `review_assistant.py` has two explicit layers:
@@ -1055,12 +1064,102 @@ evidence as advisory, and warns when source freshness is stale or unverified.
 Evidence links reuse the existing finding/review navigation and the two-sided
 comparison modal; no second viewer exists.
 
+**Selected-record context (CORE-AI-6, `ASSISTANT_VERSION` 1.2.0,
+`ASSISTANT_CONTEXT_VERSION` 1.0.0).** The optional context is a typed
+`{kind, project_id, run_id, ...}` reference to the currently selected finding
+(`finding_kind` + `finding_id`) or comparison (`comparison_id`). Results derives
+it from the existing `state.selection.findingKey` for findings and from the
+comparison row/workspace that the user opened. The Rust command compares the
+context's project and run with the registered project before invoking the
+bridge; `validate_context` then rechecks the same identities and the exact record
+against the current contract, and refuses missing, stale, ambiguous or
+machine-stale records. A rejected reference is never replaced by a project-wide
+answer.
+
+The context activates only for explicit record-relative questions ("þessi",
+"þetta", "hér", "this", "corresponding", and the bounded equivalent forms).
+Supported modes are explain, status/inquiry wording, evidence, drawings and open
+for a finding, and explain, drawings, evidence, admission and open for a
+comparison. A question that lacks a selected record returns
+`clarification_required`; a question whose finding/comparison noun disagrees with
+the selected record type is also clarified. Ordinary questions without a
+selected record keep their previous intent and answer. Context answers return the
+same bounded `items`/`evidence_links`; the UI revalidates the answer's
+project/run, context identity and record existence through
+`desktop/src/assistant_context.ts` before calling the existing
+`openFindingInReview`/`openComparisonDetail`. No comparator, evidence store,
+schema, provider or model path is involved.
+
+**CORE-AI-6R UI-state corrections (same versions, no transport change).** A
+selection change that changes the context preserves the engine-unavailable
+capability notice instead of blanking the answer host (a real answer is still
+cleared, so a previous record's answer can never be reused), and it clears any
+previous comparison-row highlight so the Results page cannot imply two active
+records. Both are presentation state only; no contract, comparator, evidence
+store, schema or provider behavior changes.
+
+**CORE-AI-7 Results render/bridge scheduling (no transport or evidence change).**
+A project selection rebuilds Results on `project`, `contract` and `runStatus`,
+and the settle emit can rebuild it again. Previously every rebuild constructed
+new dimension/view-reference inspectors that auto-loaded, so one cold open
+spawned many child processes ahead of the assistant. The two read-only evidence
+sections are now stored in a `WeakMap` keyed by the materialized
+`state.contract` object. `loadContract` replaces that object on project
+selection, a review-conflict reload or analysis completion, so those events still
+refresh the projections; a successful review write applies its result to the
+existing contract object in place, so the evidence projections are correctly
+reused (they do not depend on the human review decision). A settle emit or
+`run-status` poll re-appends the existing section without a bridge call or DOM
+rebuild. The DEV-only dimension inspector is explicit-load: its existing
+load/reload controls and disclaimer remain, but its large synchronous
+parse/render no longer blocks the initial Results render. The installed
+view-reference inspector still auto-loads once per contract. The read-only
+projection/status commands remain blocking `#[tauri::command]` functions and
+therefore still execute on the Tauri main thread; `ask_review`/
+`review_assistant_info` continue to use `spawn_blocking`. Measured in the
+isolated dev app: deterministic bridge-queue wait 8.116 s → 1.034 s and native
+cold ask 37.9 s → ~3.08 s median. See
+`CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md`.
+
+**CORE-AI-8 cache safety and six-command concurrency qualification (no async
+conversion).** The read-only projection sections are keyed by the contract object
+but fetch by project id, while the Rust command resolves the project's *current*
+stored run. A fresh review moves the registry run id immediately while the
+previous Results contract remains displayed until the job settles. A manual
+reload in that window used to read the new run's evidence into the old run's
+page. The sections now capture their contract and require
+`selectedProject().run_id === contract.run.run_id` before the bridge call and
+again before rendering; a changed run shows an explicit Icelandic notice and the
+cached projection remains bound to the contract it was loaded for. This is
+frontend-only and adds no scheduler, parallel pipeline or second source of truth.
+The six read-only commands were qualified individually against a disposable copy
+of the isolated 44-sheet database: all use separate child processes; the five
+database-backed commands use the read-only `mode=ro`/`query_only` path (no
+migration or write) and `ocr_status` uses no database at all. Six simultaneous
+reads completed with identical facts (2.51× wall speed-up versus sequential), 417
+interleaved synthetic reviewer commits produced 0 read or writer errors, an
+exclusive lock and a corrupt database failed truthfully, and a killed child left
+no lock. The commands are therefore `SAFE_TO_PARALLELIZE`, but no
+conversion to `async`/`spawn_blocking` was made in this slice. The installed
+view-reference projection is the only read-only call that still queues a
+contextual ask after Results has rendered; the cold-open contract/status reads are
+mostly per-call interpreter/import and JSON cost, not SQLite. See
+`CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md` and
+`snapshots/core_ai_8/`.
+
 The Results section caches only the exact question answer under a review/source
 fingerprint (per-finding status/revision, comparison currentness, source
 freshness). A review decision in the same run invalidates the cached answer and
 shows a changed-state notice. The capability probe is module-scoped, and
 `ask_review` runs the bridge in `spawn_blocking`. An unsupported/frozen engine is
 reported explicitly and the form is disabled.
+
+This path contains no model, provider, network or second database. CORE-AI-5
+evaluated an isolated tool-augmented local model over the same contract in
+`snapshots/core_ai_5/`; that evaluation is not an integration and did not change
+`review_assistant`, the bridge or the Results UI. CORE-AI-6 added only the
+deterministic selected-record context and navigation validation described above;
+it loads no model and changes no engineering result.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
 
@@ -3042,3 +3141,48 @@ writes `dimension_annotations`, `visual_comparisons` or `visual_findings`.
 `vision.py`). See `WP4A_CONTROLLED_LOCAL_VLM_INTEGRATION_RESULT.md` and
 `WP4B_EVIDENCE_COMPLETABLE_VLM_RESULT.md`.
 
+
+
+## 26. CORE-REPORTS-1 report truth and native export acceptance (2026-11-02)
+
+The existing two PDF experiences are unchanged in kind and scope: the management
+overview and the detailed engineering report, both selectable between the neutral
+and Verkís templates, built from the persisted review contract through
+`report_pdf.build_review_report_pdf`. The Results card sends the user's
+scope/kind/template/evidence/history choices through
+`generate_review_report` → `bim_bridge.py review-report` and writes the path the
+operator chooses in the native Save As dialog. `findings_report.py` and
+`visual_reporting.py` remain separate machine-readable JSON projections; they
+are not a second report engine.
+
+CORE-REPORTS-1 made only bounded truth/presentation corrections:
+
+- `by_current_state` is authoritative when present even if it is empty. The
+  report no longer falls back to the all-history `by_state` map and presents
+  stale comparisons as current (management summary, coverage limitation and
+  subject table).
+- The management subject table and source-grounded examples are current-only.
+  The detailed report lists historical comparisons in a separate
+  `Úreltir samanburðir` section with an explicit `ÚRELDT` row per item; stale
+  rows are never counted in current totals.
+- Changed/unavailable source limitations and notes are valid Icelandic (the
+  double-encoded literals were corrected), and the approximate-location label
+  now matches Results (`Áætluð staðsetning - ekki nákvæm`) instead of calling a
+  native point anchor a model assessment.
+- A label/value block is kept on one page, so a long technical value no longer
+  leaves an unlabeled continuation at the top of the next page. Singular/plural
+  agreement in the findings summary was corrected.
+- The management `Dæmi með upprunasönnunargögnum` heading is emitted only when at
+  least one source-grounded image was actually verified and rendered; an
+  unavailable source never produces an empty heading.
+
+No report type, comparator, finding pipeline, schema, provider, OCR/VLM path,
+installer or installed data changed. `CONTRACT_VERSION` is 1.32.1 and
+`REPORT_VERSION` is 1.5.8. The isolated synthetic probe generated 13 variants
+(both kinds, both templates, all/confirmed scope, evidence on/off, changed
+source, unavailable source and an empty/no-comparison run) and inspected the
+rendered pages; the actual Tauri/WebView2 debug app exported management,
+detailed and confirmed/default/no-evidence reports through the native Save As
+dialog, opened the last report and reported cancellation. Installed/frozen GUI
+export remains NOT VERIFIED. See
+`CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md` and `snapshots/core_reports_1/`.

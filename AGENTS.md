@@ -1280,6 +1280,177 @@ confirmed observations / 98 primary pairs and the Q11 verifier passes. See
 Do not convert a confirmed correspondence into a comparison, finding or sign-off
 and do not begin CORE-Q13 automatically.
 
+**CORE-AI-5 tool-augmented Results Q&A qualification (2026-11-02) is an
+evaluation-only increment; no production source, database, UI, bridge, installer
+or package was changed.** It measures the existing deterministic assistant
+(mode A), a grounded Qwen3.5-4B model without tools (mode B) and the same model
+with allowlisted read-only tools over `build_review_contract` (mode C) on the
+preserved 24-question set and a new independently specified 15-case holdout. The
+model was served only on loopback from the already acquired Qwen3.5-4B assets;
+no provider, cloud, API key or extra model download occurred. Tool results are
+bounded and scoped to the selected run; every model citation is independently
+resolved against the contract and the existing
+`openFindingInReview`/`openComparisonDetail` targets. The holdout covers selected
+finding follow-ups, status summaries, inquiry-versus-defect wording, two-drawing
+evidence, side-by-side references, navigation, missing dimensions, unsupported
+subject identity, non-existent findings and prior-run references. The harness
+lives only under `snapshots/core_ai_5/`; it must not be imported into production.
+See `CORE_AI_5_TOOL_AUGMENTED_RESULTS_QA_QUALIFICATION.md` and
+`snapshots/core_ai_5/`. Do not integrate a model into the Results assistant, add
+a chat panel or begin a later CORE-AI slice automatically.
+
+**CORE-AI-6 selected-record Results context (2026-11-02) is implemented in source,
+unreleased, not pushed and not independently reviewed.** It adds only an optional
+typed finding/comparison context to the existing project-bound `ask_review`
+transport. The Rust command refuses a context bound to another project or run;
+`review_assistant.validate_context` revalidates the same identities and the exact
+current record, refuses unknown/stale/ambiguous records, and never falls back to
+a project-wide answer. Record-relative questions (explain, inquiry/status,
+evidence, drawings, comparison admission, open) use the existing contract facts;
+no selected context, an ambiguous reference, or a selected record of the wrong
+type returns `clarification_required`. Answers keep the existing bounded
+`evidence_links`; the UI revalidates the answer scope, context identity and record
+existence through `desktop/src/assistant_context.ts` before calling the existing
+`openFindingInReview`/`openComparisonDetail`. It adds no model, provider, network,
+OCR, comparator, evidence-store, schema, installer or installed-data change.
+`ASSISTANT_VERSION` 1.2.0, context contract 1.0.0; the 17 published question
+intents are unchanged. See `CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md`
+and `snapshots/core_ai_6/`. Do not begin CORE-AI-7 automatically.
+
+**CORE-AI-6R browser/navigation acceptance (2026-11-02) is implemented in
+source, unreleased, not pushed and not independently reviewed.** It closes the
+seven rendered `test:layout:browser` failures observed in CORE-AI-6 without
+expanding product scope. Four were a confirmed CORE-AI-6 regression: a context
+change cleared the engine-unavailable notice from the answer host, shrinking
+Results by 45 px during the finding click and breaking saved-scroll restore at
+all four viewports. `renderContext` now preserves that capability notice (a real
+answer is still cleared on any selection change), and the selection handler
+clears a previous comparison-row highlight. The three remaining `verkefni`
+failures reproduce identically on an unmodified HEAD baseline: the audit treats
+a control inside a closed `<details class="ai-optional">` as reachable although
+Chromium does not render closed-details content. That is a pre-existing
+test-harness visibility defect, is recorded but not modified, and is never
+reported as a pass. The actual Tauri/WebView2 source app was exercised against
+isolated `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` roots on a copy of the preserved
+44-sheet run, driven through the WebView2 CDP endpoint: finding and comparison
+selection, contextual explain, both existing navigation targets, context
+switching with answer invalidation and return to Results all passed. The Rust
+parent spawned `bim_bridge.py review-assistant --context-json` for both asks
+(0.44 s and 0.83 s); the first ask after a fresh Results render waited behind
+pre-existing background contract/annotation/reference calls. DevTools console
+capture contained only Vite debug messages and one development-server favicon
+404, with no exceptions or failed requests; the Chromium frontend run had no
+console/page/resource errors. The sole finding in that run has no recorded
+source drawing, so finding-level marked evidence was not available; comparison
+detail displayed both recorded sides and both PDF panes painted with one evidence
+marker each. No installed/frozen GUI, native Save As,
+provider, OCR, VLM, schema, comparator, packaging or release change is included.
+See `CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md` and `snapshots/core_ai_6r/`.
+CORE-AI-7 was subsequently authorized and is recorded below.
+
+**CORE-AI-7 Results responsiveness and bridge scheduling (2026-11-02) is
+implemented in source, unreleased, not pushed and not independently reviewed.**
+It makes two frontend-only corrections. The two read-only evidence projections
+(`dimension-annotations`, `view-references`) are now stored in a `WeakMap` keyed
+by the materialized `state.contract` object, so the settle emit and `run-status`
+poll re-append the existing sections instead of spawning another Python process;
+a new contract (project selection, a review-conflict reload, analysis completion)
+still refreshes them; a successful review write applies its result to the
+existing contract in place and correctly reuses the evidence projections. The
+per-card reload controls are unchanged. The DEV-only
+dimension inspector is now explicit-load, because its synchronous parse/render
+blocked the main thread for ~2.2 s; its existing controls and disclaimer remain.
+The installed view-reference inspector still auto-loads once per contract. The
+read-only commands remain blocking `#[tauri::command]` functions on the main
+thread; no scheduler, parallel execution pipeline, Rust, Python, schema,
+comparator, provider, OCR, VLM, installer or installed-data change was made.
+Deterministic probe: projection calls 7+7 → 0+1 per cold open, ask queue wait
+8.116 s → 1.034 s, total 8.567 s → 1.489 s. Native isolated Tauri/WebView2 debug
+app on the preserved 44-sheet fixture: first contextual ask 37.9 s → ~3.08 s
+median across three fresh questions; assistant bridge 0.75–1.10 s; 0
+console/page/request errors. `npm run test:layout:browser` retains the same 3
+pre-existing `verkefni` failures. Installed/frozen GUI and native Save As remain
+NOT VERIFIED. See `CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md` and
+`snapshots/core_ai_7/`. Do not begin a later CORE-AI slice automatically; the
+next bounded candidate (async `spawn_blocking` for the six read-only
+projection/status commands) is a recommendation only and is not authorized.
+
+**CORE-AI-8 Results bridge concurrency and cache safety qualification
+(2026-11-02) is implemented in source, unreleased, not pushed and not
+independently reviewed.** It makes one bounded frontend correction and performs a
+read-only qualification; no model, provider, network, OCR, comparator, finding,
+evidence-store, schema, Rust command, bridge, installer or installed-data change.
+A renewed analysis moves the project's stored run id immediately while the
+previous Results contract is deliberately still shown until the job settles. The
+view-reference and DEV dimension sections fetch by project id, so a manual reload
+in that window could display the new run's evidence under the old run. Both
+sections now capture their contract and require
+`selectedProject().run_id === contract.run.run_id` before the bridge call and
+again before rendering; a changed run shows an explicit Icelandic notice. The
+six read-only commands were qualified individually on a disposable copy of the
+isolated 44-sheet database: all are `SAFE_TO_PARALLELIZE`, six simultaneous real
+bridge children produced identical facts with a 2.51× wall speed-up, 417
+interleaved synthetic reviewer commits produced 0 read/writer errors, and
+locked/corrupt/missing-database and killed-child paths failed truthfully. No
+async conversion was made; the installed view-reference projection remains the
+last read-only call that can queue an ask after Results renders. Verification:
+cache probe 9/9 cases (the run-identity mix was reproduced before correction and
+refused after), bridge probe 0 failures, focused Python 71 passed, Rust 170 unit +
+3 integration (1 ignored), desktop 131/131 layout checks, native isolated
+Tauri/WebView2 journeys with 0 console/page/request errors; the same 3
+pre-existing `verkefni` browser-harness failures remain. See
+`CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md` and
+`snapshots/core_ai_8/`. Do not begin CORE-AI-9, a blanket async conversion or a
+later CORE slice automatically.
+
+**CORE-RESULTS-9 finding-evidence native acceptance (2026-11-02) is a
+verification-only record; no production source, schema, comparator, evidence
+store, viewer, navigation, assistant contract, provider, OCR, VLM, installer or
+installed data changed.** It verifies the already implemented finding experience
+in the actual Tauri/WebView2 debug source app against an isolated synthetic
+fixture built by the production extract → index → detect path
+(`snapshots/core_results_9/tools/build_fixture.py`). Two projects, three
+findings and one validated accepted review decision were used. All eight native
+journeys passed: Results identity and run pill; accepted finding with both PDFs,
+recorded point markers, drawing/path/page/uid agreement and reviewer state;
+fresh contextual evidence answer from persisted facts (1.451 s); existing
+finding navigation; finding switch; project switch; project-B answer; and a
+contract refresh, with no cross-finding/project/run leakage. Console/page/failed
+requests were 0; one real `review-assistant --context-json` bridge child was
+observed. The fixture uses synthetic PDFs and native point anchors (no verified
+rectangles). Installed/frozen GUI, native Save As, packaging and release remain
+NOT VERIFIED. See
+`CORE_RESULTS_9_FINDING_EVIDENCE_NATIVE_ACCEPTANCE.md` and
+`snapshots/core_results_9/`. Do not add a new viewer, navigation mechanism or
+evidence generator as a follow-up; the next bounded recommendation is a
+multi-location evidence-index acceptance only.
+
+**CORE-REPORTS-1 PDF reporting acceptance (2026-11-02) is implemented in source,
+unreleased, not pushed and not independently reviewed.** It verifies the existing
+management and detailed PDF reporting system against the current review contract
+and makes only bounded truth/presentation corrections. `by_current_state` is now
+authoritative even when empty, so stale comparisons are never presented as
+current; the management subject table/examples are current-only; the detailed
+report lists stale comparisons in a separate `Úreltir samanburðir` section with an
+explicit `ÚRELDT` row. Changed/unavailable source notes are valid Icelandic
+(previously double-encoded), the approximate-location label matches Results
+(`Áætluð staðsetning - ekki nákvæm`) instead of calling a native point anchor a
+model assessment, label/value blocks no longer split across pages, singular
+summary grammar is correct, and an unavailable source never leaves an empty
+evidence-examples heading. `CONTRACT_VERSION` 1.32.1, `REPORT_VERSION` 1.5.8; no
+schema, comparator, provider, OCR/VLM, installer or installed-data change.
+Evidence: 13 isolated synthetic report variants covering both kinds, both
+templates, all/confirmed scope, evidence on/off, changed source, unavailable
+source and an empty/no-comparison run, with rendered-page inspection; the actual
+Tauri/WebView2 debug app exported management, detailed and
+confirmed/default/no-evidence reports through the native Save As dialog, opened
+the last report and reported cancellation. Installed/frozen GUI export and
+release remain NOT VERIFIED. See
+`CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md` and
+`snapshots/core_reports_1/`. Do not add new report types or rebuild the report
+engine as a follow-up.
+
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
@@ -1297,7 +1468,7 @@ cd bim_review_engine;  python -m pytest tests -q
 # .venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
 # .venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1_real.py -q
 # .venv-ocr\Scripts\python -m pytest tests\test_offline_core2_accountability.py tests\test_offline_core2_full_review.py tests\test_offline_core2_real.py -q
-cd ..\desktop;         npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
+cd ..\desktop;         npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy; npm run test:assistant-context
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1

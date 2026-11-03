@@ -151,6 +151,7 @@ def test_management_counts_reconcile_with_selected_scope(tmp_path):
         )
         text = " ".join(_text(tmp_path / "management-scope.pdf").split())
         assert f"{all_counts['total']} niðurstöður eru í þessari skýrslu" in text
-        assert f"{all_counts['stale']} úreltar" in text
+        stale_word = "úreltur" if all_counts["stale"] == 1 else "úreltar"
+        assert f"{all_counts['stale']} {stale_word}" in text
     finally:
         db.close()

@@ -25,13 +25,22 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from .presentation_is import comparison_group_key, comparison_group_label
+from .presentation_is import (
+    comparison_group_key,
+    comparison_group_label,
+    comparison_group_note,
+    comparison_state_label,
+)
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.1.1"
+ASSISTANT_VERSION = "1.2.0"
+#: Version of the optional selected-record context contract. It is separate from
+#: the published question-intent contract so existing callers stay compatible.
+ASSISTANT_CONTEXT_VERSION = "1.0.0"
 ASSISTANT_CAPABILITIES = {
     "review_assistant": True,
     "grounded_retrieval": True,
+    "selected_record_context": True,
     "model_required": False,
     "network_required": False,
 }
@@ -206,6 +215,52 @@ _FINDING_ID_RE = re.compile(
     r"(?:#|nr\.?\s*|numer\s*|númer\s*)(\d+)"
     r"|(?:athugasemd|funning|funn|finding)\s*(?:nr\.?\s*)?#?\s*(\d+)"
 )
+
+#: Record-relative wording. A question that uses one of these forms can only be
+#: answered from an explicitly selected record; it must never silently fall back
+#: to project-wide totals.
+_DEICTIC_RE = re.compile(
+    r"\b("
+    r"thessi|thessa|thetta|thessar|thessum|thessari|thessara|"
+    r"thennan|thenna|thenni|her|thar|"
+    r"this|that|these|those|here|there|corresponding|samsvarandi"
+    r")\b"
+)
+
+_SEVERITY_LABELS = {
+    "critical": "alvarleg",
+    "warning": "viðvörun",
+    "inquiry": "fyrirspurn",
+}
+
+_CONTEXT_REASONS = {
+    "context_invalid": "Samhengið sem fylgdi spurningunni er ekki gilt.",
+    "context_project_mismatch": (
+        "Samhengið tilheyrir öðru verkefni en því sem er opið; það er ekki notað."
+    ),
+    "context_project_unproven": (
+        "Ekki er hægt að sannreyna hvaða verkefni samhengið tilheyrir; það er ekki notað."
+    ),
+    "context_run_mismatch": (
+        "Samhengið tilheyrir annarri greiningarkeyrslu en gildandi niðurstöðu; "
+        "það er ekki notað."
+    ),
+    "context_run_unproven": (
+        "Ekki er hægt að sannreyna að samhengið tilheyri gildandi keyrslu; "
+        "það er ekki notað."
+    ),
+    "context_kind_invalid": "Samhengið tilgreinir ekki athugasemd eða samanburð.",
+    "context_id_invalid": "Auðkenni í samhenginu er ekki gilt.",
+    "context_record_not_found": (
+        "Valda færslan finnst ekki í gildandi niðurstöðu þessa verkefnis."
+    ),
+    "context_record_stale": (
+        "Valda færslan er eldri/úrelt niðurstaða og er ekki notuð sem gildandi samhengi."
+    ),
+    "context_record_ambiguous": (
+        "Valda færslan er ekki einkvæm í gildandi niðurstöðu; ekki er hægt að nota hana."
+    ),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -504,8 +559,254 @@ def _finding_kind_from_question(question: str) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# Selected-record context
+# ---------------------------------------------------------------------------
+
+
+def _positive_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def _context_identity(
+    *,
+    kind: str,
+    project_id: str,
+    run_id: str,
+    finding_kind: str = "",
+    finding_id: int | None = None,
+    comparison_id: int | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "kind": kind,
+        "project_id": project_id,
+        "run_id": run_id,
+    }
+    if finding_id is not None:
+        payload["finding_kind"] = finding_kind
+        payload["finding_id"] = finding_id
+    if comparison_id is not None:
+        payload["comparison_id"] = comparison_id
+    return payload
+
+
+def validate_context(
+    contract: Mapping[str, Any],
+    context: Mapping[str, Any] | None,
+    *,
+    project_id: str | None = None,
+) -> dict[str, Any]:
+    """Resolve an optional selected-record reference against this contract.
+
+    The caller may name a record, but it cannot choose the project or the
+    analysis run. Both identities are compared with the authoritative current
+    scope, and the record itself must still exist and be current in the exact
+    contract that produced this answer. A rejected reference is never replaced
+    with a project-wide answer.
+    """
+
+    if context is None:
+        return {"status": "absent"}
+
+    if not isinstance(context, Mapping):
+        return {"status": "rejected", "reason": "context_invalid"}
+
+    kind = _text(context.get("kind"))
+    context_project = _text(context.get("project_id"))
+    context_run = _text(context.get("run_id"))
+    contract_run = _text(_mapping(contract.get("run")).get("run_id"))
+
+    if not project_id or not _text(project_id):
+        return {"status": "rejected", "reason": "context_project_unproven"}
+    if not context_project or context_project != _text(project_id):
+        return {"status": "rejected", "reason": "context_project_mismatch"}
+    if not context_run or not contract_run or context_run != contract_run:
+        if not context_run or not contract_run:
+            return {"status": "rejected", "reason": "context_run_unproven"}
+        return {"status": "rejected", "reason": "context_run_mismatch"}
+
+    if kind == "finding":
+        finding_kind = _text(context.get("finding_kind"))
+        finding_id = _positive_int(context.get("finding_id"))
+        if not finding_kind or finding_id is None:
+            return {"status": "rejected", "reason": "context_id_invalid"}
+        matches = [
+            _mapping(record)
+            for record in _sequence(contract.get("findings"))
+            if _text(_mapping(record).get("kind")) == finding_kind
+            and _positive_int(_mapping(record).get("finding_id")) == finding_id
+        ]
+        if not matches:
+            return {"status": "rejected", "reason": "context_record_not_found"}
+        if len(matches) > 1:
+            return {"status": "rejected", "reason": "context_record_ambiguous"}
+        record = matches[0]
+        if record.get("machine_stale"):
+            return {"status": "rejected", "reason": "context_record_stale"}
+        item = _finding_item(record)
+        return {
+            "status": "resolved",
+            "kind": "finding",
+            "record": record,
+            "item": item,
+            "identity": _context_identity(
+                kind="finding",
+                project_id=_text(project_id),
+                run_id=contract_run,
+                finding_kind=finding_kind,
+                finding_id=finding_id,
+            ),
+        }
+
+    if kind == "comparison":
+        comparison_id = _positive_int(context.get("comparison_id"))
+        if comparison_id is None:
+            return {"status": "rejected", "reason": "context_id_invalid"}
+        matches = [
+            _mapping(record)
+            for record in _sequence(_mapping(contract.get("comparisons")).get("items"))
+            if _positive_int(_mapping(record).get("comparison_id")) == comparison_id
+        ]
+        if not matches:
+            return {"status": "rejected", "reason": "context_record_not_found"}
+        if len(matches) > 1:
+            return {"status": "rejected", "reason": "context_record_ambiguous"}
+        record = matches[0]
+        if record.get("machine_stale"):
+            return {"status": "rejected", "reason": "context_record_stale"}
+        item = _comparison_item(record)
+        return {
+            "status": "resolved",
+            "kind": "comparison",
+            "record": record,
+            "item": item,
+            "identity": _context_identity(
+                kind="comparison",
+                project_id=_text(project_id),
+                run_id=contract_run,
+                comparison_id=comparison_id,
+            ),
+        }
+
+    return {"status": "rejected", "reason": "context_kind_invalid"}
+
+
+def _context_rejection_text(reason: str) -> str:
+    message = _CONTEXT_REASONS.get(reason, _CONTEXT_REASONS["context_invalid"])
+    return (
+        message
+        + " Ég svara ekki verkefninu í heild í staðinn; veldu gildandi færslu "
+        "og spurðu aftur."
+    )
+
+
+# ---------------------------------------------------------------------------
 # Intent contract
 # ---------------------------------------------------------------------------
+
+
+def _context_target_from_question(text: str) -> str:
+    wants_finding = _contains_any(
+        text, "athugasemd", "funning", "funn", "finding", "observation"
+    )
+    wants_comparison = _contains_any(text, "samanbur", "comparison", "compared", "saman")
+    if wants_finding and not wants_comparison:
+        return "finding"
+    if wants_comparison and not wants_finding:
+        return "comparison"
+    return ""
+
+
+def _context_mode_from_question(text: str, target: str) -> str:
+    if _contains_any(
+        text, "gogn", "sonnun", "sonnunargogn", "evidence", "styd", "support"
+    ):
+        return "evidence"
+    if _contains_any(
+        text, "opna", "opnadu", "syndu", "syna", "syna mer", "open", "show"
+    ):
+        return "open"
+    if target == "comparison" and _contains_any(
+        text,
+        "hafnad",
+        "hafna",
+        "samthykkt",
+        "samthykkja",
+        "admit",
+        "admitted",
+        "refus",
+        "notad",
+        "notadur",
+    ) and _contains_any(text, "af hverju", "hvers vegna", "why", "hvernig"):
+        return "admission"
+    if _contains_any(text, "teikning", "teikningar", "drawing", "drawings"):
+        return "drawings"
+    if target in {"", "finding"} and _contains_any(
+        text,
+        "fyrirspurn",
+        "inquiry",
+        "galli",
+        "defect",
+        "alvarleiki",
+        "severity",
+        "stada",
+        "status",
+    ):
+        return "status"
+    return "explain"
+
+
+def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
+    """True only for a clearly record-relative question.
+
+    Explicit identifiers always keep their existing intent. A coverage question
+    that merely contains "þessari yfirferð" is not a selected-record question.
+    """
+
+    if parameters.get("finding_id") is not None:
+        return False
+    if parameters.get("drawing_identifier"):
+        return False
+    if parameters.get("mark"):
+        return False
+    if _text(parameters.get("drawing_status")) in {"resolved", "ambiguous", "not_found"}:
+        return False
+    if _text(parameters.get("mark_status")) in {"ambiguous", "not_found"}:
+        return False
+    if not _DEICTIC_RE.search(text):
+        return False
+    # "þessi teikning" / "þessari teikningu" is a drawing reference, not the
+    # selected finding/comparison. It must keep the existing drawing-resolution
+    # path (and its clarification when no drawing identifier is supplied).
+    if re.search(
+        r"\b(?:thessi|thessa|thessar|thessari|thessum)\s+teikning", text
+    ):
+        return False
+    # "í þessari yfirferð" is the whole review, not a selected record.
+    if re.search(
+        r"\b(?:thessi|thessa|thessar|thessari|thessum|this|that)\s+(?:yfirfer|review)",
+        text,
+    ):
+        return False
+    has_record_noun = _contains_any(
+        text, "athugasemd", "funning", "finding", "samanbur", "comparison"
+    )
+    coverage_like = _contains_any(
+        text,
+        "yfirfer",
+        "ocr",
+        "vlm",
+        "takmarkan",
+        "takmork",
+        "gat ekki",
+        "ekki yfirfar",
+    )
+    return has_record_noun or not coverage_like
 
 
 def interpret_question(
@@ -514,7 +815,9 @@ def interpret_question(
     """Classify one question into the explicit intent contract.
 
     The rules are ordered and mutually exclusive. A question outside every rule
-    is ``unsupported``; it is never mapped to a nearby intent.
+    is ``unsupported``; it is never mapped to a nearby intent. Record-relative
+    wording is recognised separately; it is only answerable when the caller also
+    supplies a validated selected-record context.
     """
 
     raw = _text(question)
@@ -540,6 +843,12 @@ def interpret_question(
         }
         payload.update(extra)
         return payload
+
+    if _context_requested(text, parameters):
+        target = _context_target_from_question(text)
+        parameters["context_target"] = target
+        parameters["context_mode"] = _context_mode_from_question(text, target)
+        return result("context.record")
 
     # Local visual assistance is a distinct coverage question even when the
     # phrase also contains "notað".
@@ -1029,13 +1338,17 @@ def _findings_summary(findings: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def retrieve_facts(
-    contract: Mapping[str, Any], interpretation: Mapping[str, Any]
+    contract: Mapping[str, Any],
+    interpretation: Mapping[str, Any],
+    *,
+    context_resolution: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Layer 1: authoritative facts for one interpreted question.
 
     A resolved drawing or mark reference scopes every current finding and
     comparison used by the answer. The assistant never drops a resolved
-    reference and answers project-wide.
+    reference and answers project-wide. A validated selected-record context
+    scopes the same facts to that one current record.
     """
 
     intent = _text(interpretation.get("intent"), "unsupported")
@@ -1043,6 +1356,7 @@ def retrieve_facts(
     all_findings = _all_findings(contract)
     all_comparisons = _current_comparisons(contract)
     coverage = _coverage_facts(contract)
+    context_focus: dict[str, Any] | None = None
 
     drawing = _text(parameters.get("drawing_identifier"))
     drawing_scope: dict[str, Any] | None = None
@@ -1123,6 +1437,42 @@ def retrieve_facts(
             "status": _text(mark_scope.get("status")) or None,
         }
 
+    if context_resolution and context_resolution.get("status") == "resolved":
+        context_kind = _text(context_resolution.get("kind"))
+        item = dict(_mapping(context_resolution.get("item")))
+        if context_kind == "finding":
+            scoped_findings = [item]
+            scoped_comparisons = []
+            context_focus = {
+                "status": "resolved",
+                "kind": "finding",
+                "finding_kind": item.get("finding_kind"),
+                "finding_id": item.get("finding_id"),
+                "review_status": item.get("review_status"),
+                "severity": item.get("severity"),
+                "machine_stale": bool(item.get("machine_stale")),
+            }
+        elif context_kind == "comparison":
+            scoped_findings = []
+            scoped_comparisons = [item]
+            context_focus = {
+                "status": "resolved",
+                "kind": "comparison",
+                "comparison_id": item.get("comparison_id"),
+                "comparison_state": item.get("comparison_state"),
+                "machine_stale": bool(item.get("machine_stale")),
+            }
+        scope_applied = {
+            "kind": "selected_record",
+            "label": (
+                f"athugasemd #{_int(item.get('finding_id'))}"
+                if context_kind == "finding"
+                else f"samanburður #{_int(item.get('comparison_id'))}"
+            ),
+            "findings_total": len(scoped_findings),
+            "comparisons_total": len(scoped_comparisons),
+        }
+
     facts: dict[str, Any] = {
         "intent": intent,
         "scope": _scope_facts(contract),
@@ -1145,6 +1495,8 @@ def retrieve_facts(
             "comparisons": scoped_comparisons,
         },
     }
+    if context_focus is not None:
+        facts["context"] = context_focus
     if drawing_scope is not None:
         facts["drawing_scope"] = drawing_scope
     return facts
@@ -2031,6 +2383,325 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
     return " ".join(parts) + _freshness_suffix(coverage), []
 
 
+def _finding_status_sentence(item: Mapping[str, Any]) -> str:
+    severity = _text(item.get("severity"))
+    status = _text(item.get("review_status"), "unreviewed")
+    severity_label = _SEVERITY_LABELS.get(severity, severity or "ekki skráð")
+    if severity == "inquiry":
+        sentence = (
+            "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst "
+            "yfirferðar, ekki staðfestur hönnunargalli."
+        )
+    elif severity:
+        sentence = (
+            f"Hún er skráð með alvarleikann {severity_label}; það er vélræn "
+            "skráning, ekki staðfesting á hönnunargalla."
+        )
+    else:
+        sentence = "Alvarleiki er ekki skráður fyrir þessa athugasemd."
+    if status == "accepted":
+        sentence += (
+            " Yfirferðaraðili hefur samþykkt hana; það er mannleg ákvörðun, ekki "
+            "sjálfvirk staðfesting á villu."
+        )
+    elif status == "rejected":
+        sentence += (
+            " Henni hefur verið hafnað í yfirferð; hún er ekki gild staðfest "
+            "niðurstaða og á ekki að vera kynnt sem galli."
+        )
+    elif status in _PENDING_STATUSES:
+        sentence += " Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+    elif status == "resolved":
+        sentence += " Hún er skráð leyst í yfirferðarsögunni."
+    return sentence
+
+
+def _finding_evidence_text(raw: Mapping[str, Any]) -> str:
+    item = _finding_item(raw)
+    evidence = _mapping(raw.get("evidence"))
+    parts: list[str] = []
+    source = _mapping(evidence.get("source"))
+    target = _mapping(evidence.get("target"))
+    source_locations = [_mapping(entry) for entry in _sequence(evidence.get("source_locations"))]
+    target_locations = [_mapping(entry) for entry in _sequence(evidence.get("target_locations"))]
+    source_sides = source_locations or ([source] if source else [])
+    target_sides = target_locations or ([target] if target else [])
+    references = [_mapping(entry) for entry in _sequence(evidence.get("target_references"))]
+
+    def side_text(sides: Sequence[Mapping[str, Any]]) -> str:
+        values: list[str] = []
+        for side in sides:
+            drawing = _text(side.get("drawing_identifier"))
+            page_uid = _text(side.get("page_uid"))
+            location = _text(_mapping(side.get("location")).get("status"))
+            if not (drawing or page_uid or location):
+                continue
+            entry = drawing or "óþekkt teikning"
+            if page_uid:
+                entry += f" (síða {page_uid})"
+            if location:
+                entry += f", staðsetning: {location}"
+            values.append(entry)
+        return "; ".join(values)
+
+    source_text = side_text(source_sides)
+    target_text = side_text(target_sides)
+    located = bool(source_text or target_text or references)
+    if source_text:
+        parts.append(f"Uppruni: {source_text}.")
+    if target_text:
+        parts.append(f"Samanburðarhlið: {target_text}.")
+    if references:
+        names = ", ".join(
+            _text(reference.get("drawing_identifier")) or "óþekkt teikning"
+            for reference in references
+        )
+        parts.append(f"Tilvísanir í aðrar teikningar: {names}.")
+    if not located:
+        parts.append(
+            "Engin staðbundin sönnunargögn (uppruni, samanburðarhlið eða "
+            "tilvísanir) eru skráð fyrir þessa athugasemd í gildandi samningi."
+        )
+    rule = _text(raw.get("rule_id"))
+    category = _text(raw.get("category"))
+    confidence = _text(raw.get("confidence"))
+    metadata = [
+        f"regla {rule}" if rule else "",
+        f"flokkur {category}" if category else "",
+        f"vissuflokkur {confidence}" if confidence else "",
+    ]
+    metadata = [value for value in metadata if value]
+    if metadata:
+        parts.append("Skráð grunnupplýsing: " + ", ".join(metadata) + ".")
+    if located:
+        parts.append(
+            "Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í "
+            "yfirferðinni og opnast með athugasemdinni."
+        )
+    uncertainty = _text(item.get("uncertainty_is"))
+    if uncertainty:
+        parts.append(f"Skráð óvissa: {uncertainty}")
+    return " ".join(parts)
+
+
+def _finding_context_answer(
+    raw: Mapping[str, Any], item: Mapping[str, Any], mode: str
+) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+    title = _text(item.get("title_is"), "Athugasemd")
+    summary = _text(item.get("summary_is"))
+    line = _finding_line(item)
+    status = _text(item.get("review_status"), "unreviewed")
+    mode = mode if mode in {"explain", "status", "evidence", "drawings", "open"} else "explain"
+
+    if mode == "evidence":
+        text = f"Sönnunargögn fyrir athugasemd #{_int(item.get('finding_id'))} ({title}). "
+        text += _finding_evidence_text(raw)
+    elif mode == "drawings":
+        subject = list(item.get("drawings") or ())
+        linked = [
+            value
+            for value in item.get("linked_drawings") or ()
+            if value not in subject
+        ]
+        text = f"Athugasemd #{_int(item.get('finding_id'))} ({title}). "
+        if subject:
+            text += "Meginteikningar í skráðri niðurstöðu: " + ", ".join(subject) + ". "
+        else:
+            text += "Engin meginteikning er skráð fyrir athugasemdina. "
+        if linked:
+            text += "Tengdar teikningar: " + ", ".join(linked) + ". "
+        text += (
+            "Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar "
+            "teikningar séu réttar."
+        )
+    elif mode == "status":
+        text = f"Athugasemd #{_int(item.get('finding_id'))} ({title}). "
+        text += _finding_status_sentence(item)
+        if summary:
+            text += f" Skráð samantekt: {summary}"
+        uncertainty = _text(item.get("uncertainty_is"))
+        if uncertainty:
+            text += f" Óvissa: {uncertainty}"
+    else:
+        text = line + "."
+        if summary:
+            text += f" {summary}"
+        if mode == "open":
+            text += (
+                " Opnaðu athugasemdina til að sjá hana með vistuðum sönnunargögnum "
+                "í Results."
+            )
+        if status in _PENDING_STATUSES:
+            text += (
+                " Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða."
+            )
+        elif status == "rejected":
+            text += " Henni hefur verið hafnað og hún er ekki gild niðurstaða."
+        elif status == "accepted":
+            text += " Hún hefur verið samþykkt af yfirferðaraðila."
+
+    links = [
+        {
+            "kind": "finding",
+            "finding_kind": item.get("finding_kind"),
+            "finding_id": item.get("finding_id"),
+            "title_is": item.get("title_is"),
+            "context_selected": True,
+        }
+    ]
+    return text, [dict(item)], links
+
+
+def _comparison_evidence_text(raw: Mapping[str, Any]) -> str:
+    item = _comparison_item(raw)
+    parts: list[str] = []
+    source_side = _mapping(raw.get("source_side"))
+    target_side = _mapping(raw.get("target_side"))
+    source_anchor = _mapping(raw.get("source_evidence"))
+    target_anchor = _mapping(raw.get("target_evidence"))
+    for label, side, anchor, identifier, page_uid in (
+        ("Uppruni", source_side, source_anchor, item.get("source_drawing"), item.get("source_page_uid")),
+        ("Samanburðarhlið", target_side, target_anchor, item.get("target_drawing"), item.get("target_page_uid")),
+    ):
+        drawing = (
+            _text(side.get("drawing_identifier"))
+            or _text(identifier)
+            or "óþekkt teikning"
+        )
+        location = _text(_mapping(side.get("location")).get("status")) or _text(
+            _mapping(anchor.get("location")).get("status")
+        )
+        page = _text(page_uid) or _text(side.get("page_uid"))
+        entry = f"{label}: {drawing}"
+        if page:
+            entry += f" (síða {page})"
+        if location:
+            entry += f", staðsetning: {location}"
+        parts.append(entry + ".")
+    evidence_text = _text(source_anchor.get("evidence_text")) or _text(
+        target_anchor.get("evidence_text")
+    )
+    if evidence_text:
+        parts.append(f"Skráður sönnunartexti: {evidence_text}.")
+    matching = _text(raw.get("matching_basis")) or _text(
+        source_anchor.get("matching_basis")
+    )
+    if matching:
+        parts.append(f"Skráður samanburðargrunnur: {matching}.")
+    if not parts:
+        parts.append(
+            "Engar staðbundnar hliðar eða staðsetningar eru skráðar fyrir þennan "
+            "samanburð í gildandi samningi."
+        )
+    return " ".join(parts)
+
+
+def _comparison_context_answer(
+    raw: Mapping[str, Any], item: Mapping[str, Any], mode: str
+) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+    state = _text(item.get("comparison_state"))
+    group = comparison_group_key(state)
+    group_label = comparison_group_label(group)
+    state_label = comparison_state_label(state)
+    outcome_label = (
+        state_label if state_label == group_label else f"{state_label} ({group_label})"
+    )
+    group_note = comparison_group_note(group)
+    identifier = _int(item.get("comparison_id"))
+    subject = (
+        _text(item.get("element_identifier"))
+        or _text(item.get("source_identifier"))
+        or "óþekkt auðkenni"
+    )
+    property_name = _text(item.get("property_name"), "eiginleiki")
+    unit = _text(item.get("unit"))
+    unit_text = f" {unit}" if unit else ""
+    mode = mode if mode in {"explain", "drawings", "evidence", "admission", "open"} else "explain"
+
+    if mode == "evidence":
+        text = (
+            f"Sönnunargögn fyrir samanburð #{identifier} ({subject} / "
+            f"{property_name}). "
+        )
+        text += _comparison_evidence_text(raw)
+    elif mode == "drawings":
+        text = (
+            f"Samanburður #{identifier} ({subject} / {property_name}) varðar "
+            f"teikninguna {_text(item.get('source_drawing'), 'óþekkt')} og "
+            f"teikninguna {_text(item.get('target_drawing'), 'óþekkt')}. "
+            "Þetta eru skráðar hliðar samanburðarins; það staðfestir ekki aðrar "
+            "teikningar."
+        )
+    elif mode == "admission":
+        text = (
+            f"Skráð staða samanburðar #{identifier} er {outcome_label}. "
+            f"{group_note}"
+        )
+        reason = _text(raw.get("reason")) or _text(raw.get("machine_stale_reason"))
+        if reason:
+            text += f" Skráð ástæða: {reason}"
+        else:
+            text += " Engin sérstök ástæða er skráð í gildandi samningi."
+        if raw.get("both_sides_examined") is False:
+            text += " Báðar hliðar voru ekki skoðaðar."
+        authority = _text(raw.get("evidence_authority"))
+        if authority:
+            text += f" Heimild sönnunargagna: {authority}."
+        if group == "different":
+            text += (
+                " Mismunur er vélræn ábending sem krefst yfirferðar, ekki staðfest "
+                "hönnunarvilla."
+            )
+        elif group == "equal":
+            text += (
+                " Jöfn gildi staðfesta samræmi þeirra gilda sem voru borin saman, "
+                "ekki hönnunina í heild."
+            )
+    else:
+        text = (
+            f"Samanburður #{identifier}: {subject} / {property_name} "
+            f"({_text(item.get('direction'), 'án stefnu')}). "
+            f"{_text(item.get('source_drawing'), 'óþekkt teikning')}: "
+            f"{_text(item.get('source_value'), '?')}{unit_text} á móti "
+            f"{_text(item.get('target_drawing'), 'óþekkt teikning')}: "
+            f"{_text(item.get('target_value'), '?')}{unit_text}. "
+            f"Skráð niðurstaða: {outcome_label}. {group_note}"
+        )
+        if mode == "open":
+            text += (
+                " Opnaðu samanburðinn til að sjá hliðarnar hlið við hlið með "
+                "vistuðum sönnunargögnum."
+            )
+        if group == "different":
+            text += " Þetta er vélræn ábending, ekki staðfest hönnunarvilla."
+        elif group == "equal":
+            text += " Þetta staðfestir ekki hönnunina í heild."
+
+    links = [
+        {
+            "kind": "comparison",
+            "comparison_id": item.get("comparison_id"),
+            "element_identifier": item.get("element_identifier"),
+            "property_name": item.get("property_name"),
+            "source_page_uid": item.get("source_page_uid"),
+            "target_page_uid": item.get("target_page_uid"),
+            "context_selected": True,
+        }
+    ]
+    return text, [dict(item)], links
+
+
+def _context_answer(
+    resolution: Mapping[str, Any], mode: str
+) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+    kind = _text(resolution.get("kind"))
+    raw = _mapping(resolution.get("record"))
+    item = _mapping(resolution.get("item"))
+    if kind == "finding":
+        return _finding_context_answer(raw, item, mode)
+    return _comparison_context_answer(raw, item, mode)
+
+
 def _by_id_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     parameters = _mapping(facts.get("parameters"))
     identifier = _int(parameters.get("finding_id"))
@@ -2130,6 +2801,18 @@ def assistant_info() -> dict[str, Any]:
         "capabilities": dict(ASSISTANT_CAPABILITIES),
         "intents": [dict(item) for item in SUPPORTED_INTENTS],
         "examples": [dict(item) for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]],
+        "context": {
+            "version": ASSISTANT_CONTEXT_VERSION,
+            "kinds": ["finding", "comparison"],
+            "required_fields": {
+                "finding": ["kind", "project_id", "run_id", "finding_kind", "finding_id"],
+                "comparison": ["kind", "project_id", "run_id", "comparison_id"],
+            },
+            "note": (
+                "Samhengi er valfrjálst og er aðeins notað eftir að það hefur "
+                "verið sannreynt gegn gildandi verkefni, keyrslu og samningi."
+            ),
+        },
         "grounding": (
             "Svar er reiknað úr vistuðum niðurstöðum yfirferðarinnar "
             "(review_contract). Engin net-, líkan- eða gervigreindarbeiðni er gerð."
@@ -2142,17 +2825,23 @@ def answer_question(
     question: str,
     *,
     project_id: str | None = None,
+    context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Answer one question from the authoritative review contract.
 
     ``contract`` must be the exact :func:`build_review_contract` projection for
-    the selected project/run. No database write, provider call or model load is
+    the selected project/run. ``context`` is an optional, validated reference to
+    the finding or comparison the user selected in Results. It cannot choose a
+    different project or run. No database write, provider call or model load is
     performed.
     """
 
     interpretation = interpret_question(question, contract)
     intent = _text(interpretation.get("intent"), "unsupported")
     parameters = _mapping(interpretation.get("parameters"))
+    context_resolution = validate_context(contract, context, project_id=project_id)
+    context_mode = _text(parameters.get("context_mode"), "explain")
+    context_target = _text(parameters.get("context_target"))
 
     payload: dict[str, Any] = {
         "contract": ASSISTANT_CONTRACT,
@@ -2167,6 +2856,15 @@ def answer_question(
             "contract_version": _text(contract.get("contract_version")),
             "generated_at": _text(contract.get("generated_at")),
         },
+        "context": {
+            "version": ASSISTANT_CONTEXT_VERSION,
+            "status": _text(context_resolution.get("status"), "absent"),
+            "reason": _text(context_resolution.get("reason")) or None,
+            "kind": _text(context_resolution.get("kind")) or None,
+            "mode": context_mode if intent == "context.record" else None,
+            "project_id": project_id,
+            "run_id": _text(_mapping(contract.get("run")).get("run_id")),
+        },
         "status": "answered",
         "answer_is": "",
         "warnings_is": [],
@@ -2175,6 +2873,9 @@ def answer_question(
         "facts": {},
         "data_layer": {},
     }
+    if context_resolution.get("status") == "resolved":
+        identity = _mapping(context_resolution.get("identity"))
+        payload["context"].update(identity)
 
     if not interpretation.get("supported"):
         payload["status"] = "unsupported"
@@ -2182,6 +2883,101 @@ def answer_question(
         payload["data_layer"] = {
             "supported_intents": [item["id"] for item in SUPPORTED_INTENTS],
             "reason": _text(interpretation.get("reason")),
+            "context_version": ASSISTANT_CONTEXT_VERSION,
+        }
+        return payload
+
+    if intent == "context.record":
+        if context_resolution.get("status") == "rejected":
+            reason = _text(context_resolution.get("reason"), "context_invalid")
+            payload["status"] = "not_found"
+            payload["answer_is"] = _context_rejection_text(reason)
+            payload["data_layer"] = {
+                "intent": intent,
+                "parameters": dict(parameters),
+                "context_rejection": reason,
+                "context_version": ASSISTANT_CONTEXT_VERSION,
+            }
+            return payload
+        if context_resolution.get("status") != "resolved":
+            payload["status"] = "clarification_required"
+            payload["answer_is"] = (
+                "Þú vísaðir í valda færslu, en engin gild athugasemd eða "
+                "samanburður er valinn í gildandi niðurstöðu. Veldu færslu í "
+                "Results og spurðu aftur; ég giska ekki á hvaða færslu þú átt við."
+            )
+            payload["clarification"] = {"kind": "selected_record", "candidates": []}
+            payload["data_layer"] = {
+                "intent": intent,
+                "parameters": dict(parameters),
+                "context_required": True,
+                "context_version": ASSISTANT_CONTEXT_VERSION,
+            }
+            return payload
+
+        resolved_kind = _text(context_resolution.get("kind"))
+        if context_target and context_target != resolved_kind:
+            payload["status"] = "clarification_required"
+            payload["answer_is"] = (
+                "Valda færslan er "
+                + ("athugasemd" if resolved_kind == "finding" else "samanburður")
+                + ", en spurningin vísar í "
+                + ("athugasemd" if context_target == "finding" else "samanburð")
+                + ". Ég svara ekki um aðra færslu en þá sem er valin."
+            )
+            payload["clarification"] = {
+                "kind": "selected_record",
+                "candidates": [],
+            }
+            payload["data_layer"] = {
+                "intent": intent,
+                "parameters": dict(parameters),
+                "context_kind_mismatch": True,
+                "context_version": ASSISTANT_CONTEXT_VERSION,
+            }
+            return payload
+        valid_modes = (
+            {"explain", "status", "evidence", "drawings", "open"}
+            if resolved_kind == "finding"
+            else {"explain", "drawings", "evidence", "admission", "open"}
+        )
+        if context_mode not in valid_modes:
+            payload["status"] = "clarification_required"
+            payload["answer_is"] = (
+                "Spurningin passar ekki við valda færslu. Veldu viðeigandi "
+                "færslu eða spurðu skýrar."
+            )
+            payload["clarification"] = {
+                "kind": "selected_record",
+                "candidates": [],
+            }
+            payload["data_layer"] = {
+                "intent": intent,
+                "parameters": dict(parameters),
+                "context_mode_invalid": context_mode,
+                "context_version": ASSISTANT_CONTEXT_VERSION,
+            }
+            return payload
+
+        facts = retrieve_facts(
+            contract,
+            interpretation,
+            context_resolution=context_resolution,
+        )
+        text, items, links = _context_answer(context_resolution, context_mode)
+        payload["answer_is"] = text
+        payload["warnings_is"] = _scope_warnings(facts)
+        payload["items"] = items
+        payload["evidence_links"] = links
+        payload["facts"] = _public_facts(facts)
+        payload["data_layer"] = {
+            "intent": intent,
+            "parameters": dict(parameters),
+            "context_mode": context_mode,
+            "context_version": ASSISTANT_CONTEXT_VERSION,
+            "technical_limitations": list(
+                _mapping(facts.get("coverage")).get("technical_limitations") or ()
+            ),
         }
         return payload
 
@@ -2545,6 +3341,7 @@ def _native_refusal_summary(coverage: Mapping[str, Any]) -> dict[str, Any]:
 
 __all__ = [
     "ASSISTANT_CONTRACT",
+    "ASSISTANT_CONTEXT_VERSION",
     "ASSISTANT_VERSION",
     "SUPPORTED_INTENTS",
     "answer_question",
@@ -2552,4 +3349,5 @@ __all__ = [
     "interpret_question",
     "normalise",
     "retrieve_facts",
+    "validate_context",
 ]

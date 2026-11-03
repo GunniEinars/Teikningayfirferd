@@ -12,6 +12,8 @@ export interface AssistantMemoryEntry {
   question: string;
   answer: ReviewAssistantAnswer;
   fingerprint: string;
+  /** Selected-record context key, or null when the answer was project-wide. */
+  contextKey?: string | null;
 }
 
 /**
@@ -51,6 +53,14 @@ export function isAnswerFresh(
   contract: ReviewContract,
 ): boolean {
   return entry.fingerprint === assistantFingerprint(contract);
+}
+
+/** The remembered answer belongs to the currently selected record, or to none. */
+export function isAnswerContextCurrent(
+  entry: AssistantMemoryEntry,
+  contextKey: string | null,
+): boolean {
+  return (entry.contextKey ?? null) === contextKey;
 }
 
 /** Remove renderers whose host section is no longer attached. */

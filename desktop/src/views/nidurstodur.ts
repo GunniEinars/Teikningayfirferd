@@ -6,11 +6,19 @@ import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from ".
 import { api, errorMessage } from "../api";
 import {
   assistantFingerprint,
+  isAnswerContextCurrent,
   isAnswerFresh,
   pruneDetachedRenderers,
   type AssistantMemoryEntry,
 } from "../assistant_state";
 import { contractExecutionStatus } from "../review_status";
+import {
+  assistantContextKey,
+  comparisonContext,
+  findingContext,
+  resolveComparisonTarget,
+  resolveFindingTarget,
+} from "../assistant_context";
 import {
   findingKey,
   on,
@@ -37,6 +45,7 @@ import type {
   ReportRequest,
   ReportResult,
   ReviewAssistantAnswer,
+  ReviewAssistantContext,
   RunInventoryFile,
   ViewReferenceGroup,
   ViewReferenceLinkRecord,
@@ -94,6 +103,83 @@ import { PdfPane } from "../pdf/viewer";
 
 let refreshFindings: (() => void) | null = null;
 let syncFindingSelection: (() => void) | null = null;
+let syncAssistantContext: (() => void) | null = null;
+
+/**
+ * The record the user most recently selected in Results.
+ *
+ * Findings already have an authoritative selection (`state.selection.findingKey`).
+ * Comparisons have no persistent global selection, so the row that opened the
+ * comparison workspace is remembered here for the Results assistant. The value
+ * is always bound to one project and one analysis run and is revalidated against
+ * the current contract before it is sent.
+ */
+let resultsContext: ReviewAssistantContext | null = null;
+let resultsContextDismissedKey: string | null = null;
+
+function setResultsContext(context: ReviewAssistantContext | null): void {
+  resultsContext = context;
+  resultsContextDismissedKey = null;
+  syncAssistantContext?.();
+}
+
+function currentResultsContext(): ReviewAssistantContext | null {
+  const contract = state.contract;
+  const projectId = state.selectedProjectId;
+  if (!contract || !projectId) return null;
+  const runId = contract.run.run_id;
+  let context = resultsContext;
+  if (!context || context.project_id !== projectId || context.run_id !== runId) {
+    const key = state.selection.findingKey;
+    if (!key) return null;
+    const finding = contract.findings.find(
+      (item) => findingKey(item.kind, item.finding_id) === key,
+    );
+    if (!finding) return null;
+    context = findingContext(projectId, runId, finding);
+  }
+  if (context.kind === "finding") {
+    const found = contract.findings.some(
+      (item) =>
+        item.kind === context?.finding_kind && item.finding_id === context?.finding_id,
+    );
+    if (!found) return null;
+  } else {
+    const found = contract.comparisons.items.some(
+      (item) => item.comparison_id === context?.comparison_id,
+    );
+    if (!found) return null;
+  }
+  if (resultsContextDismissedKey === assistantContextKey(context)) return null;
+  return context;
+}
+
+function comparisonIsSelected(item: ComparisonRecord): boolean {
+  const context = resultsContext;
+  const projectId = state.selectedProjectId;
+  if (
+    !context ||
+    context.kind !== "comparison" ||
+    context.project_id !== projectId ||
+    context.run_id !== state.contract?.run.run_id
+  ) {
+    return false;
+  }
+  return context.comparison_id === item.comparison_id;
+}
+
+function syncComparisonSelection(): void {
+  for (const row of document.querySelectorAll<HTMLElement>("[data-comparison-id]")) {
+    const identifier = Number(row.dataset.comparisonId ?? 0);
+    row.classList.toggle(
+      "selected",
+      resultsContext?.kind === "comparison" &&
+        resultsContext.project_id === state.selectedProjectId &&
+        resultsContext.run_id === state.contract?.run.run_id &&
+        resultsContext.comparison_id === identifier,
+    );
+  }
+}
 
 /**
  * Last grounded answer per project/run.
@@ -112,6 +198,58 @@ const assistantRenderers = new Map<
 const assistantRequestSeq = new Map<string, number>();
 const ASSISTANT_MEMORY_LIMIT = 12;
 const ASSISTANT_ANSWER_CACHE_LIMIT = 24;
+
+/**
+ * Reuse the two read-only evidence projections for one materialized contract.
+ *
+ * `loadContract` replaces `state.contract` with a new object whenever the
+ * persisted review evidence may have changed (project selection, review write,
+ * analysis completion). Every other rebuild of this page — the settle emit in
+ * `selectProject`, a `run-status` poll, a job tick — reuses the same contract
+ * object. Keying by that object identity therefore gives exactly one bridge
+ * projection load per genuinely new contract, while preserving the explicit
+ * per-card reload controls.
+ *
+ * Without this, every full rebuild constructed new sections whose `load(false)`
+ * ran again, spawning a fresh Python process for `dimension-annotations` and
+ * `view-references` and then serializing them on the Tauri main thread ahead of
+ * any assistant request.
+ */
+const inspectorSectionsByContract = new WeakMap<
+  object,
+  { dimension?: HTMLElement | null; references?: HTMLElement | null }
+>();
+
+function inspectorSectionsFor(contract: object): {
+  dimension?: HTMLElement | null;
+  references?: HTMLElement | null;
+} {
+  let entry = inspectorSectionsByContract.get(contract);
+  if (!entry) {
+    entry = {};
+    inspectorSectionsByContract.set(contract, entry);
+  }
+  return entry;
+}
+
+/**
+ * The two evidence projections are fetched by project id, while the desktop
+ * backend resolves that project's *current* stored run. A fresh review moves
+ * the project's run id immediately but deliberately keeps the previous Results
+ * contract visible until the job settles. Reloading a projection in that window
+ * would therefore read the new run's evidence into the old run's page.
+ *
+ * Require the contract's run and the project's current run to still agree
+ * before asking the bridge, and re-check after the response. The cached
+ * projection remains valid for the contract it was loaded for; it is never
+ * silently swapped for another run's evidence.
+ */
+function projectionRunIsCurrent(
+  contract: NonNullable<typeof state.contract>,
+): boolean {
+  const project = selectedProject();
+  return Boolean(project && project.run_id === contract.run.run_id);
+}
 /** Exact-question reuse; the key includes the review/source fingerprint. */
 const assistantAnswerCache = new Map<string, ReviewAssistantAnswer>();
 
@@ -284,10 +422,20 @@ export function mountNidurstodur(container: HTMLElement): void {
     const inventory = inventorySection(contract);
     if (inventory) page.appendChild(inventory);
     page.appendChild(comparisonsSection(contract));
-    const dimensionEvidence = dimensionEvidenceSection();
-    if (dimensionEvidence) page.appendChild(dimensionEvidence);
-    const viewReferences = viewReferenceSection();
-    if (viewReferences) page.appendChild(viewReferences);
+    // The two evidence projections are keyed by the materialized contract
+    // object, not by this render. A settle emit or status poll therefore
+    // re-appends the existing section instead of spawning another bridge
+    // process and rebuilding its evidence DOM. A new contract object (new run,
+    // reopened project, completed analysis) gets a fresh section.
+    const inspectorSections = inspectorSectionsFor(contract);
+    if (inspectorSections.dimension === undefined) {
+      inspectorSections.dimension = dimensionEvidenceSection(contract);
+    }
+    if (inspectorSections.dimension) page.appendChild(inspectorSections.dimension);
+    if (inspectorSections.references === undefined) {
+      inspectorSections.references = viewReferenceSection(contract);
+    }
+    if (inspectorSections.references) page.appendChild(inspectorSections.references);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
     const findings = findingsSection(contract.findings);
@@ -304,8 +452,29 @@ export function mountNidurstodur(container: HTMLElement): void {
   on("filters", () => refreshFindings?.());
   // Selection changes only toggle the existing row highlight. The page is not
   // rebuilt, so returning from Drawing Review keeps the exact scroll container
-  // position as well as the selected finding identity.
-  on("selection", () => syncFindingSelection?.());
+  // position as well as the selected finding identity. The same selection is
+  // the explicit context for a contextual assistant question.
+  on("selection", () => {
+    const contract = state.contract;
+    const projectId = state.selectedProjectId;
+    const key = state.selection.findingKey;
+    if (contract && projectId && key) {
+      const finding = contract.findings.find(
+        (item) => findingKey(item.kind, item.finding_id) === key,
+      );
+      if (finding) {
+        setResultsContext(findingContext(projectId, contract.run.run_id, finding));
+      }
+    } else if (resultsContext?.kind === "finding") {
+      setResultsContext(null);
+    }
+    syncFindingSelection?.();
+    // The previous comparison workspace may be the origin of this selection.
+    // Its row highlight is context state, so it must not survive a switch to a
+    // finding (or to no selection) and imply two active records at once.
+    syncComparisonSelection?.();
+    syncAssistantContext?.();
+  });
   on("project", render);
   on("runStatus", render);
 }
@@ -449,8 +618,13 @@ function assistantSection(
   const projectId = state.selectedProjectId ?? "";
   const memoryKey = `${projectId}:${contract.run.run_id}`;
   pruneDetachedRenderers(assistantRenderers);
+  const initialContext = currentResultsContext();
+  const initialContextKey = initialContext ? assistantContextKey(initialContext) : null;
   const existing = assistantMemory.get(memoryKey);
-  const existingFresh = existing ? isAnswerFresh(existing, contract) : false;
+  const existingFresh = existing
+    ? isAnswerFresh(existing, contract) &&
+      isAnswerContextCurrent(existing, initialContextKey)
+    : false;
   const hadStaleAnswer = Boolean(existing && !existingFresh);
   if (existing && !existingFresh) assistantMemory.delete(memoryKey);
 
@@ -459,6 +633,10 @@ function assistantSection(
     attrs: { "aria-live": "polite" },
   });
   const chips = h("div", { class: "row wrap" });
+  const contextHost = h("div", {
+    class: "row",
+    style: { gap: "6px", alignItems: "center" },
+  });
   const input = h("input", {
     class: "input",
     attrs: {
@@ -483,6 +661,7 @@ function assistantSection(
   }));
 
   let capabilityReady = false;
+  let renderedContextKey = initialContextKey;
   const setBusy = (busy: boolean) => {
     askButton.disabled = busy || !capabilityReady;
     input.disabled = busy || !capabilityReady;
@@ -505,20 +684,73 @@ function assistantSection(
     );
   };
 
-  const openFinding = (item: AssistantItem) => {
-    const kind = item.finding_kind;
-    const id = Number(item.finding_id ?? 0);
-    if (!kind || !Number.isFinite(id) || id <= 0) {
+  const renderContext = () => {
+    clear(contextHost);
+    const context = currentResultsContext();
+    const nextContextKey = context ? assistantContextKey(context) : null;
+    if (nextContextKey !== renderedContextKey) {
+      renderedContextKey = nextContextKey;
+      assistantMemory.delete(memoryKey);
+      // The unavailable notice is a capability state, not a record-specific
+      // answer: dropping it would remove the explanation (and change the page
+      // height) while the engine is still unavailable. A real answer must not
+      // survive a selection change, because it belongs to the previous record.
+      if (!assistantInfoUnavailable) clear(answerHost);
+    }
+    if (!context) return;
+    const label =
+      context.kind === "finding"
+        ? t("results.assistant.contextFinding", {
+            id: formatNumber(Number(context.finding_id ?? 0)),
+          })
+        : t("results.assistant.contextComparison", {
+            id: formatNumber(Number(context.comparison_id ?? 0)),
+          });
+    contextHost.appendChild(
+      h("span", {
+        class: "hint",
+        text: t("results.assistant.context", { label }),
+      }),
+    );
+    contextHost.appendChild(
+      h("button", {
+        class: "btn ghost sm",
+        text: t("results.assistant.clearContext"),
+        on: {
+          click: () => {
+            resultsContextDismissedKey = assistantContextKey(context);
+            renderContext();
+          },
+        },
+      }),
+    );
+  };
+  syncAssistantContext = renderContext;
+
+  const openFinding = (item: AssistantItem, answer: ReviewAssistantAnswer) => {
+    const record = resolveFindingTarget(
+      {
+        kind: "finding",
+        finding_kind: item.finding_kind,
+        finding_id: item.finding_id,
+      },
+      answer,
+      state.contract,
+      state.selectedProjectId,
+    );
+    if (!record) {
       toast(t("results.assistant.evidenceUnavailable"), "error");
       return;
     }
-    openFindingInReview(kind, id);
+    openFindingInReview(record.kind, record.finding_id);
   };
 
-  const openComparison = (item: AssistantItem) => {
-    const id = Number(item.comparison_id ?? 0);
-    const record = contract.comparisons.items.find(
-      (comparison) => Number(comparison.comparison_id) === id,
+  const openComparison = (item: AssistantItem, answer: ReviewAssistantAnswer) => {
+    const record = resolveComparisonTarget(
+      { kind: "comparison", comparison_id: item.comparison_id },
+      answer,
+      state.contract,
+      state.selectedProjectId,
     );
     if (!record) {
       toast(t("results.assistant.evidenceUnavailable"), "error");
@@ -527,7 +759,10 @@ function assistantSection(
     openComparisonDetail(record);
   };
 
-  const itemRow = (item: AssistantItem): HTMLElement => {
+  const itemRow = (
+    item: AssistantItem,
+    answer: ReviewAssistantAnswer,
+  ): HTMLElement => {
     if (item.kind === "finding") {
       const stale = item.machine_stale === true;
       return h(
@@ -552,7 +787,7 @@ function assistantSection(
         h("button", {
           class: "btn sm",
           text: t("results.assistant.openFinding"),
-          on: { click: () => openFinding(item) },
+          on: { click: () => openFinding(item, answer) },
         }),
       );
     }
@@ -592,7 +827,7 @@ function assistantSection(
         h("button", {
           class: "btn sm",
           text: t("results.assistant.openComparison"),
-          on: { click: () => openComparison(item) },
+          on: { click: () => openComparison(item, answer) },
         }),
       );
     }
@@ -783,7 +1018,7 @@ function assistantSection(
 
     if (answer.items.length) {
       const list = h("div", { class: "stack", style: { gap: "8px" } });
-      answer.items.slice(0, 50).forEach((item) => list.appendChild(itemRow(item)));
+      answer.items.slice(0, 50).forEach((item) => list.appendChild(itemRow(item, answer)));
       answerHost.appendChild(list);
       if (answer.items.length > 50) {
         answerHost.appendChild(
@@ -820,11 +1055,18 @@ function assistantSection(
   const ask = async (question: string) => {
     const value = question.trim();
     if (!value || !projectId) return;
+    const context = currentResultsContext();
+    const selectedContextKey = context ? assistantContextKey(context) : null;
     const fingerprint = assistantFingerprint(state.contract ?? contract);
-    const cacheKey = `${fingerprint}\u0000${value.toLocaleLowerCase("is")}`;
+    const cacheKey = `${fingerprint}\u0000${selectedContextKey ?? "no-context"}\u0000${value.toLocaleLowerCase("is")}`;
     const cached = assistantAnswerCache.get(cacheKey);
     if (cached) {
-      assistantMemory.set(memoryKey, { question: value, answer: cached, fingerprint });
+      assistantMemory.set(memoryKey, {
+        question: value,
+        answer: cached,
+        fingerprint,
+        contextKey: selectedContextKey,
+      });
       const active = assistantRenderers.get(memoryKey);
       if (active?.host.isConnected) active.render(cached);
       else renderAnswer(cached);
@@ -841,14 +1083,18 @@ function assistantSection(
       })),
     );
     try {
-      const answer = await api.askReview(projectId, value);
+      const answer = await api.askReview(projectId, value, context ?? undefined);
       if (ticket !== (assistantRequestSeq.get(memoryKey) ?? 0)) return;
       if (state.selectedProjectId !== projectId) return;
       if (state.contract?.run.run_id !== contract.run.run_id) return;
+      const activeContext = currentResultsContext();
+      const activeContextKey = activeContext ? assistantContextKey(activeContext) : null;
+      if (activeContextKey !== selectedContextKey) return;
       assistantMemory.set(memoryKey, {
         question: value,
         answer,
         fingerprint,
+        contextKey: selectedContextKey,
       });
       assistantAnswerCache.set(cacheKey, answer);
       while (assistantAnswerCache.size > ASSISTANT_ANSWER_CACHE_LIMIT) {
@@ -945,6 +1191,8 @@ function assistantSection(
     );
   }
 
+  renderContext();
+
   return h(
     "div",
     { class: "card" },
@@ -953,6 +1201,7 @@ function assistantSection(
       { class: "card-head" },
       h("h2", { text: t("results.assistant.title") }),
       h("div", { class: "spacer" }),
+      contextHost,
       offline,
     ),
     h(
@@ -2250,8 +2499,9 @@ function comparisonRow(item: ComparisonRecord): HTMLElement {
   return h(
     "div",
     {
-      class: "comparison-row",
+      class: `comparison-row${comparisonIsSelected(item) ? " selected" : ""}`,
       attrs: { role: "button", tabindex: "0" },
+      dataset: { comparisonId: String(item.comparison_id) },
       title: t("results.comparison.open"),
       on: {
         click: open,
@@ -2365,6 +2615,13 @@ function comparisonPane(
 function openComparisonDetail(item: ComparisonRecord): void {
   const project = selectedProject();
   if (!project) return;
+  const runId = state.contract?.run.run_id;
+  if (runId) {
+    resultsContext = comparisonContext(project.id, runId, item);
+    resultsContextDismissedKey = null;
+    syncComparisonSelection();
+    syncAssistantContext?.();
+  }
   const sourcePane = comparisonPane(
     project.id,
     item.source_side,
@@ -2607,7 +2864,9 @@ function dimensionGroupKey(item: DimensionAnnotationRecord): string {
   return `${dimensionStageLabel(item.stage)} \u00b7 ${dimensionStatusLabel(item.status)}`;
 }
 
-function dimensionEvidenceSection(): HTMLElement | null {
+function dimensionEvidenceSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement | null {
   if (!dimensionInspectionAvailable()) return null;
   const project = selectedProject();
   if (!project) return null;
@@ -2618,10 +2877,18 @@ function dimensionEvidenceSection(): HTMLElement | null {
 
   const load = async (force = false) => {
     if (loading || (loaded && !force)) return;
+    if (!projectionRunIsCurrent(contract)) {
+      status.textContent = t("results.projection.runChanged");
+      return;
+    }
     loading = true;
     status.textContent = t("results.dimension.loading");
     try {
       const response = await api.dimensionAnnotations(project.id);
+      if (state.contract !== contract || !projectionRunIsCurrent(contract)) {
+        status.textContent = t("results.projection.runChanged");
+        return;
+      }
       loaded = true;
       render(response);
     } catch (e) {
@@ -2830,7 +3097,13 @@ function dimensionEvidenceSection(): HTMLElement | null {
   card.appendChild(
     h("div", { class: "card-body hint", text: t("results.dimension.disclaimer") }),
   );
-  void load(false);
+  // This DEV-only inspector can contain thousands of annotation rows. Loading
+  // it eagerly on the Results render blocks the main thread while its JSON is
+  // parsed and its tables are built, which delays every later IPC request
+  // (including the contextual assistant). It is therefore explicit-load: the
+  // existing button and reload control are unchanged, and the empty state says
+  // so plainly.
+  status.textContent = t("results.dimension.loadPrompt");
   return card;
 }
 
@@ -3665,7 +3938,9 @@ function referenceInspectionAvailable(): boolean {
   );
 }
 
-function viewReferenceSection(): HTMLElement | null {
+function viewReferenceSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement | null {
   if (!referenceInspectionAvailable()) return null;
   const project = selectedProject();
   if (!project) return null;
@@ -3676,10 +3951,18 @@ function viewReferenceSection(): HTMLElement | null {
 
   const load = async (force = false) => {
     if (loading || (loaded && !force)) return;
+    if (!projectionRunIsCurrent(contract)) {
+      status.textContent = t("results.projection.runChanged");
+      return;
+    }
     loading = true;
     status.textContent = t("results.reference.loading");
     try {
       const response = await api.viewReferences(project.id);
+      if (state.contract !== contract || !projectionRunIsCurrent(contract)) {
+        status.textContent = t("results.projection.runChanged");
+        return;
+      }
       loaded = true;
       render(response);
     } catch (e) {

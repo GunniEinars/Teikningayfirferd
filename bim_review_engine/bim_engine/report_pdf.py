@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.7"
+REPORT_VERSION = "1.5.8"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -156,7 +156,7 @@ CATEGORY_IS = {
 }
 EVIDENCE_STATUS_IS = {
     "exact": "Nákvæm staðsetning - textalag PDF",
-    "approximate": "Áætluð staðsetning - líkanmat",
+    "approximate": "Áætluð staðsetning - ekki nákvæm",
     "sheet_only": "Aðeins teikningin - engin staðsetning skráð",
 }
 
@@ -801,7 +801,7 @@ def _limitations(data: dict) -> list[str]:
         "staðfestar mótsagnir eftir mannlega yfirferð.",
         "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
         "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
-        "líkanmat er alltaf merkt „áætluð“.",
+        "aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
     ]
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
@@ -1012,11 +1012,7 @@ def _limitations(data: dict) -> list[str]:
             "endurspegla ekki heildstæða yfirferð."
         )
     comparison_data = data.get("comparisons") or {}
-    comparison_states = (
-        comparison_data.get("by_current_state")
-        or comparison_data.get("by_state")
-        or {}
-    )
+    comparison_states = _comparison_state_counts(comparison_data)
     comparable_count = int(comparison_states.get("comparable_equal", 0)) + int(
         comparison_states.get("comparable_different", 0)
     )
@@ -1335,6 +1331,10 @@ class _Writer:
         for label, value in pairs:
             lines = self.wrap(label, label_w - 6.0, size, bold=True)
             value_lines = self.wrap(value or "—", CONTENT_W - label_w, size)
+            # Keep one label/value pair together on a page. Without this, a long
+            # value can wrap across a page break and leave an unlabeled
+            # continuation line at the top of the next page.
+            self.ensure(max(len(lines), len(value_lines), 1) * size * 1.4)
             for i in range(max(len(lines), len(value_lines), 1)):
                 self.ensure(size * 1.4)
                 if i < len(lines):
@@ -1713,6 +1713,20 @@ class _EvidenceRenderer:
 # Report rendering
 # ---------------------------------------------------------------------------
 
+def _comparison_state_counts(comparisons: dict) -> dict:
+    """Current comparison states, never the legacy all-history bucket by mistake.
+
+    ``by_current_state`` may legitimately be an empty mapping when every stored
+    comparison is stale. Falling back on truthiness would then substitute the
+    legacy ``by_state`` totals and present historical rows as current evidence.
+    The key's presence, not its truthiness, decides which projection is used.
+    """
+    counts = comparisons.get("by_current_state")
+    if counts is None:
+        counts = comparisons.get("by_state")
+    return counts or {}
+
+
 def _comparison_group_key(state: str) -> str:
     """Collapse an engine state into a report section without losing meaning."""
     group = presentation_is.comparison_group_key(state)
@@ -1973,6 +1987,26 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     ]
     if property_label and property_label != _cmp_text(property_name):
         rows.insert(2, ("Skýring einingar", property_label))
+    if item.get("machine_stale"):
+        reason = _cmp_text(item.get("machine_stale_reason")) or _cmp_text(
+            item.get("reason")
+        )
+        result_index = next(
+            (
+                index
+                for index, (label, _value) in enumerate(rows)
+                if label == "Niðurstaða og heimild"
+            ),
+            len(rows) - 1,
+        )
+        rows.insert(
+            result_index + 1,
+            (
+                "Staða gagnanna",
+                "ÚRELDT — ekki staðfest í núverandi greiningu"
+                + (f" ({reason})" if reason else ""),
+            ),
+        )
     return rows
 
 
@@ -2642,17 +2676,58 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             w.table(["Samanburður", "Fjöldi", "Staða"], rows, [0.52, 0.14, 0.34])
         if comparisons.get("count"):
             detail_items = comparisons.get("items") or []
+            current_items = [
+                item for item in detail_items if not item.get("machine_stale")
+            ]
+            stale_items = [
+                item for item in detail_items if item.get("machine_stale")
+            ]
             has_v2 = any(
                 _cmp_text(item.get("comparison_kind")) == "v2_dimension_consistency"
                 for item in detail_items
             )
             cap = MAX_COMPARISON_DETAILS_V2 if has_v2 else MAX_COMPARISON_DETAILS_LEGACY
-            included = detail_items[:cap]
+            included_current = current_items[:cap]
+            remaining = max(0, cap - len(included_current))
+            included_stale = stale_items[:remaining]
+            included = included_current + included_stale
             omitted = max(0, len(detail_items) - len(included))
+            total_n = len(detail_items)
+            current_n = len(current_items)
+            included_n = len(included_current)
+            stale_n = len(stale_items)
+            if stale_n == 1:
+                stale_note = (
+                    " 1 þeirra er úreltur og er aðeins sýndur í sérstökum "
+                    "sögukafla; hann er ekki talinn með í núverandi tölum."
+                )
+            elif stale_n > 1:
+                stale_note = (
+                    f" {stale_n} þeirra eru úreltir og eru aðeins sýndir í "
+                    "sérstökum sögukafla; þeir eru ekki taldir með í núverandi tölum."
+                )
+            else:
+                stale_note = ""
+            intro = (
+                "Einn vistaður samanburður er hluti af gagnagrunninum."
+                if total_n == 1
+                else f"Allir {total_n} vistaðir samanburðir eru hluti af gagnagrunninum."
+            )
+            current_phrase = (
+                f"{current_n} er núverandi"
+                if current_n == 1
+                else f"{current_n} eru núverandi"
+            )
+            included_phrase = (
+                f"{included_n} þeirra er lýst"
+                if included_n == 1
+                else f"{included_n} þeirra eru lýstir"
+            )
             w.text(
-                f"Allir {len(detail_items)} vistaðir samanburðir eru hluti af gagnagrunninum. "
-                f"{len(included)} er lýst hér með hráum og stöðluðum gildum, einingu, "
-                "grundvelli/viðmiði og staðsetningu á báðum teikningum.",
+                f"{intro} {current_phrase} og {included_phrase} hér með hráum og "
+                "stöðluðum gildum, einingu, grundvelli/viðmiði og staðsetningu "
+                "á báðum teikningum."
+                + stale_note,
                 size=8.4, color=MUTED, gap=6,
             )
             if omitted:
@@ -2662,38 +2737,56 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     "og aðgengilegir í Niðurstöðum.",
                     size=8.4, color=MUTED, gap=6,
                 )
-            by_state: dict[str, list[dict]] = {}
-            for item in included:
-                key = _comparison_group_key(_cmp_text(item.get("comparison_state")))
-                by_state.setdefault(key, []).append(item)
-            ordered = (
-                "comparable_equal", "comparable_different", "not_comparable",
-                "unresolved", "incomplete",
-            )
-            for state in ordered + tuple(
-                key for key in by_state if key not in ordered
-            ):
-                state_items = by_state.get(state) or []
-                if not state_items:
-                    continue
-                heading = (
-                    presentation_is.comparison_state_label(state)
-                    if state != "other"
-                    else "Óskilgreind niðurstaða"
+
+            def _render_comparison_states(items: list[dict]) -> None:
+                by_state: dict[str, list[dict]] = {}
+                for item in items:
+                    key = _comparison_group_key(_cmp_text(item.get("comparison_state")))
+                    by_state.setdefault(key, []).append(item)
+                ordered = (
+                    "comparable_equal", "comparable_different", "not_comparable",
+                    "unresolved", "incomplete",
                 )
-                w.heading(f"{heading} ({len(state_items)})")
-                group_key = {
-                    "comparable_equal": "equal",
-                    "comparable_different": "different",
-                    "not_comparable": "notComparable",
-                    "unresolved": "unresolved",
-                    "incomplete": "incomplete",
-                }.get(state, "unknown")
+                for state in ordered + tuple(
+                    key for key in by_state if key not in ordered
+                ):
+                    state_items = by_state.get(state) or []
+                    if not state_items:
+                        continue
+                    heading = (
+                        presentation_is.comparison_state_label(state)
+                        if state != "other"
+                        else "Óskilgreind niðurstaða"
+                    )
+                    w.heading(f"{heading} ({len(state_items)})")
+                    group_key = {
+                        "comparable_equal": "equal",
+                        "comparable_different": "different",
+                        "not_comparable": "notComparable",
+                        "unresolved": "unresolved",
+                        "incomplete": "incomplete",
+                    }.get(state, "unknown")
+                    w.text(
+                        presentation_is.comparison_group_note(group_key),
+                        size=8.2, color=MUTED, gap=4,
+                    )
+                    for item in state_items:
+                        w.key_values(_cmp_detail_pairs(item))
+
+            _render_comparison_states(included_current)
+            if included_stale:
+                w.heading(
+                    "Úreltir samanburðir — ekki staðfestir í núverandi greiningu "
+                    f"({len(included_stale)})"
+                )
                 w.text(
-                    presentation_is.comparison_group_note(group_key),
+                    "Þessi gögn eru varðveitt saga. Upprunateikningar hafa breyst, "
+                    "horfið eða eru ekki læsilegar eftir greininguna, eða aðrar "
+                    "gagnaskilyrður eru ekki lengur uppfylltar. Þau staðfesta ekki "
+                    "núverandi skrár og eru ekki talin með í núverandi tölum.",
                     size=8.2, color=MUTED, gap=4,
                 )
-                for item in state_items:
+                for item in included_stale:
                     w.key_values(_cmp_detail_pairs(item))
         else:
             w.text(
@@ -2939,13 +3032,17 @@ def _comparison_subject(item: dict) -> str:
 
 
 def _comparison_subject_rows(comparisons: dict) -> list[dict]:
-    """Group pairwise comparisons by the engineering subject they concern.
+    """Group current pairwise comparisons by the engineering subject they concern.
 
     A management reader needs distinct subjects, not an inflated pairwise total.
-    Pairs remain visible in the detailed report and in the application.
+    Stale comparisons are preserved history, not current evidence, so they are
+    excluded here; the detailed report lists them separately. Pairs remain
+    visible in the detailed report and in the application.
     """
     subjects: dict[str, dict] = {}
     for item in comparisons.get("items") or []:
+        if item.get("machine_stale"):
+            continue
         key = _comparison_subject(item)
         entry = subjects.setdefault(
             key,
@@ -3732,11 +3829,13 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         )
         cov_limitations = analysis_cov.get("limitations") or []
         if cov_limitations:
-            shown = "; ".join(str(item) for item in cov_limitations[:6])
+            shown = "; ".join(
+                str(item).strip().rstrip(".") for item in cov_limitations[:6]
+            )
             w.text(f"Takmarkanir greiningar: {shown}.")
 
     w.heading("Niðurstöður verkfræðilegs samanburðar")
-    by_state = comparisons.get("by_current_state") or comparisons.get("by_state") or {}
+    by_state = _comparison_state_counts(comparisons)
     equal = int(by_state.get("comparable_equal", 0))
     different = (
         int(by_state.get("comparable_different", 0))
@@ -3799,9 +3898,15 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     w.text(
         presentation_is.human_review_statement()
         if equal > 0
-        else "Enginn samanburður leiddi til samsvarandi skráðra gilda; skýrslan staðfestir ekki samræmi."
+        else "Enginn núverandi samanburður leiddi til samsvarandi skráðra gilda; "
+        "skýrslan staðfestir ekki samræmi í núverandi gögnum."
         if total_comparisons > 0
-        else "Enginn samanburður var framkvæmdur; skýrslan staðfestir ekkert samræmi skráðra gilda.",
+        else "Enginn núverandi samanburður er til; "
+        f"{stale_count} eldri samanburður er aðeins varðveitt saga og staðfestir "
+        "ekkert í núverandi gögnum."
+        if stale_count
+        else "Enginn samanburður var framkvæmdur; skýrslan staðfestir ekkert "
+        "samræmi skráðra gilda.",
         size=8.8, color=MUTED, gap=4,
     )
     if review.get("available"):
@@ -3816,12 +3921,30 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             "það er pakkaathugun, ekki staðfesting á að skjali vanti.",
             size=9.2, gap=4,
         )
+    total_n = int(finding_counts["total"])
+    open_n = int(finding_counts["open"])
+    confirmed_n = int(finding_counts["confirmed"])
+    rejected_n = int(finding_counts["rejected"])
+    stale_n = int(finding_counts["stale"])
     w.text(
-        f"{finding_counts['total']} niðurstöður eru í þessari skýrslu: "
-        f"{finding_counts['open']} bíða mannlegrar yfirferðar, "
-        f"{finding_counts['confirmed']} eru staðfestar af manni, "
-        f"{finding_counts['rejected']} hafnað eða leystar og "
-        f"{finding_counts['stale']} úreltar.",
+        (f"{total_n} niðurstaða er" if total_n == 1 else f"{total_n} niðurstöður eru")
+        + " í þessari skýrslu: "
+        + (
+            f"{open_n} bíður mannlegrar yfirferðar, "
+            if open_n == 1
+            else f"{open_n} bíða mannlegrar yfirferðar, "
+        )
+        + (
+            f"{confirmed_n} er staðfest af manni, "
+            if confirmed_n == 1
+            else f"{confirmed_n} eru staðfestar af manni, "
+        )
+        + (
+            f"{rejected_n} hafnað eða leyst og "
+            if rejected_n == 1
+            else f"{rejected_n} hafnað eða leystar og "
+        )
+        + (f"{stale_n} úreltur." if stale_n == 1 else f"{stale_n} úreltar."),
         size=9.2, gap=4,
     )
 
@@ -3909,66 +4032,88 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             )
 
     # A few real, source-grounded examples. These are deliberately selected from
-    # different evidence families, never manufactured to fill a page.
+    # different evidence families, never manufactured to fill a page. An example
+    # is emitted only when its source evidence can actually be opened and
+    # verified, so a missing source never leaves a heading that promises images.
+    example_items = [
+        item
+        for item in (comparisons.get("items") or [])
+        if not item.get("machine_stale")
+        and _comparison_group_key(_cmp_text(item.get("comparison_state")))
+        in ("comparable_different", "comparable_equal")
+    ]
+    package_occurrences = []
+    if review.get("available"):
+        groups = review.get("groups") or []
+        if groups:
+            package_occurrences = list(groups[0].get("occurrences") or [])
+
+    example_entries: list[dict] = []
     if options.include_evidence and renderer is not None:
-        w.heading("Dæmi með upprunasönnunargögnum", size=11)
-        emitted = 0
-        for item in (comparisons.get("items") or []):
-            if emitted >= 4:
+        for item in example_items:
+            if len(example_entries) >= 4:
                 break
-            if _comparison_group_key(_cmp_text(item.get("comparison_state"))) not in (
-                "comparable_different", "comparable_equal",
+            images = []
+            for side_key, label in (
+                ("source_side", "Uppruni"),
+                ("target_side", "Viðmið"),
             ):
-                continue
-            w.text(
-                f"{_comparison_subject(item)} · {_cmp_side_label(item, 'source')} → "
-                f"{_cmp_side_label(item, 'target')}",
-                size=9.0, bold=True, gap=2,
-            )
-            w.text(
-                presentation_is.comparison_state_label(
-                    _cmp_text(item.get("comparison_state"))
-                ),
-                size=8.2, color=MUTED, gap=2,
-            )
-            for side_key, label in (("source_side", "Uppruni"), ("target_side", "Viðmið")):
                 side = item.get(side_key)
                 if not side:
                     continue
                 info = renderer.render_side(side)
+                if info is not None:
+                    images.append((label, side_key, side, info))
+            if images:
+                example_entries.append(
+                    {"item": item, "images": images, "occurrence": None}
+                )
+        if len(example_entries) < 4:
+            for occ in package_occurrences:
+                side = _package_occurrence_side(occ)
+                if side is None:
+                    continue
+                info = renderer.render_side(side)
                 if info is None:
                     continue
-                rendered = info["rendered"]
-                caption = (
-                    f"{label}: {_cmp_side_label(item, side_key.split('_')[0])} · "
-                    f"blaðsíða {_page_label(side.get('page_index'))}"
+                example_entries.append(
+                    {"item": None, "images": [("Tilvísun", None, side, info)], "occurrence": occ}
                 )
+                break
+
+    if example_entries and renderer is not None:
+        w.heading("Dæmi með upprunasönnunargögnum", size=11)
+        for entry in example_entries:
+            item = entry["item"]
+            if item is not None:
+                w.text(
+                    f"{_comparison_subject(item)} · {_cmp_side_label(item, 'source')} → "
+                    f"{_cmp_side_label(item, 'target')}",
+                    size=9.0, bold=True, gap=2,
+                )
+                w.text(
+                    presentation_is.comparison_state_label(
+                        _cmp_text(item.get("comparison_state"))
+                    ),
+                    size=8.2, color=MUTED, gap=2,
+                )
+            for label, side_key, side, info in entry["images"]:
+                rendered = info["rendered"]
+                if item is not None and side_key is not None:
+                    caption = (
+                        f"{label}: {_cmp_side_label(item, side_key.split('_')[0])} · "
+                        f"blaðsíða {_page_label(side.get('page_index'))}"
+                    )
+                else:
+                    occ = entry["occurrence"] or {}
+                    source = occ.get("source") or {}
+                    caption = (
+                        f"Tilvísun: {source.get('drawing_identifier') or '—'} · "
+                        f"blaðsíða {_page_label(source.get('page_index'))}"
+                    )
                 rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
                                caption, max_h=200.0)
                 _draw_anchor(w, rendered, rect, info)
-                emitted += 1
-                # Render both sides of an admitted comparison: a one-sided image
-                # cannot support the user's two-sided evidence review.
-        if emitted < 4 and review.get("available"):
-            groups = review.get("groups") or []
-            if groups:
-                for occ in (groups[0].get("occurrences") or []):
-                    side = _package_occurrence_side(occ)
-                    if side is None:
-                        continue
-                    info = renderer.render_side(side)
-                    if info is None:
-                        continue
-                    rendered = info["rendered"]
-                    caption = (
-                        f"Tilvísun: {(occ.get('source') or {}).get('drawing_identifier') or '—'} · "
-                        f"blaðsíða {_page_label((occ.get('source') or {}).get('page_index'))}"
-                    )
-                    rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
-                                   caption, max_h=200.0)
-                    _draw_anchor(w, rendered, rect, info)
-                    emitted += 1
-                    break
 
     # The limitations are a distinct final section rather than two orphan lines
     # at the bottom of an evidence page.

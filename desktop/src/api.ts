@@ -24,6 +24,7 @@ import type {
   ReportResult,
   RunStatus,
   ReviewAssistantAnswer,
+  ReviewAssistantContext,
   AssistantInfo,
   Settings,
   VisualStatus,
@@ -117,8 +118,16 @@ export const api = {
   readReviewContract: (projectId: string) =>
     call<ReviewContract>("read_review_contract", { projectId }),
   /** Grounded, read-only Icelandic question over the selected project's review. */
-  askReview: (projectId: string, question: string) =>
-    call<ReviewAssistantAnswer>("ask_review", { projectId, question }),
+  askReview: (
+    projectId: string,
+    question: string,
+    context?: ReviewAssistantContext,
+  ) =>
+    call<ReviewAssistantAnswer>("ask_review", {
+      projectId,
+      question,
+      context: context ?? null,
+    }),
   /** The explicit supported-question contract (no project data is read). */
   reviewAssistantInfo: () => call<AssistantInfo>("review_assistant_info"),
   readDrawingEvidence: (projectId: string) =>

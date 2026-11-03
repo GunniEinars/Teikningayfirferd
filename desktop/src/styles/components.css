@@ -994,6 +994,10 @@ textarea.review-note {
   border-color: var(--accent, var(--border-strong, var(--border)));
   outline: none;
 }
+.comparison-row.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent, var(--border-strong, var(--border)));
+}
 .comparison-main {
   min-width: 0;
   display: flex;
