@@ -438,6 +438,33 @@ Qwen3.5-4B assets; no provider, cloud, API key or download was used.
   should be implemented deterministically. No model was integrated, packaged or
   enabled.
 
+## CORE-AI-1 - LOCAL VLM VALUE ASSESSMENT (evaluation only; 2026-11-02)
+
+Record: `CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md`, `snapshots/core_ai_1/`.
+Evaluation-only; no production source changed. Ten real local VLM tasks were
+advisory-only (0 admitted bindings, 0 comparisons, 0 findings), the VLM produced
+0/16 acceptable core and 0/8 acceptable adversarial drawing answers, and the
+small text-model Q&A comparison added unsupported claims. Verdict: VLM value not
+proven; keep the deterministic engine and facts-based assistant as the product.
+
+## CORE-Q9 - VERIFIED GRID-SPAN SUBJECT ASSOCIATION (read-only; 2026-11-02)
+
+Record: `CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md`,
+`snapshots/core_q9/`. Read-only investigation with no production change. The
+verified grid evidence did not establish a safely admissible missed comparison,
+so the bounded-implementation gate remained closed and the result is NO-CHANGE.
+
+## CORE-Q8 - REAL ENGINEERING DETECTION QUALIFICATION (read-only; 2026-11-01)
+
+Record: `CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md`,
+`snapshots/core_q8/`. Read-only qualification with no production change. On the
+44-sheet collection 55 of 1,602 supported native dimensions acquire an
+engineering subject, resolving to 6 type-level identities and 13 legitimate
+equal comparisons; all 25 subject-bearing sibling pairs are admitted. The
+earliest coverage bottleneck is closed-footprint subject geometry (1,334
+supported dimensions have no closed footprint). Two plan/section candidates are
+recorded for engineer review rather than admitted.
+
 ## CORE-Q10 - CANONICAL GRID-AXIS GEOMETRY AND GRID-SPAN CLASSIFICATION (unreleased; 2026-11-02)
 
 Record: `CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md`, `snapshots/core_q10/`.

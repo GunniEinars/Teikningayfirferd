@@ -344,6 +344,21 @@ cargo test
   - CORE 3B-R printed-titleblock identity authority, filename-only and
     competing-titleblock refusals, exact page-pair provenance, coverage
     reconciliation, focused tests and isolated Tauri/WebView2/PDF evidence.
+- [`CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md`](CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md)
+  - real 44-sheet qualification of the cross-drawing comparison funnel: 55 of
+    1,602 supported native dimensions acquire a subject, resolving to 6
+    type-level identities and 13 legitimate equal comparisons; the earliest
+    coverage bottleneck is closed-footprint subject geometry. Production
+    result: no change (two candidates deferred to engineer review).
+- [`CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md`](CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md)
+  - read-only grid-span subject-association investigation over the verified
+    grid evidence; no safely admissible missed comparison was established, so
+    the bounded implementation gate stayed closed. Evidence only.
+- [`CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md`](CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md)
+  - local VLM engineering-value, drawing-Q&A and go/no-go assessment: 0
+    admitted bindings/comparisons/findings and no improvement over the
+    deterministic assistant. Verdict: VLM value not proven; deterministic
+    engine remains the product.
 - [`CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md`](CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md)
   - source-verified Results/evidence/assistant architecture, identifier and
     navigation contracts, user-question capability matrix, measured baselines,

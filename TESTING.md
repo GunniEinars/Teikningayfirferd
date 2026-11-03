@@ -28,6 +28,7 @@ correctness.
 | CORE-Q1 detection quality | `cd bim_review_engine; python -m pytest tests/test_core_q1_detection_quality.py -q` | 4 rule regressions (termination-corroborated span, unchanged agreeing span, contradictory value still refused, annotation version) + 5 production-pipeline ground-truth cases (equal, discrepancy, discrepancy drawn with production overshoot, distinct subjects, missing scale); the overshoot rules fail against the pre-CORE-Q1 implementation |
 | CORE-Q1 bridge measurement | `cd bim_review_engine; .venv-ocr\Scripts\python.exe tools\core_q1_measure.py --label after --work-dir $env:TEMP\core_q1_after --output snapshots\core_q1\measure-after.json` | Runs the 9 ground-truth collections through the real bridge (`scan` -> `extract` -> `index` -> `detect`, typed offline full review); the OCR case uses the pinned local engine. No provider, no network |
 | CORE-Q11 grid-axis review package | `python -m pytest snapshots\core_q11\tests -q`; `python snapshots\core_q11\tools\verify_package.py ...`; `python snapshots\core_q11\tools\reconcile_runs.py --inputs snapshots\core_q11\data\reconciliation-inputs.json --out <result>` | Validated-inspection readiness, stale source/hash/ROI/annotation/manual-reading/scale refusals, page-wide ambiguity blocking, exact-pair blocking, missing/shared-context downgrade, 1,602-row reconciliation; no production database or comparison/finding write |
+| CORE-Q8 real detection qualification | `cd bim_review_engine; python -m pytest tests/test_core_q8_detection_qualification.py -q` | Synthetic production-pipeline matrix plus the read-only 44-sheet funnel measurement; no production source change |
 | CORE-Q12 / CORE-Q12R2 cross-page grid correspondence | `cd bim_review_engine; python -m pytest tests/test_core_q12_grid_correspondence.py tests/test_core_q12_reconciliation.py tests/test_core_q10_grid_axes.py -q`; `python snapshots\core_q12\tools\build_correspondence_package.py ... --expected-source-set snapshots\core_q12\data\expected-source-set.json`; `python snapshots\core_q12\tools\verify_correspondence_package.py ... --q11-summary snapshots\core_q11\readiness-summary.json`; `python snapshots\core_q12\tools\build_blocker_reproduction.py --out snapshots\core_q12\data\q12r-blocker-reproduction.json`; `python snapshots\core_q12\tools\observe_sqlite_sidecars.py --db <disposable> --out snapshots\core_q12\data\sqlite-sidecar-observation.json`; `python snapshots\core_q12\tools\record_preservation_q12r2.py --out snapshots\core_q12\data\preservation-q12r2.json` | 55 production-PDF cases + 33 reconciliation/verifier cases + 24 CORE-Q10 tests: confirmed two-span correspondence, no-relationship/mention-only candidate, scale-cohort candidate, partial-sequence/inset-only/changed-source insufficient, reversed/180-degree/multiple-family/identity-ambiguity ambiguous, rotated/no-shared-system/project-mismatch unsupported, page-wide ambiguity, fused/OCR/real-filename-only/contradictory-filename-only/missing-origin/missing-project/conflicting-project authority refusals, empty shared-target/identifier sets, placeholder discipline/identifier, same-pair `insufficient_grid_system_scope` production reproduction, loader comparison/graph/transitive paths, out-of-interval reconciliation, strict verifier span/Q11/shared-target/authority/equality mutation matrix, read-only and deterministic; real 44-sheet package maps 391/391 CORE-Q11 relationships (7 confirmed / 356 candidate / 28 ambiguous) with 0 failures over 2,361 checks; no comparison, finding, subject identity or review write |
 | Installer engine-upgrade hook | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\installer_hooks.tests.ps1` | Static: both installed channels apply a pre-install hook that removes only the app-owned `$INSTDIR\engine`, never user data, and refuse downgrades; offline, no build |
 | WP2B member-profile binding | `cd bim_review_engine; python -m pytest tests/test_member_profile_binding.py -q` | Production PDF path: profile alongside an elongated member strip becomes a type-level subject; one equal advisory comparison; refusals for a profile inside a bay, inside the measured member, a length/span dimension, two competing designations and an OCR-only label |
@@ -1374,6 +1375,23 @@ fall back to history, subject rows/examples are current-only, a stale detail row
 is marked `ÚRELDT`, changed-source notes are valid Icelandic in both PDF kinds,
 an unavailable source produces no empty examples heading, the approximate label
 is not a model assessment, and a single-finding summary uses singular Icelandic.
+
+### 1.0v CORE-Q8/Q9 and CORE-AI-1 evidence preservation (2026-11-01/02)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core_q8_detection_qualification.py -q
+```
+
+CORE-Q8 adds a synthetic production-pipeline qualification matrix plus a
+read-only funnel measurement over the preserved 44-sheet collection; it changes
+no production source. CORE-Q9 and CORE-AI-1 are evidence-only (the Q9
+grid-span investigation made no production change, and the AI-1 VLM value
+assessment is evaluation-only). Their records are
+`CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md`,
+`CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md` and
+`CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md`, with evidence under
+`snapshots/core_q8/`, `snapshots/core_q9/` and `snapshots/core_ai_1/`.
 
 ## 2. Synthetic drawing fixtures and ground truth
 

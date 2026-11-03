@@ -183,6 +183,18 @@ pre-distribution boundary. See
 `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`. Do not distribute, install over
 the existing application, push or begin a later installer phase automatically.
 
+**CORE-Q8/Q9 and CORE-AI-1 preservation (2026-11-01/02).** Three read-only
+evidence increments are preserved in local checkpoints: CORE-Q8 qualified the
+real cross-drawing comparison funnel (55 of 1,602 supported native dimensions
+carry a subject; 6 type-level identities; 13 legitimate equal comparisons) and
+found closed-footprint subject geometry to be the earliest coverage bottleneck;
+CORE-Q9 investigated grid-span subject association and made no production
+change because no safely admissible missed comparison was established; CORE-AI-1
+measured local VLM engineering value and drawing Q&A and recorded VLM VALUE NOT
+PROVEN (0 admitted bindings/comparisons/findings; no improvement over the
+deterministic assistant). None of the three changed production source, schema,
+comparator admission, installed data, provider or network behavior.
+
 Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR
