@@ -4,6 +4,12 @@ Record date: 2026-11-03 (local; Europe/Reykjavik).
 Scope: the existing deterministic Windows application, not a new feature
 release. This record preserves P0–P3 and all earlier CORE evidence.
 
+> **Historical record.** This P4 acceptance and its `releasep5` installer are
+> preserved as evidence and are **superseded** for the pilot handoff by
+> `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md` and the `finalpilot1` candidate.
+> The P4 findings remain valid evidence; the P4 installer must not be used for
+> the handoff.
+
 ## 1. Exact source and installer identity
 
 | Item | Value |

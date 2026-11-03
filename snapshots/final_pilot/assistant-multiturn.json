@@ -1,0 +1,83 @@
+{
+  "record": "DETERMINISTIC ASSISTANT MULTI-TURN ACCEPTANCE",
+  "app": "installed finalpilot1 candidate",
+  "target": "http://tauri.localhost/",
+  "project": "P4 Installed Acceptance",
+  "project_id": "prj-18e4881ceac5f7b0",
+  "run_id": "run-20261103-121650-3afc5c44",
+  "contract": {
+    "findings": 8,
+    "current": 8,
+    "accepted": 1,
+    "unreviewed": 7
+  },
+  "turns": [
+    {
+      "question": "What does this finding say?",
+      "selected_record": "visual_finding:1",
+      "context_line": "Samhengi: athugasemd #1",
+      "intent": "context.record",
+      "mode": "explain",
+      "answer_contains": [
+        "#1",
+        "C50.909",
+        "TYPELEVEL:U10",
+        "1500",
+        "1600",
+        "Samþykkt"
+      ]
+    },
+    {
+      "question": "Why?",
+      "selected_record": "visual_finding:1",
+      "context_line": "Samhengi: athugasemd #1",
+      "intent": "context.record",
+      "mode": "explain",
+      "answer_contains": ["#1", "C50.909", "TYPELEVEL:U10"]
+    },
+    {
+      "question": "What evidence?",
+      "selected_record": "visual_finding:1",
+      "context_line": "Samhengi: athugasemd #1",
+      "intent": "context.record",
+      "mode": "evidence",
+      "answer_contains": ["Sönnunargögn", "C50.909", "C50.959", "approximate"]
+    },
+    {
+      "question": "How many findings were found?",
+      "selected_record": "visual_finding:1",
+      "intent": "findings.count",
+      "answer_contains": ["8 athugasemdir", "samþykkt: 1", "óyfirfarið: 7"]
+    },
+    {
+      "question": "Af hverju?",
+      "selected_record": "visual_finding:2",
+      "context_line": "Samhengi: athugasemd #2",
+      "intent": "context.record",
+      "mode": "explain",
+      "answer_contains": ["#2", "C50.911", "TYPELEVEL:U12", "Óyfirfarið"]
+    }
+  ],
+  "language": {
+    "english_question_understood": true,
+    "answer_language": "is",
+    "icelandic_variants": true
+  },
+  "no_model": {
+    "network_required": false,
+    "model_required": false,
+    "provider_requests": 0
+  },
+  "bridge_latency_ms": {
+    "Hversu margar athugasemdir fundust?": 1842.5,
+    "How many findings were found?": 1256.7,
+    "Hvað fannst í yfirferðinni?": 1564.4,
+    "Hvað er eftir að yfirfara?": 1404.7
+  },
+  "harness_note": "The WebView driver reports elapsedMs; repeated identical answers can make a text-difference detector wait for its bound. The bridge measurements above are the authoritative assistant latency for the installed engine.",
+  "limits": [
+    "A short follow-up is record-relative only when a finding or comparison is explicitly selected.",
+    "The assistant does not keep a hidden last-topic memory and never guesses which record was meant.",
+    "Compound questions are answered only for the first matching published intent; they are not split into multiple answers."
+  ]
+}

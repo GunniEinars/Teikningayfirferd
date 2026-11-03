@@ -1,0 +1,100 @@
+{
+  "record": "FINAL TECHNICAL DRAFTER PILOT ACCEPTANCE",
+  "recorded_at_utc": "2026-11-03T14:00:00Z",
+  "source": {
+    "commit": "91dabe1eea562c6c68a54c7bd1a13b6baf81b265",
+    "tree": "504c0b1704fcbc4902eed05eceb795e8efa51be7",
+    "branch": "main",
+    "dirty_at_build": false,
+    "override": false,
+    "canonical_source": true,
+    "version": "0.5.3",
+    "assistant_version": "1.3.0",
+    "report_version": "1.5.9",
+    "contract_version": "1.32.1"
+  },
+  "installer": {
+    "file": "Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe",
+    "channel": "qualification",
+    "mode": "installed",
+    "size_bytes": 49568551,
+    "sha256": "FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702",
+    "main_exe_sha256": "86EDD17CBC7518B14BEE58AA4FE9101DF1296454DD73FF32E2271DE9BB254D56",
+    "engine_exe_sha256": "B9C4A913ACAB5AED9DD7EBA6362096AD865E397DF3A24D7F33F2E4E3224370EC",
+    "engine_tree_sha256": "6f9355b795ed61d9aea77ffb0dcb02d41b3044aa9fc3fdb8887881ee0a021bb8",
+    "engine_files": 78,
+    "ocr_payload": false,
+    "unsigned": true,
+    "installed_bytes_match_manifest": true
+  },
+  "isolation": {
+    "app_root": "<isolated-app-root>",
+    "engine_root": "<isolated-engine-root>",
+    "webview2_profile": "<isolated-webview2-profile>",
+    "cdp_target_verified": "http://tauri.localhost/",
+    "main_installation_untouched": true
+  },
+  "installed_journeys": {
+    "launch_and_project_load": "passed",
+    "pdf_import_folder_discovery": "passed (32 PDFs, 139 kB, no subfolders)",
+    "new_project_create_and_full_review": "passed (project prj-18e48d7c4bdcc114, run run-20261103-135517-4d272007; 32 pages, 8 findings)",
+    "results_and_evidence": "passed (8 findings; finding #1 two-page PDF evidence, recorded anchors, accepted review preserved)",
+    "assistant_multi_turn": "passed (see assistant-multiturn.json)",
+    "reports": "passed (management 8 pages, detailed 27 pages, report version 1.5.9, 8 included, 0 stale; both rendered from the installed engine)",
+    "native_save_as": "passed (one management-format report saved through the installed native Save As dialog; default filename retained)",
+    "stop": "passed (phase Stöðvað, completed_steps=[extract], resumable)",
+    "resume": "passed (completed extract/index/detect/visual; 8 finding identities unchanged; 0 added, 0 removed)",
+    "restart": "passed (reopened the installed app; 8 current findings, 1 accepted review, run status completed, coverage partially_analyzed)",
+    "uninstall_data_retention": "not repeated on this candidate; P4 verified data retention and the uninstall path is unchanged"
+  },
+  "engineering": {
+    "reference_baseline": {
+      "annotations_detected": 2983,
+      "annotations_supported": 1602,
+      "engineering_subjects": 55,
+      "admitted_equal_comparisons": 13,
+      "admitted_different_comparisons": 0,
+      "engineering_findings": 1
+    },
+    "post_p1_subject_association_change": false,
+    "post_p1_comparison_outcome_change": false,
+    "new_engineering_coverage_claimed": false,
+    "admission_rules_relaxed": false
+  },
+  "test_suite": {
+    "runner": "bim_review_engine.tools.run_suite_isolated 1.0.1",
+    "files": 242,
+    "passed": 2886,
+    "skipped": 9,
+    "failed": 1,
+    "errors": 0,
+    "crashed_files": [],
+    "timed_out_files": [],
+    "known_failure": "test_detection.py::test_package_has_no_network_or_ai_imports (run_liveness.py: socket); pre-existing CORE-Q4 audit finding",
+    "single_process_full_suite": "not run"
+  },
+  "provider": {
+    "visual_model_responses": 0,
+    "provider_names": [],
+    "cloud_authorized": false,
+    "canary_connections": 0
+  },
+  "security": {
+    "authenticode": "NotSigned",
+    "defender_scan_installer": "no threats",
+    "defender_scan_main_exe": "no threats",
+    "defender_scan_engine_exe": "no threats",
+    "historical_defender_detection": "WP9-R engine 87ACC4D..., not this candidate",
+    "policy_bypass": false,
+    "policy_permission": "user-authorized controlled technical-drafter pilot; endpoint controls not bypassed"
+  },
+  "limitations": [
+    "Unsigned installer; controlled pilot distribution only.",
+    "Native OCR payload is not packaged; scanned drawings remain limited/partial.",
+    "Engineering subject association remains the binding constraint; no new comparison coverage since P1.",
+    "Assistant answers are Icelandic; English questions are understood.",
+    "Short follow-ups require an explicitly selected finding/comparison; the assistant does not infer a hidden last topic.",
+    "Multi-page evidence navigation and genuine previous-version upgrade were not repeated on this candidate.",
+    "The single-process Python suite was not run; per-file isolated suite was used."
+  ]
+}

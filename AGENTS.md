@@ -1500,6 +1500,24 @@ unverified. See `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`,
 `TECHNICAL_DRAFTER_HANDOFF_IS.md` and `snapshots/release_p4/`. Do not distribute,
 install over MAIN, push, tag or begin a later feature slice automatically.
 
+**FINAL TECHNICAL-DRAFTER PILOT (2026-11-03) is the current handoff decision.**
+Source commit `91dabe1` / tree `504c0b1`, version 0.5.3, was checkpointed and
+built clean (`source_dirty=false`, `source_override=false`) as the unsigned
+qualification candidate `finalpilot1` (installer SHA-256 `FD96C978…`). The final
+bounded assistant correction (`ASSISTANT_VERSION` 1.3.0) adds English question
+variants and short selected-record follow-ups only; answers remain Icelandic and
+no model/provider/network path was added. The final P4 truth correction removes
+provider-origin overgeneralisation from the Results trust note, the summary label
+and both PDFs (`REPORT_VERSION` 1.5.9). Installed acceptance verified PDF import,
+full review, Results, marked evidence, five-turn assistant, stop/resume, restart,
+both PDFs, native Save As, zero provider responses and clean Defender scans of the
+installer and installed executables. No post-P1 subject-association change was
+made; the 44-sheet reference remains 2,983 annotations / 1,602 supported / 55
+subjects / 13 equal comparisons. The verdict is **READY FOR CONTROLLED
+TECHNICAL-DRAFTER PILOT** (unsigned, policy-permitted local use), **NOT READY FOR
+GENERAL SIGNED DISTRIBUTION**. See `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md` and
+`snapshots/final_pilot/`. Do not push, tag, publish or install over MAIN.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

@@ -349,16 +349,21 @@ cargo test
   [`RELEASE_P2_TEXT_LLM_QUALIFICATION.md`](RELEASE_P2_TEXT_LLM_QUALIFICATION.md),
   [`RELEASE_P3_INSTALLER_ACCEPTANCE.md`](RELEASE_P3_INSTALLER_ACCEPTANCE.md),
   [`RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`](RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md),
+  [`FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`](FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md),
   [`TECHNICAL_DRAFTER_HANDOFF_IS.md`](TECHNICAL_DRAFTER_HANDOFF_IS.md)
   - the 2026-11-03 delivery program: preserved source baseline, measured A–F
     extraction layers with no production change, a TEXT-LLM no-go, a
     qualification installer that installs/runs/uninstalls safely, and the P4
     installed acceptance (native Save As/cancel, import wizard, stop/resume,
-    restart, offline operation, deterministic terminology corrections). P4 is
-    **READY FOR A CONTROLLED, POLICY-PERMITTED TECHNICAL-DRAFTER PILOT**, but
-    **not ready for general signed distribution**; a genuine previous-version
-    upgrade, the app shell-open button under a safe handler, multi-page evidence
-    navigation and clean committed release provenance remain unverified.
+    restart, offline operation, deterministic terminology corrections). The
+    final bounded assistant correction adds English question variants and short
+    selected-record follow-ups, and the final truth correction removes the
+    remaining provider-origin overgeneralisation from Results and both PDFs.
+    The final candidate `finalpilot1` is **READY FOR A CONTROLLED,
+    POLICY-PERMITTED TECHNICAL-DRAFTER PILOT**, but **not ready for general
+    signed distribution**; a genuine previous-version upgrade, the app shell-open
+    button under a safe handler and multi-page evidence navigation remain
+    unverified on this candidate.
 - [`CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md`](CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md)
   - real 44-sheet qualification of the cross-drawing comparison funnel: 55 of
     1,602 supported native dimensions acquire a subject, resolving to 6
@@ -452,13 +457,16 @@ certify engineering correctness.
 
 ## Current known limitations
 
-- **The P4 qualification candidate is a controlled pilot, not a signed release.**
-  It is unsigned and has no general distribution approval; Defender/SmartScreen
-  or enterprise policy may still block it. OCR is not packaged in the native-only
-  build, so scanned/image-only drawings remain unsupported for engineering
-  comparison. A genuine previous-version upgrade, the app's shell-open button
-  under a safe handler and multi-page evidence navigation were not verified in
-  P4. See `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`.
+- **The final `finalpilot1` qualification candidate is a controlled pilot, not a
+  signed release.** It is unsigned and has no general distribution approval;
+  Defender/SmartScreen or enterprise policy may still block it. This candidate
+  scanned clean with Defender, but that is not a signing or policy guarantee.
+  OCR is not packaged in the native-only build, so scanned/image-only drawings
+  remain unsupported for engineering comparison. A genuine previous-version
+  upgrade, the app's shell-open button under a safe handler and multi-page
+  evidence navigation were not verified. The assistant answers in Icelandic and
+  requires an explicit finding/comparison selection for short follow-ups. See
+  `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`.
 - **Scanned raster drawings remain unsupported for engineering comparison.**
   WP6A confirmed that local OCR recognizes printed values on image-only and mixed
   pages but provides no dimension-line/termination geometry, no authoritative

@@ -63,6 +63,13 @@ verður til.
 - „Hvaða teikningar eru með óleyst atriði?“
 - „Var OCR notað?“
 - „Hvað er þessi athugasemd?“ (þegar athugasemd er valin)
+- enskar útgáfur, t.d. „What did the review find?“, „How many findings were
+  found?“ og „Was OCR used?“ — svörin eru áfram á íslensku.
+
+Ef athugasemd eða samanburður er valinn geturðu spurt stuttar
+framhaldsspurningar eins og „Af hverju?“, „Hvaða gögn?“ eða „Opnaðu“; þær eru
+svaraðar úr þeirri færslu. **Veldu færsluna fyrst** — forritið giskar ekki á
+hvaða færslu þú áttir við og svarar ekki öllu verkefninu í staðinn.
 
 Svörin eru reiknuð úr skráðum gögnum þessarar yfirferðar. Ef þú velur aðra
 athugasemd hreinsast fyrra svar og samhengið fylgir nýju vali. Forritið svarar
@@ -95,6 +102,9 @@ ekki út frá öðru verkefni eða annarri keyrslu.
   annars er hún merkt „áætluð“ og er ekki nákvæm.
 - **Niðurstöður eru tillögur.** Þú þarft að staðfesta þær með faglegri yfirferð.
   Forritið er ekki staðgengill fyrir verkfræðilegt mat.
+- **Aðstoðin hefur ekki sjálfvirkt samtalminni.** Hún svarar stuttri
+  framhaldsspurningu aðeins úr færslu sem þú valdir; hún getur ekki vísað í
+  fyrri umræðu án vals og klofnar ekki samsettar spurningar í marga hluta.
 - Forritið á ekki að vera notað sem eina heimild um öryggi, styrk eða samræmi
   mannvirkis.
 
@@ -120,11 +130,15 @@ viðskiptavina í tölvupósti eða á almennan vettvang.
 
 ## 8. Staða þessarar prófunarútgáfu
 
-- Uppsetningarforrit: `Teikningayfirferd-Setup-0.5.3-qual-releasep5-x64.exe`
+- Uppsetningarforrit: `Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe`
 - SHA-256:
-  `32B956BC62B63A708B7FEF38CC96EF42D030CE040F73D1BF8C662CE6FED9F021`
+  `FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702`
+- Stærð: 49.568.551 bæti.
 - Óundirritað; ætlað fyrir **stýrða staðbundna prófun** með leyfi.
 - Ekki dreifa, setja yfir aðaluppsetningu, merkja eða birta án sérstaks leyfis.
+  Ef öryggisstefna fyrirtækisins leyfir ekki óundirritað uppsetningarforrit skal
+  stöðva uppsetninguna og tilkynna það.
 
 Nánari tæknileg atriði og það sem enn er óstaðfest eru í
+`FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`; P4-samþykktin er varðveitt í
 `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`.

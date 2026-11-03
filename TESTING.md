@@ -46,6 +46,7 @@ correctness.
 | CORE-RESULTS-9 finding-evidence native acceptance | `python snapshots\core_results_9\tools\build_fixture.py --force`; isolated Tauri/WebView2 debug app on `%TEMP%\kilo\core_results_9\gui`; `node snapshots\core_results_9\tools\native_evidence_probe.mjs --fixture ... --out ...` | 8/8 native journeys: Results initialization, accepted finding with two-sided PDFs and recorded point markers, fresh contextual evidence answer from persisted facts, existing finding navigation, finding switch, project switch, project-B answer, and contract refresh; drawing/path/page/uid/status agreement and no cross-finding/project/run leakage; 0 console/page/request errors; one real `review-assistant --context-json` bridge child observed. No production source change |
 | CORE-REPORTS-1 PDF reporting acceptance | `cd bim_review_engine; python -m pytest tests/test_core_reports_1_consistency.py tests/test_phase5d_report.py tests/test_reporting.py tests/test_report_export_honesty.py tests/test_pdf_template.py tests/test_phase27_pdf_localization.py tests/test_core3bp_pdf_truth.py tests/test_core_q7_comparison_relationship_truth.py -q`; `python snapshots\core_reports_1\tools\report_probe.py --force`; isolated Tauri/WebView2 app + `node snapshots\core_reports_1\tools\native_export_probe.mjs --out <isolated core_reports_1 dir>` | 13 production-builder variants (both kinds/templates, all/confirmed scope, evidence on/off, changed source, unavailable source, empty run) with rendered-page inspection and 0 failed assertions; native management/detailed/confirmed-default-no-evidence exports saved, page-counted and opened, cancel notice verified; stale comparisons never current, no mojibake, no empty evidence heading. Installed/frozen GUI export remains NOT VERIFIED |
 | RELEASE-P4 deterministic terminology contract | `cd desktop; npm run test:layout`; `cd ..\bim_review_engine; python -m pytest tests/test_report_terminology.py tests/test_report_export_honesty.py -q` | Trust/open-question/report wording no longer attributes deterministic findings to AI inference; the coverage detail rows are secondary; the PDF origin heading is neutral and external-AI disclosure is preserved only where a provider actually processed data. Presentation-only; no comparator/schema/provider change |
+| FINAL PILOT assistant and provider-origin truth | `cd bim_review_engine; python -m pytest tests/test_wp6_review_assistant.py tests/test_core_ai_6_context_assistant.py tests/test_report_terminology.py tests/test_report_export_honesty.py -q`; `cd ..\desktop; npm run test:assistant; npm run test:assistant-context; npm run test:analysis-copy; npm run test:layout` | 53 assistant tests: 17 English variants map to their own intent; short follow-ups require a validated selected record and do not override explicit questions; provider-origin limitations/trust note/summary label are not presented as local dimension evidence; the installed five-turn journey is recorded in `snapshots/final_pilot/assistant-multiturn.json` |
 | CORE-Q1 detection quality | `cd bim_review_engine; python -m pytest tests/test_core_q1_detection_quality.py -q` | 4 rule regressions (termination-corroborated span, unchanged agreeing span, contradictory value still refused, annotation version) + 5 production-pipeline ground-truth cases (equal, discrepancy, discrepancy drawn with production overshoot, distinct subjects, missing scale); the overshoot rules fail against the pre-CORE-Q1 implementation |
 | CORE-Q1 bridge measurement | `cd bim_review_engine; .venv-ocr\Scripts\python.exe tools\core_q1_measure.py --label after --work-dir $env:TEMP\core_q1_after --output snapshots\core_q1\measure-after.json` | Runs the 9 ground-truth collections through the real bridge (`scan` -> `extract` -> `index` -> `detect`, typed offline full review); the OCR case uses the pinned local engine. No provider, no network |
 | CORE-Q11 grid-axis review package | `python -m pytest snapshots\core_q11\tests -q`; `python snapshots\core_q11\tools\verify_package.py ...`; `python snapshots\core_q11\tools\reconcile_runs.py --inputs snapshots\core_q11\data\reconciliation-inputs.json --out <result>` | Validated-inspection readiness, stale source/hash/ROI/annotation/manual-reading/scale refusals, page-wide ambiguity blocking, exact-pair blocking, missing/shared-context downgrade, 1,602-row reconciliation; no production database or comparison/finding write |
@@ -1121,13 +1122,19 @@ and 0 comparisons. The pre-change path persisted 0 primitives and 446 Stage-A
 annotations (0 supported) for those sheets. The complete 44-sheet run keeps the
 nine V1 equal type-level comparisons (`U1` 6 + `U2` 3) and 44/44 identities.
 
-### 1.0p WP6 grounded review assistant (2026-10-31; corrected by WP6-C-R)
+### 1.0p WP6 grounded review assistant (2026-10-31; corrected by WP6-C-R and the final pilot slice)
 
-`tests/test_wp6_review_assistant.py` (50 tests) exercises the production
+`tests/test_wp6_review_assistant.py` (53 tests) exercises the production
 `review_assistant` functions:
 
 - every published example maps to its own explicit intent; unsupported questions
   return no rows;
+- every English published variant maps to that same intent, while answers stay
+  Icelandic;
+- a short follow-up (`Af hverju?`/`Why?`, `Hvaða gögn?`/`What evidence?`,
+  open/status) is `context.record` only when a finding/comparison context was
+  validated; without one it is `unsupported`, and an explicit comparison or
+  finding-id question keeps its own intent;
 - exact counts versus the contract, with current and stale findings separated;
 - rejected findings excluded from pending/active but preserved in history;
 - accepted findings listed only from accepted decisions;

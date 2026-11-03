@@ -4,6 +4,43 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## FINAL TECHNICAL-DRAFTER PILOT - SOURCE ACCEPTANCE AND USB HANDOFF (2026-11-03)
+
+Record: `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`; evidence under
+`snapshots/final_pilot/`; drafter guide `TECHNICAL_DRAFTER_HANDOFF_IS.md`.
+
+- **Bounded assistant correction.** `ASSISTANT_VERSION` 1.3.0 adds English
+  question variants for all 17 published intents (answers remain Icelandic) and a
+  closed set of short selected-record follow-ups (`Af hverju?`/`Why?`,
+  `Hvaða gögn?`/`What evidence?`, open/status). A short follow-up is answered only
+  from an explicitly validated finding/comparison context; without one it is
+  unsupported, never a project-wide guess. No model, provider, network or new UI.
+- **P4 truth correction.** The PDF limitations and unreviewed-group note no
+  longer flatten provider-origin findings into local dimension evidence; the
+  Results trust note and summary label are provider-conditioned. The stale
+  analysis-copy contract test was corrected. `REPORT_VERSION` 1.5.9.
+- **Accepted source checkpoint.** Commit `91dabe1`, tree `504c0b1`, version
+  0.5.3, schema v18, `INDEX_RULE_VERSION` 2.7.4. The build recorded
+  `source_dirty=false` and `source_override=false`. Confidential CORE-AI-2/3
+  evidence remains locally preserved and excluded via `.gitignore`.
+- **Final installer.** `Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe`,
+  49,568,551 bytes, SHA-256
+  `FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702`,
+  native-only 78-file engine, unsigned.
+- **Installed acceptance.** Isolated install verified PDF import discovery (32
+  PDFs), new project + full review, Results, marked evidence, five-turn
+  deterministic assistant, stop/resume without duplicate findings, restart
+  persistence, management/detailed PDFs (report 1.5.9), native Save As, zero
+  provider/model responses, and Defender clean scans of the installer and both
+  installed executables. MAIN was not modified.
+- **Engineering coverage.** No post-P1 subject-association change; the 44-sheet
+  reference remains 2,983 annotations / 1,602 supported / 55 subjects / 13 equal
+  comparisons. No admission rule was relaxed; no new coverage is claimed.
+- **Verdict.** **READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT** (unsigned,
+  policy-permitted local use). **NOT READY FOR GENERAL SIGNED DISTRIBUTION.**
+  The approved installer is copied to the identified removable drive only after
+  byte-identical checksum verification; no push, tag or publication.
+
 ## RELEASE-P4 - FINAL INSTALLED ACCEPTANCE AND DETERMINISTIC TERMINOLOGY (2026-11-03)
 
 Record: `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`; evidence under
