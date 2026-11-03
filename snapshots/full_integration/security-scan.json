@@ -1,0 +1,44 @@
+{
+  "record": "defender-scan-acceptance",
+  "generated_at": "2026-11-03",
+  "tool": "C:\\Program Files\\Windows Defender\\MpCmdRun.exe -Scan -ScanType 3 -File",
+  "exclusions_added": false,
+  "endpoint_controls_modified": false,
+  "results": [
+    {
+      "artifact": "release installer",
+      "sha256": "64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203",
+      "exit_code": 0,
+      "threats": []
+    },
+    {
+      "artifact": "qualification installer",
+      "sha256": "48AC9AA1E6D0279CC53FDD69DCD59A4BBCEB3DD1A1065E9D0E9D192F1DE47EEE",
+      "exit_code": 0,
+      "threats": []
+    },
+    {
+      "artifact": "installed DEV executable",
+      "sha256": "D8FE6E1D51DB2E70DE39B04B3F9913E8F09833F119D9A4F3F0BAC303A621C148",
+      "exit_code": 0,
+      "threats": []
+    },
+    {
+      "artifact": "installed frozen engine",
+      "sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+      "exit_code": 0,
+      "threats": []
+    }
+  ],
+  "installed_execution": {
+    "defender_quarantine": false,
+    "defender_block": false,
+    "ui_and_engine_completed": true
+  },
+  "known_risk": {
+    "artifact_signed": false,
+    "historical_defender_classification": "Trojan:Win32/Bearfoos.A!ml against a different historical engine SHA-256 (87ACC4D...); no vendor determination obtained",
+    "interpretation": "Static scans of this candidate are clean and installed execution succeeded. This does not establish signing, vendor approval or safety under future intelligence updates."
+  }
+}
+

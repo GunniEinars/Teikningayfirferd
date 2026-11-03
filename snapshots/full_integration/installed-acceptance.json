@@ -1,0 +1,117 @@
+{
+  "record": "installed-dev-proxy-acceptance",
+  "generated_at": "2026-11-03",
+  "candidate": "Teikningayfirferd-Setup-0.5.3-qual-fullint-2026-11-03-x64.exe",
+  "candidate_sha256": "48AC9AA1E6D0279CC53FDD69DCD59A4BBCEB3DD1A1065E9D0E9D192F1DE47EEE",
+  "installed_engine_sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+  "same_engine_as_release": true,
+  "install_isolated": true,
+  "main_installation_modified": false,
+  "main_production_data_modified": false,
+  "ui_target": "http://tauri.localhost/",
+  "journeys": {
+    "clean_install": "PASS",
+    "first_startup_offline": "PASS",
+    "import_backend": {
+      "status": "PASS",
+      "note": "Native folder picker opened; selection could not be completed under the locked desktop. The production create_project backend validated, listed and scanned a 2-PDF collection.",
+      "created_pdf_count": 2
+    },
+    "native_full_review_44": {
+      "status": "PASS",
+      "pages": 44,
+      "comparisons": 13,
+      "findings": 1,
+      "ocr_required_pages": 4,
+      "ocr_completed_pages": 4,
+      "open_conditional_items": 43
+    },
+    "ocr_full_review_03_fixture": {
+      "status": "PASS",
+      "pages": 2,
+      "ocr_required_pages": 1,
+      "ocr_completed_pages": 1,
+      "comparisons": 2,
+      "findings": 2,
+      "ocr_assisted_comparisons": 1,
+      "ocr_assisted_evidence_class": "ocr_geometry_corroborated",
+      "ocr_assisted_provenance_class": "deterministic_ocr_corroborated",
+      "native_comparisons": 1
+    },
+    "image_only_installed_engine": {
+      "status": "PASS",
+      "pages": 5,
+      "ocr_required_pages": 5,
+      "ocr_completed_pages": 5,
+      "ocr_annotations": 74,
+      "geometry_corroborated": 0,
+      "comparison_admitted": 0,
+      "findings": 12
+    },
+    "marked_pdf_evidence": {
+      "status": "PASS",
+      "project": "synthetic-32",
+      "finding_pdf_panes": 2,
+      "locations_on_target": 2,
+      "approximate_location_label": true
+    },
+    "review_decision": {
+      "status": "PASS",
+      "decision": "accepted",
+      "revision": 1,
+      "history_event_recorded": true,
+      "persisted_across_restart": true
+    },
+    "assistant": {
+      "status": "PASS",
+      "turns": 4,
+      "questions": [
+        "overview",
+        "ocr_coverage",
+        "limitations",
+        "status"
+      ],
+      "model_used": false,
+      "network_used": false,
+      "ai_inference_claimed": false
+    },
+    "reports": {
+      "management_native_save": {
+        "status": "PASS",
+        "pages": 8,
+        "bytes": 334639
+      },
+      "management_native_cancel": {
+        "status": "PASS",
+        "file_created": false
+      },
+      "detailed_engine": {
+        "status": "PASS",
+        "pages_44_sheet": 46,
+        "pages_image_only": 54
+      },
+      "native_open": "NOT VERIFIED"
+    },
+    "stop_recover_resume": {
+      "status": "PASS",
+      "killed_after_pages": 7,
+      "recovered": true,
+      "final_pages": 44,
+      "final_annotations": 2983,
+      "final_comparisons": 13,
+      "final_findings": 1
+    },
+    "app_restart_persistence": "PASS",
+    "uninstall_retention": "PASS"
+  },
+  "provider_accounting": {
+    "provider_responses": 0,
+    "external_requests": 0,
+    "vlm_used": false
+  },
+  "observations": [
+    "One unexplained app exit occurred on the first report-button invocation before the Save dialog was handled; it did not reproduce and no Application-error event was recorded.",
+    "Native folder-picker selection and native report Open were not exercised because the desktop session was locked and no user-owned PDF viewer was to be launched.",
+    "UI mid-analysis Stop was not repeated; engine-level stop/recover/resume was verified."
+  ]
+}

@@ -1,0 +1,396 @@
+{
+  "record": "sanitized-assistant-intent-verification",
+  "generated_from": "snapshots/full_integration/cases",
+  "cases": [
+    {
+      "case": "17184-native-44",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "fixture-01-core3a",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "fixture-02-core3b",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "fixture-03-ocr",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "fixture-04-ocr-verkis",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "image-only-17184",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "image-only-legacy",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "legacy-levels-14",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "legacy-native-116",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "mixed-17184",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "mixed-legacy",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "rotated-native-4",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    },
+    {
+      "case": "synthetic-32",
+      "intents": {
+        "overview": {
+          "intent": "overview.summary",
+          "status": "answered"
+        },
+        "status": {
+          "intent": "findings.pending",
+          "status": "answered"
+        },
+        "ocr": {
+          "intent": "coverage.ocr",
+          "status": "answered"
+        },
+        "why_not": {
+          "intent": "coverage.why_not_compared",
+          "status": "answered"
+        },
+        "english": {
+          "intent": "overview.summary",
+          "status": "answered"
+        }
+      },
+      "answered": 5,
+      "unsupported": 0,
+      "assistant_version": "1.3.0",
+      "model_used": false,
+      "network_used": false
+    }
+  ]
+}

@@ -4,6 +4,40 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## FULL INTEGRATION RELEASE CANDIDATE 0.9.0 - NO-GO (2026-11-03)
+
+Record: `FULL_INTEGRATION_RELEASE_ACCEPTANCE.md`; sanitized evidence under
+`snapshots/full_integration/`.
+
+- **Combined release candidate built.** `Teikningayfirferd-Setup-0.9.0-x64.exe`,
+  341,966,782 bytes, SHA-256
+  `64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203`,
+  unsigned, release identity `is.bimreview.teikningar`, bundled offline WebView2
+  `1.3.307.15` and three approved OCR models. Same-source DEV qualification
+  candidate installed and exercised.
+- **Payload parity.** Release and qualification engine executables and payload
+  files are byte-identical (engine `3E9986A6…`, 128 files); the full engine tree
+  differs only by the qualification marker/build identity. No VLM/LLM weights are
+  packaged.
+- **Native baseline preserved.** 44-sheet reference remains 2,983 annotations /
+  55 subjects / 13 equal comparisons / 1 finding. Genuine installed 0.8.3 run on
+  the same sheets: 2,982 / 9 / 1.
+- **Upgrade evidence.** 0.8.3 database copied to a disposable root, upgraded with
+  0.9.0: schema 18, run/pages/finding and accepted review preserved, 13 current
+  equal comparisons, stale history excluded. 0.8.3 registry/settings and the
+  116-sheet database were read by the 0.9.0 app. DEV installer upgrade replaced
+  the engine and preserved user data.
+- **Installed OCR/assistant/report evidence.** Installed UI completed a 03-OCR
+  full review (1/1 OCR page, one OCR-corroborated and one native comparison),
+  opened marked two-PDF evidence, persisted an accepted review across restart,
+  answered four grounded assistant turns, and saved a native 8-page management
+  PDF (Save and Cancel). Defender scans of the installers and installed binaries
+  were clean; no exclusion was added.
+- **Verdict.** **NO-GO — NOT A SUPPORTED 0.8.3 REPLACEMENT YET.** The release
+  identity was not installed and the installed 0.8.3 → 0.9.0 upgrade was not
+  executed (MAIN is live on this host; no disposable VM/profile). External
+  independent review was not obtained. No push, tag, distribution or USB change.
+
 ## FINAL TECHNICAL-DRAFTER PILOT - SOURCE ACCEPTANCE AND USB HANDOFF (2026-11-03)
 
 Record: `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`; evidence under

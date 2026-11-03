@@ -1,0 +1,69 @@
+{
+  "record": "disposable-0.8.3-to-0.9.0-upgrade",
+  "generated_at": "2026-11-03",
+  "source_083_engine_sha256": "ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311",
+  "upgrade_engine_sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+  "corpus": "44-sheet native collection",
+  "base_083_run": {
+    "schema_version": 18,
+    "pages": 44,
+    "annotations": 2982,
+    "ocr_required_pages": 4,
+    "ocr_completed_pages": 4,
+    "comparisons": 9,
+    "findings": 1,
+    "review": "accepted",
+    "review_revision": 1
+  },
+  "upgrade_database": {
+    "integrity": "ok",
+    "schema_version": 18,
+    "upgraded": true
+  },
+  "after_reindex": {
+    "pages": 44,
+    "same_run_id": true,
+    "findings": 1,
+    "duplicate_findings": 0,
+    "review_preserved": true,
+    "review_status": "accepted",
+    "review_revision": 1,
+    "comparison_rows_total": 22,
+    "current_comparisons": 13,
+    "current_comparisons_equal": 13,
+    "stale_comparisons": 3,
+    "stale_comparisons_excluded_from_current": true,
+    "legacy_percentage_note": "The extra rows are legacy rows collapsed by comparison identity/provenance; current count is 13."
+  },
+  "app_root_clone_read": {
+    "registry_version": 1,
+    "registry_projects": 16,
+    "settings_schema_version": 1,
+    "loaded_by_app": "0.9.0 installed DEV proxy",
+    "project_116_pages": 116,
+    "project_116_findings": 38,
+    "project_116_comparison_records": 330,
+    "project_116_current_comparisons_without_reanalysis": 0,
+    "project_116_stale_comparisons_without_reanalysis": 330,
+    "interpretation": "Old comparison rows fail closed as stale until a fresh 0.9.0 analysis; findings remain current."
+  },
+  "installer_mechanics_dev_proxy": {
+    "channel": "qualification",
+    "old_engine_sha256": "B9C4A913ACAB5AED9DD7EBA6362096AD865E397DF3A24D7F33F2E4E3224370EC",
+    "new_engine_sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+    "engine_replaced": true,
+    "data_root_projects_json_sha256_before": "A6DD19F36538A72C0BA3F7CBA1DA7ADC9D83F80ADF1D67F4E885EDD75AEC7D5A",
+    "data_root_projects_json_sha256_after": "A6DD19F36538A72C0BA3F7CBA1DA7ADC9D83F80ADF1D67F4E885EDD75AEC7D5A",
+    "data_preserved": true,
+    "ocr_available_after_upgrade": true,
+    "ocr_models": 3,
+    "uninstall_removed_install": true,
+    "uninstall_removed_engine": true,
+    "uninstall_preserved_data": true
+  },
+  "release_identity_install": {
+    "executed": false,
+    "reason": "Host contains live MAIN 0.8.3; build warning and repository policy prohibit installing the release identity over MAIN; no disposable Windows VM/profile available.",
+    "status": "NOT VERIFIED"
+  }
+}

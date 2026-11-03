@@ -19,6 +19,7 @@ linked documents.
 | Operation, recovery, diagnostics | `OPERATIONS.md` |
 | Consent, credentials, security | `SECURITY.md` |
 | Source control / GitHub / release provenance | `GIT_WORKFLOW.md` |
+| Full integration release acceptance | `FULL_INTEGRATION_RELEASE_ACCEPTANCE.md` |
 | Version history | `CHANGELOG.md` |
 
 Historical phase reports (`PHASE*.md`, `snapshots/**`) are **evidence**: preserve
@@ -1517,6 +1518,30 @@ subjects / 13 equal comparisons. The verdict is **READY FOR CONTROLLED
 TECHNICAL-DRAFTER PILOT** (unsigned, policy-permitted local use), **NOT READY FOR
 GENERAL SIGNED DISTRIBUTION**. See `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md` and
 `snapshots/final_pilot/`. Do not push, tag, publish or install over MAIN.
+
+**FULL INTEGRATION RELEASE CANDIDATE 0.9.0 (2026-11-03) is built but NOT a
+supported 0.8.3 replacement.** The unsigned release artifact
+`Teikningayfirferd-Setup-0.9.0-x64.exe` (SHA-256 `64F57DF4…`, 341,966,782 bytes)
+contains the same 128-file frozen engine payload and identical engine executable
+(`3E9986A6…`; the full tree differs only by the qualification marker) as the
+same-source DEV qualification candidate, the three approved OCR models, and the
+bundled offline
+WebView2 `1.3.307.15`. Native 44-sheet acceptance remains 2,983 annotations / 55
+subjects / 13 equal comparisons / 1 finding. A genuine installed 0.8.3 44-sheet
+database was upgraded on a disposable copy with schema 18, run/pages/finding and
+an accepted review preserved, and 13 current equal comparisons (0.8.3 baseline
+9); the 0.8.3 registry/settings and the 116-sheet database load in 0.9.0. The DEV
+qualification installer was installed, driven through the actual Tauri/WebView2
+app (including an OCR full review, marked evidence, review persistence, assistant,
+native management Save As/cancel), upgraded over a previous DEV install with the
+engine replaced and user data retained, and uninstalled with data retained.
+Defender scans were clean with no exclusion added. **The release identity was not
+installed and the installed 0.8.3 → 0.9.0 upgrade was not executed** because MAIN
+is live on this host and no disposable Windows VM/profile exists; external
+independent review was not obtained. Record:
+`FULL_INTEGRATION_RELEASE_ACCEPTANCE.md`; sanitized evidence:
+`snapshots/full_integration/`. Do not distribute, install over MAIN, push, tag or
+modify the USB until the release-identity upgrade and independent review close.
 
 ## Documentation is a release gate
 

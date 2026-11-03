@@ -1,0 +1,67 @@
+{
+  "record": "full-integration-release-0.9.0",
+  "generated_at": "2026-11-03",
+  "source_commit": "7663f9201c8b5cb0f23e045eb0229fe364b89596",
+  "source_dirty": false,
+  "source_override": false,
+  "source_canonical": true,
+  "release": {
+    "channel": "release",
+    "application_version": "0.9.0",
+    "version_basis": "new immutable version greater than installed 0.8.3; minor bump for added capabilities",
+    "application_identifier": "is.bimreview.teikningar",
+    "product_name": "Teikningayfirferd",
+    "main_binary": "Teikningayfirferd.exe",
+    "installer": "Teikningayfirferd-Setup-0.9.0-x64.exe",
+    "installer_bytes": 341966782,
+    "installer_sha256": "64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203",
+    "installer_signed": false,
+    "main_exe_sha256": "4FAE7B4C329AE80DAF9709D1B089C5B5D366D1DBEBF055FDED9F55CCC57CBBEB",
+    "engine_exe": "engine/bim_bridge.exe",
+    "engine_sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+    "engine_tree_sha256": "ac93064c71fdd4c2985093e8daf26447e2d48a8fe801f0c1804412468fa87d42",
+    "engine_files": 128,
+    "ocr_enabled": true,
+    "ocr_build_switch": "ReleaseOcr",
+    "webview2_mode": "offlineInstaller",
+    "webview2_version": "1.3.307.15",
+    "webview2_bytes": 215017168,
+    "webview2_sha256": "62863F0F0611A16CCF124B4F15650C3B66624504EBA74D7CDE1E2AE5D951249B",
+    "webview2_signer": "Microsoft Corporation",
+    "webview2_signature": "Valid"
+  },
+  "ocr_models": [
+    {
+      "key": "cls",
+      "model_id": "ch_ppocr_mobile_v2.0_cls",
+      "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+      "bytes": 585532,
+      "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C"
+    },
+    {
+      "key": "det",
+      "model_id": "PP-OCRv6_small_det",
+      "file": "models/PP-OCRv6_det_small.onnx",
+      "bytes": 9929594,
+      "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F"
+    },
+    {
+      "key": "rec",
+      "model_id": "PP-OCRv6_small_rec",
+      "file": "models/PP-OCRv6_rec_small.onnx",
+      "bytes": 21234383,
+      "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884"
+    }
+  ],
+  "forbidden_model_payloads_found": [],
+  "qualification_proxy": {
+    "installer": "Teikningayfirferd-Setup-0.5.3-qual-fullint-2026-11-03-x64.exe",
+    "installer_bytes": 341991446,
+    "installer_sha256": "48AC9AA1E6D0279CC53FDD69DCD59A4BBCEB3DD1A1065E9D0E9D192F1DE47EEE",
+    "engine_sha256": "3E9986A67C35CD9E172981F84F9DD69001577FEA88A2005D9D5A37B68A254041",
+    "engine_tree_sha256": "aee0970fe3b8c48ca747e28f34eed5f9bcf57f405b3f8882168f7fde50866fda",
+    "engine_files": 128,
+    "note": "Release and qualification engine executables are byte-identical; full trees differ only by the staged qualification marker/build identity."
+  },
+  "installed_083_engine_sha256": "ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311"
+}

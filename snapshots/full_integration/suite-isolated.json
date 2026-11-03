@@ -1,0 +1,23 @@
+{
+    "record":  "isolated-python-suite",
+    "runner":  "bim_review_engine.tools.run_suite_isolated",
+    "python":  "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "files":  242,
+    "passed":  2923,
+    "skipped":  4,
+    "failed":  1,
+    "errors":  0,
+    "crashed_files":  [
+
+                      ],
+    "timed_out_files":  [
+
+                        ],
+    "nonzero_files":  [
+                          "tests/test_detection.py"
+                      ],
+    "seconds":  2375.9,
+    "known_nonzero_test":  "tests/test_detection.py::test_package_has_no_network_or_ai_imports",
+    "known_failure_detail":  "run_liveness.py imports socket; pre-existing audit failure recorded in CORE-Q2, not a release regression",
+    "single_process_suite":  "not run (documented long-lived CPython native access-violation risk)"
+}
