@@ -32,10 +32,26 @@ Record: `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`; sanitized evidence:
   dialog's default drawing folder to isolated evidence. No source PDF was
   modified and no application defect was reproduced.
 - **Regression evidence.** New `npm run test:analysis-view` unit coverage, new
-  layout-contract wiring checks, desktop typecheck, 144/144 layout checks and
-  Rust 170 unit + 3 integration tests (1 ignored). The remaining candidate
-  identity and installed/USB status are recorded below after the rebuilt release
-  installer is verified.
+  layout-contract wiring checks, desktop typecheck, 145/145 layout checks and
+  Rust 170 unit + 3 integration tests (1 ignored).
+- **Final candidate 0.9.2.** Built from clean `a01ddcf` (`source_dirty=false`,
+  `source_override=false`): installer
+  `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B`,
+  342,339,279 bytes, main `C540DA47…`, engine `788475A6…`, 128-file engine tree
+  `94998456…`, OCR marker `0D54A763…` and three verified models. The intermediate
+  0.9.1 artifact is preserved but not delivered.
+- **Installed acceptance.** 0.9.2 was installed over MAIN with verified backups;
+  18 SQLite databases retained integrity and all project/review data was
+  preserved. Installed 0.9.2 evidence: 0/100 false V2/OCR labels (loading
+  placeholder instead), V1 early-stop run showing `Rofið` plus fresh-full-review
+  guidance with Resume disabled, and a valid 47-page detailed native Save As
+  (`25FCE9A2…`). Defender custom scans of the installer and installed app found
+  no threats and no exclusion was added.
+- **USB.** `D:\Teikningayferd-0.9.2` now contains the exact verified installer,
+  Icelandic instructions, limitations and `SHA256SUMS.txt`; all hashes were
+  recomputed from the USB and matched. The superseded 0.9.0 delivery folder was
+  archived locally and removed from the USB. The unrelated `D:\Forritun` folder
+  was not touched.
 
 ## OWNER 0.9.0 INSTALL AND CONTROLLED-PILOT USB HANDOFF (2026-11-03)
 

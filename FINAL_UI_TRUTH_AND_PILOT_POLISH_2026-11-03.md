@@ -129,17 +129,19 @@ UI correction:
 
 ## 4. Detailed PDF native Save As
 
-Completed against the installed 0.9.0 application on the isolated 44-sheet copy:
+Completed against the installed applications on the isolated 44-sheet copy:
 
 - Detailed report selected in the Results report card; native Windows Save As
   dialog opened and accepted Save.
 - The dialog's own default location was the registered drawing folder. The app
-  wrote a valid 47-page detailed report there; the automation then immediately
-  relocated it to the isolated evidence folder and removed it from the drawing
-  folder. No source PDF was modified.
-- Verified file: 1,763,055 bytes, 47 pages, SHA-256
-  `587D29AF589159C2416D5103263C83802570669D2F20AA321CBF0CD2EBBDC207`;
-  the text contains the detailed report title and the expected coverage/
+  wrote a valid detailed report there; the automation then immediately relocated
+  it to the isolated evidence folder and removed it from the drawing folder. No
+  source PDF was modified.
+- 0.9.0 evidence: 47 pages, 1,763,055 bytes, SHA-256
+  `587D29AF589159C2416D5103263C83802570669D2F20AA321CBF0CD2EBBDC207`.
+- Final 0.9.2 evidence: 47 pages, 1,763,047 bytes, SHA-256
+  `25FCE9A28AFA3DFD2673EFCD3FB1BC90FFAB63964D2341319EC32344FC47AF06`.
+- Both texts contain the detailed report title and the expected coverage/
   comparison/finding sections.
 
 No reproducible application defect was found in the detailed report save path.
@@ -150,22 +152,110 @@ Evidence: `snapshots/final_ui_truth/detailed-save-as.json`.
 
 ## 5. Candidate handling
 
-Production source changed, so the accepted 0.9.0 installer and USB delivery are
-**not** treated as the final candidate. This section is completed after the
-rebuilt release-channel installer is verified; the accepted 0.9.0 artifact,
-MAIN data and the existing backup are preserved until then.
+Production source changed, so the accepted 0.9.0 installer and USB delivery were
+not treated as the final candidate.
 
-(To be completed: source checkpoint, installer identity, OCR packaging
-verification, installed regression journeys, MAIN update and USB replacement.)
+### 5.1 Source checkpoints
+
+| Commit | Contents |
+|---|---|
+| `66a44c8` | prior 0.9.0 gate/owner-install/USB documentation checkpoint |
+| `b972ceb` | status loading/merged-contract correction, resume guidance, structured failure kind, OCR refresh, tests and first evidence |
+| `a01ddcf` | stopped/interrupted/partial badge truthfulness; **built as 0.9.2** |
+
+The release build recorded `source_commit=a01ddcfc443f56b5532cc7a17cc5ba519409e4cb`,
+`source_dirty=false`, `source_override=false`.
+
+### 5.2 Intermediate 0.9.1 (not delivered)
+
+`Teikningayfird-Setup-0.9.1-x64.exe` (SHA-256
+`52FAB21C021ABB247007AA91CA86D709EB4B5D9E1BEF058656EF93864361BCD5`,
+342,158,689 bytes) was built from `b972ceb` and installed/tested. It corrected
+the status display and resume guidance, but the stopped/interrupted badges still
+said "hægt að halda áfram". It was superseded by 0.9.2 and is preserved only in
+`dist/phase6c/release/`; it was not delivered to the USB and is not the pilot
+candidate.
+
+### 5.3 Final candidate 0.9.2
+
+| Item | Value |
+|---|---|
+| Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.9.2-x64.exe` |
+| Package version | **0.9.2** |
+| Installer bytes | 342,339,279 |
+| Installer SHA-256 | `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B` |
+| Main executable SHA-256 | `C540DA470E724B9106EE6C0A45758CBCCD80BAA453CF02385CD40008897A85B2` |
+| Engine executable SHA-256 | `788475A6EAD2A4A43B1D70DF4550D0836836B67A114F79714CA456A52562BBCF` |
+| Engine tree SHA-256 | `949984560d892a9a35c0ba229e03b9ebd98909808cd382b021c5a15a387b5e28` |
+| Engine files | 128 |
+| OCR marker SHA-256 | `0D54A7636E9B77BE809AD6203650A8F657D2CC0EC6FD5A254B3ED3BF897F5E39` |
+| OCR models | 3 verified (`cls`, `det`, `rec`) |
+| Offline WebView2 | 1.3.307.15 |
+| Signature | NotSigned |
+
+OCR packaging was verified twice: the builder's staged-marker validation and the
+installed engine's `ocr-status --offline-full-review` (`state=available`,
+`models_verified=true`, `qualification.authorized=true`, composite
+`8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179`).
+
+### 5.4 Installed acceptance on MAIN
+
+- 0.9.1 → 0.9.2 installed over MAIN with current-user permissions. The 0.9.0,
+  0.9.1 and 0.9.2 artifacts are each preserved in `dist/phase6c/release/`.
+- Pre-upgrade backups were created and verified:
+  - `C:\Users\goe\Teikningayfirferd-backups\0.9.0-pre-0.9.1-20261103-221328`
+  - `C:\Users\goe\Teikningayfirferd-backups\0.9.1-pre-0.9.2-20261103-223255`
+  - each: 2,819 data files, 18 SQLite databases, 0 integrity failures.
+- After install: 2,851 files in the live data root, 18 SQLite databases, 0
+  integrity failures; all project and review data preserved.
+- Installed app hashes match the 0.9.2 manifest exactly.
+- Defender custom scans of the installer and the installed application directory
+  found no threats; no exclusion was added.
+- Installed UI journeys on 0.9.2:
+  - 44-sheet V2 run: 0/100 samples showed the false `not run`/`OCR unknown`
+    pair; 43/100 in-flight samples showed the loading placeholder; the settled
+    state was `V2 = Að hluta`, 13 current comparisons, OCR available
+    (`snapshots/final_ui_truth/status-display-installed-092.json`).
+  - synthetic V1 early-stop fixture: status badge `Rofið`, the fresh-full-review
+    guidance, a disabled Resume button and an enabled fresh-review button; the
+    engine guard was unchanged (`snapshots/final_ui_truth/resume-guidance-092.json`).
+  - detailed native Save As: 47 pages, 1,763,047 bytes, SHA-256
+    `25FCE9A28AFA3DFD2673EFCD3FB1BC90FFAB63964D2341319EC32344FC47AF06`,
+    verified detailed content, relocated from the dialog's default folder
+    (`snapshots/final_ui_truth/detailed-save-as-092.json`).
+
+### 5.5 USB delivery
+
+The superseded `D:\Teikningayferd-0.9.0` delivery folder was archived to
+`C:\Users\goe\Teikningayfirferd-usb-archive\Teikningayferd-0.9.0-20261103-223936`
+and replaced on the removable USB by `D:\Teikningayferd-0.9.2`:
+
+| USB file | SHA-256 |
+|---|---|
+| `Teikningayfirferd-Setup-0.9.2-x64.exe` | `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B` |
+| `LEIDBEININGAR_IS.md` | `BD28867CE5DB8B4EBEAA558AC84116A852C2E67B3AC79922CF4AD66D65F2C44E` |
+| `THAKMARKANIR_IS.md` | `B81FFC429C0E20D19DA97362E981284D1B09B7FE5C5D80839B236799B73A7F71` |
+| `SHA256SUMS.txt` | recorded on the USB |
+
+All three file hashes were recomputed from the USB and matched `SHA256SUMS.txt`;
+the USB installer hash also matches the dist artifact and the build manifest. The
+unrelated `D:\Forritun` folder was not touched.
 
 ## 6. Limitations
 
 - The source-dev status probe deliberately used the slower development bridge;
   its long loading window is a development-environment timing, not an installed
   release measurement.
+- Installed 0.9.2 still shows the truthful loading placeholder for a few seconds
+  while its status processes start (43/100 samples at ~200 ms, about 8.6 s in
+  this cold-start run). The important correction is that those samples say
+  `Sæki stöðu greiningar…`, never `not run`/`OCR unknown`.
 - The detailed Save As automation accepted the dialog's default folder and
   relocated the artifact; the Windows dialog itself was not made to select an
   arbitrary destination by automation.
+- The intermediate 0.9.1 build corrected the status and resume copy but still
+  had the old stopped/interrupted badge; it is preserved in `dist` and was not
+  delivered. 0.9.2 is the final pilot candidate.
 - This work does not change the unsigned/general-distribution classification.
   MAIN and USB handling is limited to the owner-authorized controlled
   technical-drafter pilot.

@@ -1,5 +1,10 @@
 # TEIKNINGAYFIRFERÐ — 0.9.0 FINAL RELEASE GATE
 
+> **SUPERSEDED FOR THE CONTROLLED PILOT.** The later
+> `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md` candidate **0.9.2** is the
+> current controlled-pilot build. This 0.9.0 gate remains historical evidence;
+> its independent-review/signing blockers still apply to general distribution.
+
 **Date:** 2026-11-03  
 **Gate class:** release-identity, upgrade, independent-review and security gate  
 **Candidate:** `Teikningayfirferd-Setup-0.9.0-x64.exe` (unsigned)  

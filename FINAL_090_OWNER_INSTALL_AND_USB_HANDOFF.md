@@ -1,5 +1,12 @@
 # FINAL — Teikningayfirferð 0.9.0 owner install and USB handoff (2026-11-03)
 
+> **SUPERSEDED FOR THE CONTROLLED PILOT.** The owner-authorized follow-up
+> `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md` corrects the status display,
+> stop/resume communication and the detailed native Save As evidence, and
+> replaces the pilot candidate with **0.9.2** (installer
+> `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B`). This
+> 0.9.0 record is preserved as historical evidence.
+
 ## 1. Result
 
 **The owner's MAIN installation was upgraded from 0.8.3 to 0.9.0, the existing

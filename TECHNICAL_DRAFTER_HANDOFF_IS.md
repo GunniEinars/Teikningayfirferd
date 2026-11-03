@@ -1,11 +1,13 @@
-# Teikningayfirferð — leiðbeiningar fyrir teiknara
+# Teikningayfirferð 0.9.2 — leiðbeiningar fyrir teiknara
 
-Þetta er stutt leiðarvísir fyrir þá sem fá Teikningayfirferð til að fara yfir
+Þetta er leiðarvísir fyrir þá sem fá Teikningayfirferð til að fara yfir
 teikningasöfn. Forritið er **staðbundið** á Windows: það þarf hvorki API-lykil né
 nettengingu til að greina teikningar, svara spurningum eða búa til skýrslur.
 
-> Þessi útgáfa er **tilraunaútgáfa fyrir stýrða prófun** (unsigned). Hún er ekki
-> almenn, undirrituð útgáfa. Ekki setja hana yfir aðaluppsetninguna á tölvunni.
+> Þessi útgáfa er **óundirrituð tilraunaútgáfa fyrir stýrða prófun**. Hún er ekki
+> almenn, undirrituð útgáfa og á ekki að dreifa henni út fyrir umsamið prófunar-
+> umhverfi. Uppsetningin er fyrir núverandi notanda og krefst ekki
+> stjórnandaréttinda.
 
 ## 1. Hvað forritið gerir
 
@@ -13,7 +15,9 @@ nettengingu til að greina teikningar, svara spurningum eða búa til skýrslur.
   upplýsingar sem prentaðar eru á teikninguna.
 - Reiknar út málsetningar, rúmfræði og sambönd milli teikninga á staðbundinn og
   endurtakanlegan hátt.
-- Ber saman sömu gerð/þátt á mismunandi teikningum þegar nægjanleg gögn eru til.
+- Ber saman sama gerð/þátt á mismunandi teikningum þegar nægjanleg gögn eru til.
+- Notar staðbundið OCR fyrir skannaðar síður þegar það er tiltækt; OCR-texti einn
+  sér er ekki nægileg sönnun fyrir verkfræðilegum samanburði.
 - Sýnir niðurstöður sem **athugasemdir** með sönnunargögnum. Þær eru tillögur sem
   þú þarft að yfirfara; forritið merkir ekkert sjálfkrafa sem staðfesta villu.
 - Leyfir þér að samþykkja, hafna eða fresta athugasemd og skrifa athugasemd.
@@ -22,7 +26,7 @@ nettengingu til að greina teikningar, svara spurningum eða búa til skýrslur.
 
 Forritið notar **ekki** gervigreindarlíkan, VLM, talgreiningu eða skýjaþjónustu í
 þessari útgáfu. Valfrjáls utanaðkomandi þjónusta er ekki virk nema sérstaklega sé
-valin og heimilað; API-lykill einn og sér kveikir ekki á neinu.
+valin og heimiluð; API-lykill einn og sér kveikir ekki á neinu.
 
 ## 2. Flytja inn og greina teikningar
 
@@ -33,11 +37,20 @@ valin og heimilað; API-lykill einn og sér kveikir ekki á neinu.
    vantar eða er tvírætt er það sýnt; þú getur leiðrétt það.
 4. Gefðu verkefninu heiti og veldu **Stofna verkefni og hefja greiningu**.
 5. Fylgstu með framvindu: lestur → skráning → greining → myndræn yfirferð.
-   Hægt er að stöðva greiningu og halda henni áfram síðar; það sem búið er er
-   varðveitt.
 
-Ef þú velur ranga möppu eða hættir við flytjast engar skrár og ekkert verkefni
-verður til.
+### Stöðva og halda áfram
+
+- Ef greining er stöðvuð í **V2-verkfræðikeyrslu** er hægt að velja
+  **Halda greiningu áfram**; það sem búið er varðveitist.
+- Ef keyrsla var stofnuð án V2-verkfræði (t.d. stöðvuð mjög snemma í fyrsta
+  lestrarþrepi) getur forritið ekki haldið henni áfram sem V2. Þá segir
+  framvindukortið skýrt að **hefja eigi nýja heildaryfirferð**. Það er rétt
+  hegðun, ekki villa; upprunalegu gögnin tapast ekki og nýja keyrslan endurnýtir
+  þann lestur sem þegar er til.
+- Á meðan verið er að sækja stöðu greiningarinnar birtist stutta stund
+  **„Sæki stöðu greiningar…“**. Það er hleðsla, ekki niðurstaða. Kortið á ekki að
+  sýna „Greining hefur ekki verið keyrð“ eða „staða ekki þekkt“ þegar vistaðar
+  niðurstöður eru til.
 
 ## 3. Skoða athugasemdir og sönnunargögn
 
@@ -87,14 +100,19 @@ ekki út frá öðru verkefni eða annarri keyrslu.
 5. Skýrslan er vistuð á þann stað sem þú valdir. Hún er byggð úr skráðum gögnum
    verkefnisins á þessari tölvu; engu er sent utanaðkomandi og upprunateikningum
    er ekki breytt.
+6. Bæði stjórnendayfirlitið og ítarlega verkfræðiskýrslan nota sama native
+   Windows-vistunarglugga. Ítarlega skýrslan hefur verið staðfest í uppsettu
+   0.9.2 forritinu.
 
 ## 6. Hvað er ekki tryggt
 
 - **Ekki er hægt að fullyrða að allt ósamræmi finnist.** Þekjan er takmörkuð við
   þau gögn sem prentuð eru á teikningarnar og þau sambönd sem forritið getur
   staðfest.
-- **Skannaðar / eingöngu myndrænar teikningar** eru ekki greindar í þessari útgáfu.
-  OCR er ekki innifalið í þessari útgáfu; forritið segir það skýrt.
+- **OCR er innifalið en er ekki fullkomin skönnunargreining.** OCR getur lesið
+  texta; skönnuð blöð án staðfestrar rúmfræði, mælikvarða og viðfangstengingar
+  gefa ekki endilega verkfræðilegan samanburð. Síða sem er merkt „takmörkuð“ eða
+  „ófullnægjandi“ er ekki fullgreind.
 - **Verkfræðileg samanburðargreining getur verið ófullbúin.** Ef forritið segir
   „ÓLOKIÐ“ eða „Hlutaþekja“ þýðir það að ekki tókst að binda öll atriði. Það er
   takmörkun, ekki vinnsluvilla, og krefst yfirferðar eða betri gagna.
@@ -113,7 +131,7 @@ ekki út frá öðru verkefni eða annarri keyrslu.
 - **Röng athugasemd:** hafnaðu henni með skýringu í yfirferðinni. Skráðu hvaða
   teikning og hvaða gildi eiga í hlut.
 - **Vantar útdrátt / teikning kemur ekki fram:** athugaðu hvort PDF-ið er skannað
-  eða myndrænt (þá vantar OCR), hvort titilblokk vantar eða hvort skráin er
+  eða myndrænt (þá þarf OCR), hvort titilblokk vantar eða hvort skráin er
   skemmd. Skráðu skráarheiti, blaðsíðu og hvað vantar.
 - **Forritið frýs eða lokar sig:** skráðu hvað þú varst að gera, hvaða verkefni
   var opið og hvort skýrslugluggi var opinn. Ekki endurræsa með því að eyða
@@ -123,6 +141,9 @@ ekki út frá öðru verkefni eða annarri keyrslu.
 - **Öryggisviðvörun (Defender/SmartScreen):** þessi útgáfa er óundirrituð. Ekki
   slökkva á öryggisvörnum eða bæta við undantekningum nema stjórnandi þíns
   fyrirtækis heimili það. Tilkynntu vandann.
+- **Staða greiningar sýnir hleðslu:** bíddu í nokkrar sekúndur. Ef hún helst á
+  „Sæki stöðu greiningar…“ skaltu loka og opna verkefnið aftur; vistaðar
+  niðurstöður eru ekki hreinsaðar.
 
 Þegar þú tilkynnir vandamál skaltu láta fylgja: nafn verkefnis, dagsetningu,
 skráarheiti/blaðsíðu, hvað þú væntir og hvað gerðist. Ekki senda trúnaðargögn
@@ -130,15 +151,16 @@ viðskiptavina í tölvupósti eða á almennan vettvang.
 
 ## 8. Staða þessarar prófunarútgáfu
 
-- Uppsetningarforrit: `Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe`
+- Útgáfa: **0.9.2**
+- Uppsetningarforrit: `Teikningayfirferd-Setup-0.9.2-x64.exe`
 - SHA-256:
-  `FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702`
-- Stærð: 49.568.551 bæti.
+  `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B`
+- Stærð: 342.339.279 bæti.
 - Óundirritað; ætlað fyrir **stýrða staðbundna prófun** með leyfi.
-- Ekki dreifa, setja yfir aðaluppsetningu, merkja eða birta án sérstaks leyfis.
-  Ef öryggisstefna fyrirtækisins leyfir ekki óundirritað uppsetningarforrit skal
-  stöðva uppsetninguna og tilkynna það.
+- Ekki dreifa, setja yfir aðaluppsetningu á annarri vél, merkja eða birta án
+  sérstaks leyfis. Ef öryggisstefna fyrirtækisins leyfir ekki óundirritað
+  uppsetningarforrit skal stöðva uppsetninguna og tilkynna það.
 
 Nánari tæknileg atriði og það sem enn er óstaðfest eru í
-`FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md`; P4-samþykktin er varðveitt í
-`RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`.
+`FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md` og
+`FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.

@@ -1,0 +1,16 @@
+{
+  "record": "FINAL UI TRUTH - stop/resume communication on installed 0.9.2",
+  "date": "2026-11-03",
+  "environment": "installed Teikningayfirferd 0.9.2, isolated synthetic V1 run stopped after 1 of 32 pages, CDP target http://tauri.localhost/",
+  "fixture": "synthetic text PDFs only; no client drawing, no provider, no OCR inference",
+  "engine_guard": "unchanged: select_analysis_mode(is_resume=True) still refuses V2 for a run not created as V2",
+  "visible_status_badge": "Rofið",
+  "visible_guidance": "Þessi keyrsla var ekki stofnuð sem heildaryfirferð með V2-verkfræði, svo ekki er hægt að halda henni áfram í V2. Byrjaðu nýja heildaryfirferð; hún endurnýtir þann lestur sem þegar er til.",
+  "controls": {
+    "resume_button": "disabled",
+    "resume_tooltip": "Þetta verkefni er með eldri keyrslu. Sjálfvirk endurupptaka í núverandi heildaryfirferð er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
+    "fresh_full_review_button": "enabled",
+    "misleading_resume_promise_removed": true
+  },
+  "result": "pass"
+}
