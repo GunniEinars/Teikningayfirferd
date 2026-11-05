@@ -5,7 +5,10 @@
 //! arbitrary path for reading, and every PDF read goes through the engine's
 //! identity-verifying resolver.
 
+use std::collections::HashSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -1670,6 +1673,18 @@ const REVIEW_STATUSES: [&str; 6] = [
 /// Maximum length of a human explanation (matches the engine bound).
 const REVIEW_NOTE_MAX_CHARS: usize = 4000;
 
+/// Maximum number of findings in one bulk reviewer action (matches the engine).
+const MAX_BULK_REVIEW_ITEMS: usize = 1000;
+
+/// One explicitly identified finding in a bulk reviewer action.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BulkReviewItem {
+    pub kind: String,
+    pub finding_id: i64,
+    #[serde(default)]
+    pub expected_revision: Option<i64>,
+}
+
 /// Validate a human review request before any process is spawned.
 ///
 /// This is a pure function so it can be unit-tested without a running app.
@@ -1712,6 +1727,98 @@ pub fn validate_review_request(
     Ok(())
 }
 
+/// Validate a bulk reviewer request before any process or file is created.
+///
+/// Every item is checked with the same single-review validator, duplicate
+/// `(kind, id)` pairs are refused, and the batch is bounded. The authoritative
+/// run id and reviewer identity still come from the registered project and the
+/// engine, never from the frontend.
+pub fn validate_bulk_review_request(
+    status: &str,
+    note: Option<&str>,
+    items: &[BulkReviewItem],
+) -> AppResult<()> {
+    if items.is_empty() {
+        return Err(AppError::Message("engin athugasemd valin".into()));
+    }
+    if items.len() > MAX_BULK_REVIEW_ITEMS {
+        return Err(AppError::Message(format!(
+            "of margar athugasemdir í einni aðgerð (hámark {MAX_BULK_REVIEW_ITEMS})"
+        )));
+    }
+    if let Some(note) = note {
+        if note.chars().count() > REVIEW_NOTE_MAX_CHARS {
+            return Err(AppError::Message(format!(
+                "skýring er of löng (hámark {REVIEW_NOTE_MAX_CHARS} stafir)"
+            )));
+        }
+    }
+    let mut seen: HashSet<(String, i64)> = HashSet::new();
+    for item in items {
+        validate_review_request(
+            &item.kind,
+            item.finding_id,
+            status,
+            None,
+            item.expected_revision,
+        )?;
+        if !seen.insert((item.kind.clone(), item.finding_id)) {
+            return Err(AppError::Message(format!(
+                "athugasemd er tvítekin í lotunni: {} {}",
+                item.kind, item.finding_id
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A unique request file owned by this process. Dropping it removes the file.
+struct BulkReviewRequestFile {
+    path: PathBuf,
+}
+
+impl Drop for BulkReviewRequestFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+static BULK_REQUEST_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn write_bulk_review_request(
+    items: &[BulkReviewItem],
+) -> AppResult<BulkReviewRequestFile> {
+    let seq = BULK_REQUEST_SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!(
+        "bim-bulk-review-{}-{}.json",
+        std::process::id(),
+        seq
+    ));
+    let payload = json!({
+        "items": items
+            .iter()
+            .map(|item| json!({
+                "kind": item.kind,
+                "finding_id": item.finding_id,
+                "expected_revision": item.expected_revision,
+            }))
+            .collect::<Vec<_>>()
+    });
+    let text = serde_json::to_string(&payload)
+        .map_err(|e| AppError::Message(format!("gat ekki útbúið lotubeiðni: {e}")))?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|e| AppError::Message(format!("gat ekki búið til beiðniskrá: {e}")))?;
+    file.write_all(text.as_bytes())
+        .map_err(|e| AppError::Message(format!("gat ekki skrifað beiðniskrá: {e}")))?;
+    file.flush()
+        .map_err(|e| AppError::Message(format!("gat ekki skrifað beiðniskrá: {e}")))?;
+    drop(file);
+    Ok(BulkReviewRequestFile { path })
+}
+
 /// Persist one validated, audited human review decision for a finding.
 #[tauri::command]
 pub fn review_finding(
@@ -1750,6 +1857,48 @@ pub fn review_finding(
     if let Some(revision) = expected_revision {
         args.push("--expected-revision".to_string());
         args.push(revision.to_string());
+    }
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    state.bridge()?.call(&refs)
+}
+
+/// Apply one validated reviewer decision to explicitly identified findings.
+///
+/// This remains the Phase 5C review service: each finding is revalidated
+/// against the project's authoritative run, its own expected revision and the
+/// allowed transition table. The engine applies the batch in one SQLite
+/// transaction and appends an independent audit event per changed finding.
+#[tauri::command]
+pub fn review_findings_bulk(
+    state: State<'_, AppState>,
+    project_id: String,
+    status: String,
+    note: Option<String>,
+    items: Vec<BulkReviewItem>,
+) -> AppResult<Value> {
+    validate_bulk_review_request(&status, note.as_deref(), &items)?;
+    let project = state.project(&project_id)?;
+    let request = write_bulk_review_request(&items)?;
+    let request_path = request.path.to_string_lossy().into_owned();
+    let note_value = note
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+
+    let mut args: Vec<String> = vec![
+        "review-findings-bulk".to_string(),
+        "--data-dir".to_string(),
+        project.engine_data_dir.clone(),
+        "--run-id".to_string(),
+        project.run_id.clone(),
+        "--status".to_string(),
+        status.clone(),
+        "--request-file".to_string(),
+        request_path,
+    ];
+    if let Some(value) = note_value {
+        args.push("--note".to_string());
+        args.push(value.to_string());
     }
     let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     state.bridge()?.call(&refs)
@@ -3329,7 +3478,18 @@ mod cloud_authorization_tests {
 
 #[cfg(test)]
 mod review_tests {
-    use super::{validate_review_request, REVIEW_NOTE_MAX_CHARS};
+    use super::{
+        validate_bulk_review_request, validate_review_request, BulkReviewItem,
+        MAX_BULK_REVIEW_ITEMS, REVIEW_NOTE_MAX_CHARS,
+    };
+
+    fn item(kind: &str, id: i64) -> BulkReviewItem {
+        BulkReviewItem {
+            kind: kind.to_string(),
+            finding_id: id,
+            expected_revision: Some(0),
+        }
+    }
 
     #[test]
     fn accepts_a_valid_phase3_and_visual_request() {
@@ -3353,6 +3513,55 @@ mod review_tests {
         assert!(validate_review_request("phase3_finding", 1, "accepted", Some(&long), None).is_err());
         let at_limit = "x".repeat(REVIEW_NOTE_MAX_CHARS);
         assert!(validate_review_request("phase3_finding", 1, "accepted", Some(&at_limit), None).is_ok());
+    }
+
+    #[test]
+    fn accepts_a_valid_mixed_bulk_request() {
+        let items = vec![
+            item("phase3_finding", 1),
+            item("visual_finding", 2),
+        ];
+        assert!(validate_bulk_review_request("rejected", Some("x"), &items).is_ok());
+    }
+
+    #[test]
+    fn rejects_empty_oversized_duplicate_and_invalid_bulk_items() {
+        assert!(validate_bulk_review_request("rejected", None, &[]).is_err());
+        assert!(validate_bulk_review_request(
+            "rejected",
+            None,
+            &[item("phase3_finding", 1), item("phase3_finding", 1)]
+        )
+        .is_err());
+        assert!(validate_bulk_review_request(
+            "rejected",
+            None,
+            &[item("bogus", 1)]
+        )
+        .is_err());
+        assert!(validate_bulk_review_request(
+            "rejected",
+            None,
+            &[item("phase3_finding", 0)]
+        )
+        .is_err());
+        assert!(validate_bulk_review_request("bogus", None, &[item("phase3_finding", 1)]).is_err());
+        let mut too_many: Vec<BulkReviewItem> = Vec::new();
+        for id in 1..=(MAX_BULK_REVIEW_ITEMS as i64 + 1) {
+            too_many.push(item("phase3_finding", id));
+        }
+        assert!(validate_bulk_review_request("rejected", None, &too_many).is_err());
+    }
+
+    #[test]
+    fn bulk_request_file_is_unique_and_removed_on_drop() {
+        let first = super::write_bulk_review_request(&[item("phase3_finding", 7)]).unwrap();
+        let second = super::write_bulk_review_request(&[item("phase3_finding", 8)]).unwrap();
+        assert_ne!(first.path, second.path);
+        let first_path = first.path.clone();
+        drop(first);
+        assert!(!first_path.exists());
+        drop(second);
     }
 }
 

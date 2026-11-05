@@ -1,0 +1,40 @@
+{
+  "task": "BULK-REVIEW restart persistence",
+  "environment": "actual Tauri/WebView2 source development app after full restart",
+  "journeys": {
+    "restart_status_persistence": {
+      "status": "PASS",
+      "statuses": {
+        "visual_finding:1": "Leyst",
+        "visual_finding:2": "Leyst",
+        "visual_finding:3": "Leyst",
+        "visual_finding:5": "Hafnað",
+        "visual_finding:10": "Hafnað",
+        "visual_finding:13": "Hafnað",
+        "visual_finding:14": "Hafnað",
+        "visual_finding:4": "Óyfirfarið"
+      },
+      "mismatches": [],
+      "multi_mode_off": true,
+      "rows": 38
+    },
+    "single_finding_save": {
+      "status": "PASS",
+      "finding": "visual_finding:16",
+      "before": "Óyfirfarið",
+      "after": "Frestað",
+      "panel_visible": true,
+      "pdf_panes": 2
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0
+  }
+}

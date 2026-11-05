@@ -389,6 +389,7 @@ pub fn run() {
             commands::read_dimension_annotations,
             commands::read_view_references,
             commands::review_finding,
+            commands::review_findings_bulk,
             commands::review_history,
             commands::resolve_source,
             commands::read_source_pdf,

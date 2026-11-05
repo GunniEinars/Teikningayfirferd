@@ -34,6 +34,10 @@ correctness.
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
 | Review list view | `cd desktop; npm run test:review-list` | Virkar/Allar/Hafnað membership and save-following selection (production helpers) |
+| Bulk review selection | `cd desktop; npm run test:review-multiselect` | Production pure helpers: stable `kind:id` identities, ordinary/Ctrl toggle, Shift range, Ctrl+Shift extension, list-scoped select-all, focus/arrow separation, Escape clear-then-exit, filtering/stale pruning and the engine-matching eligible/ineligible split; includes 1/10/38/300-row cases |
+| Bulk review wiring | `cd desktop; npm run test:bulk-review` | Static contract: unchanged ordinary click, four authoritative actions, no global key capture, confirmation/cancel, optional shared note, run-scoped invalidation and the single-service Rust/bridge wiring |
+| Bulk review batch service | `cd bim_review_engine; python -m pytest tests/test_bulk_review.py -q` | Real SQLite: mixed finding kinds, independent audit events, note preservation, atomic stale rollback, retry/no duplicate writes, empty/duplicate/cross-run/status refusal, 10/100/250-row batches and real `review-findings-bulk` bridge subprocesses |
+| Bulk review native acceptance | `python snapshots\bulk_review\tools\build_fixture.py --force`; isolated Tauri/WebView2 debug app with `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`; `node snapshots\bulk_review\tools\native_bulk_probe.mjs --out snapshots\bulk_review\native-acceptance.json`; `node snapshots\bulk_review\tools\native_keyboard_probe.mjs --out snapshots\bulk_review\native-keyboard.json`; full restart then `node snapshots\bulk_review\tools\native_restart_probe.mjs --out snapshots\bulk_review\native-restart.json` | 16/16 workflow journeys, 5/5 keyboard/invalidation journeys and 2/2 restart journeys on a disposable 38-finding production-pipeline fixture: Ctrl/Shift/Ctrl+Shift, list-scoped Ctrl+A, Space/arrows, cancel, all four bulk decisions, explicit eligible/ineligible scope, unchanged unselected findings, persisted review revisions/events, unchanged single-finding save, both PDF report kinds and assistant agreement; screenshots under `snapshots/bulk_review/screenshots/`; 0 console/page/request errors. The run-change path is code/identity-prune tested, not natively exercised |
 | Project wizard presentation | `cd desktop; npm run test:wizard` | PDF preview limits, recursive-folder summary, confirmed/ambiguous/missing metadata and multi-project conflict (pure helpers used by the production wizard) |
 | WP1 project-metadata OCR adapter | `cd bim_review_engine; python -m pytest tests/test_wp1_project_metadata_ocr.py -q` | Native-first, OCR-only fill, provenance/confidence cap, native conflict precedence, failure/unavailable refusal, no-leak, and no repeated OCR after metadata is established (fake engine) |
 | WP1 real local OCR | `cd bim_review_engine; .venv-ocr\Scripts\python -m pytest tests/test_wp1_project_metadata_ocr_real.py -q` | Pinned-model image-only, mixed, `/Rotate 270`, missing-field and native-conflict cases; primary proof blocks the Python socket |
@@ -69,20 +73,21 @@ correctness.
 
 Current results (this repository state):
 
-- Python (CORE-Q1, isolated one-process-per-file run
-  `python tools/run_suite_isolated.py`): **2 638 passed, 4 skipped** over 229
-  files, with two **pre-existing, unrelated** failures
-  (`test_detection.py::test_package_has_no_network_or_ai_imports` - `run_liveness.py`
-  imports `socket` since WP8-R - and
-  `test_phase5i_frozen_artifacts.py::test_phase5h_code_is_unmodified_by_phase5i` -
-  `constants.py` diverged from the Phase 5H manifest before this slice).
-  `test_ocr_stage3_real.py` exceeded the runner's 900 s per-file cap and **passed
-  when run separately (23 passed in 1 188 s)**. The single-process full suite was
-  **not** run (documented long-lived-process native access violation).
+- Python (RESULTS BULK REVIEW, single-process `python -m pytest tests -q`):
+  **2 910 passed, 20 skipped, 1 failed** in 24m00s. The sole failure is the
+  documented pre-existing audit `test_detection.py::test_package_has_no_network_or_ai_imports`
+  (`run_liveness.py` imports `socket` since WP8-R); it is unrelated to bulk
+  review. This run completed in one process; the historical long-lived native
+  access violation did not reproduce. The isolated per-file runner remains the
+  fallback when a single-process run stalls.
 - Python (historical, single process, before CORE-Q1): **1884 passed, 6 skipped,
   0 failed** (Phase 30 architecture regressions plus the Phase 25/27/29 coverage).
-- Rust: **157 passed, 0 failed, 1 ignored** (154 library/shell including the new
-  timeout/envelope/redaction tests + 3 credential/redaction integration tests).
+- Rust (RESULTS BULK REVIEW): **171 library tests passed, 0 failed** for the
+  bulk command/validation additions; the full shell/integration execution is
+  recorded in `BULK_REVIEW_RELEASE_ACCEPTANCE.md`.
+- Rust (historical): **157 passed, 0 failed, 1 ignored** (154 library/shell
+  including the new timeout/envelope/redaction tests + 3 credential/redaction
+  integration tests).
 - TypeScript typecheck: clean.
 - Cross-project state guard: **passed** (`npm run test:state`; A→B, A→B→A, rapid
   switching, same-project newer refresh and late failure).

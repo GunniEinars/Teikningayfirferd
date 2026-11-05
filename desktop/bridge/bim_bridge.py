@@ -21,6 +21,9 @@ Usage:
     python bim_bridge.py run-status --data-dir <dir> --run-id <id>
     python bim_bridge.py run-recover --data-dir <dir> --run-id <id> [--outcome probe|completed|stopped|interrupted|failed]
     python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
+    python bim_bridge.py review-finding --data-dir <dir> --run-id <id> --finding-id <n> --status <s> [--note <text>]
+    python bim_bridge.py review-visual-finding --data-dir <dir> --run-id <id> --visual-finding-id <n> --status <s>
+    python bim_bridge.py review-findings-bulk --data-dir <dir> --run-id <id> --status <s> --request-file <json>
     python bim_bridge.py review-assistant --data-dir <dir> --run-id <id> --question <text>
     python bim_bridge.py review-assistant-info
     python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
@@ -1428,6 +1431,60 @@ def cmd_review_finding(args: argparse.Namespace) -> int:
 
 def cmd_review_visual_finding(args: argparse.Namespace) -> int:
     return _apply_review_command(args, "visual_finding", args.visual_finding_id)
+
+
+def cmd_review_findings_bulk(args: argparse.Namespace) -> int:
+    """Apply one reviewer decision to explicitly identified findings.
+
+    The request file is created by the trusted native shell and contains only
+    the explicit finding identities and their expected revisions. The run id,
+    status and shared explanation come from validated command arguments, and
+    every item is revalidated by the engine's single review service. The whole
+    batch is one transaction; a refusal changes nothing.
+    """
+    _ensure_engine_on_path()
+    from pathlib import Path as _Path
+    from bim_engine.review_mutation import (
+        ReviewError,
+        apply_review_batch,
+    )
+
+    raw_path = getattr(args, "request_file", None)
+    if not raw_path:
+        return _fail("beiðniskrá fyrir lotuyfirferð vantar", 2)
+    request_path = _Path(raw_path)
+    if not request_path.is_absolute():
+        return _fail("beiðniskrá verður að vera alger slóð", 2)
+    try:
+        if request_path.stat().st_size > 2_000_000:
+            return _fail("beiðniskrá er of stór", 2)
+        payload = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return _fail(f"gat ekki lesið beiðniskrá: {exc}", 2)
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        return _fail("beiðniskrá verður að innihalda lista af atriðum", 2)
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        try:
+            result = apply_review_batch(
+                db,
+                run_id=args.run_id,
+                new_status=args.status,
+                items=payload.get("items"),
+                note=getattr(args, "note", None),
+                reviewed_by=_reviewer_identity(),
+            )
+        except ReviewError as exc:
+            return _fail(str(exc), 5, _review_error_kind(exc))
+        return _ok(result)
+    finally:
+        db.close()
 
 
 def cmd_review_history(args: argparse.Namespace) -> int:
@@ -3758,6 +3815,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_rvv.add_argument("--note", default=None)
     p_rvv.add_argument("--expected-revision", dest="expected_revision", type=int, default=None)
     p_rvv.set_defaults(func=cmd_review_visual_finding)
+
+    p_rvb = sub.add_parser(
+        "review-findings-bulk",
+        help="Atomically apply one reviewer decision to explicitly identified findings.",
+    )
+    p_rvb.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rvb.add_argument("--run-id", dest="run_id", required=True)
+    p_rvb.add_argument("--status", required=True)
+    p_rvb.add_argument("--note", default=None)
+    p_rvb.add_argument("--request-file", dest="request_file", required=True)
+    p_rvb.set_defaults(func=cmd_review_findings_bulk)
 
     p_rh = sub.add_parser(
         "review-history",

@@ -70,6 +70,20 @@ class ReviewConflictError(ReviewError):
 
 
 @dataclass(frozen=True)
+class ReviewBatchItem:
+    """One explicitly identified finding in a bulk review request."""
+
+    finding_kind: str
+    finding_id: int
+    expected_revision: int | None = None
+
+
+# A bulk action is a reviewer productivity operation over one filtered list. It
+# is deliberately bounded: a caller cannot submit an unbounded mutation request.
+MAX_BULK_REVIEW_ITEMS = 1000
+
+
+@dataclass(frozen=True)
 class ReviewOutcome:
     """The authoritative state after a review write."""
 
@@ -153,6 +167,141 @@ def _validate_transition(previous: str, new: str) -> None:
         )
 
 
+def _require_run(cur: Any, run_id: str) -> None:
+    run = cur.execute("SELECT run_id FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    if run is None:
+        raise ReviewNotFoundError(f"greining fannst ekki: {run_id}")
+
+
+def _apply_review_in_transaction(
+    cur: Any,
+    *,
+    run_id: str,
+    finding_kind: str,
+    finding_id: int,
+    new_status: str,
+    clean_note: str | None,
+    reviewer: str,
+    expected: int | None,
+    allow_noop: bool,
+    preserve_note_if_none: bool = False,
+) -> tuple[ReviewOutcome, bool]:
+    """Apply one already-validated decision inside an open transaction.
+
+    The caller owns the transaction and has already validated the shared
+    request fields (kind/status/note/reviewer). Returns the authoritative
+    outcome and whether a durable change was written. A same-status request
+    with an unchanged note is either an explicit no-op (allowed) or a truthful
+    conflict (single-finding save), matching the pre-existing semantics.
+
+    ``preserve_note_if_none`` is used only by the bulk path: when the reviewer
+    did not type a shared explanation, each finding keeps its own pre-existing
+    note. A bulk action must never silently erase individual reviewer notes.
+    """
+    table, id_col, fp_col = _KIND_TABLE[finding_kind]
+    now = utcnow()
+
+    row = cur.execute(
+        f"SELECT * FROM {table} WHERE {id_col} = ?", (finding_id,)
+    ).fetchone()
+    if row is None:
+        raise ReviewNotFoundError(f"athugasemd fannst ekki: {finding_id}")
+
+    # Scope check: a caller cannot mutate a finding that belongs to another
+    # project/run by guessing its integer id.
+    if _row_get(row, "run_id") != run_id:
+        raise ReviewNotFoundError("athugasemdin tilheyrir annarri greiningu")
+
+    previous_status = _row_get(row, "review_status") or REVIEW_UNREVIEWED
+    previous_note = _row_get(row, "review_note")
+    previous_revision = int(_row_get(row, "review_revision", 0) or 0)
+    visual_run_id = _row_get(row, "visual_run_id")
+    fingerprint = _row_get(row, fp_col)
+
+    # The single-finding path intentionally keeps its long-standing meaning:
+    # `None` clears the note. The bulk path preserves each existing note unless
+    # the reviewer explicitly typed a shared explanation.
+    effective_note = (
+        previous_note
+        if preserve_note_if_none and clean_note is None
+        else clean_note
+    )
+
+    if expected is not None and expected != previous_revision:
+        raise ReviewConflictError(
+            "athugasemdin hefur breyst síðan hún var sótt "
+            f"(vænt {expected}, raun {previous_revision})"
+        )
+
+    _validate_transition(previous_status, new_status)
+    if new_status == previous_status and (previous_note or None) == (effective_note or None):
+        if allow_noop:
+            return (
+                ReviewOutcome(
+                    finding_kind=finding_kind,
+                    finding_id=finding_id,
+                    run_id=run_id,
+                    visual_run_id=visual_run_id,
+                    previous_status=previous_status,
+                    new_status=new_status,
+                    note=effective_note,
+                    reviewed_by=reviewer,
+                    reviewed_at=_row_get(row, "reviewed_at") or now,
+                    review_revision=previous_revision,
+                    event_id=0,
+                ),
+                False,
+            )
+        raise ReviewConflictError("engin breyting á yfirferð")
+
+    resulting_revision = previous_revision + 1
+    updated = cur.execute(
+        f"UPDATE {table} SET review_status = ?, review_note = ?, "
+        "reviewed_by = ?, reviewed_at = ?, review_revision = ?, updated_at = ? "
+        f"WHERE {id_col} = ?",
+        (
+            new_status, effective_note, reviewer, now, resulting_revision, now,
+            finding_id,
+        ),
+    )
+    if updated.rowcount != 1:
+        # The row disappeared inside the transaction; fail closed.
+        raise ReviewConflictError("athugasemdin fannst ekki við skrif")
+
+    event = cur.execute(
+        """
+        INSERT INTO review_events (run_id, finding_kind, finding_id,
+            visual_run_id, finding_fingerprint, previous_status, new_status,
+            previous_note, note, reviewed_by, reviewed_at, expected_revision,
+            resulting_revision, origin, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            run_id, finding_kind, finding_id, visual_run_id, fingerprint,
+            previous_status, new_status, previous_note, effective_note, reviewer,
+            now, expected, resulting_revision, REVIEW_ORIGIN_HUMAN_LOCAL, now,
+        ),
+    )
+    event_id = int(event.lastrowid)
+
+    return (
+        ReviewOutcome(
+            finding_kind=finding_kind,
+            finding_id=finding_id,
+            run_id=run_id,
+            visual_run_id=visual_run_id,
+            previous_status=previous_status,
+            new_status=new_status,
+            note=effective_note,
+            reviewed_by=reviewer,
+            reviewed_at=now,
+            review_revision=resulting_revision,
+            event_id=event_id,
+        ),
+        True,
+    )
+
+
 def apply_review(
     db: Database,
     *,
@@ -189,102 +338,141 @@ def apply_review(
     clean_note = _normalize_note(note)
     reviewer = _normalize_identity(reviewed_by)
     expected = _normalize_expected_revision(expected_revision)
-    table, id_col, fp_col = _KIND_TABLE[finding_kind]
-    now = utcnow()
 
     with db.transaction() as cur:
-        run = cur.execute(
-            "SELECT run_id FROM runs WHERE run_id = ?", (run_id,)
-        ).fetchone()
-        if run is None:
-            raise ReviewNotFoundError(f"greining fannst ekki: {run_id}")
-
-        row = cur.execute(
-            f"SELECT * FROM {table} WHERE {id_col} = ?", (finding_id,)
-        ).fetchone()
-        if row is None:
-            raise ReviewNotFoundError(f"athugasemd fannst ekki: {finding_id}")
-
-        # Scope check: a caller cannot mutate a finding that belongs to another
-        # project/run by guessing its integer id.
-        if _row_get(row, "run_id") != run_id:
-            raise ReviewNotFoundError(
-                "athugasemdin tilheyrir annarri greiningu"
-            )
-
-        previous_status = _row_get(row, "review_status") or REVIEW_UNREVIEWED
-        previous_note = _row_get(row, "review_note")
-        previous_revision = int(_row_get(row, "review_revision", 0) or 0)
-        visual_run_id = _row_get(row, "visual_run_id")
-        fingerprint = _row_get(row, fp_col)
-
-        if expected is not None and expected != previous_revision:
-            raise ReviewConflictError(
-                "athugasemdin hefur breyst síðan hún var sótt "
-                f"(vænt {expected}, raun {previous_revision})"
-            )
-
-        _validate_transition(previous_status, new_status)
-        if new_status == previous_status and (previous_note or None) == (clean_note or None):
-            if allow_noop:
-                return ReviewOutcome(
-                    finding_kind=finding_kind,
-                    finding_id=finding_id,
-                    run_id=run_id,
-                    visual_run_id=visual_run_id,
-                    previous_status=previous_status,
-                    new_status=new_status,
-                    note=clean_note,
-                    reviewed_by=reviewer,
-                    reviewed_at=_row_get(row, "reviewed_at") or now,
-                    review_revision=previous_revision,
-                    event_id=0,
-                )
-            raise ReviewConflictError("engin breyting á yfirferð")
-
-        resulting_revision = previous_revision + 1
-        updated = cur.execute(
-            f"UPDATE {table} SET review_status = ?, review_note = ?, "
-            "reviewed_by = ?, reviewed_at = ?, review_revision = ?, updated_at = ? "
-            f"WHERE {id_col} = ?",
-            (
-                new_status, clean_note, reviewer, now, resulting_revision, now,
-                finding_id,
-            ),
+        _require_run(cur, run_id)
+        outcome, _changed = _apply_review_in_transaction(
+            cur,
+            run_id=run_id,
+            finding_kind=finding_kind,
+            finding_id=finding_id,
+            new_status=new_status,
+            clean_note=clean_note,
+            reviewer=reviewer,
+            expected=expected,
+            allow_noop=allow_noop,
         )
-        if updated.rowcount != 1:
-            # The row disappeared inside the transaction; fail closed.
-            raise ReviewConflictError("athugasemdin fannst ekki við skrif")
+        return outcome
 
-        event = cur.execute(
-            """
-            INSERT INTO review_events (run_id, finding_kind, finding_id,
-                visual_run_id, finding_fingerprint, previous_status, new_status,
-                previous_note, note, reviewed_by, reviewed_at, expected_revision,
-                resulting_revision, origin, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                run_id, finding_kind, finding_id, visual_run_id, fingerprint,
-                previous_status, new_status, previous_note, clean_note, reviewer,
-                now, expected, resulting_revision, REVIEW_ORIGIN_HUMAN_LOCAL, now,
-            ),
+
+def _normalize_batch_items(items: Any) -> list[ReviewBatchItem]:
+    if not isinstance(items, (list, tuple)):
+        raise ReviewValidationError("lotuyfirferð krefst lista af athugasemdum")
+    if not items:
+        raise ReviewValidationError("engin athugasemd valin")
+    if len(items) > MAX_BULK_REVIEW_ITEMS:
+        raise ReviewValidationError(
+            f"of margar athugasemdir í einni aðgerð (hámark {MAX_BULK_REVIEW_ITEMS})"
         )
-        event_id = int(event.lastrowid)
+    normalized: list[ReviewBatchItem] = []
+    seen: set[tuple[str, int]] = set()
+    for raw in items:
+        if isinstance(raw, ReviewBatchItem):
+            kind = raw.finding_kind
+            finding_id = raw.finding_id
+            expected = raw.expected_revision
+        elif isinstance(raw, dict):
+            kind = raw.get("finding_kind", raw.get("kind"))
+            finding_id = raw.get("finding_id")
+            expected = raw.get("expected_revision")
+        else:
+            raise ReviewValidationError("ógilt atriði í lotuyfirferð")
+        if kind not in REVIEW_KINDS:
+            raise ReviewValidationError(f"óþekkt tegund athugasemdar: {kind}")
+        try:
+            finding_id = int(finding_id)
+        except (TypeError, ValueError) as exc:
+            raise ReviewValidationError("ógilt auðkenni athugasemdar") from exc
+        if finding_id <= 0:
+            raise ReviewValidationError(
+                "auðkenni athugasemdar verður að vera jákvæð heiltala"
+            )
+        key = (str(kind), finding_id)
+        if key in seen:
+            raise ReviewValidationError(
+                f"athugasemd er tvítekin í lotunni: {kind} {finding_id}"
+            )
+        seen.add(key)
+        normalized.append(
+            ReviewBatchItem(
+                finding_kind=str(kind),
+                finding_id=finding_id,
+                expected_revision=_normalize_expected_revision(expected),
+            )
+        )
+    return normalized
 
-    return ReviewOutcome(
-        finding_kind=finding_kind,
-        finding_id=finding_id,
-        run_id=run_id,
-        visual_run_id=visual_run_id,
-        previous_status=previous_status,
-        new_status=new_status,
-        note=clean_note,
-        reviewed_by=reviewer,
-        reviewed_at=now,
-        review_revision=resulting_revision,
-        event_id=event_id,
-    )
+
+def apply_review_batch(
+    db: Database,
+    *,
+    run_id: str,
+    new_status: str,
+    items: Any,
+    note: Any = None,
+    reviewed_by: str,
+    allow_noop: bool = True,
+) -> dict[str, Any]:
+    """Apply one shared reviewer decision to explicitly identified findings.
+
+    This is a thin extension of :func:`apply_review`: every item is still
+    revalidated against the exact run, its own current revision and the same
+    allowed-transition table, and every durable write appends its own
+    independent audit event. Per-item review records, revisions, notes and
+    provenance are never merged.
+
+    The whole batch is one SQLite transaction. A validation/conflict/not-found
+    refusal rolls the entire batch back, so the caller can never observe a
+    partially applied action as complete success. A finding that is already in
+    the requested status with the same effective note is reported as an
+    explicit unchanged item (``changed=False``) and writes nothing.
+
+    When ``note`` is omitted, each finding keeps its own pre-existing note; a
+    shared explanation is applied only when the reviewer actually supplied one.
+    """
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise ReviewValidationError("greiningarauðkenni vantar")
+    run_id = run_id.strip()
+    if not isinstance(new_status, str) or new_status not in REVIEW_STATUSES:
+        raise ReviewValidationError(f"óþekkt yfirferðarstaða: {new_status}")
+
+    clean_note = _normalize_note(note)
+    reviewer = _normalize_identity(reviewed_by)
+    batch_items = _normalize_batch_items(items)
+
+    outcomes: list[dict[str, Any]] = []
+    changed = 0
+    with db.transaction() as cur:
+        _require_run(cur, run_id)
+        for item in batch_items:
+            outcome, wrote = _apply_review_in_transaction(
+                cur,
+                run_id=run_id,
+                finding_kind=item.finding_kind,
+                finding_id=item.finding_id,
+                new_status=new_status,
+                clean_note=clean_note,
+                reviewer=reviewer,
+                expected=item.expected_revision,
+                allow_noop=allow_noop,
+                preserve_note_if_none=True,
+            )
+            payload = outcome.to_dict()
+            payload["changed"] = wrote
+            outcomes.append(payload)
+            if wrote:
+                changed += 1
+
+    return {
+        "run_id": run_id,
+        "new_status": new_status,
+        "note": clean_note,
+        "reviewed_by": reviewer,
+        "requested": len(batch_items),
+        "changed": changed,
+        "unchanged": len(batch_items) - changed,
+        "outcomes": outcomes,
+    }
 
 
 def list_review_events(
@@ -338,7 +526,10 @@ __all__ = [
     "ReviewNotFoundError",
     "ReviewConflictError",
     "ReviewOutcome",
+    "ReviewBatchItem",
+    "MAX_BULK_REVIEW_ITEMS",
     "apply_review",
+    "apply_review_batch",
     "list_review_events",
     "review_event_count",
     "local_reviewer_identity",

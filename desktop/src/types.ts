@@ -1047,6 +1047,42 @@ export interface ReviewMutationResult {
   event_count: number;
 }
 
+/** One explicit finding in a bulk reviewer action. */
+export interface BulkReviewItem {
+  kind: "phase3_finding" | "visual_finding" | string;
+  findingId: number;
+  expectedRevision: number | null;
+}
+
+/** The authoritative per-finding result of a bulk reviewer action. */
+export interface BulkReviewOutcome {
+  finding_kind: string;
+  finding_id: number;
+  run_id: string;
+  visual_run_id: string | null;
+  previous_status: string;
+  new_status: string;
+  note: string | null;
+  reviewed_by: string;
+  reviewed_at: string;
+  review_revision: number;
+  event_id: number;
+  /** False when the finding was already in the requested status/note state. */
+  changed: boolean;
+}
+
+/** The atomic result of one bulk reviewer action. */
+export interface BulkReviewResult {
+  run_id: string;
+  new_status: string;
+  note: string | null;
+  reviewed_by: string;
+  requested: number;
+  changed: number;
+  unchanged: number;
+  outcomes: BulkReviewOutcome[];
+}
+
 export interface RunInfo {
   run_id: string;
   source_root: string;

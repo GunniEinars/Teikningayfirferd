@@ -1416,6 +1416,35 @@ pre-existing `verkefni` browser-harness failures remain. See
 `snapshots/core_ai_8/`. Do not begin CORE-AI-9, a blanket async conversion or a
 later CORE slice automatically.
 
+**RESULTS BULK REVIEW (2026-11-05) is implemented in source, unreleased and not
+independently reviewed.** The Drawing Review Findings list gains an explicit
+`Velja margar` mode that keeps the unchanged single-finding evidence workflow
+when inactive. Selection is by stable `kind:id`, never list position, with
+Windows-style click/Ctrl/Shift/Ctrl+Shift, list-scoped Ctrl+A, Space and arrows,
+Escape clear-then-exit, a selected count, select-all-visible, clear, an explicit
+`Opna í skoðun` action and a checkbox/outline highlight distinct from hover,
+active evidence, status and keyboard focus. Filter changes clear the selection
+with feedback; project/run changes invalidate it; missing identities are pruned.
+One bulk action applies the existing `accepted`/`rejected`/`deferred`/`resolved`
+review status to explicitly selected findings through the same Phase 5C review
+service. `apply_review_batch` revalidates the exact run, each finding and its
+expected revision inside one SQLite transaction, appends an independent audit
+event per changed finding and rolls the whole batch back on any conflict. A
+blank shared note preserves each finding's existing note; a supplied note is
+recorded separately on every affected finding. The confirmation dialog shows the
+exact eligible/ineligible counts and affected list, cancel changes nothing, and
+the UI refreshes from the authoritative contract (no optimistic success, no
+toast flood). The native boundary is a bounded request file plus the
+`review-findings-bulk` bridge command and the validated Rust
+`review_findings_bulk` command; there is no parallel review store, scheduler,
+comparator, provider, OCR/VLM, schema, installer-policy or installed-data change.
+Evidence: `BULK_REVIEW_RELEASE_ACCEPTANCE.md` and `snapshots/bulk_review/`
+(38-finding disposable fixture, 16/16 native journeys, 5/5 native keyboard
+journeys, restart persistence, both PDFs, assistant agreement). Do not redesign
+the single-finding workflow or add a second review backend. Do not treat the
+unreleased source slice as installed-release acceptance until the release and
+installed-upgrade records say so.
+
 **CORE-RESULTS-9 finding-evidence native acceptance (2026-11-02) is a
 verification-only record; no production source, schema, comparator, evidence
 store, viewer, navigation, assistant contract, provider, OCR, VLM, installer or

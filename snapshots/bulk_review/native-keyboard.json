@@ -1,0 +1,62 @@
+{
+  "task": "BULK-REVIEW keyboard and invalidation",
+  "environment": "actual Tauri/WebView2 source development app",
+  "journeys": {
+    "ctrl_shift_extension": {
+      "status": "PASS",
+      "expectedIncludes": [
+        "visual_finding:1",
+        "visual_finding:3",
+        "visual_finding:5",
+        "visual_finding:6",
+        "visual_finding:7"
+      ],
+      "selected": [
+        "visual_finding:1",
+        "visual_finding:3",
+        "visual_finding:5",
+        "visual_finding:6",
+        "visual_finding:7"
+      ]
+    },
+    "ctrl_a_not_global": {
+      "status": "PASS",
+      "before": 5,
+      "after": 5
+    },
+    "ctrl_a_and_escape": {
+      "status": "PASS",
+      "ctrl_a": 38,
+      "after_first_escape": 0,
+      "mode_after_first_escape": true,
+      "mode_after_second_escape": false
+    },
+    "space_and_arrow": {
+      "status": "PASS",
+      "after_space": [
+        "visual_finding:1"
+      ],
+      "focused_after_arrow": "visual_finding:2",
+      "selection_after_arrow": [
+        "visual_finding:1"
+      ]
+    },
+    "project_switch_invalidates": {
+      "status": "PASS",
+      "before": 1,
+      "mode_after_switch": false,
+      "selection_after_switch": 0,
+      "mode_after_return": false
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0
+  }
+}

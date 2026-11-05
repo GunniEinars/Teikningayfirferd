@@ -1,0 +1,233 @@
+{
+  "task": "BULK-REVIEW multi-selection and bulk reviewer decisions",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright",
+  "target": {
+    "url": "http://127.0.0.1:1420/",
+    "title": "Teikningayfirferð"
+  },
+  "isolation": {
+    "app_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk\\app",
+    "engine_data_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk\\engine",
+    "webview2_user_data": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk\\webview2"
+  },
+  "journeys": {
+    "workspace": {
+      "status": "PASS",
+      "findings_visible": 38,
+      "first_title": "Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig, prentað gerðarmerki)",
+      "review_view": "active"
+    },
+    "ordinary_click": {
+      "status": "PASS",
+      "clicked": "visual_finding:2",
+      "active": "visual_finding:2",
+      "selected": 0,
+      "pdf_panes": 2,
+      "toolbar_visible": false
+    },
+    "enter_multi": {
+      "status": "PASS",
+      "toggle_label": "Hætta fjölvali",
+      "checkboxes": 38,
+      "multi_rows": 38,
+      "active_before": "visual_finding:2",
+      "active_after": "visual_finding:2",
+      "pdf_panes_before": 2,
+      "pdf_panes_after": 2,
+      "toolbar_visible": true
+    },
+    "ctrl_selection": {
+      "status": "PASS",
+      "picked": [
+        "visual_finding:2",
+        "visual_finding:5",
+        "visual_finding:10"
+      ],
+      "selected": [
+        "visual_finding:2",
+        "visual_finding:5",
+        "visual_finding:10"
+      ]
+    },
+    "shift_range": {
+      "status": "PASS",
+      "expected": [
+        "visual_finding:10",
+        "visual_finding:11",
+        "visual_finding:12",
+        "visual_finding:13"
+      ],
+      "selected": [
+        "visual_finding:10",
+        "visual_finding:11",
+        "visual_finding:12",
+        "visual_finding:13"
+      ]
+    },
+    "inspect_without_clearing": {
+      "status": "PASS",
+      "target": "visual_finding:1",
+      "active_before": "visual_finding:2",
+      "active_after": "visual_finding:1",
+      "selection_before": 4,
+      "selection_after": 4
+    },
+    "keyboard_scope": {
+      "status": "PASS",
+      "visible_rows": 38,
+      "ctrl_a_selected": 38,
+      "after_escape_selected": 0,
+      "mode_after_first_escape": true,
+      "mode_after_second_escape": false
+    },
+    "filter_clears_selection": {
+      "status": "PASS",
+      "before": 2,
+      "after": 0,
+      "feedback": "Val á athugasemdum hreinsað vegna breyttrar síu.",
+      "mode_still_active": true
+    },
+    "cancel_no_changes": {
+      "status": "PASS",
+      "group": [
+        "visual_finding:4",
+        "visual_finding:7",
+        "visual_finding:12"
+      ],
+      "modal_text_has_action": true,
+      "modal_group_counts": [
+        {
+          "heading": "Athugasemdir sem breytast (3)",
+          "rows": 3
+        }
+      ],
+      "unchanged": true,
+      "selection_after_cancel": 3
+    },
+    "bulk_reject": {
+      "status": "PASS",
+      "group": [
+        "visual_finding:2",
+        "visual_finding:5",
+        "visual_finding:10",
+        "visual_finding:13",
+        "visual_finding:14"
+      ],
+      "changed": 5,
+      "toast": "5 athugasemdum breytt.",
+      "mode_exited": true,
+      "all_changed": true,
+      "unselected_unreviewed_unchanged": true,
+      "modal_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (5)",
+          "rows": 5
+        }
+      ]
+    },
+    "bulk_defer": {
+      "status": "PASS",
+      "group": [
+        "visual_finding:1",
+        "visual_finding:2",
+        "visual_finding:3"
+      ],
+      "changed": 3,
+      "toast": "3 athugasemdum breytt.",
+      "modal_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (3)",
+          "rows": 3
+        }
+      ],
+      "mode_exited": true
+    },
+    "bulk_accept": {
+      "status": "PASS",
+      "group": [
+        "visual_finding:1",
+        "visual_finding:2",
+        "visual_finding:3"
+      ],
+      "changed": 3,
+      "toast": "3 athugasemdum breytt.",
+      "modal_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (3)",
+          "rows": 3
+        }
+      ],
+      "mode_exited": true
+    },
+    "bulk_resolve": {
+      "status": "PASS",
+      "group": [
+        "visual_finding:1",
+        "visual_finding:2",
+        "visual_finding:3"
+      ],
+      "changed": 3,
+      "toast": "3 athugasemdum breytt.",
+      "modal_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (3)",
+          "rows": 3
+        }
+      ],
+      "mode_exited": true
+    },
+    "mixed_states_confirmation": {
+      "status": "PASS",
+      "selected": 12,
+      "before_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (9)",
+          "rows": 9
+        },
+        {
+          "heading": "Athugasemdir sem breytast ekki (3)",
+          "rows": 3
+        }
+      ],
+      "before_has_ineligible": true,
+      "after_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (12)",
+          "rows": 12
+        }
+      ],
+      "after_has_ineligible": false
+    },
+    "large_selection": {
+      "status": "PASS",
+      "selected": 38,
+      "active_evidence": "visual_finding:2",
+      "pdf_panes": 2,
+      "confirm_groups": [
+        {
+          "heading": "Athugasemdir sem breytast (34)",
+          "rows": 34
+        },
+        {
+          "heading": "Athugasemdir sem breytast ekki (4)",
+          "rows": 4
+        }
+      ]
+    },
+    "final_state": {
+      "status": "PASS",
+      "mode": "all",
+      "rows": 38
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0
+  }
+}

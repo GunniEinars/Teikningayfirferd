@@ -40,15 +40,21 @@ function defaultSettings(): Settings {
 /**
  * Browser-check-only long list. `?longdemo=1` clones the two representative
  * findings into a 32-row table so the rendered navigation check can exercise
- * distinct deep scroll positions and repeated open/back cycles. It is never
- * active in the packaged Tauri application or in the default demo.
+ * distinct deep scroll positions and repeated open/back cycles. `?bulkdemo=1`
+ * clones them into the 38-row bulk-review scenario. It is never active in the
+ * packaged Tauri application or in the default demo.
  */
 function longDemoContract(contract: ReviewContract): ReviewContract {
-  if (new URLSearchParams(window.location.search).get("longdemo") !== "1") return contract;
+  const params = new URLSearchParams(window.location.search);
+  const long = params.get("longdemo") === "1";
+  // `?bulkdemo=1` gives the documented 38-finding bulk-review scenario.
+  const bulk = params.get("bulkdemo") === "1";
+  if (!long && !bulk) return contract;
   const base = contract.findings;
   if (!base.length) return contract;
+  const extraCount = bulk ? 36 : 30;
   const extra: typeof base = [];
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < extraCount; i += 1) {
     const source = base[i % base.length];
     extra.push({
       ...source,
@@ -353,6 +359,95 @@ export function installDemoMode(): void {
       event_id: event.event_id,
       history,
       event_count: history.length,
+    };
+  };
+  api.reviewFindingsBulk = async (req) => {
+    if (reviewFail) throw new Error("Sýndarvilla: lotuyfirferð tókst ekki.");
+    if (!req.items.length) throw new Error("Engin athugasemd valin.");
+    const seen = new Set<string>();
+    const nextNote = req.note?.trim() || null;
+    // Preflight every item before mutating anything: the demo mirrors the
+    // native all-or-nothing transaction.
+    const plan = req.items.map((item) => {
+      const key = reviewKey(item.kind, item.findingId);
+      if (seen.has(key)) throw new Error("Athugasemd er tvítekin í lotunni.");
+      seen.add(key);
+      const finding = contract.findings.find(
+        (f) => f.kind === item.kind && f.finding_id === item.findingId,
+      );
+      if (!finding) throw new Error("Athugasemdin fannst ekki.");
+      if (
+        item.expectedRevision !== null &&
+        Number(finding.review_revision ?? 0) !== item.expectedRevision
+      ) {
+        throw new Error("ReviewConflictError: athugasemdin hefur breyst.");
+      }
+      const previousStatus = finding.review_status;
+      const previousNote = finding.review_note ?? null;
+      const changed = previousStatus !== req.status || previousNote !== nextNote;
+      return { item, key, finding, previousStatus, previousNote, changed };
+    });
+    const now = new Date().toISOString();
+    const reviewer = "Sýnishorn";
+    const outcomes = plan.map(({ item, key, finding, previousStatus, previousNote, changed }) => {
+      let revision = Number(finding.review_revision ?? 0);
+      let eventId = 0;
+      if (changed) {
+        revision += 1;
+        const event: ReviewEvent = {
+          event_id: reviewEventSeq++,
+          run_id: contract.run.run_id,
+          finding_kind: item.kind,
+          finding_id: item.findingId,
+          visual_run_id: finding.visual_run_id ?? contract.visual_run_id ?? null,
+          finding_fingerprint: finding.fingerprint ?? null,
+          previous_status: previousStatus,
+          new_status: req.status,
+          previous_note: previousNote,
+          note: nextNote,
+          reviewed_by: reviewer,
+          reviewed_at: now,
+          expected_revision: item.expectedRevision ?? null,
+          resulting_revision: revision,
+          origin: "human_local",
+          created_at: now,
+        };
+        const history = [...(reviewEvents.get(key) ?? []), event];
+        reviewEvents.set(key, history);
+        finding.review_status = req.status;
+        finding.review_note = nextNote;
+        finding.reviewed_by = reviewer;
+        finding.reviewed_at = now;
+        finding.review_revision = revision;
+        eventId = event.event_id;
+        const byStatus = contract.counts.by_review_status;
+        byStatus[previousStatus] = Math.max(0, (byStatus[previousStatus] ?? 0) - 1);
+        byStatus[req.status] = (byStatus[req.status] ?? 0) + 1;
+      }
+      return {
+        finding_kind: item.kind,
+        finding_id: item.findingId,
+        run_id: contract.run.run_id,
+        visual_run_id: finding.visual_run_id ?? contract.visual_run_id ?? null,
+        previous_status: previousStatus,
+        new_status: req.status,
+        note: nextNote,
+        reviewed_by: reviewer,
+        reviewed_at: changed ? now : (finding.reviewed_at ?? now),
+        review_revision: revision,
+        event_id: eventId,
+        changed,
+      };
+    });
+    return {
+      run_id: contract.run.run_id,
+      new_status: req.status,
+      note: nextNote,
+      reviewed_by: reviewer,
+      requested: req.items.length,
+      changed: outcomes.filter((outcome) => outcome.changed).length,
+      unchanged: outcomes.filter((outcome) => !outcome.changed).length,
+      outcomes,
     };
   };
   api.reviewHistory = async (_projectId, kind, findingId): Promise<ReviewHistoryResponse> => {

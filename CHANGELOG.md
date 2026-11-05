@@ -4,6 +4,54 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## RESULTS BULK REVIEW AND MULTI-SELECTION (2026-11-05)
+
+Record: `BULK_REVIEW_RELEASE_ACCEPTANCE.md`; evidence:
+`snapshots/bulk_review/`.
+
+- **Explicit multi-select mode.** The drawing-review Findings list gains a
+  discoverable `Velja margar` control. Inactive mode keeps the existing
+  single-click behavior exactly: select the finding, open its two drawings,
+  highlight evidence, and show its individual decision controls. Active mode
+  adds a checkbox, selected count, `Velja allar sýnilegar`, `Hreinsa val`,
+  `Hætta fjölvali`, an explicit `Opna í skoðun` action, and a distinct
+  checkbox/outline highlight that does not replace the active-evidence state.
+- **Windows-style selection.** Normal/Ctrl-click toggles one stable `kind:id`
+  identity, Shift-click selects the contiguous displayed range from an
+  independent anchor, Ctrl+Shift extends the range without removing existing
+  selections, Space toggles the focused row, arrows move focus only, and
+  Ctrl+A is bound to the list (never the document). Escape clears first, then
+  exits. Filter changes clear the selection with explicit feedback; project and
+  run changes invalidate it; missing identities are pruned.
+- **Bulk reviewer decisions.** One atomic action applies `accepted`, `rejected`,
+  `deferred` or `resolved` to explicitly selected findings. The confirmation
+  dialog names the action, shows the exact eligible and ineligible counts and a
+  scrollable affected-finding list, allows one optional shared reviewer note,
+  and makes no change on cancel. A blank shared note preserves each finding's
+  existing note; individual review records, revisions, provenance and
+  append-only `review_events` stay independent. The batch revalidates the exact
+  run, per-finding membership and expected revision on the engine side, runs in
+  one SQLite transaction and rolls back everything on any conflict. The UI
+  refreshes from the authoritative contract after completion and reports one
+  truthful success or failure message (no toast flood, no optimistic success).
+- **Bounded extension of the existing service.** No parallel review store or
+  pipeline: the Python batch helper reuses `_apply_review_in_transaction`/
+  `apply_review` semantics; the bridge adds `review-findings-bulk` with a
+  bounded request file; Rust adds `review_findings_bulk` with the same
+  validation and reviewer identity authority.
+- **Verification.** New pure selection test (1/10/38/300-row math, Ctrl/Shift,
+  pruning, eligibility), static wiring contract, 10 Python batch tests
+  (mixed kinds, note preservation, atomic stale rollback, retry no-duplicates,
+  empty/duplicate/cross-run refusal, 10/100/250-row batches, real bridge
+  subprocess) and 5 native keyboard/invalidation journeys. Native Tauri/WebView2
+  acceptance on a disposable 38-finding production-pipeline fixture: 16/16
+  journeys, Ctrl+Shift, scoped Ctrl+A, 38-row confirmation, all four decisions,
+  restart persistence, unchanged single-finding save, both PDF report kinds and
+  the deterministic assistant agreeing with the persisted state; 0 console/page/
+  request errors. Full Python 2910 passed / 20 skipped (one pre-existing
+  `run_liveness.py: socket` audit failure); desktop typecheck/contracts, Rust
+  library 171 passed and packaging guards passed.
+
 ## FINAL UI TRUTH AND PILOT POLISH (2026-11-03)
 
 Record: `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`; sanitized evidence:

@@ -5,21 +5,36 @@ import { t, vocab } from "../i18n";
 import { localizeFindingDetail, referenceStatusLabel } from "../presentation";
 import { fileNameOf, formatDateTime, formatNumber, stripPdfExtension } from "../format";
 import {
+  applyBulkReview,
   chooseReviewStatus,
+  clearReviewMultiSelection,
   currentFinding,
   emit,
   findingKey,
   hasUnsavedReview,
+  moveReviewMultiFocus,
   on,
   openFindingInReview,
+  rangeReviewMultiFinding,
   saveReview,
+  selectAllReviewMultiVisible,
   selectedProject,
   setReviewListMode,
+  setReviewMultiMode,
   setReviewNote,
   setView,
   state,
+  toast,
+  toggleFocusedReviewMulti,
+  toggleReviewMultiFinding,
 } from "../state";
-import type { EvidenceSide, Finding, ReviewEvent, TargetReference } from "../types";
+import type {
+  BulkReviewItem,
+  EvidenceSide,
+  Finding,
+  ReviewEvent,
+  TargetReference,
+} from "../types";
 import {
   reviewListFindings,
   sourceDrawings,
@@ -27,6 +42,7 @@ import {
   targetReferences,
   type ReviewListMode,
 } from "../findings";
+import { splitBulkEligibility } from "../review_multiselect";
 import { PdfPane } from "../pdf/viewer";
 import {
   badge,
@@ -34,6 +50,7 @@ import {
   confidenceBadge,
   emptyState,
   locationBadge,
+  openModal,
   reviewStatusBadge,
   severityBadge,
 } from "../components/ui";
@@ -70,7 +87,23 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
 
   // Findings list column
   const listCard = h("div", { class: "card", style: { display: "flex", flexDirection: "column", height: "100%", minHeight: "0" } });
-  const listHead = h("div", { class: "card-head" }, h("h2", { text: t("review.findingsList") }), h("div", { class: "spacer" }), h("span", { class: "hint", id: "findings-count" }));
+  const listHead = h(
+    "div",
+    { class: "card-head" },
+    h("h2", { text: t("review.findingsList") }),
+    h("div", { class: "spacer" }),
+    h("span", { class: "hint", id: "findings-count" }),
+  );
+  const multiToggle = h(
+    "button",
+    {
+      class: "btn ghost sm",
+      title: t("review.multi.activeHint"),
+      on: { click: () => setReviewMultiMode(!state.reviewMulti.active) },
+    },
+    icon("check", 14),
+    t("review.multi.enter"),
+  );
   const listModeSelect = h(
     "select",
     {
@@ -86,10 +119,16 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
     h("option", { attrs: { value: "all" }, text: t("review.list.all") }),
     h("option", { attrs: { value: "rejected" }, text: t("review.list.rejected") }),
   );
-  const listFilter = h("div", { class: "review-list-filter" }, listModeSelect);
-  const listBody = h("div", { class: "list", style: { flex: "1" } });
+  const listFilter = h(
+    "div",
+    { class: "review-list-filter" },
+    h("div", { class: "review-filter-row" }, listModeSelect, multiToggle),
+  );
+  const bulkToolbar = h("div", { class: "review-bulk-toolbar", attrs: { hidden: "hidden" } });
+  const listBody = h("div", { class: "list", style: { flex: "1" }, attrs: { tabindex: "-1" } });
   listCard.appendChild(listHead);
   listCard.appendChild(listFilter);
+  listCard.appendChild(bulkToolbar);
   listCard.appendChild(listBody);
   listCol.appendChild(listCard);
 
@@ -167,7 +206,9 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   const renderNav = () => renderFindingNav(navBar);
   const renderList = () => {
     listModeSelect.value = state.reviewListMode;
+    updateReviewMultiToggle(multiToggle);
     renderFindingsList(listBody, listHead);
+    renderBulkToolbar(bulkToolbar);
   };
   const renderDetails = () => renderDetailsPanel(detailBody);
   const renderPanes = () => void updatePanes(sourceNav, targetNav);
@@ -180,6 +221,55 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
     applySplit();
   };
 
+  // Keyboard behavior is scoped to the findings list only. Ctrl+A, Escape,
+  // arrows and Space are never captured globally; the handler runs only when
+  // the list or one of its rows owns focus.
+  listBody.addEventListener("keydown", (event) => {
+    if (!state.reviewMulti.active) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("textarea, input, select, [contenteditable='true']")) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      selectAllReviewMultiVisible();
+      focusCurrentListRow(listBody);
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (state.reviewMulti.selected.length > 0) {
+        clearReviewMultiSelection(false);
+        focusCurrentListRow(listBody);
+      } else {
+        setReviewMultiMode(false);
+      }
+      return;
+    }
+    if (event.key === " " || event.key === "Spacebar") {
+      event.preventDefault();
+      toggleFocusedReviewMulti();
+      focusCurrentListRow(listBody);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      moveReviewMultiFocus(event.key === "ArrowDown" ? 1 : -1);
+      focusCurrentListRow(listBody);
+    }
+  });
+
+  let multiWasActive = state.reviewMulti.active;
+  const renderMultiState = () => {
+    updateReviewMultiToggle(multiToggle);
+    if (state.reviewMulti.active !== multiWasActive) {
+      multiWasActive = state.reviewMulti.active;
+      // Entering/leaving changes each row's role, checkbox and tab stop.
+      renderFindingsList(listBody, listHead);
+    } else {
+      updateMultiSelectionUi(listBody);
+    }
+    renderBulkToolbar(bulkToolbar);
+  };
+
   full();
   on("selection", full);
   on("contract", full);
@@ -189,6 +279,7 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   on("reviewDraft", full);
   on("reviewDirty", updateDirtyIndicator);
   on("reviewHistory", renderHistorySection);
+  on("reviewMulti", renderMultiState);
   on("reviewList", () => {
     renderList();
     renderNav();
@@ -288,7 +379,16 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
     countEl.textContent = `${formatNumber(findings.length)} / ${formatNumber(total)}`;
     countEl.setAttribute("title", t("review.list.countHint"));
   }
+  const focusedBefore =
+    document.activeElement instanceof HTMLElement && listBody.contains(document.activeElement)
+      ? document.activeElement.dataset.findingKey ?? null
+      : null;
+  const scrollBefore = listBody.scrollTop;
   clear(listBody);
+  const multi = state.reviewMulti.active;
+  listBody.setAttribute("role", multi ? "listbox" : "list");
+  if (multi) listBody.setAttribute("aria-multiselectable", "true");
+  else listBody.removeAttribute("aria-multiselectable");
   if (findings.length === 0) {
     if (total === 0) {
       listBody.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
@@ -302,12 +402,18 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
     return;
   }
   const currentKey = state.selection.findingKey;
+  const selected = new Set(multi ? state.reviewMulti.selected : []);
+  const focusedKey = multi
+    ? state.reviewMulti.focused ??
+      (findings[0] ? findingKey(findings[0].kind, findings[0].finding_id) : null)
+    : null;
   for (const f of findings) {
     const key = findingKey(f.kind, f.finding_id);
     const active = key === currentKey;
-    const item = h(
+    const isSelected = selected.has(key);
+    const content = h(
       "div",
-      { class: `list-item${active ? " active" : ""}`, on: { click: () => openFindingInReview(f.kind, f.finding_id) } },
+      { class: "li-main" },
       h("div", { class: "li-title", text: f.title_is }),
       h(
         "div",
@@ -319,8 +425,364 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
         f.kind === "visual_finding" ? badge(t("findingKind.visual_finding"), "plain") : null,
       ),
     );
+    const item = h(
+      "div",
+      {
+        class: `list-item${active ? " active" : ""}${multi ? " multi-row" : ""}${isSelected ? " multi-selected" : ""}`,
+        dataset: { findingKey: key },
+        attrs: multi
+          ? {
+              role: "option",
+              "aria-selected": isSelected ? "true" : "false",
+              tabindex: key === focusedKey ? "0" : "-1",
+            }
+          : {},
+        on: {
+          click: (event) => onFindingRowClick(event as MouseEvent, f),
+        },
+      },
+      multi
+        ? h(
+            "span",
+            { class: `multi-check${isSelected ? " checked" : ""}`, attrs: { "aria-hidden": "true" } },
+            icon("check", 12),
+          )
+        : null,
+      content,
+      multi
+        ? h(
+            "button",
+            {
+              class: "btn ghost icon-only sm list-open",
+              title: t("review.multi.open"),
+              on: {
+                click: (event) => {
+                  event.stopPropagation();
+                  openFindingInReview(f.kind, f.finding_id);
+                },
+              },
+            },
+            icon("external", 14),
+          )
+        : null,
+    );
+    if (!multi) item.tabIndex = -1;
     listBody.appendChild(item);
   }
+  listBody.scrollTop = scrollBefore;
+  if (focusedBefore) focusListRow(listBody, focusedBefore);
+}
+
+function onFindingRowClick(event: MouseEvent, finding: Finding): void {
+  const key = findingKey(finding.kind, finding.finding_id);
+  if (!state.reviewMulti.active) {
+    openFindingInReview(finding.kind, finding.finding_id);
+    return;
+  }
+  if (event.shiftKey) {
+    rangeReviewMultiFinding(key, event.ctrlKey || event.metaKey);
+  } else {
+    // A normal click (with or without Ctrl) toggles one row. Ctrl+click never
+    // clears the rest of the selection, matching familiar Windows behavior.
+    toggleReviewMultiFinding(key);
+  }
+  focusListRow(listBodyOf(event) ?? document.body, key);
+}
+
+function listBodyOf(event: MouseEvent): HTMLElement | null {
+  return (event.currentTarget as HTMLElement | null)?.parentElement ?? null;
+}
+
+function focusListRow(listBody: HTMLElement, key: string): void {
+  const node = [...listBody.querySelectorAll<HTMLElement>("[data-finding-key]")].find(
+    (element) => element.dataset.findingKey === key,
+  );
+  node?.focus({ preventScroll: true });
+  node?.scrollIntoView({ block: "nearest" });
+}
+
+function focusCurrentListRow(listBody: HTMLElement): void {
+  const key = state.reviewMulti.focused;
+  if (key) focusListRow(listBody, key);
+}
+
+function updateMultiSelectionUi(listBody: HTMLElement): void {
+  if (!state.reviewMulti.active) return;
+  const selected = new Set(state.reviewMulti.selected);
+  for (const row of listBody.querySelectorAll<HTMLElement>("[data-finding-key]")) {
+    const key = row.dataset.findingKey ?? "";
+    const isSelected = selected.has(key);
+    row.classList.toggle("multi-selected", isSelected);
+    row.setAttribute("aria-selected", isSelected ? "true" : "false");
+    row.tabIndex = key === state.reviewMulti.focused ? 0 : -1;
+    row.querySelector(".multi-check")?.classList.toggle("checked", isSelected);
+  }
+}
+
+function updateReviewMultiToggle(button: HTMLElement): void {
+  const active = state.reviewMulti.active;
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", active ? "true" : "false");
+  clear(button);
+  button.append(icon(active ? "close" : "check", 14), document.createTextNode(
+    active ? t("review.multi.exit") : t("review.multi.enter"),
+  ));
+}
+
+function renderBulkToolbar(host: HTMLElement): void {
+  clear(host);
+  const active = state.reviewMulti.active;
+  host.hidden = !active;
+  if (!active) return;
+  const selected = new Set(state.reviewMulti.selected);
+  const selectedFindings = filteredFindings().filter((f) =>
+    selected.has(findingKey(f.kind, f.finding_id)),
+  );
+  const count = selectedFindings.length;
+  const busy = state.reviewMulti.busy;
+  const visibleCount = filteredFindings().length;
+
+  host.appendChild(
+    h(
+      "div",
+      { class: "bulk-head" },
+      h("strong", { text: t("review.multi.selectedCount", { n: count }) }),
+      h("div", { class: "spacer" }),
+      h(
+        "button",
+        {
+          class: "btn ghost icon-only sm",
+          title: t("review.multi.exit"),
+          disabled: busy,
+          on: { click: () => setReviewMultiMode(false) },
+        },
+        icon("close", 14),
+      ),
+    ),
+  );
+  host.appendChild(
+    h(
+      "div",
+      { class: "bulk-selection-actions" },
+      h(
+        "button",
+        {
+          class: "btn ghost sm",
+          disabled: busy || visibleCount === 0,
+          on: { click: () => selectAllReviewMultiVisible() },
+        },
+        t("review.multi.selectAll"),
+      ),
+      h(
+        "button",
+        {
+          class: "btn ghost sm",
+          disabled: busy || count === 0,
+          on: { click: () => clearReviewMultiSelection(false) },
+        },
+        t("review.multi.clear"),
+      ),
+    ),
+  );
+  const actions = h("div", { class: "bulk-actions" });
+  // The four supported reviewer decisions. "unreviewed" is intentionally not
+  // offered in bulk: it is a reset, not a review decision.
+  for (const choice of REVIEW_CHOICES.filter((c) => c.status !== "unreviewed")) {
+    actions.appendChild(
+      h(
+        "button",
+        {
+          class: "btn ghost sm bulk-action",
+          title: t(choice.labelKey),
+          disabled: busy || count === 0,
+          on: { click: () => void beginBulkAction(choice.status, choice.labelKey) },
+        },
+        icon(choice.icon, 13),
+        t(`${choice.labelKey}.short`),
+      ),
+    );
+  }
+  host.appendChild(actions);
+  if (busy) host.appendChild(h("div", { class: "hint", text: t("review.multi.busy") }));
+}
+
+async function beginBulkAction(status: string, labelKey: string): Promise<void> {
+  const selected = new Set(state.reviewMulti.selected);
+  const findings = filteredFindings().filter((f) =>
+    selected.has(findingKey(f.kind, f.finding_id)),
+  );
+  if (findings.length === 0) {
+    toast(t("review.bulk.noEligible"), "info");
+    return;
+  }
+  const confirmed = await openBulkConfirm({
+    status,
+    actionLabel: t(labelKey),
+    findings,
+  });
+  if (!confirmed) return;
+  if (confirmed.items.length === 0) {
+    toast(t("review.bulk.noEligible"), "info");
+    return;
+  }
+  const result = await applyBulkReview(status, confirmed.note, confirmed.items);
+  if (result) {
+    setReviewMultiMode(false);
+  }
+}
+
+interface BulkConfirmResult {
+  note: string | null;
+  items: BulkReviewItem[];
+}
+
+function openBulkConfirm(opts: {
+  status: string;
+  actionLabel: string;
+  findings: Finding[];
+}): Promise<BulkConfirmResult | null> {
+  return new Promise((resolve) => {
+    let closed = false;
+    let eligible: Finding[] = [];
+    let ineligible: Finding[] = [];
+    const selectedKeys = opts.findings.map((f) => findingKey(f.kind, f.finding_id));
+    const keyOf = (finding: Finding) => findingKey(finding.kind, finding.finding_id);
+
+    const summary = h("p", { class: "bulk-confirm-summary" });
+    const eligibleCount = h("p", { class: "hint" });
+    const ineligibleNote = h("p", { class: "bulk-confirm-ineligible" });
+    const listHost = h("div", { class: "bulk-confirm-lists" });
+    const noteInput = h("textarea", {
+      class: "input review-note",
+      attrs: {
+        rows: "3",
+        placeholder: t("review.bulk.notePlaceholder"),
+        "aria-label": t("review.bulk.noteLabel"),
+      },
+    }) as HTMLTextAreaElement;
+    let close: () => void = () => {};
+    const applyBtn = h("button", {
+      class: "btn primary",
+      text: t("review.bulk.apply"),
+      disabled: true,
+      on: { click: () => finish(true) },
+    }) as HTMLButtonElement;
+
+    const refresh = () => {
+      const split = splitBulkEligibility(
+        opts.findings,
+        selectedKeys,
+        keyOf,
+        opts.status,
+        noteInput.value,
+      );
+      eligible = split.eligible;
+      ineligible = split.ineligible;
+      summary.textContent = t("review.bulk.confirmMessage", {
+        action: opts.actionLabel,
+        n: eligible.length,
+      });
+      eligibleCount.textContent = t("review.bulk.eligibleCount", { n: eligible.length });
+      ineligibleNote.style.display = ineligible.length ? "" : "none";
+      ineligibleNote.textContent = ineligible.length
+        ? t("review.bulk.ineligible", { n: ineligible.length })
+        : "";
+      clear(listHost);
+      if (eligible.length) {
+        listHost.appendChild(bulkConfirmGroup(t("review.bulk.listHeading"), eligible, keyOf));
+      }
+      if (ineligible.length) {
+        listHost.appendChild(
+          bulkConfirmGroup(t("review.bulk.listIneligibleHeading"), ineligible, keyOf),
+        );
+      }
+      applyBtn.disabled = eligible.length === 0;
+      applyBtn.textContent = t("review.bulk.applyCount", { n: eligible.length });
+    };
+
+    noteInput.addEventListener("input", refresh);
+    refresh();
+
+    const body = h(
+      "div",
+      { class: "bulk-confirm-body" },
+      summary,
+      eligibleCount,
+      ineligibleNote,
+      listHost,
+      h("label", { class: "review-field-label", text: t("review.bulk.noteLabel") }),
+      noteInput,
+      h("div", { class: "hint", text: t("review.bulk.noteHelp") }),
+    );
+    const footer = h(
+      "div",
+      { class: "row" },
+      h("button", {
+        class: "btn",
+        text: t("review.bulk.cancel"),
+        on: { click: () => finish(false) },
+      }),
+      applyBtn,
+    );
+
+    const finish = (confirmed: boolean) => {
+      if (closed) return;
+      closed = true;
+      close();
+      if (!confirmed || eligible.length === 0) {
+        resolve(null);
+        return;
+      }
+      resolve({
+        note: noteInput.value.trim() || null,
+        items: eligible.map((finding) => ({
+          kind: finding.kind,
+          findingId: finding.finding_id,
+          expectedRevision: finding.review_revision,
+        })),
+      });
+    };
+
+    close = openModal({
+      title: t("review.bulk.confirmTitle"),
+      body,
+      footer,
+      wide: true,
+      onClose: () => finish(false),
+    });
+  });
+}
+
+function bulkConfirmGroup(
+  heading: string,
+  findings: Finding[],
+  keyOf: (finding: Finding) => string,
+): HTMLElement {
+  const shown = findings.slice(0, 200);
+  return h(
+    "div",
+    { class: "bulk-confirm-group" },
+    h("h4", { text: `${heading} (${formatNumber(findings.length)})` }),
+    h(
+      "div",
+      { class: "bulk-confirm-rows" },
+      ...shown.map((finding) =>
+        h(
+          "div",
+          { class: "bulk-confirm-row", dataset: { findingKey: keyOf(finding) } },
+          h("span", { class: "li-id", text: `#${finding.finding_id}` }),
+          h("span", { class: "bulk-confirm-title", text: finding.title_is }),
+          reviewStatusBadge(finding.review_status),
+        ),
+      ),
+    ),
+    findings.length > shown.length
+      ? h("div", {
+          class: "hint",
+          text: `${formatNumber(findings.length - shown.length)} fleiri athugasemdir`,
+        })
+      : null,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -557,7 +1019,7 @@ function renderDetailsPanel(container: HTMLElement): void {
   const sourceId =
     sources.join("; ") ||
     finding.evidence.source?.drawing_identifier ||
-    (finding.evidence.source?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.source.pdf.rel_path)) : "–");
+    (finding.evidence.source?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.source.pdf.rel_path)) : "â€“");
   const refs = targetReferences(finding);
   const targetId =
     (refs.length ? targetReferenceLabel(finding) : "") ||
@@ -609,8 +1071,8 @@ function renderDetailsPanel(container: HTMLElement): void {
       h(
         "div",
         { class: "kv-list" },
-        kv(t("review.detail.evidenceContract"), finding.evidence.source_locations[0]?.location.provenance?.origin as string || "–"),
-        kv(t("review.detail.pageUid"), (finding.evidence.source?.page_uid || "–").slice(0, 16)),
+        kv(t("review.detail.evidenceContract"), finding.evidence.source_locations[0]?.location.provenance?.origin as string || "â€“"),
+        kv(t("review.detail.pageUid"), (finding.evidence.source?.page_uid || "â€“").slice(0, 16)),
         kv(t("review.detail.fingerprint"), finding.fingerprint.slice(0, 16)),
       ),
     ),
@@ -703,7 +1165,7 @@ function renderHistory(host: HTMLElement): void {
           "div",
           { class: "row wrap" },
           reviewStatusBadge(ev.previous_status),
-          h("span", { class: "hint", text: "→" }),
+          h("span", { class: "hint", text: "â†’" }),
           reviewStatusBadge(ev.new_status),
           h("span", { class: "hint", text: formatDateTime(ev.reviewed_at) }),
         ),

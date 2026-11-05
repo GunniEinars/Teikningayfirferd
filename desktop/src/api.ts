@@ -4,6 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AiSettings,
   AppInfo,
+  BulkReviewItem,
+  BulkReviewResult,
   ConnectionResult,
   DeletionResult,
   Diagnostics,
@@ -156,6 +158,27 @@ export const api = {
       status: req.status,
       note: req.note ?? null,
       expectedRevision: req.expectedRevision ?? null,
+    }),
+  /**
+   * Apply one reviewer decision to explicitly identified findings through the
+   * same Phase 5C review service. The engine revalidates the run, each finding
+   * identity/revision and transition, and applies the batch atomically.
+   */
+  reviewFindingsBulk: (req: {
+    projectId: string;
+    status: string;
+    note?: string | null;
+    items: BulkReviewItem[];
+  }) =>
+    call<BulkReviewResult>("review_findings_bulk", {
+      projectId: req.projectId,
+      status: req.status,
+      note: req.note ?? null,
+      items: req.items.map((item) => ({
+        kind: item.kind,
+        finding_id: item.findingId,
+        expected_revision: item.expectedRevision,
+      })),
     }),
   reviewHistory: (projectId: string, kind: string, findingId: number) =>
     call<ReviewHistoryResponse>("review_history", { projectId, kind, findingId }),

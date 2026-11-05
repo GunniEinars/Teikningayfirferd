@@ -9,7 +9,22 @@ import {
 } from "./findings";
 import { t } from "./i18n";
 import { ProjectRequestRegistry } from "./project_requests";
+import {
+  clearReviewMulti as clearMultiSelection,
+  disableReviewMulti,
+  emptyReviewMulti,
+  enableReviewMulti,
+  focusReviewMulti,
+  moveReviewFocus,
+  pruneReviewMulti,
+  rangeReviewMulti,
+  selectAllReviewMulti,
+  toggleReviewMulti,
+  type ReviewMultiSelection,
+} from "./review_multiselect";
 import type {
+  BulkReviewItem,
+  BulkReviewResult,
   Diagnostics,
   JobState,
   Project,
@@ -86,6 +101,11 @@ export interface AppModel {
   filters: ResultFilters;
   /** Which review-state view the Athugasemdir list currently shows. */
   reviewListMode: ReviewListMode;
+  /**
+   * Explicit bulk-selection state for the Review findings list. The active
+   * finding/evidence viewer remains authoritative and independent.
+   */
+  reviewMulti: ReviewMultiSelection;
   toasts: Toast[];
   returningFromReview: boolean;
   reviewDraft: ReviewDraft;
@@ -130,6 +150,7 @@ export const state: AppModel = {
     availability: "all",
   },
   reviewListMode: "active",
+  reviewMulti: emptyReviewMulti(),
   toasts: [],
   returningFromReview: false,
   reviewDraft: { findingKey: null, status: "", note: "", dirty: false, saving: false },
@@ -152,6 +173,10 @@ const projectRequests = new ProjectRequestRegistry(() => state.selectedProjectId
 // Only the newest project selection may clear the shared status-loading flag;
 // a rapid A -> B switch must not let A's slower refresh reveal B as loaded.
 let statusLoadSequence = 0;
+
+// The run id the current bulk selection was made against. A refreshed analysis
+// (new run) invalidates the selection instead of carrying stale ids forward.
+let reviewMultiRunId: string | null = null;
 
 export function on(key: string, fn: Listener): () => void {
   let set = listeners.get(key);
@@ -307,6 +332,11 @@ export function openFindingInReview(kind: string, id: number): void {
  */
 export function setReviewListMode(mode: ReviewListMode): void {
   if (state.reviewListMode === mode) return;
+  // A selection made in one visible list must never silently carry identities
+  // from a different filter into a bulk action. Clear it with explicit feedback.
+  if (state.reviewMulti.active && state.reviewMulti.selected.length > 0) {
+    clearReviewMultiSelection(true);
+  }
   const previousMode = state.reviewListMode;
   state.reviewListMode = mode;
   const contract = state.contract;
@@ -339,6 +369,85 @@ export function setReviewListMode(mode: ReviewListMode): void {
     }
   }
   emit("reviewList");
+}
+
+// ---------------------------------------------------------------------------
+// Bulk selection (explicit multi-select mode)
+// ---------------------------------------------------------------------------
+
+function visibleReviewKeys(): string[] {
+  const contract = state.contract;
+  if (!contract) return [];
+  return reviewListFindings(contract.findings, state.reviewListMode).map((f) =>
+    findingKey(f.kind, f.finding_id),
+  );
+}
+
+/** Enter or leave multi-select mode without touching the active evidence row. */
+export function setReviewMultiMode(active: boolean): void {
+  if (active === state.reviewMulti.active) return;
+  if (!active) {
+    state.reviewMulti = disableReviewMulti(state.reviewMulti);
+    reviewMultiRunId = null;
+    emit("reviewMulti");
+    return;
+  }
+  const visible = visibleReviewKeys();
+  const preferred = state.selection.findingKey;
+  const focused = preferred && visible.includes(preferred) ? preferred : visible[0] ?? null;
+  state.reviewMulti = enableReviewMulti(state.reviewMulti, focused);
+  reviewMultiRunId = state.contract?.run.run_id ?? null;
+  emit("reviewMulti");
+}
+
+/** Toggle one finding; Ctrl-click uses the same stable toggle semantics. */
+export function toggleReviewMultiFinding(key: string): void {
+  const visible = visibleReviewKeys();
+  state.reviewMulti = toggleReviewMulti(state.reviewMulti, visible, key);
+  emit("reviewMulti");
+}
+
+/** Shift-click range from the anchor, optionally additive (Ctrl+Shift). */
+export function rangeReviewMultiFinding(key: string, additive: boolean): void {
+  const visible = visibleReviewKeys();
+  state.reviewMulti = rangeReviewMulti(state.reviewMulti, visible, key, additive);
+  emit("reviewMulti");
+}
+
+/** Focus one row without changing the selection. */
+export function focusReviewMultiFinding(key: string): void {
+  const visible = visibleReviewKeys();
+  state.reviewMulti = focusReviewMulti(state.reviewMulti, visible, key);
+  emit("reviewMulti");
+}
+
+/** Arrow-key movement through the displayed list (no selection change). */
+export function moveReviewMultiFocus(delta: number): void {
+  const visible = visibleReviewKeys();
+  state.reviewMulti = moveReviewFocus(state.reviewMulti, visible, delta);
+  emit("reviewMulti");
+}
+
+/** Select exactly the findings currently shown by the active list filter. */
+export function selectAllReviewMultiVisible(): void {
+  const visible = visibleReviewKeys();
+  state.reviewMulti = selectAllReviewMulti(state.reviewMulti, visible);
+  reviewMultiRunId = state.contract?.run.run_id ?? null;
+  emit("reviewMulti");
+}
+
+/** Clear the bulk selection but keep multi-select mode active. */
+export function clearReviewMultiSelection(notify = false): void {
+  state.reviewMulti = clearMultiSelection(state.reviewMulti);
+  emit("reviewMulti");
+  if (notify) toast(t("review.multi.filterCleared"), "info");
+}
+
+/** Toggle the focused finding's membership (Space). */
+export function toggleFocusedReviewMulti(): void {
+  const key = state.reviewMulti.focused;
+  if (!key) return;
+  toggleReviewMultiFinding(key);
 }
 
 // ---------------------------------------------------------------------------
@@ -519,6 +628,68 @@ export async function saveReview(): Promise<boolean> {
   }
 }
 
+/**
+ * Apply one reviewer decision to explicitly identified findings.
+ *
+ * The native batch is atomic; a refusal changes nothing. The result is applied
+ * only by re-reading the authoritative review contract, never by optimistic UI
+ * state. The caller owns the selection clear/exit so a success cannot silently
+ * change what the reviewer is looking at.
+ */
+export async function applyBulkReview(
+  status: string,
+  note: string | null,
+  items: BulkReviewItem[],
+): Promise<BulkReviewResult | null> {
+  const project = selectedProject();
+  if (!project || items.length === 0) return null;
+  const ticket = projectRequests.begin("reviewBulk", project.id);
+  state.reviewMulti = { ...state.reviewMulti, busy: true };
+  emit("reviewMulti");
+  try {
+    const result = await api.reviewFindingsBulk({
+      projectId: project.id,
+      status,
+      note: note?.trim() || null,
+      items,
+    });
+    if (!ticket.isCurrent()) return null;
+    projectRequests.invalidateKind("contract");
+    await loadContract(project.id);
+    if (result.unchanged > 0) {
+      toast(
+        t("review.bulk.successWithUnchanged", {
+          n: result.changed,
+          unchanged: result.unchanged,
+        }),
+        "success",
+      );
+    } else {
+      toast(t("review.bulk.success", { n: result.changed }), "success");
+    }
+    return result;
+  } catch (err) {
+    if (!ticket.isCurrent()) return null;
+    // One truthful message covers the whole atomic failure: nothing changed.
+    toast(
+      t("review.bulk.failed", {
+        n: items.length,
+        reason: errorMessage(err),
+      }),
+      "error",
+    );
+    // Re-read the authoritative state so stale UI can never masquerade as saved.
+    projectRequests.invalidateKind("contract");
+    await loadContract(project.id);
+    return null;
+  } finally {
+    if (ticket.isCurrent()) {
+      state.reviewMulti = { ...state.reviewMulti, busy: false };
+      emit("reviewMulti");
+    }
+  }
+}
+
 /** Load the append-only review history for one finding (supplementary data). */
 export async function loadReviewHistory(kind: string, id: number): Promise<void> {
   const project = selectedProject();
@@ -588,6 +759,8 @@ export async function selectProject(projectId: string): Promise<void> {
   state.selection = { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" };
   state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
   state.reviewListMode = "active";
+  state.reviewMulti = emptyReviewMulti();
+  reviewMultiRunId = null;
   state.reviewHistory = {};
   state.reviewHistoryLoading = null;
   emit(
@@ -600,6 +773,7 @@ export async function selectProject(projectId: string): Promise<void> {
     "reviewDraft",
     "reviewHistory",
     "reviewList",
+    "reviewMulti",
     "job",
   );
   try {
@@ -730,6 +904,28 @@ export async function loadContract(projectId?: string): Promise<void> {
     const contract = await api.readReviewContract(id);
     if (!ticket.isCurrent()) return;
     state.contract = contract;
+    // A refreshed analysis is a different run: every bulk identity from the
+    // previous run is invalid. Within the same run, drop only identities that
+    // no longer exist and keep the explicit mode.
+    const runChanged =
+      reviewMultiRunId !== null && reviewMultiRunId !== contract.run.run_id;
+    reviewMultiRunId = contract.run.run_id;
+    if (state.reviewMulti.active) {
+      if (runChanged) {
+        state.reviewMulti = emptyReviewMulti();
+      } else {
+        state.reviewMulti = pruneReviewMulti(
+          state.reviewMulti,
+          reviewListFindings(contract.findings, state.reviewListMode).map((f) =>
+            findingKey(f.kind, f.finding_id),
+          ),
+        );
+      }
+      emit("reviewMulti");
+    } else if (runChanged) {
+      state.reviewMulti = emptyReviewMulti();
+      emit("reviewMulti");
+    }
     const currentKey = state.selection.findingKey;
     const current =
       currentKey === null
