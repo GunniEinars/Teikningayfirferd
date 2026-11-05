@@ -50,7 +50,24 @@ Record: `BULK_REVIEW_RELEASE_ACCEPTANCE.md`; evidence:
   the deterministic assistant agreeing with the persisted state; 0 console/page/
   request errors. Full Python 2910 passed / 20 skipped (one pre-existing
   `run_liveness.py: socket` audit failure); desktop typecheck/contracts, Rust
-  library 171 passed and packaging guards passed.
+  173 unit + 3 integration passed (1 ignored) and packaging guards passed.
+- **Release 0.9.3 built, installed and delivered.** Clean commit
+  `f7b7b6f664df6813b2a8d0f609ef32b062b90c57`; release-channel installer
+  `Teikningayfirferd-Setup-0.9.3-x64.exe`, 342,711,263 bytes, SHA-256
+  `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D`
+  (unsigned), complete OCR payload (3 verified models + marker) and offline
+  WebView2 1.3.307.15. Installed over 0.9.2 with standard-user permissions after
+  a verified backup (2,823 files / 664,098,538 bytes / 18 databases); all 18 main
+  databases remained byte-identical (composite `00da6ddb…`) with unchanged
+  totals. Installed evidence: 5/5 read-only UI journeys, 5/5 installed-engine
+  bulk changes on a disposable fixture, real local OCR (1 region / 1 OCR
+  annotation / 1 corroborated comparison / 0 model responses), native Core 3A/3B
+  contracts, both PDF report kinds (6/82 pages) and the assistant reporting 5
+  rejected. Delivered to `D:\Teikningayferd-0.9.3` with `SHA256SUMS.txt`,
+  Icelandic instructions and limitations; USB hash recomputed and matched, then
+  ejected. Verdict: READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT (unsigned), NOT
+  READY FOR GENERAL SIGNED DISTRIBUTION. See
+  `BULK_REVIEW_RELEASE_ACCEPTANCE.md` and `snapshots/bulk_review/`.
 
 ## FINAL UI TRUTH AND PILOT POLISH (2026-11-03)
 

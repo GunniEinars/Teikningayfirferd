@@ -82,7 +82,7 @@ Current results (this repository state):
   fallback when a single-process run stalls.
 - Python (historical, single process, before CORE-Q1): **1884 passed, 6 skipped,
   0 failed** (Phase 30 architecture regressions plus the Phase 25/27/29 coverage).
-- Rust (RESULTS BULK REVIEW): **171 library tests passed, 0 failed** for the
+- Rust (RESULTS BULK REVIEW): **173 unit tests passed, 0 failed, 1 ignored; 3 integration tests passed** for the
   bulk command/validation additions; the full shell/integration execution is
   recorded in `BULK_REVIEW_RELEASE_ACCEPTANCE.md`.
 - Rust (historical): **157 passed, 0 failed, 1 ignored** (154 library/shell

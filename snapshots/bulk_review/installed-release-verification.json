@@ -1,0 +1,138 @@
+{
+  "product": "Teikningayfirferð",
+  "version": "0.9.3",
+  "channel": "release",
+  "mode": "installed",
+  "source_commit": "f7b7b6f664df6813b2a8d0f609ef32b062b90c57",
+  "source_dirty": false,
+  "built_at_utc": "2026-11-05T12:18:46Z",
+  "installer": {
+    "file": "Teikningayfirferd-Setup-0.9.3-x64.exe",
+    "bytes": 342711263,
+    "sha256": "91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D",
+    "signature": "NotSigned",
+    "defender": "no threats found on identical installer bytes (local scan; not vendor certification)"
+  },
+  "installed": {
+    "version": "0.9.3",
+    "main_exe_sha256": "2F747D734756C3549015A6BD9A98F15FC569139C139ED518F5C1EC3DDDE0171C",
+    "engine_exe_sha256": "DB7FB6078D0B4AA561D9350DB32335E2F8F3E5D5C89B23EB15C92D4FCEC2F370",
+    "engine_tree_sha256": "5fb10f76c9c6573696e6ee01d737ffbcda8dbf940b3611188e833640a2134230",
+    "engine_files": 128,
+    "ocr_marker_sha256": "6BA0884DE7098CBC4157C191D9D967C2FCF2F034B6CF1B55870CCD14BB8D03C6",
+    "defender": "no threats found for installed main and engine executables (local scan)"
+  },
+  "ocr": {
+    "status": "available",
+    "frozen_build": true,
+    "qualification_authorized": true,
+    "models_verified": true,
+    "model_count": 3,
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "runtime": "onnxruntime 1.31.0 / CPUExecutionProvider",
+    "synthetic_inference": {
+      "run_id": "run-20261105-122700-1b8ae4cd",
+      "pages": 2,
+      "ocr_required_pages": 1,
+      "ocr_completed_pages": 1,
+      "ocr_regions_total": 1,
+      "ocr_regions_completed": 1,
+      "dimension_annotations_total": 12,
+      "dimension_annotations_native": 11,
+      "dimension_annotations_ocr": 1,
+      "ocr_geometry_corroborated": 1,
+      "ocr_comparison_admitted": 1,
+      "visual_model_responses": 0,
+      "detect_findings": 2,
+      "network_provider_calls": 0
+    }
+  },
+  "native_contracts": {
+    "core3a": {
+      "contract_ok": true,
+      "findings": 2,
+      "comparisons_in_contract": 12
+    },
+    "core3b": {
+      "contract_ok": true,
+      "findings": 3,
+      "comparisons_in_contract": 12
+    }
+  },
+  "installed_bulk_engine": {
+    "fixture": "disposable synthetic 38-finding CORE-RESULTS-9 copy",
+    "status": "rejected",
+    "requested": 5,
+    "changed": 5,
+    "unchanged": 0,
+    "selected_ids_revision_before": 0,
+    "selected_ids_revision_after": 1,
+    "unselected_unreviewed_revisions": 0,
+    "independent_review_events": 5,
+    "shared_note_recorded_per_finding": true
+  },
+  "installed_reports": {
+    "management": {
+      "pages": 6,
+      "findings": 38,
+      "reviewer_decisions_represented": true
+    },
+    "detailed": {
+      "pages": 82,
+      "findings": 38,
+      "reviewer_decisions_represented": true,
+      "shared_note_present": true
+    }
+  },
+  "installed_assistant": {
+    "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+    "intent": "findings.rejected",
+    "answer": "5 athugasemdum hefur verið hafnað.",
+    "matches_authoritative_state": true
+  },
+  "installed_ui_readonly": {
+    "record": "installed-ui-readonly.json",
+    "journeys_passed": 5,
+    "journeys_total": 5,
+    "findings_visible": 38,
+    "single_click_pdf_panes": 2,
+    "bulk_selected": 3,
+    "confirmation_cancelled": true,
+    "statuses_unchanged": true,
+    "writes_to_main_data": false,
+    "note": "Installed project identifier and screenshots are withheld because they show installed project metadata/drawing content."
+  },
+  "main_data": {
+    "pre_upgrade_backup_created": true,
+    "backup_original_files": 2823,
+    "backup_original_bytes": 664098538,
+    "database_count": 18,
+    "pre_post_database_composite_sha256": "00da6ddb0d68f73aff6b40be6c7721505b8a28f214c9ea41aa71c7183cb16852",
+    "pre_post_database_composite_match": true,
+    "integrity_failures": 0,
+    "totals_pre_and_post": {
+      "runs": 18,
+      "findings": 161,
+      "visual_findings": 542,
+      "review_events": 8
+    },
+    "main_database_bytes_unchanged": true,
+    "note": "SQLite -wal/-shm sidecars were touched by read-only audit opens; all 18 main .sqlite3 files are byte-identical before and after."
+  },
+  "usb": {
+    "destination_folder": "D:\\Teikningayferd-0.9.3",
+    "installer_sha256_on_usb": "91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D",
+    "verified_after_copy": true,
+    "files": [
+      "Teikningayfirferd-Setup-0.9.3-x64.exe",
+      "LEIDBEININGAR_IS.md",
+      "THAKMARKANIR_IS.md",
+      "SHA256SUMS.txt",
+      "BUILD-INFO.json"
+    ],
+    "unrelated_contents_preserved": true,
+    "ejected": true
+  },
+  "verdict": "READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT (unsigned); NOT READY FOR GENERAL SIGNED DISTRIBUTION"
+}

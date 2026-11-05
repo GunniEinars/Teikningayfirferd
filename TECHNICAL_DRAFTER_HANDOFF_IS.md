@@ -1,4 +1,4 @@
-# Teikningayfirferð 0.9.2 — leiðbeiningar fyrir teiknara
+# Teikningayfirferð 0.9.3 — leiðbeiningar fyrir teiknara
 
 Þetta er leiðarvísir fyrir þá sem fá Teikningayfirferð til að fara yfir
 teikningasöfn. Forritið er **staðbundið** á Windows: það þarf hvorki API-lykil né
@@ -20,7 +20,10 @@ nettengingu til að greina teikningar, svara spurningum eða búa til skýrslur.
   sér er ekki nægileg sönnun fyrir verkfræðilegum samanburði.
 - Sýnir niðurstöður sem **athugasemdir** með sönnunargögnum. Þær eru tillögur sem
   þú þarft að yfirfara; forritið merkir ekkert sjálfkrafa sem staðfesta villu.
-- Leyfir þér að samþykkja, hafna eða fresta athugasemd og skrifa athugasemd.
+- Leyfir þér að samþykkja, hafna, fresta eða merkja athugasemd sem leysta og
+  skrifa athugasemd.
+- Leyfir þér að velja margar athugasemdir og beita einni yfirferðarákvörðun á
+  allar í einni aðgerð, með staðfestingu og nákvæmri talningu.
 - Býr til stjórnendayfirlit og ítarlega verkfræðiskýrslu (PDF).
 - Svarar spurningum um **þessa tilteknu yfirferð** út frá skráðum gögnum hennar.
 
@@ -65,6 +68,32 @@ valin og heimiluð; API-lykill einn og sér kveikir ekki á neinu.
   **Þarfnast frekari rannsóknar**, skrifaðu athugasemd ef þú vilt og vistaðu.
   Ákvörðunin varðveitist þótt forritinu sé lokað og opnað aftur.
 
+### 3.1 Velja margar og lotuyfirferð
+
+1. Veldu **Velja margar** við hliðina á síunni. Gátreitur birtist við hverja
+   athugasemd og tækjastika ofan við listann.
+2. Veldu athugasemdir:
+   - venjulegur smellur velur/afvelur eina;
+   - **Ctrl+smellur** bætir við eða fjarlægir eina;
+   - **Shift+smellur** velur samhangandi bil frá síðasta vali;
+   - **Ctrl+Shift+smellur** bætir bilinu við fyrra val;
+   - **Ctrl+A** velur allar sýnilegar athugasemdir þegar listinn hefur fókus;
+   - **Space** velur/afvelur fókusröðina; örvar færa fókus án vals;
+   - **Escape** hreinsar val; annað Escape lokar fjölvali.
+3. Veldu **Staðfesta**, **Hafna**, **Frekari rannsókn** eða **Leyst** á
+   tækjastikunni.
+4. Í staðfestingarglugganum sérðu nákvæman fjölda þeirra sem breytast og þeirra
+   sem eru þegar í þeirri stöðu. Þú getur skrifað eina sameiginlega skýringu;
+   hún er skráð á hverja athugasemd fyrir sig. Ef hún er auð helst fyrra
+   minnisblað hverrar athugasemdar.
+5. Veldu **Framkvæma á N**. Aðgerðin er öll eða engin. Ef ein athugasemd hefur
+   breyst í millitíðinni breytist ekkert og þú færð skýra villu; endurhlaða skal
+   og reyna aftur.
+
+Fjölval breytir ekki vélrænum sönnunargögnum, samanburðarreglum eða flokkun.
+Yfirferðarákvörðun er alltaf mannleg. `Leyst` er yfirferðarstaða, ekki vélræn
+staðfesting á ósamræmi.
+
 ## 4. Spyrja spurninga um yfirferðina
 
 Í **Niðurstöðum** er reiturinn **Spyrja um yfirferðina**. Þar geturðu spurt á
@@ -102,7 +131,7 @@ ekki út frá öðru verkefni eða annarri keyrslu.
    er ekki breytt.
 6. Bæði stjórnendayfirlitið og ítarlega verkfræðiskýrslan nota sama native
    Windows-vistunarglugga. Ítarlega skýrslan hefur verið staðfest í uppsettu
-   0.9.2 forritinu.
+   0.9.0/0.9.2 forritinu; í 0.9.3 var hún byggð með uppsettu vélinni (82 síður).
 
 ## 6. Hvað er ekki tryggt
 
@@ -151,16 +180,18 @@ viðskiptavina í tölvupósti eða á almennan vettvang.
 
 ## 8. Staða þessarar prófunarútgáfu
 
-- Útgáfa: **0.9.2**
-- Uppsetningarforrit: `Teikningayfirferd-Setup-0.9.2-x64.exe`
+- Útgáfa: **0.9.3**
+- Uppsetningarforrit: `Teikningayfirferd-Setup-0.9.3-x64.exe`
 - SHA-256:
-  `7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B`
-- Stærð: 342.339.279 bæti.
+  `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D`
+- Stærð: 342.711.263 bæti.
 - Óundirritað; ætlað fyrir **stýrða staðbundna prófun** með leyfi.
+- Nýtt í 0.9.3: fjölval og lotuyfirferð (sjá kafla 3.1). Eldra einstaklings-
+  vinnuflæði er óbreytt.
 - Ekki dreifa, setja yfir aðaluppsetningu á annarri vél, merkja eða birta án
   sérstaks leyfis. Ef öryggisstefna fyrirtækisins leyfir ekki óundirritað
   uppsetningarforrit skal stöðva uppsetninguna og tilkynna það.
 
 Nánari tæknileg atriði og það sem enn er óstaðfest eru í
-`FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md` og
-`FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.
+`BULK_REVIEW_RELEASE_ACCEPTANCE.md`, `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`
+og `FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.

@@ -5,10 +5,10 @@ Scope: multi-selection and bulk reviewer decisions in the Drawing Review
 (`Teikningayfirferð`) Results workspace; release build, installed acceptance and
 USB handoff.
 
-Status: **SOURCE, AUTOMATED TESTS AND NATIVE SOURCE-APP ACCEPTANCE PASS. RELEASE
-AND INSTALLED ACCEPTANCE ARE RECORDED BELOW WHEN COMPLETED.** This is an
-implementer's record, not an independent adversarial review or organizational
-certification.
+Status: **PASSED FOR CONTROLLED TECHNICAL-DRAFTER PILOT.** Source, automated
+tests, native source-app acceptance, release build, installed 0.9.3 acceptance
+and USB delivery are recorded below. This is an implementer's record, not an
+independent adversarial review or organizational certification.
 
 ## 1. Exact source changes and architecture reuse
 
@@ -132,7 +132,7 @@ python -m pytest tests -q
 - Desktop: typecheck clean; 145/145 layout checks; review-list, analysis,
   analysis-copy, assistant-context, bulk selection and bulk wiring contracts
   pass.
-- Rust library: **171 passed, 0 failed**.
+- Rust: **173 unit + 3 integration passed, 0 failed, 1 ignored**.
 - Packaging guards: release publication, qualification, toolchain and installer
   hooks pass. `workspace_paths.tests.ps1` retains its documented 3
   environment failures for mojibake sibling folders; this is not a bulk-review
@@ -184,24 +184,105 @@ shared note. The deterministic assistant answered
 
 ## 7. Installed release version and hashes
 
-_Pending build and installed acceptance. The target is release-channel 0.9.3
-with the full OCR payload and offline WebView2, built from the exact committed
-source checkpoint below._
+The release was built with the existing release process from clean commit
+`f7b7b6f664df6813b2a8d0f609ef32b062b90c57` (`source_dirty=false`,
+`source_override=false`) using:
+
+```powershell
+.\build_release.ps1 -Mode installed -Channel release -Version 0.9.3 `
+    -OfflineWebView2 -ReleaseOcr
+```
+
+with `.venv-ocr` on PATH (Python 3.12.10 / PyInstaller 6.22.3 / hooks 2026.9).
+
+| Artifact | Value |
+|---|---|
+| Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.9.3-x64.exe` |
+| Installer bytes | 342,711,263 |
+| Installer SHA-256 | `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D` |
+| Main executable SHA-256 | `2F747D734756C3549015A6BD9A98F15FC569139C139ED518F5C1EC3DDDE0171C` |
+| Engine executable SHA-256 | `DB7FB6078D0B4AA561D9350DB32335E2F8F3E5D5C89B23EB15C92D4FCEC2F370` |
+| Engine tree SHA-256 | `5fb10f76c9c6573696e6ee01d737ffbcda8dbf940b3611188e833640a2134230` |
+| Engine files | 128 |
+| OCR marker SHA-256 | `6BA0884DE7098CBC4157C191D9D967C2FCF2F034B6CF1B55870CCD14BB8D03C6` |
+| OCR models | cls `E47ACEDF…`, det `090F04AB…`, rec `6F327246…` (3 verified) |
+| Offline WebView2 | 1.3.307.15, `62863F0F…`, Microsoft signer valid |
+| Signature | `NotSigned` |
+| Defender | No threats on identical installer bytes, installed main exe or `bim_bridge.exe` (local scan; not vendor certification) |
+
+The manifest is `dist/phase6c/release/build-manifest-0.9.3.json`. No source
+version files remain modified after the build (clean tree).
 
 ## 8. OCR/native/assistant/report regression verification
 
-_Pending the frozen release build and installed run. Source-level evidence is in
-section 5; no claim is made here until the installed artifact is exercised._
+All of this was exercised through the **installed frozen engine**, not the
+source Python environment:
+
+- **OCR:** `ocr-status` reported `available`, frozen build, qualification
+  authorized, three models verified, ONNX Runtime 1.31.0 CPU. A fresh run on a
+  disposable synthetic scanned source performed real local OCR: 2 pages, 1 OCR
+  region required/completed, 12 dimension annotations (11 native + 1 OCR), 1
+  OCR annotation geometry-corroborated, 1 OCR-assisted V1 comparison admitted,
+  and **0** `visual_model_responses`. No provider or network path was used.
+- **Native contracts:** installed `review-contract` succeeded on the preserved
+  synthetic Core 3A/3B data (2 and 3 findings, 12 comparisons represented in
+  each contract) with no schema change.
+- **Bulk decisions:** installed `review-findings-bulk` on a disposable copy of
+  the 38-finding fixture changed exactly 5 of 5 selected unreviewed findings,
+  left the 14 unselected unreviewed findings at revision 0, preserved the 19
+  pre-existing accepted findings, appended 5 independent review events and
+  recorded the shared note on each selected finding.
+- **Reports:** installed `review-report` produced the management report
+  (6 pages, 38 findings, reviewer decisions in aggregate) and the detailed
+  report (82 pages, 38 findings, `Hafnað` rows and the shared note present).
+- **Assistant:** installed `review-assistant` answered
+  `5 athugasemdum hefur verið hafnað.` for intent `findings.rejected`, matching
+  the authoritative state.
+- **Native installed UI, read-only:** 5/5 journeys on an installed 38-finding
+  project — ordinary single click (2 PDF panes, detail panel), enter
+  multi-select (38 checkboxes, active evidence unchanged), 3-row Ctrl selection,
+  confirmation with exact affected list, cancel (no status changed), and exit.
+  No review write was made to MAIN. The installed project identifier and
+  screenshots are withheld because they show installed project metadata and
+  drawing content; the aggregate result is
+  `snapshots/bulk_review/installed-ui-readonly.json`.
 
 ## 9. MAIN backup and installed-upgrade results
 
-_Pending. MAIN is currently 0.9.2; no installed data has been modified by this
-slice yet._
+- MAIN was 0.9.2 (`%LOCALAPPDATA%\Teikningayfirferð`, exe
+  `C540DA47…`, data root `%LOCALAPPDATA%\Teikningayfirferd`).
+- A verified backup was created while the application was closed:
+  `%LOCALAPPDATA%\Teikningayfirferd-backup-0.9.2-20261105-121930`
+  (2,823 files, 664,098,538 bytes, 18 SQLite databases, all integrity checks
+  `ok`, 161 findings / 542 visual findings / 8 review events).
+- The installer ran silently with the current user's standard permissions
+  (no administrator elevation). Installed version is **0.9.3**; the installed
+  main and engine hashes match the manifest above.
+- After upgrade, all 18 main `.sqlite3` files are **byte-identical** to the
+  backup: composite SHA-256
+  `00da6ddb0d68f73aff6b40be6c7721505b8a28f214c9ea41aa71c7183cb16852` before and
+  after; 0 integrity failures; row totals unchanged (18 runs / 161 findings /
+  542 visual findings / 8 review events). Only SQLite `-wal`/`-shm` sidecars
+  changed from read-only audit opens. Evidence:
+  `snapshots/bulk_review/installed-pre-upgrade.json`,
+  `installed-post-upgrade.json` and `installed-release-verification.json`.
+- Existing review decisions remain available (the installed read-only UI
+  displayed existing statuses; no write was performed).
 
 ## 10. USB hash and delivery record
 
-_Pending. The connected USB device will be discovered rather than assumed, and
-the installer SHA-256 will be recomputed directly on the USB._
+- The USB device was discovered rather than assumed: one removable USB volume,
+  `D:`, FAT32, 15,713,239,040 bytes, 15,037,431,808 bytes free at discovery.
+- Unrelated contents were preserved. A new version-specific folder was created:
+  `D:\Teikningayferd-0.9.3`. The existing `D:\Teikningayferd-0.9.2` and
+  `D:\Forritun` folders were not modified.
+- Contents: `Teikningayfirferd-Setup-0.9.3-x64.exe`,
+  `LEIDBEININGAR_IS.md`, `THAKMARKANIR_IS.md`, `SHA256SUMS.txt`,
+  `BUILD-INFO.json`.
+- The installer copy was re-hashed **directly on the USB**:
+  `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D` — identical
+  to the release artifact.
+- The volume was ejected safely; `D:` is no longer accessible after ejection.
 
 ## 11. Remaining limitations
 
@@ -217,10 +298,25 @@ the installer SHA-256 will be recomputed directly on the USB._
 - The shared explanation is one optional note per action. There is no per-finding
   note editor inside the bulk dialog.
 - No new schema; existing databases and review events are unchanged.
+- Installed MAIN was exercised read-only for the UI journeys. Bulk write
+  persistence was proven with the installed frozen engine on a disposable
+  fixture, not by writing to MAIN. A real re-analysis run change was not driven
+  through the installed UI. Native Save As was not re-automated in this slice;
+  both report builders were run through the installed engine.
+- The installed UI screenshots are intentionally not committed because they show
+  installed project metadata and drawing content. Synthetic-fixture screenshots
+  are committed instead.
 
 ## 12. Final controlled-pilot verdict
 
-**SOURCE IMPLEMENTATION, AUTOMATED TESTS AND NATIVE SOURCE-APP ACCEPTANCE:
-PASSED.** Release/install/USB verdict is recorded after the release gates in
-sections 7–10. The feature is not presented as independently reviewed or as
-signed general distribution.
+**READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT** — unsigned, policy-permitted
+local use. **NOT READY FOR GENERAL SIGNED DISTRIBUTION.**
+
+The release-channel 0.9.3 installer was built from clean commit `f7b7b6f`,
+installed with standard-user permissions over 0.9.2, preserved all 18 main
+databases byte-for-byte, passed installed OCR/native/bulk/report/assistant
+verification, and was delivered with a recomputed hash to
+`D:\Teikningayferd-0.9.3` on the USB.
+
+This verdict is the implementer's evidence record, not independent adversarial
+review, human certification or vendor signing.
