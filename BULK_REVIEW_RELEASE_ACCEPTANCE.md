@@ -131,7 +131,9 @@ python -m pytest tests -q
   slice.
 - Desktop: typecheck clean; 145/145 layout checks; review-list, analysis,
   analysis-copy, assistant-context, bulk selection and bulk wiring contracts
-  pass.
+  pass. `test:layout:browser` retains the same 3 pre-existing `verkefni`
+  closed-`<details>` harness failures recorded in CORE-AI-6R; the rendered review
+  interactions themselves pass and this is not a bulk-review regression.
 - Rust: **173 unit + 3 integration passed, 0 failed, 1 ignored**.
 - Packaging guards: release publication, qualification, toolchain and installer
   hooks pass. `workspace_paths.tests.ps1` retains its documented 3
