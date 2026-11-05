@@ -1167,6 +1167,13 @@ class Fonts:
         self.reg = fitz.Font(fontfile=reg) if reg else fitz.Font("helv")
         self.bold = fitz.Font(fontfile=self.bold_path) if self.bold_path else fitz.Font("hebo")
         self.unicode_safe = bool(reg)
+        # ``Font.text_length`` is authoritative but very slow (~0.3 ms/call):
+        # the detailed report measures text tens of thousands of times while
+        # wrapping. A glyph's advance is layout-independent, so cache the
+        # per-code-point advance once and sum it. ``sum(advances) * fontsize``
+        # is exactly what ``text_length`` computes (verified for every code
+        # point in the report's reachable range), so line breaking is unchanged.
+        self._advances: dict[tuple[bool, int], float] = {}
 
     def apply(self, page) -> None:
         if self.regular_path:
@@ -1227,7 +1234,22 @@ class Fonts:
         raw = "" if text is None else str(text)
         font = self.bold if bold else self.reg
         measured = raw if self._needs_unicode_text(raw, bold) else self.sanitize(raw)
-        return float(font.text_length(measured, fontsize=size))
+        total = 0.0
+        advances = self._advances
+        for ch in measured:
+            key = (bold, ord(ch))
+            advance = advances.get(key)
+            if advance is None:
+                # Em-relative advance, exactly the quantity ``text_length``
+                # scales by ``fontsize``. Fall back to the authoritative call
+                # for any code point PyMuPDF refuses to report directly.
+                try:
+                    advance = float(font.glyph_advance(ord(ch)))
+                except Exception:
+                    advance = float(font.text_length(ch, fontsize=1.0))
+                advances[key] = advance
+            total += advance
+        return float(total * size)
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,157 @@
+{
+  "generated_at": "2026-11-05T00:00:00+00:00",
+  "cases": [
+    {
+      "case": "management-default",
+      "pages": [
+        6,
+        6
+      ],
+      "bytes": [
+        156128,
+        156128
+      ],
+      "page_text_identical": true,
+      "placed_images_identical": true,
+      "drawings_and_markers_identical": true,
+      "evidence_images": [
+        4,
+        4
+      ],
+      "evidence_unavailable": [
+        0,
+        0
+      ],
+      "buckets": [
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        },
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        }
+      ]
+    },
+    {
+      "case": "management-verkis",
+      "pages": [
+        6,
+        6
+      ],
+      "bytes": [
+        164397,
+        164397
+      ],
+      "page_text_identical": true,
+      "placed_images_identical": true,
+      "drawings_and_markers_identical": true,
+      "evidence_images": [
+        4,
+        4
+      ],
+      "evidence_unavailable": [
+        0,
+        0
+      ],
+      "buckets": [
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        },
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        }
+      ]
+    },
+    {
+      "case": "detailed-default",
+      "pages": [
+        82,
+        82
+      ],
+      "bytes": [
+        338962,
+        338962
+      ],
+      "page_text_identical": true,
+      "placed_images_identical": true,
+      "drawings_and_markers_identical": true,
+      "evidence_images": [
+        76,
+        76
+      ],
+      "evidence_unavailable": [
+        0,
+        0
+      ],
+      "buckets": [
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        },
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        }
+      ]
+    },
+    {
+      "case": "detailed-verkis",
+      "pages": [
+        83,
+        83
+      ],
+      "bytes": [
+        382704,
+        382703
+      ],
+      "page_text_identical": true,
+      "placed_images_identical": true,
+      "drawings_and_markers_identical": true,
+      "evidence_images": [
+        76,
+        76
+      ],
+      "evidence_unavailable": [
+        0,
+        0
+      ],
+      "buckets": [
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        },
+        {
+          "confirmed": 19,
+          "investigation": 1,
+          "unreviewed": 18,
+          "rejected": 0,
+          "stale": 0
+        }
+      ]
+    }
+  ]
+}

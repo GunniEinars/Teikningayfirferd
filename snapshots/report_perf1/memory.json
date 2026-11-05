@@ -1,0 +1,10 @@
+﻿{
+    "case":  "detailed/default, all, history, 82 pages, clean host",
+    "before_peak_working_set_bytes":  107548672,
+    "before_peak_working_set_mb":  102.6,
+    "after_peak_working_set_bytes":  108326912,
+    "after_peak_working_set_mb":  103.3,
+    "delta_mb":  0.7,
+    "before_wall_seconds":  18.296,
+    "after_wall_seconds":  5.58
+}

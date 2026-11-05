@@ -959,9 +959,15 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    (management and detailed) from the persisted review contract; the desktop
    Results card calls `generate_review_report` → `bim_bridge.py review-report`
    → `build_review_report_pdf` and writes the path chosen in the native Save As
-   dialog. `findings_report.py` / `visual_reporting.py` are separate
+   dialog.    `findings_report.py` / `visual_reporting.py` are separate
    machine-readable JSON projections for the bridge/CLI, not a second PDF
    pipeline.
+   **Text measurement (REPORT-PERF-1):** `Fonts.width` sums cached
+   per-code-point glyph advances instead of calling PyMuPDF `Font.text_length`
+   for every wrapped line/table cell. The arithmetic is identical to
+   `text_length`, so layout is unchanged; it removes the dominant detailed-report
+   cost (35,141 slow calls on the 82-page fixture). See
+   `REPORT_PERFORMANCE_INVESTIGATION.md`.
    **Branding (Phase 25):** the Verkís template places the operator-supplied
    authentic `bim_engine/assets/verkis-logo.png` (SHA-256
    `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its

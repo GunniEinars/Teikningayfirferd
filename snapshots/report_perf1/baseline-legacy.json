@@ -1,0 +1,81 @@
+{
+  "runs": [
+    {
+      "legacy_width": true,
+      "kind": "detailed",
+      "template": "default",
+      "scope": "all",
+      "include_history": true,
+      "include_evidence": true,
+      "total_s": 19.122,
+      "collect_report_data_s": 0.169,
+      "render_report_s": 18.806,
+      "save_s": 0.148,
+      "pages": 82,
+      "evidence_images": 76,
+      "bytes": 338971,
+      "stage_calls": {
+        "collect_report_data": 1,
+        "Fonts.width": 35141,
+        "Fonts.insert": 3377,
+        "Writer.text": 441,
+        "Writer.table": 48,
+        "Writer.key_values": 63,
+        "EvidenceRenderer.render_side": 76,
+        "Writer.image": 76,
+        "render_report": 1
+      },
+      "stage_seconds": {
+        "collect_report_data": 0.169,
+        "Fonts.width": 14.351,
+        "Fonts.insert": 2.816,
+        "Writer.text": 13.711,
+        "Writer.table": 2.459,
+        "Writer.key_values": 0.964,
+        "EvidenceRenderer.render_side": 0.969,
+        "Writer.image": 0.993,
+        "render_report": 18.806
+      }
+    },
+    {
+      "legacy_width": true,
+      "kind": "detailed",
+      "template": "default",
+      "scope": "all",
+      "include_history": true,
+      "include_evidence": true,
+      "total_s": 18.825,
+      "collect_report_data_s": 0.05,
+      "render_report_s": 18.639,
+      "save_s": 0.136,
+      "pages": 82,
+      "evidence_images": 76,
+      "bytes": 338971,
+      "stage_calls": {
+        "collect_report_data": 1,
+        "Fonts.width": 35141,
+        "Fonts.insert": 3377,
+        "Writer.text": 441,
+        "Writer.table": 48,
+        "Writer.key_values": 63,
+        "EvidenceRenderer.render_side": 76,
+        "Writer.image": 76,
+        "render_report": 1
+      },
+      "stage_seconds": {
+        "collect_report_data": 0.05,
+        "Fonts.width": 14.215,
+        "Fonts.insert": 2.843,
+        "Writer.text": 13.653,
+        "Writer.table": 2.426,
+        "Writer.key_values": 0.941,
+        "EvidenceRenderer.render_side": 0.928,
+        "Writer.image": 0.986,
+        "render_report": 18.639
+      }
+    }
+  ],
+  "mean_total_s": 18.974,
+  "min_total_s": 18.825,
+  "max_total_s": 19.122
+}

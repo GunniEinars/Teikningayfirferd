@@ -1,0 +1,62 @@
+{
+  "endpoint": "http://127.0.0.1:9334",
+  "url": "http://tauri.localhost/",
+  "title": "Teikningayfirferð",
+  "mode": "save",
+  "kind": "detailed",
+  "template": "default",
+  "scope": "all",
+  "history": true,
+  "select_values_before": [
+    "all",
+    "management",
+    "default"
+  ],
+  "checkboxes_before": [
+    {
+      "text": "Niðurstöður sem þarfnast frekari rannsóknar",
+      "checked": true
+    },
+    {
+      "text": "Óyfirfarnar niðurstöður",
+      "checked": true
+    },
+    {
+      "text": "Hafnaðar eða leystar niðurstöður",
+      "checked": true
+    },
+    {
+      "text": "Úreltar niðurstöður",
+      "checked": true
+    },
+    {
+      "text": "Söguskrá yfirferðar",
+      "checked": false
+    },
+    {
+      "text": "Myndræn sönnunargögn (úrklippur)",
+      "checked": true
+    }
+  ],
+  "history_checked": true,
+  "click_to_busy_ms": 56,
+  "busy_label": "Bý til skýrslu…",
+  "click_to_settled_ms": 14687,
+  "settled_text_present": true,
+  "timer": {
+    "tick": 293,
+    "max_gap_ms": 63.799999952316284,
+    "elapsed_ms": 14689.099999904633
+  },
+  "success_toast_present": true,
+  "cancel_toast_present": false,
+  "reported_page_count": 82,
+  "generate_label_after": "Búa til yfirferðarskýrslu",
+  "console_errors": [],
+  "output": {
+    "bytes": 339415,
+    "birth_ms": 1793893019601.6084,
+    "modified_ms": 1793893024271.7673,
+    "write_window_ms": 4670
+  }
+}

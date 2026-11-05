@@ -1,0 +1,33 @@
+{
+  "review_state_identical": true,
+  "review_event_count": [
+    2,
+    2
+  ],
+  "finding_count": [
+    38,
+    38
+  ],
+  "pdfs": [
+    {
+      "file": "final-detailed.pdf",
+      "pages": 82,
+      "bytes": 339415,
+      "sha256": "983c98f778848292106bc77311e67932fa86d95b6ddad577083c682bde02fe21",
+      "placed_images": 76,
+      "evidence_sections": 38,
+      "detailed_group_headers": 5,
+      "reported_total_38": true
+    },
+    {
+      "file": "final-management.pdf",
+      "pages": 6,
+      "bytes": 156255,
+      "sha256": "07a508e69450a7b2f776bbcc69d1edc1ec5520d92bf2ffdf8120bb8c0d4c07cf",
+      "placed_images": 4,
+      "evidence_sections": 0,
+      "detailed_group_headers": 0,
+      "reported_total_38": true
+    }
+  ]
+}
