@@ -1,0 +1,253 @@
+{
+  "task": "BULK-REVIEW installed 0.9.3 restart, persistence, reports and assistant acceptance",
+  "environment": "installed 0.9.3 Tauri/WebView2 app after a full process restart, isolated roots, real UI + SQLite verification",
+  "fixture_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed",
+  "project_id": "prj-coreresults9a01",
+  "database": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\engine\\prj-coreresults9a01\\data\\bim_review.sqlite3",
+  "reports": {
+    "management": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\reports\\bulk-review-management.pdf",
+    "detailed": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\reports\\bulk-review-detailed.pdf"
+  },
+  "journeys": {
+    "restart_persisted_state": {
+      "status": "PASS",
+      "findings_visible": 38,
+      "authoritative_total": 38,
+      "authoritative_counts": {
+        "accepted": 14,
+        "rejected": 8,
+        "deferred": 4,
+        "unreviewed": 12
+      },
+      "authoritative_events": 14,
+      "ui_statuses_match_authoritative": true,
+      "multi_select_off_on_restart": true
+    },
+    "restart_rejected_evidence": {
+      "status": "PASS",
+      "active": "visual_finding:2",
+      "pdfPanes": 2,
+      "markersPerPane": [
+        1,
+        1
+      ],
+      "detail_has_rejected_status": true,
+      "detail_has_shared_note": true
+    },
+    "single_finding_persistence": {
+      "status": "PASS",
+      "review_status": "accepted",
+      "revision": 1,
+      "note": "Synthetic single-finding decision after restart",
+      "audit_events": [
+        {
+          "previous_status": "unreviewed",
+          "new_status": "accepted",
+          "note": "Synthetic single-finding decision after restart",
+          "resulting_revision": 1
+        }
+      ],
+      "ui_shows_accepted": true,
+      "ui_shows_single_note": true
+    },
+    "report_state_accuracy": {
+      "status": "PASS",
+      "report_files": {
+        "management": {
+          "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\reports\\bulk-review-management.pdf",
+          "exists": true,
+          "bytes": 162984,
+          "sha256": "58f52867e9507a7c41d5e30d945afc38ae89d4f9987606abe545baa1315d8a62"
+        },
+        "detailed": {
+          "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\reports\\bulk-review-detailed.pdf",
+          "exists": true,
+          "bytes": 360839,
+          "sha256": "e3c1eda85958c0f596aa9cf0f23d6837d1ac344044d654b709e2e349a1cc7c24"
+        }
+      },
+      "report_generation_note": "Both PDFs were generated through the installed Tauri UI and native Save As in the immediately preceding restarted session. The last-report card is in-memory UI state and is not expected to survive a further process restart; the files and their content are the authoritative evidence.",
+      "results_card_last_report_after_restart": false,
+      "verification": {
+        "authoritative": {
+          "total": 38,
+          "counts": {
+            "confirmed": 14,
+            "investigation": 4,
+            "unreviewed": 12,
+            "rejected": 8,
+            "stale": 0,
+            "total": 38
+          },
+          "management_counts": {
+            "total": 38,
+            "pending": 16,
+            "confirmed": 14,
+            "rejected": 8,
+            "stale": 0
+          },
+          "group_ids": {
+            "confirmed": [
+              1,
+              3,
+              17,
+              19,
+              20,
+              21,
+              23,
+              25,
+              27,
+              29,
+              31,
+              33,
+              35,
+              37
+            ],
+            "investigation": [
+              11,
+              13,
+              14,
+              15
+            ],
+            "unreviewed": [
+              12,
+              16,
+              18,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38
+            ],
+            "rejected": [
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "stale": []
+          }
+        },
+        "management": {
+          "pages": 6,
+          "summary": {
+            "total": 38,
+            "pending": 16,
+            "confirmed": 14,
+            "rejected": 8,
+            "stale": 0
+          },
+          "summary_matches": true,
+          "has_rejected_summary": true
+        },
+        "detailed": {
+          "pages": 82,
+          "summary": {
+            "confirmed": 14,
+            "investigation": 4,
+            "unreviewed": 12,
+            "rejected": 8,
+            "stale": 0,
+            "total": 38
+          },
+          "summary_matches": true,
+          "group_ids": {
+            "confirmed": [
+              1,
+              3,
+              17,
+              19,
+              20,
+              21,
+              23,
+              25,
+              27,
+              29,
+              31,
+              33,
+              35,
+              37
+            ],
+            "investigation": [
+              11,
+              13,
+              14,
+              15
+            ],
+            "unreviewed": [
+              12,
+              16,
+              18,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38
+            ],
+            "rejected": [
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "stale": []
+          },
+          "groups_match": true,
+          "shared_note_count": 8,
+          "single_note_count": 1,
+          "has_shared_note": true,
+          "has_single_note": true,
+          "has_all_finding_ids": true
+        },
+        "passed": true
+      }
+    },
+    "assistant_review_status": {
+      "status": "PASS",
+      "rejected_question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+      "rejected_answer": "Svar\n8 athugasemdum hefur verið hafnað. Hafnaðar athugasemdir eru varðveittar í yfirferðarsögunni og eru ekki taldar með í sjálfgefna virka listanum.",
+      "rejected_answer_matches_authoritative": true,
+      "pending_question": "Hvað er eftir að yfirfara?",
+      "pending_answer": "Svar\n12 athugasemdir í gildandi niðurstöðu bíða yfirferðar.",
+      "pending_answer_mentions_authoritative_pending": true,
+      "authoritative_pending": 12,
+      "authoritative_counts": {
+        "accepted": 14,
+        "rejected": 8,
+        "deferred": 4,
+        "unreviewed": 12
+      },
+      "authoritative_events": 14
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "target": {
+    "url": "http://tauri.localhost/",
+    "title": "Teikningayfirferð"
+  },
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0
+  }
+}

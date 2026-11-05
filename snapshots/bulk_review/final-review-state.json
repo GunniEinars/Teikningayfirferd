@@ -1,0 +1,503 @@
+{
+  "db": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\engine\\prj-coreresults9a01\\data\\bim_review.sqlite3",
+  "run_id": "run-20261105-134304-2a66f45e",
+  "total": 38,
+  "counts": {
+    "accepted": 14,
+    "rejected": 8,
+    "deferred": 4,
+    "unreviewed": 12
+  },
+  "findings": [
+    {
+      "id": 1,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 2,
+      "review_status": "rejected",
+      "review_revision": 1,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.412800+00:00"
+    },
+    {
+      "id": 3,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 4,
+      "review_status": "rejected",
+      "review_revision": 1,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.413807+00:00"
+    },
+    {
+      "id": 5,
+      "review_status": "rejected",
+      "review_revision": 2,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.413807+00:00"
+    },
+    {
+      "id": 6,
+      "review_status": "rejected",
+      "review_revision": 1,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00"
+    },
+    {
+      "id": 7,
+      "review_status": "rejected",
+      "review_revision": 2,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00"
+    },
+    {
+      "id": 8,
+      "review_status": "rejected",
+      "review_revision": 1,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00"
+    },
+    {
+      "id": 9,
+      "review_status": "rejected",
+      "review_revision": 2,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00"
+    },
+    {
+      "id": 10,
+      "review_status": "rejected",
+      "review_revision": 1,
+      "review_note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00"
+    },
+    {
+      "id": 11,
+      "review_status": "deferred",
+      "review_revision": 2,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.590961+00:00"
+    },
+    {
+      "id": 12,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 13,
+      "review_status": "deferred",
+      "review_revision": 2,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.590961+00:00"
+    },
+    {
+      "id": 14,
+      "review_status": "deferred",
+      "review_revision": 1,
+      "review_note": "Samhliða skrif frá öðrum yfirferðarmanni",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:53.753240+00:00"
+    },
+    {
+      "id": 15,
+      "review_status": "deferred",
+      "review_revision": 2,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.591960+00:00"
+    },
+    {
+      "id": 16,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 17,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 18,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 19,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 20,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic single-finding decision after restart",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:44:47.485330+00:00"
+    },
+    {
+      "id": 21,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 22,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 23,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 24,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 25,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 26,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 27,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 28,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 29,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 30,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 31,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 32,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 33,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 34,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 35,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 36,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "id": 37,
+      "review_status": "accepted",
+      "review_revision": 1,
+      "review_note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00"
+    },
+    {
+      "id": 38,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null
+    }
+  ],
+  "events": [
+    {
+      "event_id": 1,
+      "finding_kind": "visual_finding",
+      "finding_id": 1,
+      "previous_status": "unreviewed",
+      "new_status": "accepted",
+      "note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "CORE-RESULTS-9 synthetic fixture",
+      "reviewed_at": "2026-11-05T13:43:04.790311+00:00",
+      "expected_revision": null,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 2,
+      "finding_kind": "visual_finding",
+      "finding_id": 2,
+      "previous_status": "unreviewed",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.412800+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 3,
+      "finding_kind": "visual_finding",
+      "finding_id": 4,
+      "previous_status": "unreviewed",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.413807+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 4,
+      "finding_kind": "visual_finding",
+      "finding_id": 5,
+      "previous_status": "accepted",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.413807+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 5,
+      "finding_kind": "visual_finding",
+      "finding_id": 6,
+      "previous_status": "unreviewed",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 6,
+      "finding_kind": "visual_finding",
+      "finding_id": 7,
+      "previous_status": "accepted",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 7,
+      "finding_kind": "visual_finding",
+      "finding_id": 8,
+      "previous_status": "unreviewed",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 8,
+      "finding_kind": "visual_finding",
+      "finding_id": 9,
+      "previous_status": "accepted",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 9,
+      "finding_kind": "visual_finding",
+      "finding_id": 10,
+      "previous_status": "unreviewed",
+      "new_status": "rejected",
+      "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:45.414802+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 10,
+      "finding_kind": "visual_finding",
+      "finding_id": 11,
+      "previous_status": "accepted",
+      "new_status": "deferred",
+      "note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.590961+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 11,
+      "finding_kind": "visual_finding",
+      "finding_id": 13,
+      "previous_status": "accepted",
+      "new_status": "deferred",
+      "note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.590961+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 12,
+      "finding_kind": "visual_finding",
+      "finding_id": 15,
+      "previous_status": "accepted",
+      "new_status": "deferred",
+      "note": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:49.591960+00:00",
+      "expected_revision": 1,
+      "resulting_revision": 2,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 13,
+      "finding_kind": "visual_finding",
+      "finding_id": 14,
+      "previous_status": "unreviewed",
+      "new_status": "deferred",
+      "note": "Samhliða skrif frá öðrum yfirferðarmanni",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:43:53.753240+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    },
+    {
+      "event_id": 14,
+      "finding_kind": "visual_finding",
+      "finding_id": 20,
+      "previous_status": "unreviewed",
+      "new_status": "accepted",
+      "note": "Synthetic single-finding decision after restart",
+      "reviewed_by": "STOFA\\goe",
+      "reviewed_at": "2026-11-05T13:44:47.485330+00:00",
+      "expected_revision": 0,
+      "resulting_revision": 1,
+      "origin": "human_reviewer_local"
+    }
+  ],
+  "event_count": 14,
+  "revision_sum": 32
+}

@@ -1,0 +1,149 @@
+{
+  "authoritative": {
+    "total": 38,
+    "counts": {
+      "confirmed": 14,
+      "investigation": 4,
+      "unreviewed": 12,
+      "rejected": 8,
+      "stale": 0,
+      "total": 38
+    },
+    "management_counts": {
+      "total": 38,
+      "pending": 16,
+      "confirmed": 14,
+      "rejected": 8,
+      "stale": 0
+    },
+    "group_ids": {
+      "confirmed": [
+        1,
+        3,
+        17,
+        19,
+        20,
+        21,
+        23,
+        25,
+        27,
+        29,
+        31,
+        33,
+        35,
+        37
+      ],
+      "investigation": [
+        11,
+        13,
+        14,
+        15
+      ],
+      "unreviewed": [
+        12,
+        16,
+        18,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38
+      ],
+      "rejected": [
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "stale": []
+    }
+  },
+  "management": {
+    "pages": 6,
+    "summary": {
+      "total": 38,
+      "pending": 16,
+      "confirmed": 14,
+      "rejected": 8,
+      "stale": 0
+    },
+    "summary_matches": true,
+    "has_rejected_summary": true
+  },
+  "detailed": {
+    "pages": 82,
+    "summary": {
+      "confirmed": 14,
+      "investigation": 4,
+      "unreviewed": 12,
+      "rejected": 8,
+      "stale": 0,
+      "total": 38
+    },
+    "summary_matches": true,
+    "group_ids": {
+      "confirmed": [
+        1,
+        3,
+        17,
+        19,
+        20,
+        21,
+        23,
+        25,
+        27,
+        29,
+        31,
+        33,
+        35,
+        37
+      ],
+      "investigation": [
+        11,
+        13,
+        14,
+        15
+      ],
+      "unreviewed": [
+        12,
+        16,
+        18,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38
+      ],
+      "rejected": [
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "stale": []
+    },
+    "groups_match": true,
+    "shared_note_count": 8,
+    "single_note_count": 1,
+    "has_shared_note": true,
+    "has_single_note": true,
+    "has_all_finding_ids": true
+  },
+  "passed": true
+}

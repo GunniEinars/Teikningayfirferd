@@ -4,6 +4,28 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## REPORT-PERF-1 PDF REPORT PERFORMANCE (2026-11-05)
+
+Record: `REPORT_PERFORMANCE_INVESTIGATION.md`; evidence:
+`snapshots/report_perf1/`.
+
+- The detailed PDF report measured every wrapped line, table cell and key/value
+  value through PyMuPDF `Font.text_length` (35,141 calls at ~0.4 ms each, ~76% of
+  total report time). `Fonts.width` now sums cached per-code-point glyph
+  advances; `sum(advance) × fontsize` is numerically identical to
+  `text_length` (50,000-case check, worst delta 0.0).
+- Identical 82-page detailed fixture: mean **18.97 s → 4.39 s** (4.32×),
+  `Fonts.width` **14.3 s → 0.32 s**, peak working set 102.6 MB → 103.3 MB.
+- No content change: identical page count, page text, decoded image pixels and
+  rectangles, drawing/marker primitives, evidence counts, review counts and
+  notes across management/detailed and default/Verkís.
+- Native source-app acceptance: 82-page detailed and 6-page management reports
+  through the actual UI and native Save As, truthful busy state, cancel with no
+  file/success, and unchanged authoritative review state.
+- No schema, contract/version, comparator, provider, OCR/VLM, installer or
+  installed-data change. The accepted 0.9.3 installer and MAIN data are
+  untouched. Not independently reviewed.
+
 ## RESULTS BULK REVIEW AND MULTI-SELECTION (2026-11-05)
 
 Record: `BULK_REVIEW_RELEASE_ACCEPTANCE.md`; evidence:
@@ -69,6 +91,37 @@ Record: `BULK_REVIEW_RELEASE_ACCEPTANCE.md`; evidence:
   ejected. Verdict: READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT (unsigned), NOT
   READY FOR GENERAL SIGNED DISTRIBUTION. See
   `BULK_REVIEW_RELEASE_ACCEPTANCE.md` and `snapshots/bulk_review/`.
+
+### Installed bulk-write acceptance closure (2026-11-05)
+
+Record: `BULK_REVIEW_INSTALLED_FINAL_ACCEPTANCE.md`; evidence:
+`snapshots/bulk_review/` (`installed-bulk-write.json`,
+`installed-restart.json`, `report-verification.json`,
+`final-review-state.json`, `release-integrity.json`, screenshots and tools).
+
+- The previously missing end-to-end installed 0.9.3 Tauri/WebView2 bulk-write
+  journey was exercised on an isolated, disposable 38-finding
+  production-pipeline fixture. **8/8 write-path journeys and 5/5
+  restart/report/assistant journeys passed.**
+- Covered ordinary single-finding two-sided marked evidence, cancellation with
+  zero writes, Ctrl+click and Shift+click selection, exact confirmation counts,
+  two independent bulk decisions with per-finding SQLite rows/events, atomic
+  stale-revision rollback with no partial write and no premature success,
+  project/run-context invalidation, native UI quality and keyboard isolation at
+  1280×800 and 1600×900, restart persistence, both PDF reports through the
+  installed UI and native Save As, and deterministic assistant agreement
+  (rejected 8, pending 12).
+- Final authoritative synthetic state: 38 findings — 14 accepted, 8 rejected,
+  4 deferred, 12 unreviewed; 14 audit events. The management report (6 pages)
+  and detailed report (82 pages) match SQLite exactly, including finding-group
+  identities and notes.
+- Installer SHA-256 still matches the accepted
+  `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D`; the
+  installed app reports 0.9.3. No production source, accepted artifact,
+  engineering logic or USB contents were changed. The USB was not attached
+  during this session and was not re-hashed.
+- Verdict: **PASS — 0.9.3 READY FOR CONTROLLED PILOT**. This is a
+  self-acceptance, not independent adversarial review.
 
 ## FINAL UI TRUTH AND PILOT POLISH (2026-11-03)
 

@@ -1,0 +1,482 @@
+{
+  "task": "BULK-REVIEW installed 0.9.3 write-path acceptance",
+  "environment": "installed 0.9.3 Tauri/WebView2 app, isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2 profile, real UI + SQLite verification",
+  "fixture_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed",
+  "project_id": "prj-coreresults9a01",
+  "run_id": "run-20261105-134304-2a66f45e",
+  "database": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\bulk_installed\\engine\\prj-coreresults9a01\\data\\bim_review.sqlite3",
+  "installed_engine": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferð\\engine\\bim_bridge.exe",
+  "journeys": {
+    "installed_workspace": {
+      "status": "PASS",
+      "findings_visible": 38,
+      "project_selected": "prj-coreresults9a01",
+      "review_list_mode": "all",
+      "authoritative_total": 38,
+      "authoritative_counts": {
+        "accepted": 19,
+        "unreviewed": 19
+      },
+      "authoritative_events": 1
+    },
+    "installed_single_finding_evidence": {
+      "status": "PASS",
+      "clicked": "visual_finding:2",
+      "active": "visual_finding:2",
+      "detailVisible": true,
+      "pdfPanes": 2,
+      "markersPerPane": [
+        1,
+        1
+      ],
+      "canvasesPerPane": [
+        1,
+        1
+      ],
+      "selection": 0
+    },
+    "installed_bulk_cancel_zero_writes": {
+      "status": "PASS",
+      "selected_keys": [
+        "visual_finding:21",
+        "visual_finding:23",
+        "visual_finding:24",
+        "visual_finding:25"
+      ],
+      "active_evidence_unchanged": "visual_finding:2",
+      "summary": "Þú ert að fara að framkvæma „Hafna — á ekki við“ á 4 athugasemdum. Viltu halda áfram?",
+      "groups": [
+        {
+          "heading": "Athugasemdir sem breytast (4)",
+          "rows": 4
+        }
+      ],
+      "apply_text": "Framkvæma á 4",
+      "apply_disabled": false,
+      "authoritative_changed_ids": [],
+      "events_before": 1,
+      "events_after": 1,
+      "ui_statuses_unchanged": true,
+      "mode_still_active": true
+    },
+    "installed_bulk_reject": {
+      "status": "PASS",
+      "selected_keys": [
+        "visual_finding:2",
+        "visual_finding:4",
+        "visual_finding:5",
+        "visual_finding:6",
+        "visual_finding:7",
+        "visual_finding:8",
+        "visual_finding:9",
+        "visual_finding:10"
+      ],
+      "confirmation": {
+        "summary": "Þú ert að fara að framkvæma „Hafna — á ekki við“ á 8 athugasemdum. Viltu halda áfram?",
+        "groups": [
+          {
+            "heading": "Athugasemdir sem breytast (8)",
+            "rows": 8
+          }
+        ],
+        "apply_text": "Framkvæma á 8"
+      },
+      "success_toast": "8 athugasemdum breytt.",
+      "changed_ids": [
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "unselected_unchanged": true,
+      "events_before": 1,
+      "events_after": 9,
+      "new_events": 8,
+      "selected_event_count": 8,
+      "per_finding": [
+        {
+          "id": 2,
+          "status": "rejected",
+          "revision": 1,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 4,
+          "status": "rejected",
+          "revision": 1,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 5,
+          "status": "rejected",
+          "revision": 2,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 6,
+          "status": "rejected",
+          "revision": 1,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 7,
+          "status": "rejected",
+          "revision": 2,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 8,
+          "status": "rejected",
+          "revision": 1,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 9,
+          "status": "rejected",
+          "revision": 2,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        },
+        {
+          "id": 10,
+          "status": "rejected",
+          "revision": 1,
+          "note": "Synthetic lotuyfirferð 0.9.3 installed acceptance"
+        }
+      ],
+      "all_selected_events_are_rejected": true,
+      "all_selected_events_carry_shared_note": true,
+      "ui_statuses": {
+        "visual_finding:1": "Samþykkt",
+        "visual_finding:2": "Hafnað",
+        "visual_finding:3": "Samþykkt",
+        "visual_finding:4": "Hafnað",
+        "visual_finding:5": "Hafnað",
+        "visual_finding:6": "Hafnað",
+        "visual_finding:7": "Hafnað",
+        "visual_finding:8": "Hafnað",
+        "visual_finding:9": "Hafnað",
+        "visual_finding:10": "Hafnað",
+        "visual_finding:11": "Samþykkt",
+        "visual_finding:12": "Óyfirfarið",
+        "visual_finding:13": "Samþykkt",
+        "visual_finding:14": "Óyfirfarið",
+        "visual_finding:15": "Samþykkt",
+        "visual_finding:16": "Óyfirfarið",
+        "visual_finding:17": "Samþykkt",
+        "visual_finding:18": "Óyfirfarið",
+        "visual_finding:19": "Samþykkt",
+        "visual_finding:20": "Óyfirfarið",
+        "visual_finding:21": "Samþykkt",
+        "visual_finding:22": "Óyfirfarið",
+        "visual_finding:23": "Samþykkt",
+        "visual_finding:24": "Óyfirfarið",
+        "visual_finding:25": "Samþykkt",
+        "visual_finding:26": "Óyfirfarið",
+        "visual_finding:27": "Samþykkt",
+        "visual_finding:28": "Óyfirfarið",
+        "visual_finding:29": "Samþykkt",
+        "visual_finding:30": "Óyfirfarið",
+        "visual_finding:31": "Samþykkt",
+        "visual_finding:32": "Óyfirfarið",
+        "visual_finding:33": "Samþykkt",
+        "visual_finding:34": "Óyfirfarið",
+        "visual_finding:35": "Samþykkt",
+        "visual_finding:36": "Óyfirfarið",
+        "visual_finding:37": "Samþykkt",
+        "visual_finding:38": "Óyfirfarið"
+      },
+      "mode_off_after_success": true
+    },
+    "installed_bulk_second_action": {
+      "status": "PASS",
+      "selected_keys": [
+        "visual_finding:11",
+        "visual_finding:13",
+        "visual_finding:15"
+      ],
+      "action": "deferred",
+      "confirmation": {
+        "summary": "Þú ert að fara að framkvæma „Þarfnast frekari rannsóknar“ á 3 athugasemdum. Viltu halda áfram?",
+        "groups": [
+          {
+            "heading": "Athugasemdir sem breytast (3)",
+            "rows": 3
+          }
+        ]
+      },
+      "success_toast": "3 athugasemdum breytt.",
+      "changed_ids": [
+        11,
+        13,
+        15
+      ],
+      "unselected_unchanged": true,
+      "events_before": 9,
+      "events_after": 12,
+      "new_events": 3,
+      "preserved_notes": {
+        "11": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+        "13": "Synthetic CORE-RESULTS-9 acceptance review decision.",
+        "15": "Synthetic CORE-RESULTS-9 acceptance review decision."
+      },
+      "per_finding": [
+        {
+          "id": 11,
+          "status": "deferred",
+          "revision": 2,
+          "note": "Synthetic CORE-RESULTS-9 acceptance review decision."
+        },
+        {
+          "id": 13,
+          "status": "deferred",
+          "revision": 2,
+          "note": "Synthetic CORE-RESULTS-9 acceptance review decision."
+        },
+        {
+          "id": 15,
+          "status": "deferred",
+          "revision": 2,
+          "note": "Synthetic CORE-RESULTS-9 acceptance review decision."
+        }
+      ],
+      "events_preserve_individual_notes": true
+    },
+    "installed_stale_revision_rollback": {
+      "status": "PASS",
+      "selected_keys": [
+        "visual_finding:14",
+        "visual_finding:16",
+        "visual_finding:18"
+      ],
+      "confirmation_summary": "Þú ert að fara að framkvæma „Hafna — á ekki við“ á 3 athugasemdum. Viltu halda áfram?",
+      "external_write": {
+        "finding_id": 14,
+        "status_before": "unreviewed",
+        "status_after": "deferred",
+        "revision_before": 0,
+        "revision_after": 1
+      },
+      "failure_toast": "Engum athugasemdum var breytt (3 í lotunni): athugasemdin hefur breyst síðan hún var sótt (vænt 0, raun 1)",
+      "success_toast_present": false,
+      "final": {
+        "14": {
+          "status": "deferred",
+          "revision": 1
+        },
+        "16": {
+          "status": "unreviewed",
+          "revision": 0
+        },
+        "18": {
+          "status": "unreviewed",
+          "revision": 0
+        }
+      },
+      "no_partial_write": true,
+      "events_16_18": 0,
+      "modal_closed": true,
+      "toolbar_still_active": true,
+      "selection_preserved": 3
+    },
+    "project_context_invalidation": {
+      "status": "PASS",
+      "selected_before": [
+        "visual_finding:21",
+        "visual_finding:22"
+      ],
+      "selected_after_switch": 0,
+      "toolbar_after_switch": false,
+      "selected_after_return": 0,
+      "toolbar_after_return": false,
+      "authoritative_changed_ids": [],
+      "project_b_still_isolated": true
+    },
+    "installed_ui_quality": {
+      "status": "PASS",
+      "viewport_1280": {
+        "innerWidth": 1264,
+        "innerHeight": 761,
+        "scrollWidth": 1264,
+        "scrollHeight": 761
+      },
+      "measurement_1280": {
+        "toolbar": {
+          "rect": {
+            "left": 265,
+            "right": 503,
+            "width": 238
+          },
+          "actions": [
+            {
+              "text": "Staðfesta",
+              "left": 275,
+              "right": 356.84375,
+              "width": 81.84375,
+              "visible": true
+            },
+            {
+              "text": "Hafna",
+              "left": 360.84375,
+              "right": 425.984375,
+              "width": 65.140625,
+              "visible": true
+            },
+            {
+              "text": "Frekari rannsókn",
+              "left": 275,
+              "right": 395.890625,
+              "width": 120.890625,
+              "visible": true
+            },
+            {
+              "text": "Leyst",
+              "left": 399.890625,
+              "right": 460.59375,
+              "width": 60.703125,
+              "visible": true
+            }
+          ],
+          "selectedCountText": "Valdar athugasemdir: 3",
+          "selectedRowClasses": "list-item multi-row multi-selected",
+          "activeRowClasses": "list-item active",
+          "distinctStyles": true
+        },
+        "modal": {
+          "rect": {
+            "left": 252,
+            "right": 1012,
+            "top": 132.140625,
+            "bottom": 628.84375,
+            "width": 760,
+            "height": 496.703125
+          },
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "footerButtons": [
+            {
+              "text": "Hætta við",
+              "left": 776.125,
+              "right": 861.6875,
+              "width": 85.5625
+            },
+            {
+              "text": "Framkvæma á 3",
+              "left": 871.6875,
+              "right": 993,
+              "width": 121.3125
+            }
+          ]
+        }
+      },
+      "viewport_1600": {
+        "innerWidth": 1584,
+        "innerHeight": 861,
+        "scrollWidth": 1584,
+        "scrollHeight": 861
+      },
+      "measurement_1600": {
+        "toolbar": {
+          "rect": {
+            "left": 265,
+            "right": 551,
+            "width": 286
+          },
+          "actions": [
+            {
+              "text": "Staðfesta",
+              "left": 275,
+              "right": 356.84375,
+              "width": 81.84375,
+              "visible": true
+            },
+            {
+              "text": "Hafna",
+              "left": 360.84375,
+              "right": 425.984375,
+              "width": 65.140625,
+              "visible": true
+            },
+            {
+              "text": "Frekari rannsókn",
+              "left": 275,
+              "right": 395.890625,
+              "width": 120.890625,
+              "visible": true
+            },
+            {
+              "text": "Leyst",
+              "left": 399.890625,
+              "right": 460.59375,
+              "width": 60.703125,
+              "visible": true
+            }
+          ],
+          "selectedCountText": "Valdar athugasemdir: 3",
+          "selectedRowClasses": "list-item multi-row multi-selected",
+          "activeRowClasses": "list-item active",
+          "distinctStyles": true
+        },
+        "modal": {
+          "rect": {
+            "left": 412,
+            "right": 1172,
+            "top": 182.140625,
+            "bottom": 678.84375,
+            "width": 760,
+            "height": 496.703125
+          },
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "footerButtons": [
+            {
+              "text": "Hætta við",
+              "left": 936.125,
+              "right": 1021.6875,
+              "width": 85.5625
+            },
+            {
+              "text": "Framkvæma á 3",
+              "left": 1031.6875,
+              "right": 1153,
+              "width": 121.3125
+            }
+          ]
+        }
+      },
+      "textarea_keyboard": {
+        "selected_before": 3,
+        "selected_after": 3,
+        "selection": {
+          "start": 0,
+          "end": 3,
+          "length": 3
+        }
+      },
+      "pdf_keyboard": {
+        "selected_after_pdf_ctrl_a": 3
+      },
+      "toast_count_after_quality_checks": 0,
+      "no_horizontal_overflow": true,
+      "selected_and_active_distinct": true
+    }
+  },
+  "ui_quality": {},
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "target": {
+    "url": "http://tauri.localhost/",
+    "title": "Teikningayfirferð"
+  },
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0
+  }
+}

@@ -1416,8 +1416,8 @@ pre-existing `verkefni` browser-harness failures remain. See
 `snapshots/core_ai_8/`. Do not begin CORE-AI-9, a blanket async conversion or a
 later CORE slice automatically.
 
-**RESULTS BULK REVIEW (2026-11-05) is implemented in source, unreleased and not
-independently reviewed.** The Drawing Review Findings list gains an explicit
+**RESULTS BULK REVIEW (2026-11-05) is implemented in source, released as 0.9.3
+and not independently reviewed.** The Drawing Review Findings list gains an explicit
 `Velja margar` mode that keeps the unchanged single-finding evidence workflow
 when inactive. Selection is by stable `kind:id`, never list position, with
 Windows-style click/Ctrl/Shift/Ctrl+Shift, list-scoped Ctrl+A, Space and arrows,
@@ -1442,8 +1442,43 @@ Evidence: `BULK_REVIEW_RELEASE_ACCEPTANCE.md` and `snapshots/bulk_review/`
 (38-finding disposable fixture, 16/16 native journeys, 5/5 native keyboard
 journeys, restart persistence, both PDFs, assistant agreement). Do not redesign
 the single-finding workflow or add a second review backend. Do not treat the
-unreleased source slice as installed-release acceptance until the release and
-installed-upgrade records say so.
+source slice alone as installed-release acceptance; use the release,
+installed-upgrade and installed write-path records.
+
+**Installed bulk-write acceptance closure (2026-11-05).** The installed 0.9.3
+Tauri/WebView2 application was exercised end-to-end against an isolated
+38-finding production-pipeline fixture: **8/8 write-path journeys and 5/5
+restart/report/assistant journeys passed**. This covered ordinary single-finding
+two-sided evidence, cancel-with-zero-writes, Ctrl+click and Shift+click
+selection, exact confirmation counts, two independent bulk decisions with
+per-finding SQLite rows/events, atomic stale-revision rollback with no partial
+write and no premature success, project/run-context invalidation, native UI
+quality and keyboard isolation at 1280×800 and 1600×900, restart persistence,
+both PDF reports generated through the installed UI and native Save As, and the
+deterministic assistant agreeing with authoritative state. Verdict: **PASS —
+0.9.3 READY FOR CONTROLLED PILOT**. No production source, accepted artifact,
+engineering logic or USB contents were changed; the USB was not attached during
+this session and was not re-hashed. This is a self-acceptance, not independent
+review. See `BULK_REVIEW_INSTALLED_FINAL_ACCEPTANCE.md` and
+`snapshots/bulk_review/` (`installed-bulk-write.json`, `installed-restart.json`,
+`report-verification.json`, `release-integrity.json`).
+
+**REPORT-PERF-1 PDF report performance (2026-11-05) is implemented in source and
+unreleased; it is not independently reviewed.** It changes only the report text
+measurement fast path. The detailed report measured every wrapped line, table
+cell and key/value value through PyMuPDF `Font.text_length` (35,141 calls at
+~0.4 ms each, ~76% of total time); `Fonts.width` now sums cached per-code-point
+glyph advances, which is numerically identical to `text_length`. On the
+identical 82-page detailed fixture the mean was **18.97 s → 4.39 s** (4.32×,
+`Fonts.width` 14.3 s → 0.32 s) with identical page count, text, decoded image
+pixels/rectangles, drawing/marker primitives, evidence counts and review state;
+peak working set 102.6 → 103.3 MB. Both report kinds and both templates were
+A/B-verified. Native source-app acceptance covered the actual UI, native Save As,
+truthful busy state, cancel-with-no-file and unchanged review state. No schema,
+contract/version, comparator, evidence, provider, OCR/VLM, scheduler,
+installer or installed-data change; the accepted 0.9.3 installer and MAIN data
+are untouched. See `REPORT_PERFORMANCE_INVESTIGATION.md` and
+`snapshots/report_perf1/`.
 
 **CORE-RESULTS-9 finding-evidence native acceptance (2026-11-02) is a
 verification-only record; no production source, schema, comparator, evidence

@@ -10,6 +10,21 @@ tests, native source-app acceptance, release build, installed 0.9.3 acceptance
 and USB delivery are recorded below. This is an implementer's record, not an
 independent adversarial review or organizational certification.
 
+**Update 2026-11-05 — installed UI write-path acceptance closure.** The
+previously unexercised installed UI bulk-write journey is now recorded in
+`BULK_REVIEW_INSTALLED_FINAL_ACCEPTANCE.md` and `snapshots/bulk_review/`:
+**8/8 write-path journeys and 5/5 restart/report/assistant journeys passed** on
+an isolated 38-finding production-pipeline fixture, with per-finding SQLite
+row/event verification, cancellation zero-write, atomic stale-revision rollback,
+project/run invalidation, two-sided evidence, both PDFs through the installed UI
+and native Save As, and deterministic assistant agreement. The 0.9.3 installer
+hash still matches the accepted artifact. No production source, accepted
+artifact, engineering logic or USB contents were changed; the USB was not
+attached during that session. The §11 limitations stating that bulk write was
+proven only through the installed engine, and that native Save As was not
+re-automated, are superseded by that record for the installed UI; the MAIN
+read-only constraint remains.
+
 ## 1. Exact source changes and architecture reuse
 
 The change reuses the existing single-finding review path end to end. There is

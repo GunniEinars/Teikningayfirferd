@@ -1,0 +1,39 @@
+{
+  "recorded_utc": "2026-11-05T14:50:09Z",
+  "release": {
+    "version": "0.9.3",
+    "source_commit": "f7b7b6f664df6813b2a8d0f609ef32b062b90c57",
+    "installer": {
+      "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.3-x64.exe",
+      "exists": true,
+      "bytes": 342711263,
+      "sha256": "91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D"
+    },
+    "expected_installer_sha256": "91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D",
+    "installer_matches_expected": true
+  },
+  "installed": {
+    "application": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferð\\Teikningayfirferd.exe",
+      "exists": true,
+      "bytes": 22759424,
+      "sha256": "2F747D734756C3549015A6BD9A98F15FC569139C139ED518F5C1EC3DDDE0171C"
+    },
+    "engine": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferð\\engine\\bim_bridge.exe",
+      "exists": true,
+      "bytes": 11499110,
+      "sha256": "DB7FB6078D0B4AA561D9350DB32335E2F8F3E5D5C89B23EB15C92D4FCEC2F370"
+    },
+    "version_info": {
+      "FileVersion": "0.9.3",
+      "ProductVersion": "0.9.3",
+      "ProductName": "Teikningayfirferð"
+    }
+  },
+  "usb": {
+    "attached_during_acceptance": false,
+    "action_taken": "none",
+    "note": "No USB mass-storage device was present during this acceptance session. The previously verified delivered USB was not read, modified or re-hashed here."
+  }
+}
