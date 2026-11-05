@@ -1,0 +1,42 @@
+{
+  "product": "Teikningayfirferð",
+  "version": "0.9.4",
+  "channel": "release",
+  "mode": "installed",
+  "built_at_utc": "2026-11-05T16:52:11Z",
+  "source_commit": "bc3d4332d52e5ca23e2084ad7cbfbedcfe46df5a",
+  "source_dirty": false,
+  "installer": "Teikningayfirferd-Setup-0.9.4-x64.exe",
+  "installer_bytes": 342716014,
+  "installer_sha256": "CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08",
+  "main_exe": "Teikningayfirferd.exe",
+  "main_exe_sha256": "C41C3742FD3B13B22AC96C67F4FBECAFCE47F311D920A2F1BE335F6EB44B5826",
+  "engine_exe": "engine/bim_bridge.exe",
+  "engine_sha256": "C729364C1D90358858BE51AD06BE946D9FACE06C608144E33E94AE4513692176",
+  "engine_tree_sha256": "0026654d39e534e65816270917812ed12b425a620692a548cc1a20a75295796a",
+  "engine_files": 128,
+  "ocr": {
+    "enabled": true,
+    "authorized": true,
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "engine": "rapidocr",
+    "engine_version": "3.10.0",
+    "runtime": "onnxruntime",
+    "runtime_version": "1.31.0",
+    "execution_provider": "CPUExecutionProvider",
+    "models": [
+      "ch_ppocr_mobile_v2.0_cls",
+      "PP-OCRv6_small_det",
+      "PP-OCRv6_small_rec"
+    ],
+    "models_verified": true
+  },
+  "webview2": {
+    "mode": "offlineInstaller",
+    "version": "1.3.307.15",
+    "sha256": "62863F0F0611A16CCF124B4F15650C3B66624504EBA74D7CDE1E2AE5D951249B"
+  },
+  "signature": "NotSigned",
+  "release_note": "REPORT-PERF-1: cached glyph-advance text measurement; report content and rendered pages equivalent to 0.9.3."
+}

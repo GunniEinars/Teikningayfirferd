@@ -13,7 +13,11 @@ production database is stored here.
 - The native source app attached only to the explicitly identified
   `http://tauri.localhost/` WebView2 target on `127.0.0.1:9334`.
 - The production `%LOCALAPPDATA%\Teikningayfirferd` data root, installed 0.9.3
-  application and USB were not used or modified.
+  application and USB were not used or modified by this source-app evidence.
+  The later 0.9.4 release acceptance is recorded separately in
+  `snapshots/report_perf_release/` and `REPORT_PERF_RELEASE_ACCEPTANCE.md`; it
+  used the installed engine on a disposable copy and verified the installed
+  app against an isolated fixture.
 - Benchmarks open the SQLite database read-only.
 
 ## Files

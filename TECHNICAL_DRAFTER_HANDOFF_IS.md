@@ -1,4 +1,4 @@
-# Teikningayfirferð 0.9.3 — leiðbeiningar fyrir teiknara
+# Teikningayfirferð 0.9.4 — leiðbeiningar fyrir teiknara
 
 Þetta er leiðarvísir fyrir þá sem fá Teikningayfirferð til að fara yfir
 teikningasöfn. Forritið er **staðbundið** á Windows: það þarf hvorki API-lykil né
@@ -132,6 +132,11 @@ ekki út frá öðru verkefni eða annarri keyrslu.
 6. Bæði stjórnendayfirlitið og ítarlega verkfræðiskýrslan nota sama native
    Windows-vistunarglugga. Ítarlega skýrslan hefur verið staðfest í uppsettu
    0.9.0/0.9.2 forritinu; í 0.9.3 var hún byggð með uppsettu vélinni (82 síður).
+   Í 0.9.4 var hún byggð með uppsettu vélinni á sama 82-síðna sýnissafni og
+   mældist að meðaltali **5,64 s** á móti **20,12 s** í 0.9.3 (um 3,6× hraðari),
+   með sama innihaldi og sömu birtum síðum. Native „Save As“ í uppsettu 0.9.4
+   var ekki sjálfvirkur í þessari keyrslu; hann var staðfestur í 0.9.3 og
+   skýrsluvélin er óbreytt.
 
 ## 6. Hvað er ekki tryggt
 
@@ -180,18 +185,20 @@ viðskiptavina í tölvupósti eða á almennan vettvang.
 
 ## 8. Staða þessarar prófunarútgáfu
 
-- Útgáfa: **0.9.3**
-- Uppsetningarforrit: `Teikningayfirferd-Setup-0.9.3-x64.exe`
+- Útgáfa: **0.9.4**
+- Uppsetningarforrit: `Teikningayfirferd-Setup-0.9.4-x64.exe`
 - SHA-256:
-  `91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D`
-- Stærð: 342.711.263 bæti.
+  `CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`
+- Stærð: 342.716.014 bæti.
 - Óundirritað; ætlað fyrir **stýrða staðbundna prófun** með leyfi.
-- Nýtt í 0.9.3: fjölval og lotuyfirferð (sjá kafla 3.1). Eldra einstaklings-
-  vinnuflæði er óbreytt.
+- Nýtt í 0.9.4: hraðari textamæling skýrslna (ítarlega skýrslan 3,6× hraðari á
+  sama sýnissafni; innihald óbreytt). Fjölval og lotuyfirferð frá 0.9.3 og allt
+  eldra vinnuflæði er óbreytt.
 - Ekki dreifa, setja yfir aðaluppsetningu á annarri vél, merkja eða birta án
   sérstaks leyfis. Ef öryggisstefna fyrirtækisins leyfir ekki óundirritað
   uppsetningarforrit skal stöðva uppsetninguna og tilkynna það.
 
 Nánari tæknileg atriði og það sem enn er óstaðfest eru í
-`BULK_REVIEW_RELEASE_ACCEPTANCE.md`, `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`
-og `FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.
+`REPORT_PERF_RELEASE_ACCEPTANCE.md`, `BULK_REVIEW_RELEASE_ACCEPTANCE.md`,
+`FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md` og
+`FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.

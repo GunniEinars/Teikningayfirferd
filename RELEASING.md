@@ -18,7 +18,10 @@ Source control, branching and installer-to-commit traceability are in
   → 0.6.6 (built, hash-verified, **not** installed) → 0.6.7 (Phase 9 acceptance)
   → 0.6.12 (Phase 10) → 0.6.16 (MAIN baseline, Phase 22) → **0.7.2** (Phase 23
   MAIN integration; local analysis and both PDF reports verified on the installed
-  release; live DeepSeek **not** authorized in this milestone).
+  release; live DeepSeek **not** authorized in this milestone). Later controlled
+  pilot releases 0.8.x–0.9.x are recorded in `CHANGELOG.md`; 0.9.3 was the
+  accepted bulk-review pilot and **0.9.4** (2026-11-05) is the report-performance
+  release delivered to USB `D:\Teikningayferd-0.9.4`.
   `0.6.13` is **not** in this list: it is a retained, unapproved development
   qualification artifact, not an accepted release (see `BUILD.md` → "Retained
   non-release artifact: 0.6.13").

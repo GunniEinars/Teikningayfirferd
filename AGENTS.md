@@ -1463,22 +1463,30 @@ review. See `BULK_REVIEW_INSTALLED_FINAL_ACCEPTANCE.md` and
 `snapshots/bulk_review/` (`installed-bulk-write.json`, `installed-restart.json`,
 `report-verification.json`, `release-integrity.json`).
 
-**REPORT-PERF-1 PDF report performance (2026-11-05) is implemented in source and
-unreleased; it is not independently reviewed.** It changes only the report text
+**REPORT-PERF-1 PDF report performance (2026-11-05) is released as 0.9.4 and
+delivered; it is not independently reviewed.** It changes only the report text
 measurement fast path. The detailed report measured every wrapped line, table
 cell and key/value value through PyMuPDF `Font.text_length` (35,141 calls at
 ~0.4 ms each, ~76% of total time); `Fonts.width` now sums cached per-code-point
-glyph advances, which is numerically identical to `text_length`. On the
-identical 82-page detailed fixture the mean was **18.97 s → 4.39 s** (4.32×,
-`Fonts.width` 14.3 s → 0.32 s) with identical page count, text, decoded image
-pixels/rectangles, drawing/marker primitives, evidence counts and review state;
-peak working set 102.6 → 103.3 MB. Both report kinds and both templates were
-A/B-verified. Native source-app acceptance covered the actual UI, native Save As,
-truthful busy state, cancel-with-no-file and unchanged review state. No schema,
-contract/version, comparator, evidence, provider, OCR/VLM, scheduler,
-installer or installed-data change; the accepted 0.9.3 installer and MAIN data
-are untouched. See `REPORT_PERFORMANCE_INVESTIGATION.md` and
-`snapshots/report_perf1/`.
+glyph advances, which is numerically identical to `text_length`. On the identical
+82-page detailed fixture the source-app mean was **18.97 s → 4.39 s** (4.32×);
+the installed release measured **20.12 s (0.9.3) → 5.64 s (0.9.4)** (3.57×).
+The strengthened A/B proves identical text layout, decoded images, full
+drawings/markers and rendered page pixels; bytes are identical except PyMuPDF's
+random trailer `/ID`. A committed exhaustive probe covers every BMP code point,
+astral samples, randomized strings and long strings: 342,304 measurements, zero
+mismatches. Peak working set 102.6 → 103.3 MB. Native source-app acceptance
+covered the actual UI, native Save As, truthful busy state, cancel-with-no-file
+and unchanged review state. Installed 0.9.4 built both report kinds and was
+measured; native Save As through the installed 0.9.4 UI was not re-automated in
+the release check (0.9.3 verified it and the report/UI code path is unchanged),
+so that specific installed-UI claim is NOT VERIFIED for 0.9.4. No
+schema/contract/comparator/evidence/provider/OCR/VLM/scheduler change. Source
+commit `bc3d433`; installer
+`CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`; USB
+`D:\Teikningayferd-0.9.4` (0.9.3 archived and removed after verification). See
+`REPORT_PERF_RELEASE_ACCEPTANCE.md`, `REPORT_PERFORMANCE_INVESTIGATION.md`,
+`snapshots/report_perf_release/` and `snapshots/report_perf1/`.
 
 **CORE-RESULTS-9 finding-evidence native acceptance (2026-11-02) is a
 verification-only record; no production source, schema, comparator, evidence

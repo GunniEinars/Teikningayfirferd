@@ -966,8 +966,9 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    per-code-point glyph advances instead of calling PyMuPDF `Font.text_length`
    for every wrapped line/table cell. The arithmetic is identical to
    `text_length`, so layout is unchanged; it removes the dominant detailed-report
-   cost (35,141 slow calls on the 82-page fixture). See
-   `REPORT_PERFORMANCE_INVESTIGATION.md`.
+   cost (35,141 slow calls on the 82-page fixture). Shipped in 0.9.4; see
+   `REPORT_PERFORMANCE_INVESTIGATION.md` and
+   `REPORT_PERF_RELEASE_ACCEPTANCE.md`.
    **Branding (Phase 25):** the Verkís template places the operator-supplied
    authentic `bim_engine/assets/verkis-logo.png` (SHA-256
    `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its

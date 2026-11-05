@@ -1,0 +1,19 @@
+{
+  "target_url": "http://tauri.localhost/",
+  "title": "Teikningayfirferð",
+  "isolation": "BIM_APP_ROOT / BIM_ENGINE_DATA_ROOT / WEBVIEW2_USER_DATA_FOLDER pointed at a disposable synthetic fixture",
+  "project_names": ["CORE-RESULTS-9 A", "CORE-RESULTS-9 B"],
+  "selected_project": "CORE-RESULTS-9 A",
+  "findings": 38,
+  "needs_review": 18,
+  "reviewed": 19,
+  "comparisons": 2,
+  "ocr_message": "Staðbundin OCR er tiltæk: pinned líkön og keyrsla á þessari vél, án nettengingar.",
+  "report_card_present": true,
+  "generate_clicked": true,
+  "busy_label": "Bý til skýrslu…",
+  "max_event_loop_gap_ms": 65.6,
+  "console_errors": 0,
+  "native_save_as": "not completed in this check (the native dialog opened but automated path entry did not take effect); the installed engine report builder was verified separately",
+  "no_production_write": true
+}

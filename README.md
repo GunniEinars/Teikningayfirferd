@@ -17,14 +17,16 @@ visible in Settings and in the detailed consent interaction.
 > This file is the authoritative entry point. If any other document disagrees
 > with the code, the code wins; please correct the document.
 
-**Current pilot release (2026-11-05): 0.9.3, unsigned, release channel.** It
-adds explicit multi-selection and atomic bulk reviewer decisions to the drawing
-review Findings list without changing the single-finding evidence workflow. It
-was built from clean commit `f7b7b6f`, installed over 0.9.2 with all 18 main
-databases preserved byte-for-byte, and delivered to USB
-`D:\Teikningayferd-0.9.3`. Verdict: **READY FOR CONTROLLED TECHNICAL-DRAFTER
-PILOT**, not general signed distribution. See
-`BULK_REVIEW_RELEASE_ACCEPTANCE.md`.
+**Current pilot release (2026-11-05): 0.9.4, unsigned, release channel.** It
+keeps the 0.9.3 multi-selection/atomic bulk reviewer workflow and adds the
+REPORT-PERF-1 report text-measurement fast path. The detailed report measured
+**20.12 s → 5.64 s** on the installed engine for the same 82-page fixture
+(3.57×), with byte-identical output except PyMuPDF's random PDF `/ID` and
+identical text layout, images, drawings and rendered pages. It was built from
+clean commit `bc3d433`, installed over 0.9.3 with all 18 main databases preserved
+byte-for-byte, and delivered to USB `D:\Teikningayferd-0.9.4`. Verdict: **READY
+FOR CONTROLLED TECHNICAL-DRAFTER PILOT**, not general signed distribution. See
+`REPORT_PERF_RELEASE_ACCEPTANCE.md` and `BULK_REVIEW_RELEASE_ACCEPTANCE.md`.
 
 **Unreleased engineering-subject-association correction (2026-10-29).** The
 native annotation band now admits the production set's 10.0/10.001 pt upright

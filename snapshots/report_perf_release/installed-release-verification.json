@@ -1,0 +1,116 @@
+{
+  "release": {
+    "version": "0.9.4",
+    "channel": "release",
+    "mode": "installed",
+    "source_commit": "bc3d4332d52e5ca23e2084ad7cbfbedcfe46df5a",
+    "built_at_utc": "2026-11-05T16:52:11Z",
+    "installer": "Teikningayfirferd-Setup-0.9.4-x64.exe",
+    "installer_bytes": 342716014,
+    "installer_sha256": "CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08",
+    "signature": "NotSigned"
+  },
+  "installed": {
+    "display_version": "0.9.4",
+    "file_version": "0.9.4",
+    "product_version": "0.9.4",
+    "main_exe_sha256": "C41C3742FD3B13B22AC96C67F4FBECAFCE47F311D920A2F1BE335F6EB44B5826",
+    "engine_sha256": "C729364C1D90358858BE51AD06BE946D9FACE06C608144E33E94AE4513692176",
+    "engine_files": 128,
+    "install_mode": "per-user, standard user, no elevation"
+  },
+  "data_preservation": {
+    "pre_upgrade": {
+      "files": 2855,
+      "bytes": 664622826,
+      "databases": 18,
+      "database_bytes": 302522368,
+      "database_composite_sha256": "00da6ddb0d68f73aff6b40be6c7721505b8a28f214c9ea41aa71c7183cb16852",
+      "integrity_failures": []
+    },
+    "post_upgrade": {
+      "files": 2855,
+      "bytes": 664622826,
+      "databases": 18,
+      "database_bytes": 302522368,
+      "database_composite_sha256": "00da6ddb0d68f73aff6b40be6c7721505b8a28f214c9ea41aa71c7183cb16852",
+      "integrity_failures": []
+    },
+    "database_composite_identical": true,
+    "counts": {
+      "runs": 18,
+      "findings": 161,
+      "visual_findings": 542,
+      "review_events": 8
+    },
+    "note": "Only SQLite -wal/-shm sidecars can differ; the composite covers the 18 .sqlite3 files."
+  },
+  "ocr": {
+    "profile": "offline_full_review",
+    "state": "available",
+    "available": true,
+    "frozen_build": true,
+    "qualification_authorized": true,
+    "models_verified": true,
+    "backend_available": true,
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "engine": "rapidocr 3.10.0",
+    "runtime": "onnxruntime 1.31.0 CPUExecutionProvider"
+  },
+  "review_contract": {
+    "synthetic_project": true,
+    "contract_version": "1.32.1",
+    "findings": 2,
+    "accepted": 1,
+    "unreviewed": 1,
+    "comparisons": 12,
+    "engineering_rules": "complete",
+    "provider_accounting_present": true
+  },
+  "assistant": {
+    "version": "1.3.0",
+    "intent": "findings.accepted",
+    "answer_matches_persisted_state": true,
+    "source_unverified_warning_present": true
+  },
+  "reports": {
+    "detailed_pages": 82,
+    "detailed_evidence_images": 76,
+    "management_pages": 6,
+    "management_evidence_images": 4,
+    "installed_0_9_4_mean_detailed_seconds": 5.64,
+    "installed_0_9_3_mean_detailed_seconds": 20.123,
+    "speedup": 3.57,
+    "pdf_equivalence": "bytes identical except random trailer /ID; text layout, images, drawings and rendered pixels identical",
+    "artifact": "installed-pdf-equivalence-0.9.3-vs-0.9.4.json"
+  },
+  "installed_ui": {
+    "target": "http://tauri.localhost/",
+    "title": "Teikningayfirferð",
+    "isolated_fixture": true,
+    "projects_visible": 2,
+    "selected_findings": 38,
+    "reviewed": 19,
+    "needs_review": 18,
+    "comparisons": 2,
+    "ocr_available_message": true,
+    "console_errors": 0,
+    "native_save_as": "NOT VERIFIED in this 0.9.4 check; the native dialog opened but automated path entry did not take effect. The installed engine built and wrote both reports successfully."
+  },
+  "provider_activity": {
+    "visual_model_responses_in_checked_synthetic_project": 0,
+    "external_requests_made_by_these_checks": 0
+  },
+  "defender": {
+    "installer": "no threats",
+    "installed_main_exe": "no threats",
+    "installed_engine": "no threats",
+    "exclusion_added": false
+  },
+  "limitations": [
+    "Native Save As in the installed 0.9.4 UI was not re-automated; the installed engine report builder was measured directly.",
+    "The 116-sheet and 44-sheet real collections were not re-analysed in this release check.",
+    "Performance is measured on a synthetic 82-page fixture and will vary with machine and data."
+  ]
+}

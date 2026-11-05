@@ -1,0 +1,28 @@
+{
+  "fixture": "38-finding synthetic production-pipeline fixture (4 drawings, 38 findings, 19 reviewed)",
+  "report_kind": "detailed",
+  "template": "default",
+  "scope": "all",
+  "history": true,
+  "pages": 82,
+  "evidence_images": 76,
+  "v0_9_3": {
+    "engine": "backed-up installed 0.9.3 engine",
+    "run_seconds": [22.497, 19.298, 18.575],
+    "mean_seconds": 20.123,
+    "bytes": [338970, 338970, 338970]
+  },
+  "v0_9_4": {
+    "engine": "installed 0.9.4 engine",
+    "run_seconds": [5.635, 5.717, 5.569],
+    "mean_seconds": 5.64,
+    "bytes": [338970, 338970, 338970]
+  },
+  "speedup": 3.57,
+  "management_v0_9_4": {
+    "seconds": 1.621,
+    "pages": 6,
+    "evidence_images": 4
+  },
+  "note": "Both engines ran the production report builder against the same disposable fixture; no installed production data was written."
+}

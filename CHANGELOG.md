@@ -4,27 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
-## REPORT-PERF-1 PDF REPORT PERFORMANCE (2026-11-05)
+## REPORT-PERF-1 PDF REPORT PERFORMANCE — RELEASED 0.9.4 (2026-11-05)
 
-Record: `REPORT_PERFORMANCE_INVESTIGATION.md`; evidence:
-`snapshots/report_perf1/`.
+Record: `REPORT_PERF_RELEASE_ACCEPTANCE.md` and
+`REPORT_PERFORMANCE_INVESTIGATION.md`; evidence:
+`snapshots/report_perf1/` and `snapshots/report_perf_release/`.
 
 - The detailed PDF report measured every wrapped line, table cell and key/value
   value through PyMuPDF `Font.text_length` (35,141 calls at ~0.4 ms each, ~76% of
   total report time). `Fonts.width` now sums cached per-code-point glyph
   advances; `sum(advance) × fontsize` is numerically identical to
-  `text_length` (50,000-case check, worst delta 0.0).
-- Identical 82-page detailed fixture: mean **18.97 s → 4.39 s** (4.32×),
-  `Fonts.width` **14.3 s → 0.32 s**, peak working set 102.6 MB → 103.3 MB.
-- No content change: identical page count, page text, decoded image pixels and
-  rectangles, drawing/marker primitives, evidence counts, review counts and
-  notes across management/detailed and default/Verkís.
-- Native source-app acceptance: 82-page detailed and 6-page management reports
-  through the actual UI and native Save As, truthful busy state, cancel with no
-  file/success, and unchanged authoritative review state.
-- No schema, contract/version, comparator, provider, OCR/VLM, installer or
-  installed-data change. The accepted 0.9.3 installer and MAIN data are
-  untouched. Not independently reviewed.
+  `text_length`. The committed probe covers every BMP code point, astral
+  samples, 40,000 randomized strings and long strings: **342,304 measurements,
+  zero mismatches, worst delta 0.0**.
+- Identical 82-page detailed fixture: source-app mean **18.97 s → 4.39 s**
+  (4.32×), `Fonts.width` **14.3 s → 0.32 s**, peak working set 102.6 → 103.3 MB.
+  Installed release: **20.12 s (0.9.3) → 5.64 s (0.9.4)** (3.57×).
+- No content change: the strengthened A/B proves identical text layout
+  (bbox/origin/font/size/colour), decoded image pixels/rectangles, full drawing
+  properties and rendered page pixels across management/detailed and
+  default/Verkís; bytes are identical except PyMuPDF's random trailer `/ID`.
+- Release identity: clean source `bc3d433`, release/installed 0.9.4, installer
+  `Teikningayfirferd-Setup-0.9.4-x64.exe`, 342,716,014 bytes, SHA-256
+  `CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`
+  (unsigned), complete OCR payload (3 verified models + marker) and offline
+  WebView2 1.3.307.15.
+- Installed over MAIN 0.9.3 with the standard per-user path (no elevation) after
+  a verified data/application backup. Installed version 0.9.4; 18 main databases
+  byte-identical to the backup (composite `00da6ddb…`); 161 findings, 542 visual
+  findings and 8 review events preserved; OCR `available` with verified models;
+  a synthetic contract/assistant check matched persisted reviewer state.
+- Installed engine built both report kinds (82/6 pages); installed 0.9.3 vs
+  0.9.4 detailed PDFs are byte-identical except random `/ID`, with identical
+  layout, images, drawings and rendered pixels. Installed UI loaded the
+  isolated fixture and showed 38 findings, 19 reviewed, 18 needing review and 2
+  comparisons with zero console errors. Native Save As through the installed
+  0.9.4 UI was not re-automated in this check; the installed engine report path
+  was verified.
+- Fresh-process per-file Python suite: 244 files, 2,930 passed, 4 skipped,
+  1 known pre-existing `run_liveness.py: socket` audit failure, 1 real-OCR
+  per-file timeout; the single-process full suite was not completed and is not
+  reported as a pass.
+- Delivered to `D:\Teikningayferd-0.9.4` with Icelandic instructions,
+  limitations, build info and `SHA256SUMS.txt`; the installer hash was recomputed
+  from the USB and matched. The old 0.9.3 USB folder was verified, archived
+  locally and removed; `0.9.2` and `Forritun` were preserved. The USB was
+  flushed and safely ejected.
+- No schema, contract/version, comparator, provider, OCR/VLM, scheduler or
+  engineering-evidence change. Not independently reviewed. Verdict: **READY FOR
+  CONTROLLED TECHNICAL-DRAFTER PILOT** (unsigned), **NOT READY FOR GENERAL
+  SIGNED DISTRIBUTION**.
 
 ## RESULTS BULK REVIEW AND MULTI-SELECTION (2026-11-05)
 

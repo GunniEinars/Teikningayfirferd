@@ -4,12 +4,13 @@
 **Task:** profile and optimize detailed PDF report generation for the accepted
 0.9.3 pilot, without changing engineering evidence or report truth.
 **Scope:** production source, isolated synthetic fixture, source Tauri/WebView2
-development app. No installer rebuild, installed MAIN change, USB change, push,
-tag or distribution.
+development app. This document covers the source optimization; the 0.9.4
+release build, installed upgrade and USB delivery are recorded separately in
+`REPORT_PERF_RELEASE_ACCEPTANCE.md`.
 
 ## 1. Result
 
-**OPTIMIZATION VERIFIED — READY FOR NEXT RELEASE.**
+**OPTIMIZATION VERIFIED AND SHIPPED IN 0.9.4.**
 
 One production change removes the confirmed bottleneck in report text layout.
 On the identical 82-page acceptance-shaped case:
@@ -27,7 +28,10 @@ On the identical 82-page acceptance-shaped case:
 The report content is not changed: text, page breaks, placed evidence images,
 image rectangles, drawing primitives, marker positions, review counts, notes and
 source references are identical. The optimization is a measurement fast path,
-not a resolution or evidence reduction.
+not a resolution or evidence reduction. The byte figures above are from the
+original fixture state; the installed 0.9.4 release measured **5.64 s vs
+20.12 s** on the same 82-page fixture (3.57×), with byte-identical output
+except the random PDF `/ID` (see §8.1).
 
 ## 2. Exact baseline and environment
 
@@ -206,6 +210,29 @@ human Edge profile; the repository's browser-automation safety rules forbid
 driving it. PDF validity and successful opening were verified with PyMuPDF
 instead.
 
+## 8.1 Installed 0.9.4 release acceptance
+
+The optimization was shipped in the release-channel 0.9.4 installer
+(`CE2C17CE…`, source `bc3d433`) and measured through the **installed** frozen
+engines on the same disposable 38-finding fixture:
+
+| Engine | Detailed runs (s) | Mean | Pages | Evidence images |
+|---|---|---:|---:|---:|
+| installed 0.9.3 (backed up) | 22.497 / 19.298 / 18.575 | 20.123 | 82 | 76 |
+| installed 0.9.4 | 5.635 / 5.717 / 5.569 | **5.640** | 82 | 76 |
+
+That is **3.57×** in the installed build. The 0.9.4 management report took
+1.621 s (6 pages, 4 evidence images). The two generated detailed PDFs are
+byte-identical after normalizing PyMuPDF's random trailer `/ID`, and have
+identical text layout, decoded images, full drawings and rendered page pixels.
+
+The installed app itself loaded an isolated synthetic fixture (2 projects,
+38 findings, 19 reviewed, 18 needing review, 2 comparisons, OCR available) with
+zero console errors. Native Save As through the installed UI was not automated
+successfully in this check; the installed engine report builder was verified
+directly. See `REPORT_PERF_RELEASE_ACCEPTANCE.md` and
+`snapshots/report_perf_release/`.
+
 ## 9. The 11-minute observation
 
 The acceptance artifacts show:
@@ -213,10 +240,12 @@ The acceptance artifacts show:
 - management report created 13:45:01, last written 13:45:03;
 - detailed report created 13:56:40.
 
-The direct frozen 0.9.3 engine measurement of the same 82-page shape is
-**18.62 s** on the measured 82-page run. The source baseline (old code) is
-18.8–19.1 s. No measurement reproduces an 11-minute report computation, and the
-total engine work is bounded by the measured stages above.
+The backed-up **installed 0.9.3** engine measured the same 82-page fixture at
+**18.58–22.50 s** across three runs (mean 20.12 s; artifact
+`snapshots/report_perf_release/installed-report-performance.json`). The source
+baseline (old code) is 18.8–19.1 s. No measurement reproduces an 11-minute
+report computation, and the total engine work is bounded by the measured stages
+above.
 
 The 13:45→13:56 interval therefore cannot be attributed to report computation
 from the available evidence. The native command opens the Save As dialog
@@ -229,8 +258,9 @@ attributed precisely.
 
 ## 10. Remaining limitations
 
-- Source-only change. The accepted 0.9.3 installer and installed engine are
-  untouched; a future release must be rebuilt to receive the optimization.
+- Shipped as 0.9.4. The accepted 0.9.3 installer has been superseded; the
+  installed 0.9.4 engine was measured and delivered (see
+  `REPORT_PERF_RELEASE_ACCEPTANCE.md`).
 - Benchmarks use the preserved synthetic 38-finding fixture, not client
   drawings. The bottleneck is layout-bound and independent of drawing content,
   but a real-collection report should be re-measured at release qualification.
@@ -245,8 +275,10 @@ attributed precisely.
 - The single-process full Python suite was not run; focused report/bridge and
   adjacent suites plus the desktop and Rust suites were run. The previously
   recorded long-lived CPython access violation is unchanged and unrelated.
-- Native Save As automation is host-specific; the PDF open action was
-  intentionally not exercised (see §8).
+- Native Save As automation is host-specific; source-app save/cancel was
+  verified in §8, but native Save As through the installed 0.9.4 UI was not
+  re-automated successfully in the release check (see
+  `REPORT_PERF_RELEASE_ACCEPTANCE.md` §7).
 
 ## 11. Recommendation
 

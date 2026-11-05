@@ -1,0 +1,26 @@
+{
+  "source_version": "0.9.3",
+  "data_backup": {
+    "root_label": "%LOCALAPPDATA%/Teikningayfirferd-backup-0.9.3-20261105-161649",
+    "files": 2855,
+    "bytes": 664622826,
+    "databases": 18,
+    "database_bytes": 302522368,
+    "database_composite_sha256": "00da6ddb0d68f73aff6b40be6c7721505b8a28f214c9ea41aa71c7183cb16852",
+    "integrity_failures": [],
+    "totals": {
+      "runs": 18,
+      "findings": 161,
+      "visual_findings": 542,
+      "review_events": 8
+    }
+  },
+  "app_backup": {
+    "root_label": "%LOCALAPPDATA%/Teikningayfirferð-backup-0.9.3-20261105-161649",
+    "files": 131,
+    "bytes": 326742198,
+    "main_exe_sha256": "2F747D734756C3549015A6BD9A98F15FC569139C139ED518F5C1EC3DDDE0171C",
+    "engine_sha256": "DB7FB6078D0B4AA561D9350DB32335E2F8F3E5D5C89B23EB15C92D4FCEC2F370"
+  },
+  "rollback_note": "The 0.9.3 installer remains in dist/phase6c/release and on the archived USB delivery; the data and application backups are retained locally."
+}
