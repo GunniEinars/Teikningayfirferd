@@ -23,7 +23,9 @@ production database is stored here.
 | `baseline-legacy.json` | 2 clean-host repeats with the pre-optimization `Font.text_length` measurement. Mean 18.97 s; `Fonts.width` 14.2–14.4 s. |
 | `optimized.json` | 3 clean-host repeats with cached glyph advances. Mean 4.39 s; `Fonts.width` 0.31–0.34 s. |
 | `memory.json` | Peak working set 102.6 MB → 103.3 MB (+0.7 MB) for the 82-page case. |
-| `ab-equivalence.json` | Deterministic A/B for management/detailed × default/Verkís: page count, page text, decoded image pixels/rects, drawing/marker primitives, evidence counts and buckets. |
+| `ab-equivalence.json` | Original deterministic A/B for management/detailed × default/Verkís: page count, page text, decoded image pixels/rects, drawing/marker primitives, evidence counts and buckets (preserved). |
+| `ab-equivalence-v2.json` | Strengthened A/B re-run: text layout (span bbox/origin/font/size/colour), full drawing properties, rendered page pixels at 120 dpi, and bytes identical except PyMuPDF's random trailer `/ID`. All four cases identical. |
+| `equivalence-probe.json` | `Font.text_length` vs `Fonts.width` over every BMP code point, astral samples, 40,000 randomized strings and long strings, base-14 and Arial: 342,304 measurements, 0 mismatches, worst delta 0.0. |
 | `native-detailed.json` | Native UI detailed report: 82 pages, 76 images, truthful busy state, 63.8 ms max event-loop gap, 4.67 s file-write window, native Save As. |
 | `native-management.json` | Native UI management report: 6 pages, 4 images, 1.59 s file-write window. |
 | `native-cancel.json` | Native Save As cancel: explicit cancel toast, no success toast, no new PDF. |
@@ -31,7 +33,8 @@ production database is stored here.
 | `pages/detailed/page-01.png`, `page-07.png`, `page-09.png` | Representative detailed pages (cover, evidence/markers, history). |
 | `pages/management/page-01.png`, `page-04.png`, `page-05.png` | Representative management pages. |
 | `tools/stage_profile.py` | Low-overhead stage profiler with `--legacy-width`. |
-| `tools/ab_compare.py` | Deterministic text/pixel/marker A/B equivalence proof. |
+| `tools/ab_compare.py` | Deterministic A/B equivalence proof: whole-file bytes (and bytes normalized for the random PDF `/ID`), text layout, decoded images, full drawings and rendered page pixels. |
+| `tools/equivalence_probe.py` | Exhaustive `Font.text_length` vs `Fonts.width` numerical-equivalence probe (writes JSON; no database access). |
 | `tools/native_report_probe.mjs` | WebView2 report journey driver (save/cancel, timing, responsiveness). |
 | `tools/verify_native.py` | Read-only review-state and PDF verification. |
 | `tools/sample_process.ps1` | Peak working-set sampler for one child process. |
