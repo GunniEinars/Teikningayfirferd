@@ -1,0 +1,36 @@
+{
+  "task": "BULK-REVIEW native atomic failure and rollback",
+  "environment": "actual Tauri/WebView2 source development app",
+  "journeys": {
+    "atomic_failure_rollback": {
+      "status": "PASS",
+      "selected": [
+        "visual_finding:4",
+        "visual_finding:2"
+      ],
+      "before": {
+        "visual_finding:4": "Óyfirfarið",
+        "visual_finding:2": "Óyfirfarið"
+      },
+      "after": {
+        "visual_finding:4": "Frestað",
+        "visual_finding:2": "Óyfirfarið"
+      },
+      "failure_toast": "Engum athugasemdum var breytt (2 í lotunni): athugasemdin hefur breyst síðan hún var sótt (vænt 0, raun 1)",
+      "success_toast_present": false,
+      "toolbar_still_active": true,
+      "selection_preserved": 2,
+      "modal_closed": true
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0
+  }
+}

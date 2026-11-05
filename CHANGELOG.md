@@ -47,8 +47,9 @@ Record: `BULK_REVIEW_RELEASE_ACCEPTANCE.md`; evidence:
   acceptance on a disposable 38-finding production-pipeline fixture: 16/16
   journeys, Ctrl+Shift, scoped Ctrl+A, 38-row confirmation, all four decisions,
   restart persistence, unchanged single-finding save, both PDF report kinds and
-  the deterministic assistant agreeing with the persisted state; 0 console/page/
-  request errors. Full Python 2910 passed / 20 skipped (one pre-existing
+  the deterministic assistant agreeing with the persisted state; one native
+  concurrent-write failure journey proved the whole batch rolled back with a
+  truthful error and no success toast; 0 console/page/request errors. Full Python 2910 passed / 20 skipped (one pre-existing
   `run_liveness.py: socket` audit failure); desktop typecheck/contracts, Rust
   173 unit + 3 integration passed (1 ignored) and packaging guards passed.
 - **Release 0.9.3 built, installed and delivered.** Clean commit

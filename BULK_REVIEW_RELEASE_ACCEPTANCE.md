@@ -156,6 +156,13 @@ application page only; `BIM_APP_ROOT`, `BIM_ENGINE_DATA_ROOT` and
 - `native-restart.json`: **2/2 PASS** — statuses persisted after a full process
   restart; multi-select off on restart; the unchanged single-finding decision +
   `Vista yfirferð` path still works; 2 PDF panes remain.
+- `native-failure.json`: **1/1 PASS** — a legitimate concurrent reviewer write
+  to one selected finding made the whole batch fail atomically: the other
+  selected finding stayed `Óyfirfarið`, the concurrently written finding showed
+  `Frestað`, the single failure toast read `Engum athugasemdum var breytt
+  (2 í lotunni): athugasemdin hefur breyst síðan hún var sótt (vænt 0, raun 1)`,
+  no success toast appeared, the modal closed, and the selection/toolbar stayed
+  available for a corrected retry.
 - Console/page/request diagnostics: 0 errors in all probes.
 - Screenshots: `snapshots/bulk_review/screenshots/` —
   `01-multi-selected-38.png`, `02-bulk-confirm.png`, `03-bulk-notes.png`,
