@@ -959,7 +959,7 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    (management and detailed) from the persisted review contract; the desktop
    Results card calls `generate_review_report` → `bim_bridge.py review-report`
    → `build_review_report_pdf` and writes the path chosen in the native Save As
-   dialog.    `findings_report.py` / `visual_reporting.py` are separate
+   dialog. `findings_report.py` / `visual_reporting.py` are separate
    machine-readable JSON projections for the bridge/CLI, not a second PDF
    pipeline.
    **Text measurement (REPORT-PERF-1):** `Fonts.width` sums cached

@@ -33,7 +33,8 @@ _SAMPLES = [
 def _authoritative_width(fonts: Fonts, text: str, size: float, bold: bool) -> float:
     """The exact measurement the report used before the cached fast path."""
     font = fonts.bold if bold else fonts.reg
-    measured = text if fonts._needs_unicode_text(text, bold) else fonts.sanitize(text)
+    raw = "" if text is None else str(text)
+    measured = raw if fonts._needs_unicode_text(raw, bold) else fonts.sanitize(raw)
     return float(font.text_length(measured, fontsize=size))
 
 
@@ -59,6 +60,85 @@ def test_cached_width_matches_for_every_reachable_typo_and_icelandic_code_point(
     )
     for ch in chars:
         assert fonts.width(ch, 9.2) == _authoritative_width(fonts, ch, 9.2, False)
+
+
+def test_cache_key_distinguishes_regular_and_bold():
+    """A cache keyed only by code point would leak the regular advance to bold.
+
+    The report uses both styles in one ``Fonts`` instance, so this must fail if
+    the ``(bold, ord(ch))`` key ever loses its style component.
+    """
+    fonts = Fonts()
+    text = "AV To Wa fi fl 123"
+    regular = fonts.width(text, 9.2, False)
+    bold = fonts.width(text, 9.2, True)
+    assert regular == _authoritative_width(fonts, text, 9.2, False)
+    assert bold == _authoritative_width(fonts, text, 9.2, True)
+    assert regular != bold
+    # Both cached entries must remain independently correct on a second use.
+    assert fonts.width(text, 9.2, False) == regular
+    assert fonts.width(text, 9.2, True) == bold
+
+
+def test_width_measures_sanitized_text_when_the_font_lacks_a_typographic_glyph():
+    """Force the base-14 sanitize path and prove raw text is not measured."""
+
+    class NoGlyphFont:
+        def __init__(self, wrapped):
+            self._wrapped = wrapped
+
+        def glyph_advance(self, code):
+            return self._wrapped.glyph_advance(code)
+
+        def text_length(self, text, fontsize=1):
+            return self._wrapped.text_length(text, fontsize=fontsize)
+
+        def has_glyph(self, code):
+            return False
+
+    fonts = Fonts()
+    real = fonts.reg
+    fonts.reg = NoGlyphFont(real)
+    raw = "A\u2014B"  # em dash
+    assert fonts._needs_unicode_text(raw, False) is False
+    sanitized = fonts.sanitize(raw)
+    assert sanitized != raw
+    assert fonts.width(raw, 10.0) == float(real.text_length(sanitized, fontsize=10.0))
+    assert fonts.width(raw, 10.0) != float(real.text_length(raw, fontsize=10.0))
+
+
+def test_glyph_advance_failure_falls_back_to_text_length_and_caches_it():
+    """The defensive fallback must be exercised, not only present in the source."""
+
+    class FallbackFont:
+        def __init__(self):
+            self.advance_calls = 0
+            self.length_calls = 0
+
+        def glyph_advance(self, code):
+            self.advance_calls += 1
+            raise RuntimeError("advance unavailable")
+
+        def text_length(self, text, fontsize=1):
+            self.length_calls += 1
+            return 2.0 * fontsize * len(text)
+
+        def has_glyph(self, code):
+            return False
+
+    fonts = Fonts()
+    font = FallbackFont()
+    fonts.reg = font
+    assert fonts.width("Z", 10.0) == 20.0
+    assert fonts.width("Z", 10.0) == 20.0
+    assert font.length_calls == 1
+    assert font.advance_calls == 1
+
+
+@pytest.mark.parametrize("text", [None, "", "e\u0301", "\U0001f600"])
+def test_width_handles_empty_none_combining_and_astral_text(text):
+    fonts = Fonts()
+    assert fonts.width(text, 9.2) == _authoritative_width(fonts, text, 9.2, False)
 
 
 def test_cache_avoids_repeated_slow_measurement(monkeypatch):

@@ -1171,8 +1171,9 @@ class Fonts:
         # the detailed report measures text tens of thousands of times while
         # wrapping. A glyph's advance is layout-independent, so cache the
         # per-code-point advance once and sum it. ``sum(advances) * fontsize``
-        # is exactly what ``text_length`` computes (verified for every code
-        # point in the report's reachable range), so line breaking is unchanged.
+        # is exactly what ``text_length`` computes (verified over every BMP
+        # code point, astral samples, randomized mixed strings and long strings
+        # by the committed equivalence probe), so line breaking is unchanged.
         self._advances: dict[tuple[bool, int], float] = {}
 
     def apply(self, page) -> None:

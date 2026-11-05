@@ -1,0 +1,82 @@
+{
+  "probe": "report-perf1-glyph-advance-equivalence",
+  "generated_utc": "2026-11-05T16:19:51.741466+00:00",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "pymupdf": "PyMuPDF 1.27.2.3: Python bindings for the MuPDF 1.27.2 library.",
+    "pymupdf_version": "1.27.2.3"
+  },
+  "authority": "Font.text_length(measured, fontsize=size)",
+  "fast_path": "Fonts.width(measured, size, bold)",
+  "runs": [
+    {
+      "label": "base14-default",
+      "unicode_safe": false,
+      "regular_path": null,
+      "bold_path": null,
+      "measurements": 171152,
+      "mismatches": 0,
+      "max_abs_delta": 0.0,
+      "max_delta_sample": null,
+      "mismatch_samples": [],
+      "authoritative_exceptions": 0,
+      "exception_samples": [],
+      "coverage": {
+        "single_code_points": 65540,
+        "random_strings_per_style": 20000,
+        "random_lengths": [
+          0,
+          200
+        ],
+        "random_sizes": [
+          6.0,
+          16.0
+        ],
+        "long_lengths": [
+          500,
+          2000,
+          10000,
+          50000
+        ]
+      }
+    },
+    {
+      "label": "custom:C:\\Windows\\Fonts\\arial.ttf",
+      "unicode_safe": true,
+      "regular_path": "C:\\Windows\\Fonts\\arial.ttf",
+      "bold_path": "C:\\Windows\\Fonts\\arial.ttf",
+      "measurements": 171152,
+      "mismatches": 0,
+      "max_abs_delta": 0.0,
+      "max_delta_sample": null,
+      "mismatch_samples": [],
+      "authoritative_exceptions": 0,
+      "exception_samples": [],
+      "coverage": {
+        "single_code_points": 65540,
+        "random_strings_per_style": 20000,
+        "random_lengths": [
+          0,
+          200
+        ],
+        "random_sizes": [
+          6.0,
+          16.0
+        ],
+        "long_lengths": [
+          500,
+          2000,
+          10000,
+          50000
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "runs": 2,
+    "measurements": 342304,
+    "mismatches": 0,
+    "max_abs_delta": 0.0,
+    "equivalent": true
+  }
+}

@@ -113,10 +113,16 @@ not the bottleneck (combined < 2 s).
 - measure by summing cached advances and multiplying by the font size.
 
 `sum(advance) × fontsize` is exactly the quantity `Font.text_length` computes.
-The equivalence was checked on 5,000 random strings across Icelandic and
-typographic characters, both regular and bold fonts, and font sizes 7.2–13.0
-(50,000 measurements); the worst absolute delta was **0.0**. A fallback to
-`text_length` remains for any code point PyMuPDF refuses to report directly.
+The committed probe (`snapshots/report_perf1/tools/equivalence_probe.py`,
+artifact `snapshots/report_perf1/equivalence-probe.json`) compared the fast path
+with `text_length` over every BMP code point plus representative astral code
+points, 20,000 randomized mixed strings per style (lengths 0–200, sizes 6–16),
+and long strings of 500–50,000 characters at three report sizes, for both
+regular and bold base-14 fonts and an Arial custom-font run: **342,304
+measurements, 0 mismatches, worst absolute delta 0.0**. A fallback to
+`text_length` remains for any code point PyMuPDF refuses to report directly; the
+regression suite now exercises that fallback and the bold cache-key path
+explicitly.
 
 No layout, typography, font, DPI, image, coordinate, report-kind, template,
 contract, schema, provider, OCR/VLM or review rule was changed. No version
@@ -124,19 +130,31 @@ constant changed because the emitted report is content-identical.
 
 ## 7. Correctness proof
 
-Deterministic A/B (same fixture, same `generated_at`, old measurement vs new
-measurement) — `snapshots/report_perf1/ab-equivalence.json`:
+The original deterministic A/B (same fixture, same `generated_at`, old
+measurement vs new measurement) is preserved as
+`snapshots/report_perf1/ab-equivalence.json`. A separate adversarial review
+identified comparison blind spots (text positions, drawing style properties and
+rendered page pixels), so the tool was strengthened and re-run on a fresh
+disposable copy of the same 38-finding fixture. The strengthened artifact is
+`snapshots/report_perf1/ab-equivalence-v2.json`:
 
-| Case | Pages | Bytes | Page text | Decoded images | Drawings/markers | Evidence images |
-|---|---:|---:|---|---|---|---:|
-| management/default | 6 / 6 | 156,128 / 156,128 | identical | identical | identical | 4 / 4 |
-| management/Verkís | 6 / 6 | 164,397 / 164,397 | identical | identical | identical | 4 / 4 |
-| detailed/default | 82 / 82 | 338,962 / 338,962 | identical | identical | identical | 76 / 76 |
-| detailed/Verkís | 83 / 83 | 382,704 / 382,703 | identical | identical | identical | 76 / 76 |
+| Case | Pages | Evidence images | Bytes identical except `/ID` | Text layout | Decoded images | Full drawings | Rendered pixels |
+|---|---:|---:|---|---|---|---|---|
+| management/default | 6 / 6 | 4 / 4 | yes | identical | identical | identical | identical |
+| management/Verkís | 6 / 6 | 4 / 4 | yes | identical | identical | identical | identical |
+| detailed/default | 82 / 82 | 76 / 76 | yes | identical | identical | identical | identical |
+| detailed/Verkís | 82 / 82 | 76 / 76 | yes | identical | identical | identical | identical |
 
-The one-byte Verkís difference is non-semantic PDF encoding variance; every
-page's extracted text, decoded image pixels and drawing/marker primitives are
-identical. No evidence is unavailable in either build (`0`).
+“Text layout” compares every span's bbox, origin, font, size and colour, so
+centred/right-aligned movement would fail. “Full drawings” compares width,
+dashes, caps, joins, opacity, even/odd fill, close path and item geometry.
+“Rendered pixels” renders each page at 120 dpi and hashes the raster. PyMuPDF
+assigns a new random trailer `/ID[<...><...>]` to each document, so raw file
+hashes differ; every other byte is identical
+(`bytes_identical_except_document_id=true`). The original recorded Verkís case
+differed by one byte in total size; that difference is not reproduced in this
+re-run and was never used as semantic proof. No evidence is unavailable in
+either build (`0`).
 
 Rendered representative pages are preserved in
 `snapshots/report_perf1/pages/` (cover, evidence page, management page). Marks,
@@ -218,6 +236,12 @@ attributed precisely.
   but a real-collection report should be re-measured at release qualification.
 - Peak working set includes the Python interpreter and PyMuPDF; the delta is
   the small per-font advance cache.
+- The equivalence depends on the current PyMuPDF contract: `text_length` sums
+  per-glyph advances. The project pins `PyMuPDF>=1.24` without an upper bound, so
+  a future version that adds kerning or shaping to `text_length` while leaving
+  `glyph_advance` per-glyph would change layout. Re-run
+  `equivalence_probe.py` and the A/B comparison when the PyMuPDF version
+  changes; this slice does not change the dependency policy.
 - The single-process full Python suite was not run; focused report/bridge and
   adjacent suites plus the desktop and Rust suites were run. The previously
   recorded long-lived CPython access violation is unchanged and unrelated.
@@ -243,10 +267,15 @@ python snapshots\report_perf1\tools\stage_profile.py `
 
 python snapshots\report_perf1\tools\stage_profile.py ... --legacy-width
 
-# Deterministic equivalence
+# Deterministic equivalence (strengthened v2 comparator; writes only to %TEMP%)
 python snapshots\report_perf1\tools\ab_compare.py `
   --db <disposable>\bim_review.sqlite3 --run-id <run> `
-  --out-dir $env:TEMP\ab --json-out snapshots\report_perf1\ab-equivalence.json
+  --out-dir $env:TEMP\ab --json-out snapshots\report_perf1\ab-equivalence-v2.json
+
+# Exhaustive Font.text_length vs Fonts.width probe (writes one JSON artifact)
+python snapshots\report_perf1\tools\equivalence_probe.py `
+  --custom-font C:\Windows\Fonts\arial.ttf `
+  --out snapshots\report_perf1\equivalence-probe.json
 ```
 
 Evidence index: `snapshots/report_perf1/README.md`.
