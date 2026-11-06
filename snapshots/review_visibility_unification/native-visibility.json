@@ -1,0 +1,505 @@
+{
+  "target": {
+    "url": "http://127.0.0.1:1420/",
+    "title": "Teikningayfirferð"
+  },
+  "isolation": {
+    "app_root": "isolated temp core_results_9/bulk/app",
+    "engine_data_root": "isolated temp core_results_9/bulk/engine",
+    "webview2": "isolated temp core_results_9/bulk/webview2"
+  },
+  "steps": [
+    {
+      "name": "baseline_active",
+      "count": 38,
+      "mode": "active",
+      "statuses": {
+        "Samþykkt": 19,
+        "Óyfirfarið": 19
+      }
+    },
+    {
+      "name": "single_all_reject",
+      "mode": "all",
+      "count": 38,
+      "row": {
+        "key": "visual_finding:2",
+        "id": 2,
+        "status": "Hafnað",
+        "active": true
+      },
+      "panes_before": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%Engin athugasemd valinEngin tei"
+        ],
+        "empty": true
+      },
+      "panes_after": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%"
+        ],
+        "empty": false
+      }
+    },
+    {
+      "name": "single_active_reject",
+      "mode": "active",
+      "count": 36,
+      "active": 5,
+      "panes": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%"
+        ],
+        "empty": false
+      }
+    },
+    {
+      "name": "single_rejected_view_accept",
+      "mode": "rejected",
+      "before": 2,
+      "after": 1,
+      "active": 4
+    },
+    {
+      "name": "single_all_Samþykkt",
+      "mode": "all",
+      "row": {
+        "key": "visual_finding:6",
+        "id": 6,
+        "status": "Samþykkt",
+        "active": true
+      },
+      "panes": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%"
+        ],
+        "empty": false
+      }
+    },
+    {
+      "name": "single_all_Frestað",
+      "mode": "all",
+      "row": {
+        "key": "visual_finding:8",
+        "id": 8,
+        "status": "Frestað",
+        "active": true
+      },
+      "panes": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%"
+        ],
+        "empty": false
+      }
+    },
+    {
+      "name": "single_all_Leyst",
+      "mode": "all",
+      "row": {
+        "key": "visual_finding:10",
+        "id": 10,
+        "status": "Leyst",
+        "active": true
+      },
+      "panes": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikning/ –100%"
+        ],
+        "empty": false
+      }
+    },
+    {
+      "name": "single_active_Samþykkt",
+      "mode": "active",
+      "row": {
+        "key": "visual_finding:12",
+        "id": 12,
+        "status": "Samþykkt",
+        "active": true
+      }
+    },
+    {
+      "name": "single_active_Frestað",
+      "mode": "active",
+      "row": {
+        "key": "visual_finding:14",
+        "id": 14,
+        "status": "Frestað",
+        "active": true
+      }
+    },
+    {
+      "name": "single_active_Leyst",
+      "mode": "active",
+      "row": {
+        "key": "visual_finding:16",
+        "id": 16,
+        "status": "Leyst",
+        "active": true
+      }
+    },
+    {
+      "name": "bulk_all_reject",
+      "mode": "all",
+      "count": 38,
+      "rows": [
+        {
+          "key": "visual_finding:18",
+          "id": 18,
+          "status": "Hafnað",
+          "active": true
+        },
+        {
+          "key": "visual_finding:20",
+          "id": 20,
+          "status": "Hafnað",
+          "active": false
+        }
+      ],
+      "multi": false
+    },
+    {
+      "name": "bulk_active_reject",
+      "mode": "active",
+      "count": 32,
+      "active": 23,
+      "rows_22_24": [
+        null,
+        null
+      ],
+      "panes": {
+        "canvases": 2,
+        "documents": [
+          "Vinstri — Upprunateikning/ –100%",
+          "Hægri — Tengd teikningbeta-source.pdf/ 120%"
+        ],
+        "empty": false
+      },
+      "multi": false
+    },
+    {
+      "name": "bulk_rejected_view_accept",
+      "mode": "rejected",
+      "before": 6,
+      "after": 4,
+      "multi": false
+    },
+    {
+      "name": "bulk_all_Samþykkt",
+      "mode": "all",
+      "rows": [
+        {
+          "key": "visual_finding:26",
+          "id": 26,
+          "status": "Samþykkt",
+          "active": false
+        },
+        {
+          "key": "visual_finding:28",
+          "id": 28,
+          "status": "Samþykkt",
+          "active": false
+        }
+      ]
+    },
+    {
+      "name": "bulk_all_Hafnað",
+      "mode": "all",
+      "rows": [
+        {
+          "key": "visual_finding:30",
+          "id": 30,
+          "status": "Hafnað",
+          "active": false
+        },
+        {
+          "key": "visual_finding:32",
+          "id": 32,
+          "status": "Hafnað",
+          "active": false
+        }
+      ]
+    },
+    {
+      "name": "bulk_all_Frestað",
+      "mode": "all",
+      "rows": [
+        {
+          "key": "visual_finding:34",
+          "id": 34,
+          "status": "Frestað",
+          "active": false
+        },
+        {
+          "key": "visual_finding:36",
+          "id": 36,
+          "status": "Frestað",
+          "active": false
+        }
+      ]
+    },
+    {
+      "name": "bulk_all_Leyst",
+      "mode": "all",
+      "rows": [
+        {
+          "key": "visual_finding:38",
+          "id": 38,
+          "status": "Leyst",
+          "active": false
+        },
+        {
+          "key": "visual_finding:3",
+          "id": 3,
+          "status": "Leyst",
+          "active": false
+        }
+      ]
+    }
+  ],
+  "final": {
+    "mode": "all",
+    "rows": [
+      {
+        "key": "visual_finding:1",
+        "id": 1,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:2",
+        "id": 2,
+        "status": "Hafnað",
+        "active": true
+      },
+      {
+        "key": "visual_finding:3",
+        "id": 3,
+        "status": "Leyst",
+        "active": false
+      },
+      {
+        "key": "visual_finding:4",
+        "id": 4,
+        "status": "Hafnað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:5",
+        "id": 5,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:6",
+        "id": 6,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:7",
+        "id": 7,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:8",
+        "id": 8,
+        "status": "Frestað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:9",
+        "id": 9,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:10",
+        "id": 10,
+        "status": "Leyst",
+        "active": false
+      },
+      {
+        "key": "visual_finding:11",
+        "id": 11,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:12",
+        "id": 12,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:13",
+        "id": 13,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:14",
+        "id": 14,
+        "status": "Frestað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:15",
+        "id": 15,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:16",
+        "id": 16,
+        "status": "Leyst",
+        "active": false
+      },
+      {
+        "key": "visual_finding:17",
+        "id": 17,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:18",
+        "id": 18,
+        "status": "Hafnað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:19",
+        "id": 19,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:20",
+        "id": 20,
+        "status": "Hafnað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:21",
+        "id": 21,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:22",
+        "id": 22,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:23",
+        "id": 23,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:24",
+        "id": 24,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:25",
+        "id": 25,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:26",
+        "id": 26,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:27",
+        "id": 27,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:28",
+        "id": 28,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:29",
+        "id": 29,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:30",
+        "id": 30,
+        "status": "Hafnað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:31",
+        "id": 31,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:32",
+        "id": 32,
+        "status": "Hafnað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:33",
+        "id": 33,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:34",
+        "id": 34,
+        "status": "Frestað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:35",
+        "id": 35,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:36",
+        "id": 36,
+        "status": "Frestað",
+        "active": false
+      },
+      {
+        "key": "visual_finding:37",
+        "id": 37,
+        "status": "Samþykkt",
+        "active": false
+      },
+      {
+        "key": "visual_finding:38",
+        "id": 38,
+        "status": "Leyst",
+        "active": false
+      }
+    ]
+  }
+}

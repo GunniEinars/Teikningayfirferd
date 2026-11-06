@@ -4,6 +4,35 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## REVIEW VISIBILITY CONSISTENCY — RELEASED 0.9.5 (2026-11-06)
+
+Record: `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`; evidence:
+`snapshots/review_visibility_unification/`.
+
+- Confirmed defect: a bulk reviewer decision re-read the authoritative contract
+  and silently changed the Drawing Review view from `Virkar` to `Allar` when the
+  selected row had been rejected. Single review kept the chosen view, so the same
+  rejection appeared to behave differently. A single save with a newer unsaved
+  note had the same hidden filter widening.
+- Correction: `reviewSelectionAfterMutation` resolves the selection inside the
+  chosen view (`Allar` keeps the row; `Virkar`/`Hafnað` move to the nearest
+  matching row or clear); `loadContract` and the single-save response never
+  rewrite `reviewListMode`. A dirty reviewer draft keeps the selected finding
+  and its marked PDF evidence.
+- Single and bulk review now share the same visibility rules for all four
+  decisions: `Allar` shows `Hafnað`; `Virkar`/`Óyfirfarið` hides it; `Hafnað`
+  shows it. Active filters remain authoritative, and no success is shown before
+  the authoritative persisted write.
+- Tests: desktop typecheck and all contracts passed (layout 146/146), focused
+  Python review tests 96 passed, Rust 173 passed/1 ignored plus 3 integration,
+  and the actual isolated Tauri/WebView2 app passed 17 native single/bulk steps,
+  a full restart, project-isolation and explicit Results status-filter checks.
+  SQLite verification: 38 findings, 31 append-only events, exact revisions.
+- No review backend, status vocabulary, audit semantics, comparator, provider,
+  OCR/VLM, schema, engineering-evidence or installed-data-schema change.
+- Release identity: 0.9.5, installer hash and installation result recorded after
+  the release build. Not independently reviewed.
+
 ## REPORT-PERF-1 PDF REPORT PERFORMANCE — RELEASED 0.9.4 (2026-11-05)
 
 Record: `REPORT_PERF_RELEASE_ACCEPTANCE.md` and

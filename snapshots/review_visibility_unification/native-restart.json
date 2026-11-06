@@ -1,0 +1,96 @@
+{
+  "target": {
+    "url": "http://127.0.0.1:1420/",
+    "title": "Teikningayfirferð"
+  },
+  "steps": [
+    {
+      "name": "restart_default_active",
+      "mode": "active",
+      "count": 32,
+      "rejected_present": []
+    },
+    {
+      "name": "restart_all",
+      "mode": "all",
+      "count": 38,
+      "statuses": {
+        "Samþykkt": 24,
+        "Hafnað": 6,
+        "Leyst": 4,
+        "Frestað": 4
+      },
+      "rejected": [
+        2,
+        4,
+        18,
+        20,
+        30,
+        32
+      ],
+      "accepted": [
+        1,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        13,
+        15,
+        17,
+        19,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        31,
+        33,
+        35,
+        37
+      ]
+    },
+    {
+      "name": "restart_rejected",
+      "mode": "rejected",
+      "count": 6,
+      "ids": [
+        2,
+        4,
+        18,
+        20,
+        30,
+        32
+      ]
+    },
+    {
+      "name": "project_b",
+      "mode": "all",
+      "count": 1,
+      "ids": [
+        1
+      ],
+      "statuses": [
+        "Óyfirfarið"
+      ]
+    },
+    {
+      "name": "project_a_return",
+      "mode": "all",
+      "count": 38,
+      "rejected": [
+        2,
+        4,
+        18,
+        20,
+        30,
+        32
+      ]
+    }
+  ]
+}

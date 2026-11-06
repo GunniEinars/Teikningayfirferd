@@ -5,6 +5,7 @@ import {
   nextReviewListFinding,
   reviewListFindings,
   reviewListIncludes,
+  reviewSelectionAfterMutation,
   type ReviewListMode,
 } from "./findings";
 import { t } from "./i18n";
@@ -550,15 +551,8 @@ export async function saveReview(): Promise<boolean> {
     // same finding; otherwise their newer edits must survive.
     if (state.selection.findingKey === savedKey) {
       if (state.reviewDraft.dirty) {
-        // Newer reviewer edits are still unsaved. Keep the selected row visible
-        // (widen the view if the saved status now excludes it) rather than
-        // leaving a detail panel that the list no longer contains.
-        if (
-          savedFinding &&
-          !reviewListIncludes(savedFinding, state.reviewListMode)
-        ) {
-          state.reviewListMode = "all";
-        }
+        // Newer reviewer edits are still unsaved. Preserve the selected finding
+        // and the chosen review view; a write must never widen the filter.
         state.reviewDraft = { ...state.reviewDraft, saving: false };
       } else if (
         savedFinding &&
@@ -937,16 +931,36 @@ export async function loadContract(projectId?: string): Promise<void> {
       // The previously selected finding is gone (e.g. removed by reanalysis).
       state.selection = { ...state.selection, findingKey: null, sourceIndex: 0, targetIndex: 0 };
       state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
-    } else if (current && !reviewListIncludes(current, state.reviewListMode)) {
-      // A refreshed persisted decision can exclude the selected row from the
-      // current view (e.g. another reviewer rejected it). Preserve the selection
-      // by widening the view instead of showing a detail row the list omits.
-      state.reviewListMode = "all";
-      if (!state.reviewDraft.dirty) resetReviewDraft(current.kind, current.finding_id);
-    } else if (current && !state.reviewDraft.dirty) {
-      // Re-sync a clean draft with the refreshed persisted state; never clobber
-      // an unsaved reviewer draft.
-      resetReviewDraft(current.kind, current.finding_id);
+    } else if (current) {
+      // A refreshed persisted decision can leave the selected row outside the
+      // chosen view (e.g. a bulk rejection while Virkar is active). Resolve the
+      // selection inside that same view; never widen the filter. An unsaved
+      // reviewer draft always preserves the current finding instead.
+      const resolution = reviewSelectionAfterMutation(
+        state.contract.findings,
+        state.reviewListMode,
+        currentKey,
+        state.reviewDraft.dirty,
+      );
+      if (resolution.keepCurrent) {
+        // Re-sync a clean draft with the refreshed persisted state; never
+        // clobber an unsaved reviewer draft.
+        if (!state.reviewDraft.dirty) resetReviewDraft(current.kind, current.finding_id);
+      } else if (resolution.next) {
+        state.selection = {
+          findingKey: findingKey(resolution.next.kind, resolution.next.finding_id),
+          sourceIndex: 0,
+          targetIndex: 0,
+          maximize: state.selection.maximize,
+        };
+        resetReviewDraft(resolution.next.kind, resolution.next.finding_id);
+        void loadReviewHistory(resolution.next.kind, resolution.next.finding_id);
+      } else {
+        // The chosen view is now empty; clear the detail panel rather than
+        // showing a row the view no longer contains.
+        state.selection = { ...state.selection, findingKey: null, sourceIndex: 0, targetIndex: 0 };
+        state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+      }
     }
   } catch (err) {
     // A failed request that has already been superseded must not clear the

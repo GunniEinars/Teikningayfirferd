@@ -836,6 +836,10 @@ ok(
   /nextReviewListFinding\(\s*state\.contract\.findings,\s*state\.reviewListMode,\s*savedKey,?\s*\)/.test(stateTs) &&
     /emit\("reviewDraft", "contract", "selection"\)/.test(stateTs),
 );
+ok(
+  "a contract refresh keeps the chosen review view and resolves selection inside it",
+  /reviewSelectionAfterMutation\(\s*state\.contract\.findings,\s*state\.reviewListMode,\s*currentKey,\s*state\.reviewDraft\.dirty,?\s*\)/.test(stateTs),
+);
 
 console.log("deterministic terminology contract");
 const reportPdfSource = readFileSync(

@@ -9,6 +9,7 @@ import {
   nextReviewListFinding,
   reviewListFindings,
   reviewListIncludes,
+  reviewSelectionAfterMutation,
 } from "../src/findings.ts";
 
 const finding = (id, review_status, severity = "inquiry") => ({
@@ -82,4 +83,36 @@ assert.equal(nextReviewListFinding([], "active", null), null);
 assert.equal(nextReviewListFinding([finding(9, "rejected")], "active", "phase3_finding:9"), null);
 assert.equal(nextReviewListFinding(all, "active", null)?.finding_id, 1);
 
-console.log("Review list view OK: active/all/rejected, statuses and save-following selection.");
+// A persisted status change never changes the selected view.
+// Allar keeps the row (including a rejection); Virkar/Hafnað move within the
+// same view and clear it only when no row still matches.
+assert.deepEqual(reviewSelectionAfterMutation(all, "all", "phase3_finding:4", false), {
+  keepCurrent: true,
+  next: null,
+});
+assert.deepEqual(reviewSelectionAfterMutation(all, "active", "phase3_finding:4", false), {
+  keepCurrent: false,
+  next: all[4],
+});
+assert.equal(
+  reviewSelectionAfterMutation(all, "active", "phase3_finding:4", false).next?.finding_id,
+  5,
+);
+assert.deepEqual(reviewSelectionAfterMutation(all, "rejected", "phase3_finding:4", false), {
+  keepCurrent: true,
+  next: null,
+});
+assert.equal(
+  reviewSelectionAfterMutation(reactivated, "rejected", "phase3_finding:4", false).next?.finding_id,
+  7,
+);
+assert.deepEqual(reviewSelectionAfterMutation(reactivated, "rejected", "phase3_finding:4", true), {
+  keepCurrent: true,
+  next: null,
+});
+assert.deepEqual(
+  reviewSelectionAfterMutation([finding(9, "rejected")], "active", "phase3_finding:9", false),
+  { keepCurrent: false, next: null },
+);
+
+console.log("Review list view OK: active/all/rejected, statuses, save-following and filter-preserving selection.");

@@ -1,0 +1,75 @@
+{
+  "steps": [
+    {
+      "name": "results_unreviewed_before_single",
+      "rows": [
+        {
+          "key": "visual_finding:33",
+          "id": 33,
+          "status": "Óyfirfarið"
+        },
+        {
+          "key": "visual_finding:35",
+          "id": 35,
+          "status": "Óyfirfarið"
+        }
+      ]
+    },
+    {
+      "name": "results_single_filters",
+      "unreviewed": [
+        {
+          "key": "visual_finding:35",
+          "id": 35,
+          "status": "Óyfirfarið"
+        }
+      ],
+      "all_contains_33": {
+        "key": "visual_finding:33",
+        "id": 33,
+        "status": "Hafnað"
+      },
+      "rejected_contains_33": {
+        "key": "visual_finding:33",
+        "id": 33,
+        "status": "Hafnað"
+      }
+    },
+    {
+      "name": "results_bulk_filters",
+      "before_unreviewed": [
+        {
+          "key": "visual_finding:35",
+          "id": 35,
+          "status": "Óyfirfarið"
+        },
+        {
+          "key": "visual_finding:37",
+          "id": 37,
+          "status": "Óyfirfarið"
+        }
+      ],
+      "unreviewed": [],
+      "all_35": {
+        "key": "visual_finding:35",
+        "id": 35,
+        "status": "Hafnað"
+      },
+      "all_37": {
+        "key": "visual_finding:37",
+        "id": 37,
+        "status": "Hafnað"
+      },
+      "rejected_35": {
+        "key": "visual_finding:35",
+        "id": 35,
+        "status": "Hafnað"
+      },
+      "rejected_37": {
+        "key": "visual_finding:37",
+        "id": 37,
+        "status": "Hafnað"
+      }
+    }
+  ]
+}

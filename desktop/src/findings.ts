@@ -55,6 +55,37 @@ export function nextReviewListFinding(
   return visible[0];
 }
 
+export interface ReviewSelectionAfterMutation {
+  /** Keep the current finding selected; it still belongs to the view or has an unsaved draft. */
+  keepCurrent: boolean;
+  /** The row to select when the current one leaves the view; null clears the view. */
+  next: Finding | null;
+}
+
+/**
+ * Resolve the selected finding after an authoritative review-status change.
+ *
+ * The selected view (Virkar/Allar/Hafnað) is authoritative and is never changed
+ * here. A finding that still belongs to that view, or whose reviewer draft has
+ * unsaved edits, stays selected. Otherwise the nearest visible row is chosen
+ * with the same rule used by manual previous/next navigation.
+ */
+export function reviewSelectionAfterMutation(
+  findings: Finding[],
+  mode: ReviewListMode,
+  currentKey: string | null,
+  preserveCurrent: boolean,
+): ReviewSelectionAfterMutation {
+  const current = currentKey
+    ? findings.find((f) => reviewListKey(f) === currentKey) ?? null
+    : null;
+  if (!current) return { keepCurrent: false, next: null };
+  if (preserveCurrent || reviewListIncludes(current, mode)) {
+    return { keepCurrent: true, next: null };
+  }
+  return { keepCurrent: false, next: nextReviewListFinding(findings, mode, currentKey) };
+}
+
 export function findingDrawings(f: Finding): string[] {
   const out: string[] = [];
   const push = (id: string | null | undefined, path: string | null | undefined) => {
