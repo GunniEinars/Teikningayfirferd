@@ -43,6 +43,10 @@ import {
   type ReviewListMode,
 } from "../findings";
 import { splitBulkEligibility } from "../review_multiselect";
+import {
+  PaneEvidenceGuard,
+  type PaneEvidenceContext,
+} from "../pdf/evidence_context";
 import { PdfPane } from "../pdf/viewer";
 import {
   badge,
@@ -55,10 +59,10 @@ import {
   severityBadge,
 } from "../components/ui";
 
-let sourcePane: PdfPane | null = null;
-let targetPane: PdfPane | null = null;
-let panesProjectId: string | null = null;
-let splitRatio = 0.5;
+  let sourcePane: PdfPane | null = null;
+  let targetPane: PdfPane | null = null;
+  const paneEvidenceGuard = new PaneEvidenceGuard();
+  let splitRatio = 0.5;
 
 // Live references used by the lightweight (focus-preserving) review listeners.
 let historyHost: HTMLElement | null = null;
@@ -792,17 +796,46 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
   const finding = currentFinding();
   if (!project || !sourcePane || !targetPane) return;
 
-  if (panesProjectId !== project.id) {
-    panesProjectId = project.id;
+  // Project *and* run identity scope every asynchronous PDF load. A re-analysis
+  // can keep the project id while moving the run id, so checking the project
+  // alone is insufficient.
+  const paneContext: PaneEvidenceContext = {
+    projectId: project.id,
+    runId: state.contract?.run.run_id ?? null,
+  };
+  const generation = paneEvidenceGuard.begin(paneContext);
+  const stillCurrent = () =>
+    paneEvidenceGuard.isCurrent(generation.seq, paneContext) &&
+    selectedProject()?.id === project.id;
+
+  if (generation.changed) {
     sourcePane.clearDoc();
     targetPane.clearDoc();
-  }
-
-  if (!finding) {
     sourcePane.setEvidence([], 0);
     targetPane.setEvidence([], 0);
     renderEvidenceNav(sourceNav, [], 0, "source");
     renderEvidenceNav(targetNav, [], 0, "target");
+  }
+
+  if (!paneContext.runId) {
+    // The new contract has not arrived. Never leave the previous project's
+    // drawing visible while the identity is unresolved.
+    sourcePane.clearDoc();
+    targetPane.clearDoc();
+    sourcePane.showEmpty(t("review.pdf.loading"), "");
+    targetPane.showEmpty(t("review.pdf.loading"), "");
+    return;
+  }
+
+  if (!finding) {
+    sourcePane.clearDoc();
+    targetPane.clearDoc();
+    sourcePane.setEvidence([], 0);
+    targetPane.setEvidence([], 0);
+    renderEvidenceNav(sourceNav, [], 0, "source");
+    renderEvidenceNav(targetNav, [], 0, "target");
+    sourcePane.showEmpty(t("review.noDrawings"), "");
+    targetPane.showEmpty(t("review.noDrawings"), "");
     return;
   }
 
@@ -832,14 +865,18 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
 
   if (sourceSide?.pdf.rel_path) {
     await sourcePane.load(project.id, sourceSide.pdf.rel_path);
+    if (!stillCurrent()) return;
     await sourcePane.focusActive();
+    if (!stillCurrent()) return;
   } else {
     sourcePane.showEmpty(t("review.pdf.notFound"), t("review.noDrawings"));
   }
 
   if (targetSide?.pdf.rel_path && targetSide.pdf.available) {
     await targetPane.load(project.id, targetSide.pdf.rel_path);
+    if (!stillCurrent()) return;
     await targetPane.focusActive();
+    if (!stillCurrent()) return;
   } else if (targetSide && targetSide.observed_evidence === false) {
     // Reference context without a real target PDF. Never fall back to the
     // source PDF: the reviewer must see that the target itself is unresolved.

@@ -315,9 +315,11 @@ export class PdfPane {
     }
   }
 
-  clearDoc(): void {
-    // Invalidate any in-flight load so it cannot repopulate a cleared pane.
-    this.loadToken++;
+    clearDoc(): void {
+      // Invalidate any in-flight load so it cannot repopulate a cleared pane.
+      this.loadToken++;
+      this.projectId = null;
+      this.relPath = null;
     if (this.renderTask) {
       try {
         this.renderTask.cancel();

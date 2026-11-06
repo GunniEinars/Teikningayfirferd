@@ -21,6 +21,7 @@
     "test:bulk-review": "node scripts/bulk_review_contract_test.mjs",
     "test:wizard": "node --experimental-strip-types scripts/wizard_helpers_test.mjs",
     "test:analysis-copy": "node scripts/analysis_copy_contract_test.mjs",
+    "test:evidence-context": "node --experimental-strip-types scripts/evidence_context_test.mjs",
     "test:assistant": "node scripts/assistant_contract_test.mjs",
     "test:assistant-context": "node --experimental-strip-types scripts/assistant_context_test.mjs",
     "test:assistant-state": "node --experimental-strip-types scripts/assistant_state_test.mjs",
