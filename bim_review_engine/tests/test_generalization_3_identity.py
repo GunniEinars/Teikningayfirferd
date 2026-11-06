@@ -15,6 +15,12 @@ from bim_engine.drawing_identity import (
 )
 from bim_engine.ocr_engine import OcrLine, OcrResult
 from bim_engine.ocr_evidence import OcrObservation
+from bim_engine.ocr_policy import (
+    RegionRole,
+    RegionSignals,
+    UncertaintyClass,
+    region_need,
+)
 from bim_engine.ocr_fusion import fuse_native_and_ocr
 from bim_engine.ocr_integration import (
     IDENTITY_CONSENSUS_ROTATIONS,
@@ -192,6 +198,26 @@ def test_corrupt_native_text_is_explicitly_unreliable():
     assert report["bad_chars"] >= 1
     clean = text_reliability("Drawing No. 85.01-101")
     assert clean["reliable"] is True
+
+
+def test_corrupt_native_title_block_region_requires_local_ocr():
+    need = region_need(
+        RegionSignals(
+            region_id="title-block",
+            role=RegionRole.TITLE_BLOCK,
+            bbox=(0.0, 0.0, 100.0, 50.0),
+            native_char_count=80,
+            native_span_count=5,
+            native_text_reliable=False,
+            native_text_quality=0.35,
+            image_coverage_ratio=0.0,
+            rotation=0.0,
+            native_direction=(1.0, 0.0),
+        )
+    )
+    assert need.required is True
+    assert UncertaintyClass.NATIVE_TEXT_UNRELIABLE in need.uncertainties
+    assert any("corrupt" in reason for reason in need.reasons)
 
 
 def test_native_text_reliability_ignores_ocr_members():
