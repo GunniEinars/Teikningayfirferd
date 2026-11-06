@@ -16,7 +16,7 @@
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, basename } from "node:path";
+import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktop = join(here, "..", "..", "..", "desktop");
@@ -49,7 +49,6 @@ if (!findingA1 || !findingA2 || !findingB1 || !findingRun2) {
   throw new Error("fixture metadata does not contain the expected findings");
 }
 
-const projectADir = dirname(projectA.source_rel_path ? "" : "") || "";
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
 const projectARegistry = registry.projects.find((p) => p.id === projectA.project_id);
 if (!projectARegistry) throw new Error("project A registry entry missing");
