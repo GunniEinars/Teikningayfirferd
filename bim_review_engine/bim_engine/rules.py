@@ -24,6 +24,7 @@ uncertainty outcome instead of manufacturing a finding.
 from __future__ import annotations
 
 import collections
+import json
 import re
 
 from .constants import (
@@ -82,6 +83,60 @@ def _parts(identifier: str) -> tuple[str, ...]:
 
 def _series(identifier: str) -> str:
     return "-".join(_parts(identifier)[:4])
+
+
+def _identity_raw_text(ident) -> str | None:
+    """The admitted printed token, including separators that normalization drops."""
+    try:
+        evidence = json.loads(ident["evidence_json"] or "{}")
+    except (TypeError, ValueError):
+        return None
+    normalized = ident["normalized_identifier"] or norm_identifier(
+        ident["full_identifier"] or ""
+    )
+    for hypothesis in evidence.get("identifier_hypotheses") or []:
+        if not hypothesis.get("admitted"):
+            continue
+        if not str(hypothesis.get("source", "")).startswith("titleblock"):
+            continue
+        if (
+            hypothesis.get("normalized") == normalized
+            or norm_identifier(hypothesis.get("value") or "") == normalized
+        ):
+            return hypothesis.get("raw_text") or hypothesis.get("value")
+    return None
+
+
+def _convention_parts(identifier: str, raw_text: str | None = None) -> tuple[str, ...]:
+    """Split an identifier for convention purposes without losing drawn spaces.
+
+    Normalization removes whitespace inside a token, so ``R6 041`` would look
+    like a single component. For a convention comparison only, a whitespace run
+    that separates two alphanumeric groups is a component boundary; the
+    identifier itself is never rewritten.
+    """
+    if raw_text:
+        spaced = re.sub(r"(?<=[A-Za-z0-9])\s+(?=[A-Za-z0-9])", "-", raw_text.strip())
+        parts = tuple(p for p in re.split(r"[-.]", norm_identifier(spaced)) if p)
+        if len(parts) > 1:
+            return parts
+    return _parts(identifier)
+
+
+def _convention_signature(parts: tuple[str, ...]) -> tuple[str, ...]:
+    signature = []
+    for part in parts:
+        has_digit = any(ch.isdigit() for ch in part)
+        has_alpha = any(ch.isalpha() for ch in part)
+        if has_digit and not has_alpha:
+            signature.append("n")
+        elif has_alpha and has_digit:
+            signature.append("a")
+        elif has_alpha:
+            signature.append("x")
+        else:
+            signature.append("?")
+    return tuple(signature)
 
 
 def _edit_distance_le1(a: str, b: str) -> bool:
@@ -533,7 +588,7 @@ class UnresolvedReference(Rule):
 
 class DuplicateDrawingIdentity(Rule):
     rule_id = "R-E1"
-    rule_version = "3.0.0"
+    rule_version = "3.1.0"
     category = CAT_DUPLICATE
     title_is = "Tvö blöð bera sama auðkenni teikningar"
     description_is = (
@@ -556,6 +611,33 @@ class DuplicateDrawingIdentity(Rule):
             pages = sorted({r["page_uid"] for r in rows})
             if len(pages) < 2:
                 result.add_eval("identifier", norm, EVAL_CLEAN, examined=len(rows), applicable=1)
+                continue
+            scopes = []
+            for row in rows:
+                try:
+                    evidence = json.loads(row["evidence_json"] or "{}")
+                except (TypeError, ValueError):
+                    evidence = {}
+                scopes.append(evidence.get("set_identity_scope") or {})
+            if scopes and all(
+                scope.get("scope")
+                == "repeated_drawing_number_with_distinct_sheet_codes"
+                for scope in scopes
+            ):
+                # The printed number is set-wide; every page carries a distinct
+                # secondary sheet code. This is how the producer identifies the
+                # individual sheet, so it is not a duplicate-sheet conflict.
+                result.add_eval(
+                    "identifier",
+                    norm,
+                    EVAL_CLEAN,
+                    examined=len(rows),
+                    applicable=1,
+                    reason=(
+                        "Sama prentaða teikninganúmer er safnvítt en hvert blað ber "
+                        "sérstakt aukakóða í sama reiti; ekki tvítekið blað."
+                    ),
+                )
                 continue
             result.add_eval("identifier", norm, EVAL_CANDIDATE, examined=len(rows), applicable=1,
                             reason=f"{len(pages)} blöð bera sama auðkenni.")
@@ -825,13 +907,15 @@ class NumberingConsistency(Rule):
 
 class DrawingSetIdentityConvention(Rule):
     rule_id = "R-H1"
-    rule_version = "3.0.0"
+    rule_version = "3.1.0"
     category = CAT_SET
     title_is = "Ósamræmi í auðkennavenju innan safns"
     description_is = (
-        "Athugar hvort auðkenni blaðanna fylgja sömu verkefna- og sniðvenju og "
-        "meirihluti safnsins. Ekki er gert ráð fyrir merkingu einstakra hluta "
-        "(t.d. 1-00 / 1-10) án heimilda."
+        "Athugar hvort auðkenni blaðanna fylgja sömu uppbyggingu og meirihluti "
+        "safnsins. Raunveruleg blönduð verkefni geta haft margar teikningaröður "
+        "(t.d. R1/P1/P2); því er forskeyti aðeins metið þegar það er skýr "
+        "meirihluti. Ekki er gert ráð fyrir merkingu einstakra hluta (t.d. "
+        "1-00 / 1-10) án heimilda."
     )
     default_severity = SEV_INQUIRY
     requires = ("drawing_identities",)
@@ -839,11 +923,45 @@ class DrawingSetIdentityConvention(Rule):
     def evaluate(self, ctx: RuleContext) -> RuleResult:
         result = RuleResult(self.rule_id, self.rule_version)
         prefix_counts = collections.Counter()
+        signature_counts = collections.Counter()
         for ident in ctx.identities:
             full = ident["full_identifier"]
-            if full:
-                prefix_counts[_parts(full)[0]] += 1
+            if not full:
+                continue
+            raw = _identity_raw_text(ident)
+            parts = _convention_parts(full, raw)
+            prefix_counts[parts[0]] += 1
+            signature_counts[_convention_signature(parts)] += 1
+        total_identified = sum(signature_counts.values())
         dominant_prefix = prefix_counts.most_common(1)[0][0] if prefix_counts else None
+        dominant_signature = (
+            signature_counts.most_common(1)[0][0] if signature_counts else ()
+        )
+        # A set may legitimately contain several discipline/series prefixes.
+        # Treat the prefix as a convention only when one prefix is a clear
+        # two-thirds majority of the identified pages.
+        prefix_is_convention = bool(dominant_prefix) and (
+            prefix_counts[dominant_prefix] * 3 >= total_identified * 2
+        )
+        # A real multi-discipline set can contain more than one established
+        # numbering structure (for example architectural ``2.00.01`` and fire
+        # ``U81.001``). A structure is established when at least two pages use
+        # it and it accounts for at least a fifth of the identified set; only a
+        # singleton/rare structure is an inconsistency worth asking about.
+        structure_threshold = max(2, (total_identified + 4) // 5)
+        established_signatures = {
+            signature
+            for signature, count in signature_counts.items()
+            if count >= structure_threshold
+        }
+        if total_identified <= 1:
+            established_signatures = set(signature_counts)
+        arity_counts = collections.Counter(
+            len(_convention_parts(ident["full_identifier"], _identity_raw_text(ident)))
+            for ident in ctx.identities
+            if ident["full_identifier"]
+        )
+        dominant_arity = arity_counts.most_common(1)[0][0] if arity_counts else 0
 
         for ident in ctx.identities:
             puid = ident["page_uid"]
@@ -852,12 +970,35 @@ class DrawingSetIdentityConvention(Rule):
                 result.add_eval("drawing", puid, EVAL_NOT_APPLICABLE, examined=1,
                                 reason="Ekkert auðkenni var lesið.")
                 continue
-            parts = _parts(full)
-            if parts and parts[0] == dominant_prefix and len(parts) == ctx.canonical_arity:
+            raw = _identity_raw_text(ident)
+            parts = _convention_parts(full, raw)
+            signature = _convention_signature(parts)
+            if prefix_is_convention:
+                # A shared project prefix is the convention. Suffix classes
+                # (A41, ZZ1, D1, ...) legitimately vary by drawing type, so only
+                # the component count is compared.
+                structure_ok = len(parts) == dominant_arity
+            else:
+                structure_ok = signature in established_signatures
+            prefix_ok = (not prefix_is_convention) or parts[0] == dominant_prefix
+            if structure_ok and prefix_ok:
                 result.add_eval("drawing", puid, EVAL_CLEAN, examined=1, applicable=1)
                 continue
             result.add_eval("drawing", puid, EVAL_CANDIDATE, examined=1, applicable=1,
                             reason="Auðkennið fylgir ekki meirihluta safnsins.")
+            if not structure_ok:
+                detail = (
+                    f"Blaðið {ctx.rel_path(puid)} ber auðkennið {full}, sem hefur aðra "
+                    f"uppbyggingu ({len(parts)} hlutar: {'-'.join(signature)}) en "
+                    f"meirihluti safnsins ({len(dominant_signature)} hlutir: "
+                    f"{'-'.join(dominant_signature)})."
+                )
+            else:
+                detail = (
+                    f"Blaðið {ctx.rel_path(puid)} ber auðkennið {full}, sem passar ekki "
+                    f"við ríkjandi verkefnaforskeyti safnsins ({dominant_prefix}), þótt "
+                    f"uppbyggingin sé sú sama og meirihlutans."
+                )
             result.candidates.append(
                 make_candidate(
                     self,
@@ -867,18 +1008,23 @@ class DrawingSetIdentityConvention(Rule):
                     summary_is=(
                         f"Auðkenni teikningar {full} fylgir ekki verkefna-/sniðvenju safnsins."
                     ),
-                    detail_is=(
-                        f"Blaðið {ctx.rel_path(puid)} ber auðkennið {full}, sem passar ekki "
-                        f"við ríkjandi verkefnaforskeyti safnsins ({dominant_prefix}) eða "
-                        f"væntanlegan fjölda auðkennis-hluta ({ctx.canonical_arity})."
-                    ),
+                    detail_is=detail,
                     reviewer_action_is="Staðfestu hvort auðkennið á blaðinu er rétt.",
                     source_identifier=full,
                     target_identifiers=[full],
-                    comparison={"full_identifier": full, "prefix": parts[0] if parts else None,
-                                "dominant_prefix": dominant_prefix, "arity": len(parts)},
+                    comparison={
+                        "full_identifier": full,
+                        "prefix": parts[0] if parts else None,
+                        "dominant_prefix": dominant_prefix,
+                        "prefix_is_convention": prefix_is_convention,
+                        "arity": len(parts),
+                        "signature": "-".join(signature),
+                        "dominant_signature": "-".join(dominant_signature),
+                    },
                     fingerprint_seed=("set_convention", puid, norm_identifier(full)),
-                    group_key=stable_hash("group", self.rule_id, dominant_prefix),
+                    group_key=stable_hash(
+                        "group", self.rule_id, dominant_prefix, dominant_signature
+                    ),
                     drawings=[ctx.drawing_ref("source", puid, 0)],
                 )
             )

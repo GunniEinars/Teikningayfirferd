@@ -1,0 +1,2859 @@
+{
+  "generated_at": "2026-11-06T13:08:26.637383+00:00",
+  "corpus": "generalization-1",
+  "common_set_count": 18,
+  "before_findings_common": 243,
+  "after_findings_common": 2,
+  "removed_findings": 241,
+  "before_findings_by_rule_common": {
+    "R-E1": 35,
+    "R-H1": 205,
+    "R-A1": 3
+  },
+  "after_findings_by_rule_common": {
+    "R-E1": 1,
+    "R-H1": 1
+  },
+  "after_totals": {
+    "sets": 19,
+    "pages": 469,
+    "annotations": 2453,
+    "comparisons": 0,
+    "findings": 2
+  },
+  "sets": {
+    "case-0-51": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124638-6df54db9",
+        "pages": 21,
+        "identity_total": 21,
+        "identity_by_source": {
+          "none": 21
+        },
+        "identity_by_agreement": {
+          "none": 21
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 21,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 21,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 21,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.72,
+          "extract": 0.69,
+          "index": 0.57,
+          "detect": 0.53,
+          "review_contract": 0.77
+        },
+        "total_wall_s": 3.28,
+        "peak_ws_bytes": 11784192
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125408-a0573516",
+        "pages": 21,
+        "identity_total": 21,
+        "identity_by_source": {
+          "none": 21
+        },
+        "identity_by_agreement": {
+          "none": 21
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 21,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 21,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 21,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.64,
+          "extract": 0.86,
+          "index": 0.61,
+          "detect": 0.56,
+          "review_contract": 0.8
+        },
+        "total_wall_s": 3.47,
+        "peak_ws_bytes": 11710464
+      }
+    },
+    "case-123-64": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124642-d12355ee",
+        "pages": 10,
+        "identity_total": 10,
+        "identity_by_source": {
+          "none": 10
+        },
+        "identity_by_agreement": {
+          "none": 10
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 10,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 10,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 10,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.53,
+          "extract": 0.45,
+          "index": 0.61,
+          "detect": 0.57,
+          "review_contract": 0.76
+        },
+        "total_wall_s": 2.92,
+        "peak_ws_bytes": 11759616
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125412-74e198c7",
+        "pages": 10,
+        "identity_total": 10,
+        "identity_by_source": {
+          "none": 10
+        },
+        "identity_by_agreement": {
+          "none": 10
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 10,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 10,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 10,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.74,
+          "extract": 0.59,
+          "index": 0.68,
+          "detect": 0.64,
+          "review_contract": 0.83
+        },
+        "total_wall_s": 3.48,
+        "peak_ws_bytes": 11735040
+      }
+    },
+    "case-157-85": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124645-25961ef6",
+        "pages": 6,
+        "identity_total": 6,
+        "identity_by_source": {
+          "none": 6
+        },
+        "identity_by_agreement": {
+          "none": 6
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 6,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 6,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 6,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.52,
+          "extract": 0.52,
+          "index": 0.61,
+          "detect": 0.67,
+          "review_contract": 0.76
+        },
+        "total_wall_s": 3.08,
+        "peak_ws_bytes": 11812864
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125415-58321274",
+        "pages": 6,
+        "identity_total": 6,
+        "identity_by_source": {
+          "none": 6
+        },
+        "identity_by_agreement": {
+          "none": 6
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 6,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 6,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 6,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.43,
+          "extract": 0.5,
+          "index": 0.68,
+          "detect": 0.58,
+          "review_contract": 0.79
+        },
+        "total_wall_s": 2.98,
+        "peak_ws_bytes": 11743232
+      }
+    },
+    "case-205-65": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124648-871c463d",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.7,
+          "extract": 0.66,
+          "index": 0.56,
+          "detect": 0.55,
+          "review_contract": 0.85
+        },
+        "total_wall_s": 3.32,
+        "peak_ws_bytes": 11747328
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125418-29ed79d8",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.54,
+          "extract": 0.69,
+          "index": 0.59,
+          "detect": 0.65,
+          "review_contract": 0.91
+        },
+        "total_wall_s": 3.38,
+        "peak_ws_bytes": 11730944
+      }
+    },
+    "case-279-62": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124651-4402ed26",
+        "pages": 10,
+        "identity_total": 10,
+        "identity_by_source": {
+          "none": 10
+        },
+        "identity_by_agreement": {
+          "none": 10
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 10,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 10,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 10,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.68,
+          "extract": 0.64,
+          "index": 0.64,
+          "detect": 0.58,
+          "review_contract": 0.87
+        },
+        "total_wall_s": 3.41,
+        "peak_ws_bytes": 12156928
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125422-bc93b9de",
+        "pages": 10,
+        "identity_total": 10,
+        "identity_by_source": {
+          "none": 10
+        },
+        "identity_by_agreement": {
+          "none": 10
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 10,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 10,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 10,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.58,
+          "extract": 0.63,
+          "index": 0.67,
+          "detect": 0.57,
+          "review_contract": 0.75
+        },
+        "total_wall_s": 3.2,
+        "peak_ws_bytes": 12185600
+      }
+    },
+    "case-332-67": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124654-b06808bd",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.64,
+          "extract": 0.65,
+          "index": 0.61,
+          "detect": 0.69,
+          "review_contract": 0.91
+        },
+        "total_wall_s": 3.5,
+        "peak_ws_bytes": 11792384
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125425-b9080dcf",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.64,
+          "extract": 0.67,
+          "index": 0.59,
+          "detect": 0.56,
+          "review_contract": 0.8
+        },
+        "total_wall_s": 3.26,
+        "peak_ws_bytes": 11714560
+      }
+    },
+    "case-440-83": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124658-2b99db66",
+        "pages": 17,
+        "identity_total": 17,
+        "identity_by_source": {
+          "none": 17
+        },
+        "identity_by_agreement": {
+          "none": 17
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 17,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 17,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 17,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.76,
+          "extract": 0.84,
+          "index": 0.69,
+          "detect": 0.63,
+          "review_contract": 0.91
+        },
+        "total_wall_s": 3.83,
+        "peak_ws_bytes": 11726848
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125428-d346e79c",
+        "pages": 17,
+        "identity_total": 17,
+        "identity_by_source": {
+          "none": 17
+        },
+        "identity_by_agreement": {
+          "none": 17
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 17,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 17,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 17,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.67,
+          "extract": 0.88,
+          "index": 0.67,
+          "detect": 0.65,
+          "review_contract": 0.86
+        },
+        "total_wall_s": 3.73,
+        "peak_ws_bytes": 11751424
+      }
+    },
+    "case-613-94": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124702-a04f9d2e",
+        "pages": 14,
+        "identity_total": 14,
+        "identity_by_source": {
+          "none": 14
+        },
+        "identity_by_agreement": {
+          "none": 14
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 14,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 14,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 14,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.69,
+          "extract": 0.69,
+          "index": 0.66,
+          "detect": 0.62,
+          "review_contract": 0.76
+        },
+        "total_wall_s": 3.42,
+        "peak_ws_bytes": 11821056
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125432-91fa9be2",
+        "pages": 14,
+        "identity_total": 14,
+        "identity_by_source": {
+          "none": 14
+        },
+        "identity_by_agreement": {
+          "none": 14
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 14,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 14,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 14,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.71,
+          "extract": 0.67,
+          "index": 0.71,
+          "detect": 0.58,
+          "review_contract": 0.85
+        },
+        "total_wall_s": 3.52,
+        "peak_ws_bytes": 11710464
+      }
+    },
+    "case-732-91": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124705-a96e144d",
+        "pages": 17,
+        "identity_total": 17,
+        "identity_by_source": {
+          "none": 17
+        },
+        "identity_by_agreement": {
+          "none": 17
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 17,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 17,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 17,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.72,
+          "extract": 0.8,
+          "index": 0.67,
+          "detect": 0.62,
+          "review_contract": 0.87
+        },
+        "total_wall_s": 3.68,
+        "peak_ws_bytes": 11751424
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125435-27068d5f",
+        "pages": 17,
+        "identity_total": 17,
+        "identity_by_source": {
+          "none": 17
+        },
+        "identity_by_agreement": {
+          "none": 17
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 17,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 17,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 17,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.57,
+          "extract": 0.86,
+          "index": 0.82,
+          "detect": 0.65,
+          "review_contract": 1.08
+        },
+        "total_wall_s": 3.98,
+        "peak_ws_bytes": 11726848
+      }
+    },
+    "case-747-95": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124709-336046fb",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.75,
+          "extract": 0.81,
+          "index": 0.69,
+          "detect": 0.53,
+          "review_contract": 0.78
+        },
+        "total_wall_s": 3.56,
+        "peak_ws_bytes": 11751424
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125440-87b95759",
+        "pages": 12,
+        "identity_total": 12,
+        "identity_by_source": {
+          "none": 12
+        },
+        "identity_by_agreement": {
+          "none": 12
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 12,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 12,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 12,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.86,
+          "extract": 0.79,
+          "index": 0.57,
+          "detect": 0.55,
+          "review_contract": 0.85
+        },
+        "total_wall_s": 3.62,
+        "peak_ws_bytes": 11739136
+      }
+    },
+    "case-89-87": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124712-d53fe138",
+        "pages": 15,
+        "identity_total": 15,
+        "identity_by_source": {
+          "none": 15
+        },
+        "identity_by_agreement": {
+          "none": 15
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 15,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 15,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 15,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.65,
+          "extract": 0.62,
+          "index": 0.57,
+          "detect": 0.63,
+          "review_contract": 1.01
+        },
+        "total_wall_s": 3.48,
+        "peak_ws_bytes": 12128256
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125443-c5bbf12f",
+        "pages": 15,
+        "identity_total": 15,
+        "identity_by_source": {
+          "none": 15
+        },
+        "identity_by_agreement": {
+          "none": 15
+        },
+        "annotations": 0,
+        "annotations_by_status": {},
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 15,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "not_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 15,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 15,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.52,
+          "extract": 0.62,
+          "index": 0.6,
+          "detect": 0.69,
+          "review_contract": 0.94
+        },
+        "total_wall_s": 3.37,
+        "peak_ws_bytes": 11714560
+      }
+    },
+    "case-USK23020107": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124716-2dc550a3",
+        "pages": 39,
+        "identity_total": 39,
+        "identity_by_source": {
+          "filename": 39
+        },
+        "identity_by_agreement": {
+          "filename_only": 39
+        },
+        "annotations": 112,
+        "annotations_by_status": {
+          "observed": 79,
+          "refused": 5,
+          "supported": 28
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 39,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 28,
+        "findings_by_rule": {
+          "R-E1": 4,
+          "R-H1": 24
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 39,
+          "selected_pages": 39,
+          "resolved_pages": 39,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 39,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.58,
+          "extract": 35.22,
+          "index": 1.61,
+          "detect": 0.55,
+          "review_contract": 0.74
+        },
+        "total_wall_s": 38.7,
+        "peak_ws_bytes": 11767808
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125446-43a5e363",
+        "pages": 39,
+        "identity_total": 39,
+        "identity_by_source": {
+          "none": 39
+        },
+        "identity_by_agreement": {
+          "none": 39
+        },
+        "annotations": 112,
+        "annotations_by_status": {
+          "observed": 79,
+          "refused": 5,
+          "supported": 28
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 39,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 39,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 15,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 24,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.6,
+          "extract": 40.25,
+          "index": 1.49,
+          "detect": 0.7,
+          "review_contract": 0.89
+        },
+        "total_wall_s": 43.93,
+        "peak_ws_bytes": 11771904
+      }
+    },
+    "case-USK23050295": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-122522-5f20d6ac",
+        "pages": 2,
+        "identity_total": 2,
+        "identity_by_source": {
+          "filename": 2
+        },
+        "identity_by_agreement": {
+          "filename_only": 2
+        },
+        "annotations": 3,
+        "annotations_by_status": {
+          "observed": 2,
+          "refused": 1
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 3,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 1,
+        "findings_by_rule": {
+          "R-E1": 1
+        },
+        "coverage_status": "analyzed_with_findings",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 2,
+          "selected_pages": 2,
+          "resolved_pages": 2,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 2,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": null,
+          "extract": 0.35,
+          "index": 0.61,
+          "detect": 0.53,
+          "review_contract": 0.86
+        },
+        "total_wall_s": 2.35,
+        "peak_ws_bytes": 11771904
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125530-ec2cb90e",
+        "pages": 2,
+        "identity_total": 2,
+        "identity_by_source": {
+          "none": 2
+        },
+        "identity_by_agreement": {
+          "none": 2
+        },
+        "annotations": 3,
+        "annotations_by_status": {
+          "observed": 2,
+          "refused": 1
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 3,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 2,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 2,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.46,
+          "extract": 0.58,
+          "index": 0.84,
+          "detect": 0.63,
+          "review_contract": 0.93
+        },
+        "total_wall_s": 3.44,
+        "peak_ws_bytes": 11726848
+      }
+    },
+    "case-USK23070155": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124755-10fec2b7",
+        "pages": 75,
+        "identity_total": 75,
+        "identity_by_source": {
+          "filename": 72,
+          "titleblock_filename_disagree": 3
+        },
+        "identity_by_agreement": {
+          "disagree": 3,
+          "filename_only": 72
+        },
+        "annotations": 1713,
+        "annotations_by_status": {
+          "ambiguous": 34,
+          "observed": 1458,
+          "partial": 5,
+          "refused": 205,
+          "supported": 11
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 75,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 64,
+        "findings_by_rule": {
+          "R-A1": 3,
+          "R-E1": 8,
+          "R-H1": 53
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 75,
+          "selected_pages": 75,
+          "resolved_pages": 75,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 3,
+          "native_supported_pages": 3,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 72,
+          "conflicting_pages": 3,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.78,
+          "extract": 72.19,
+          "index": 4.88,
+          "detect": 0.62,
+          "review_contract": 0.87
+        },
+        "total_wall_s": 79.34,
+        "peak_ws_bytes": 11755520
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125534-a13d0a6c",
+        "pages": 75,
+        "identity_total": 75,
+        "identity_by_source": {
+          "none": 72,
+          "titleblock": 3
+        },
+        "identity_by_agreement": {
+          "none": 72,
+          "titleblock_only": 3
+        },
+        "annotations": 1713,
+        "annotations_by_status": {
+          "ambiguous": 34,
+          "observed": 1458,
+          "partial": 5,
+          "refused": 205,
+          "supported": 11
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 75,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 2,
+        "findings_by_rule": {
+          "R-E1": 1,
+          "R-H1": 1
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 75,
+          "selected_pages": 3,
+          "resolved_pages": 3,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 37,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 35,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 3,
+          "native_supported_pages": 3,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.58,
+          "extract": 69.15,
+          "index": 5.2,
+          "detect": 0.62,
+          "review_contract": 0.95
+        },
+        "total_wall_s": 76.5,
+        "peak_ws_bytes": 11747328
+      }
+    },
+    "case-USK23080234": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124914-689e1330",
+        "pages": 35,
+        "identity_total": 35,
+        "identity_by_source": {
+          "filename": 35
+        },
+        "identity_by_agreement": {
+          "filename_only": 35
+        },
+        "annotations": 188,
+        "annotations_by_status": {
+          "ambiguous": 176,
+          "observed": 5,
+          "refused": 7
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 42,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 33,
+        "findings_by_rule": {
+          "R-E1": 6,
+          "R-H1": 27
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 35,
+          "selected_pages": 35,
+          "resolved_pages": 35,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 35,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.58,
+          "extract": 20.06,
+          "index": 1.98,
+          "detect": 0.57,
+          "review_contract": 0.78
+        },
+        "total_wall_s": 23.97,
+        "peak_ws_bytes": 11759616
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125650-16f0fc8e",
+        "pages": 35,
+        "identity_total": 35,
+        "identity_by_source": {
+          "none": 35
+        },
+        "identity_by_agreement": {
+          "none": 35
+        },
+        "annotations": 188,
+        "annotations_by_status": {
+          "ambiguous": 176,
+          "observed": 5,
+          "refused": 7
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 42,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 35,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 6,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 29,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.47,
+          "extract": 18.81,
+          "index": 1.91,
+          "detect": 0.58,
+          "review_contract": 0.75
+        },
+        "total_wall_s": 22.52,
+        "peak_ws_bytes": 11718656
+      }
+    },
+    "case-USK23100364": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-124938-fde948cd",
+        "pages": 45,
+        "identity_total": 45,
+        "identity_by_source": {
+          "filename": 45
+        },
+        "identity_by_agreement": {
+          "filename_only": 45
+        },
+        "annotations": 26,
+        "annotations_by_status": {
+          "ambiguous": 12,
+          "observed": 14
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 45,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 33,
+        "findings_by_rule": {
+          "R-E1": 5,
+          "R-H1": 28
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 45,
+          "selected_pages": 45,
+          "resolved_pages": 45,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 45,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.52,
+          "extract": 33.05,
+          "index": 1.05,
+          "detect": 0.56,
+          "review_contract": 0.77
+        },
+        "total_wall_s": 35.95,
+        "peak_ws_bytes": 11726848
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125713-1d504b09",
+        "pages": 45,
+        "identity_total": 45,
+        "identity_by_source": {
+          "none": 45
+        },
+        "identity_by_agreement": {
+          "none": 45
+        },
+        "annotations": 26,
+        "annotations_by_status": {
+          "ambiguous": 12,
+          "observed": 14
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 45,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 45,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 45,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.47,
+          "extract": 38.17,
+          "index": 1.11,
+          "detect": 1.01,
+          "review_contract": 0.88
+        },
+        "total_wall_s": 41.64,
+        "peak_ws_bytes": 11735040
+      }
+    },
+    "case-USK24020089": {
+      "before": null,
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125754-7288ab2e",
+        "pages": 31,
+        "identity_total": 31,
+        "identity_by_source": {
+          "none": 31
+        },
+        "identity_by_agreement": {
+          "none": 31
+        },
+        "annotations": 161,
+        "annotations_by_status": {
+          "ambiguous": 126,
+          "observed": 35
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 34,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 31,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 16,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 15,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.48,
+          "extract": 16.75,
+          "index": 1.88,
+          "detect": 0.59,
+          "review_contract": 0.75
+        },
+        "total_wall_s": 20.45,
+        "peak_ws_bytes": 11759616
+      }
+    },
+    "case-USK24030047": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-114905-a841a6b2",
+        "pages": 20,
+        "identity_total": 20,
+        "identity_by_source": {
+          "filename": 20
+        },
+        "identity_by_agreement": {
+          "filename_only": 20
+        },
+        "annotations": 421,
+        "annotations_by_status": {
+          "ambiguous": 187,
+          "observed": 189,
+          "refused": 2,
+          "supported": 43
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 33,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 14,
+        "findings_by_rule": {
+          "R-E1": 3,
+          "R-H1": 11
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 20,
+          "selected_pages": 20,
+          "resolved_pages": 20,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 20,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 20,
+          "by_status": {
+            "completed": 20
+          },
+          "regions": 84,
+          "regions_by_status": {
+            "completed": 75,
+            "no_text": 9
+          },
+          "regions_by_inspection": {
+            "content_no_text": 9,
+            "text_present": 75
+          },
+          "lines": 1672,
+          "hypotheses": 213
+        },
+        "step_wall_s": {
+          "scan": null,
+          "extract": 0.41,
+          "index": 0.66,
+          "detect": 0.61,
+          "review_contract": 0.74
+        },
+        "total_wall_s": 2.42,
+        "peak_ws_bytes": 11735040
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125815-1f61f765",
+        "pages": 20,
+        "identity_total": 20,
+        "identity_by_source": {
+          "none": 20
+        },
+        "identity_by_agreement": {
+          "none": 20
+        },
+        "annotations": 248,
+        "annotations_by_status": {
+          "ambiguous": 186,
+          "observed": 17,
+          "refused": 2,
+          "supported": 43
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 29,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 20,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 10,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 10,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "completed",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.42,
+          "extract": 9.22,
+          "index": 1.33,
+          "detect": 0.63,
+          "review_contract": 0.74
+        },
+        "total_wall_s": 12.34,
+        "peak_ws_bytes": 11747328
+      }
+    },
+    "case-USK24100226": {
+      "before": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125017-c917f6c9",
+        "pages": 76,
+        "identity_total": 76,
+        "identity_by_source": {
+          "filename": 76
+        },
+        "identity_by_agreement": {
+          "filename_only": 76
+        },
+        "annotations": 2,
+        "annotations_by_status": {
+          "ambiguous": 2
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 76,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 70,
+        "findings_by_rule": {
+          "R-E1": 8,
+          "R-H1": 62
+        },
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 76,
+          "selected_pages": 76,
+          "resolved_pages": 76,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 0,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 76,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.7,
+          "extract": 63.97,
+          "index": 1.97,
+          "detect": 0.55,
+          "review_contract": 0.78
+        },
+        "total_wall_s": 67.97,
+        "peak_ws_bytes": 11743232
+      },
+      "after": {
+        "mode": "native",
+        "status": "complete",
+        "run_id": "run-20261106-125827-b03b5e45",
+        "pages": 76,
+        "identity_total": 76,
+        "identity_by_source": {
+          "none": 76
+        },
+        "identity_by_agreement": {
+          "none": 76
+        },
+        "annotations": 2,
+        "annotations_by_status": {
+          "ambiguous": 2
+        },
+        "annotations_comparison_eligible": 0,
+        "chains": 0,
+        "views": 76,
+        "comparisons": 0,
+        "comparisons_by_kind": {},
+        "comparisons_by_outcome": {},
+        "findings": 0,
+        "findings_by_rule": {},
+        "coverage_status": "partially_analyzed",
+        "engineering_rules": "complete",
+        "identity_coverage": {
+          "required_pages": 76,
+          "selected_pages": 0,
+          "resolved_pages": 0,
+          "ambiguous_pages": 0,
+          "unresolved_pages": 0,
+          "not_applicable_pages": 0,
+          "insufficient_pages": 76,
+          "stale_identity_pages": 0,
+          "title_block_confirmed_pages": 0,
+          "native_supported_pages": 0,
+          "ocr_supported_pages": 0,
+          "filename_only_pages": 0,
+          "conflicting_pages": 0,
+          "competing_titleblock_pages": 0
+        },
+        "native_comparison": {
+          "pairs_considered": 0,
+          "pairs_admitted": 0,
+          "pairs_refused": 0,
+          "equal_comparisons": 0,
+          "different_comparisons": 0,
+          "incompatible_comparisons": 0,
+          "engineering_complete": true,
+          "cross_view_status": "not_applicable",
+          "cross_revision_status": "not_applicable",
+          "view_reference_status": "not_applicable",
+          "ocr_observations": 0,
+          "ocr_assisted_comparisons": 0
+        },
+        "ocr": {
+          "runs": 0,
+          "by_status": {},
+          "regions": 0,
+          "regions_by_status": {},
+          "regions_by_inspection": {},
+          "lines": 0,
+          "hypotheses": 0
+        },
+        "step_wall_s": {
+          "scan": 0.52,
+          "extract": 67.6,
+          "index": 3.44,
+          "detect": 1.05,
+          "review_contract": 1.03
+        },
+        "total_wall_s": 73.64,
+        "peak_ws_bytes": 12111872
+      }
+    }
+  }
+}

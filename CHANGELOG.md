@@ -4,6 +4,85 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## DRAWING-GENERALIZATION-2 — ADAPTIVE DRAWING-SET IDENTITY (2026-11-06, UNRELEASED)
+
+Record: `GENERALIZATION_2_IDENTITY_ACCEPTANCE.md`; evidence:
+`snapshots/generalization_2/`.
+
+- Committed the proven UUID/GUID correction first (`305770d`), rejecting opaque
+  file stems as drawing identifiers while preserving legitimate short,
+  structured, dotted and Tekla forms.
+- Extended the existing title-block pipeline with field-context identifier
+  grammars (`13-06`, `101481`, `2.00.01`, `P1-11`, `R6 041`, `B1 031`, `S001`),
+  generic label variants (`TEIKNINÚMER`, `Teikn. nr.`, `Tegund teikningar`),
+  value-shape resolution for the bare `Teikning`/`Drawing` label, a
+  below-overlap and inline value-slot fallback, and a prose guard that refuses
+  revision-table titles/paths. Filename and unlabelled spatial discovery never
+  use the ambiguous grammars.
+- Added additive set-level reconciliation: a repeated printed drawing number is
+  marked `repeated_drawing_number_with_distinct_sheet_codes` only when every
+  page carries a distinct secondary unlabelled code in the same field. `R-E1`
+  then reports no duplicate sheet. `R-H1` compares established identifier
+  structure/series rather than a literal prefix when multiple series coexist.
+- `RULE_SET_VERSION` 3.1.0; `R-E1` and `R-H1` rule versions 3.1.0;
+  `INDEX_RULE_VERSION` 2.7.5 so existing indexes re-queue. Additive
+  `evidence_json` only; no schema, comparator, provider, OCR/VLM, installer or
+  installed-data change.
+- Results on the untouched GENERALIZATION-1 corpus: development title-block
+  identities 3 → 58 with 0 deterministic findings; validation 0 → 0 (raster or
+  garbled native text); non-blind held-out 0 → 6 with two truthful S-006
+  findings. Manual 14-page ground truth 14/14. The 44-sheet internal reference
+  family remains 44/44 identities, 0 duplicate findings and its single
+  `C10.031` convention inquiry.
+- Native source Tauri/WebView2 verification on isolated roots: 9/9 additional local family A and
+  6 USK identities displayed, marked source PDF evidence opened, reviewer
+  decision persisted across reload, project data isolated.
+- **Qualification gate not met on the declared blind validation partition**
+  because that partition has no recoverable native title-block text. Verdict
+  `IMPLEMENTATION BLOCKED` pending an untouched native-text family or an
+  explicitly authorized OCR identity path. No installer, release, MAIN
+  installation, USB change, push or independent review.
+
+## DRAWING-GENERALIZATION-1 — REAL-WORLD CORPUS AUDIT (2026-11-06, UNRELEASED)
+
+Records: `DRAWING_SET_GENERALIZATION_AUDIT.md`,
+`BASELINE_GENERALIZATION_RESULTS.md`, `DRAWING_SET_ADAPTATION_PLAN.md`,
+`GENERALIZATION_VALIDATION_RESULTS.md`,
+`REAL_WORLD_CORPUS_MANIFEST.json`; evidence:
+`snapshots/generalization_1/`.
+
+- Acquired 19 complete public drawing families (201 PDFs, 469 pages, 1,026.6 MiB)
+  from the Skjalasafn Reykjavíkur public archive through its public FotoWeb
+  endpoints. Originals are stored once outside Git; the repository stores only
+  metadata, SHA-256 hashes, classifications and derived results. The public
+  terms prohibit publication/redistribution without author consent.
+- Partitioned at building/project-family level: 11 development, 4 validation,
+  4 held-out blind sets. The baseline was collected before any analysis change.
+- Unchanged 0.9.5 native baseline: 2,453 dimension annotations located,
+  **0 comparison-eligible annotations, 0 chains, 0 visual comparisons**;
+  3/469 pages had a printed title-block identity; 11 sets `not_analyzed`, 8
+  `partially_analyzed`, 0 fully analyzed. The OCR pilot recovered 173 printed
+  values but 0 were geometry-corroborated and 0 comparisons were admitted.
+- Confirmed and corrected one general evidence defect: UUID/GUID file stems were
+  admitted as structured drawing identifiers, so every page of a multi-page PDF
+  became a duplicate identity. `profiles._candidate_from_match` now rejects
+  UUID/GUID tokens. On the same 18-set comparison, identity findings fell from
+  243 (`R-E1` 35, `R-H1` 205, `R-A1` 3) to 2; 241 false findings were removed.
+  Real identifiers (`A-101`, `S-201`, `C50.030`, Tekla/Tekla-like forms) are
+  preserved. No comparison admission, comparator, schema, provider, OCR model,
+  report or installed-data behavior changed.
+- Added `tests/test_generalization_1_identity.py` and the development-only corpus
+  tools under `bim_review_engine/tools/`. Focused regression: 88 passed,
+  1 skipped. The full 3,003-test suite reached 26% with the known pre-existing
+  `run_liveness.py: socket` audit failure and was stopped in the bounded window;
+  the single-process full suite is not claimed as passed. The correction is not
+  a claim of general engineering review capability; the held-out sets still
+  produced 0 comparisons and 0 findings.
+- No installer, release, MAIN installation, USB change, Git push or independent
+  review. Existing indexes must be re-indexed for the correction to take effect;
+  a release must bump `INDEX_RULE_VERSION` through the established Phase 5H/5I
+  re-baseline process.
+
 ## PROJECT-HYGIENE-1 — WORKSPACE CONSOLIDATION (2026-11-06)
 
 Record: `PROJECT_WORKSPACE_CLEANUP_REPORT.md`; deletion manifest:

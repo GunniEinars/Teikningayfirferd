@@ -460,6 +460,20 @@ cargo test
 - [`ENGINEERING_SKILLS.md`](ENGINEERING_SKILLS.md) — the skills contract and routing.
 - [`SECURITY.md`](SECURITY.md) — consent, credentials, transmission boundaries.
 - [`CHANGELOG.md`](CHANGELOG.md) — factual version history.
+- [`DRAWING_SET_GENERALIZATION_AUDIT.md`](DRAWING_SET_GENERALIZATION_AUDIT.md)
+  — real-world drawing acquisition, unchanged-engine baseline, stage audit and
+  explicit generalization limits (GENERALIZATION-1).
+- [`BASELINE_GENERALIZATION_RESULTS.md`](BASELINE_GENERALIZATION_RESULTS.md)
+  — 19-set measured baseline results.
+- [`DRAWING_SET_ADAPTATION_PLAN.md`](DRAWING_SET_ADAPTATION_PLAN.md)
+  — prioritised document-adaptation, interpretation and verification plan.
+- [`GENERALIZATION_VALIDATION_RESULTS.md`](GENERALIZATION_VALIDATION_RESULTS.md)
+  — the bounded UUID-identifier correction and its measured validation.
+- [`GENERALIZATION_2_IDENTITY_ACCEPTANCE.md`](GENERALIZATION_2_IDENTITY_ACCEPTANCE.md)
+  — GENERALIZATION-2 layout-adaptive identity work, measured before/after,
+  native UI verification and the open blind-validation gate.
+- [`REAL_WORLD_CORPUS_MANIFEST.json`](REAL_WORLD_CORPUS_MANIFEST.json)
+  — metadata-only corpus manifest; originals stay outside Git.
 - [`ARCHITECTURE_V2.md`](ARCHITECTURE_V2.md) — **proposed** next-generation
   architecture and implementation plan (research; no production change yet),
   with companion [specialist investigation reports](architecture_v2/).

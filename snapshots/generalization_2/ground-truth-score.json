@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-11-06",
+  "sample": "snapshots/generalization_2/manual-ground-truth.json",
+  "sample_entries": 14,
+  "correct": 14,
+  "wrong": 0,
+  "unresolved_in_sample": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "note": "Targeted representative sample (not an exhaustive random sample). Every sampled page has a manually established printed drawing number, and the engine recovered every one with the expected normalized value. Broader per-family recovery counts are in before-after.json.",
+  "per_family": {
+    "case-USK23020107": {"sampled": 3, "correct": 3},
+    "case-USK23070155": {"sampled": 3, "correct": 3},
+    "case-USK24020089": {"sampled": 2, "correct": 2},
+    "case-USK24030047": {"sampled": 2, "correct": 2},
+    "case-USK23080234": {"sampled": 2, "correct": 2},
+    "additional local family A": {"sampled": 2, "correct": 2}
+  }
+}

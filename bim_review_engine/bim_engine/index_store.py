@@ -995,6 +995,109 @@ class IndexStore:
             (run_id,),
         ).fetchall()
 
+    def annotate_set_identity_scope(self, run_id: str) -> int:
+        """Add read-only set-level reconciliation evidence to identities.
+
+        A printed drawing number can be set-wide (for example EFLA ``101481``)
+        while each sheet carries a secondary unlabelled code (``02_2_23_01``).
+        When *every* page sharing a printed number carries a distinct secondary
+        code, the repeat is a set-level identifier, not a duplicate sheet. The
+        annotation is evidence only: it never changes the drawing identity and
+        it is ignored unless the group is complete. Returns the number of
+        annotated identity rows.
+        """
+        rows = list(
+            self.db.conn.execute(
+                "SELECT identity_id, page_uid, normalized_identifier, "
+                "identifier_source, evidence_json FROM drawing_identities "
+                "WHERE run_id = ? ORDER BY page_uid",
+                (run_id,),
+            )
+        )
+        groups: dict[str, list] = {}
+        parsed: dict[int, dict] = {}
+        for row in rows:
+            try:
+                evidence = json.loads(row["evidence_json"] or "{}")
+            except (TypeError, ValueError):
+                evidence = {}
+            parsed[row["identity_id"]] = evidence
+            normalized = row["normalized_identifier"] or ""
+            if normalized:
+                groups.setdefault(normalized, []).append(row)
+
+        # Recompute from scratch so a re-index cannot preserve stale scope.
+        updates: list[tuple[str, int]] = []
+        for row in rows:
+            evidence = parsed[row["identity_id"]]
+            if "set_identity_scope" in evidence:
+                evidence.pop("set_identity_scope", None)
+                updates.append(
+                    (
+                        json.dumps(evidence, ensure_ascii=False, sort_keys=True),
+                        row["identity_id"],
+                    )
+                )
+
+        annotated: set[int] = set()
+        for normalized, group in groups.items():
+            pages = {row["page_uid"] for row in group}
+            if len(pages) < 2:
+                continue
+            if any(
+                not str(row["identifier_source"] or "").startswith("titleblock")
+                for row in group
+            ):
+                continue
+            codes: dict[str, str] = {}
+            complete = True
+            for row in group:
+                evidence = parsed[row["identity_id"]]
+                sheet_codes = evidence.get("sheet_codes") or []
+                code = next(
+                    (
+                        str(item.get("normalized") or "")
+                        for item in sheet_codes
+                        if item.get("normalized")
+                    ),
+                    "",
+                )
+                if not code:
+                    complete = False
+                    break
+                codes[row["page_uid"]] = code
+            if not complete:
+                continue
+            distinct = set(codes.values())
+            if len(distinct) < 2:
+                continue
+            for row in group:
+                evidence = parsed[row["identity_id"]]
+                evidence["set_identity_scope"] = {
+                    "scope": "repeated_drawing_number_with_distinct_sheet_codes",
+                    "drawing_number": normalized,
+                    "sheet_code": codes.get(row["page_uid"]),
+                    "page_count": len(codes),
+                    "distinct_sheet_codes": len(distinct),
+                    "authority": "reconciliation_evidence_not_identity",
+                }
+                updates.append(
+                    (
+                        json.dumps(evidence, ensure_ascii=False, sort_keys=True),
+                        row["identity_id"],
+                    )
+                )
+                annotated.add(row["identity_id"])
+
+        with self.db.conn:
+            for evidence_json, identity_id in updates:
+                self.db.conn.execute(
+                    "UPDATE drawing_identities SET evidence_json = ? "
+                    "WHERE identity_id = ?",
+                    (evidence_json, identity_id),
+                )
+        return len(annotated)
+
     def iter_references(self, run_id: str, page_uid: str | None = None):
         if page_uid:
             return self.db.conn.execute(

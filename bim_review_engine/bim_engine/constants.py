@@ -128,12 +128,15 @@ SCHEMA_VERSION = 18
 # 2.10.0). Every retained candidate is still validated by rectangle_at, so no
 # containment, scale or ambiguity rule is relaxed. Existing indexes must be
 # re-queued so no page keeps a footprint lost to candidate ordering.
-INDEX_RULE_VERSION = "2.7.4"
+# 2.7.5 re-queues pages for the GENERALIZATION-2 layout-adaptive drawing-number
+# extraction (field-context grammars, ambiguous label resolution, value-slot
+# adaptation and prose guard).
+INDEX_RULE_VERSION = "2.7.5"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
 # is preserved per detection pass.
-RULE_SET_VERSION = "3.0.0"
+RULE_SET_VERSION = "3.1.0"
 
 # ---------------------------------------------------------------------------
 # Run lifecycle states

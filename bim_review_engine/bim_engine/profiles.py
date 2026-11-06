@@ -126,7 +126,39 @@ _DOTTED_RE = re.compile(
     r"(?![0-9A-Za-z_.\-])",
     re.IGNORECASE,
 )
+# Common sheet-number shapes that are *too ambiguous for free text*: a numeric
+# pair (``13-06``), a bare numeric sheet number (``101481``), a prefixed pair
+# with a digit in the prefix (``P1-11``) and a compact letter+digits stamp
+# (``S001``). Dimension pairs, room ranges, legal/company identifiers and
+# revision codes share these shapes, so these grammars are offered only to a
+# recognised drawing-number *label slot* (``include_field_grammars``). They are
+# never used for filename or unlabelled spatial discovery.
+_NUMERIC_PAIR_RE = re.compile(
+    r"(?<![\w.\-])(?P<id>[0-9]{1,5}\s*-\s*[0-9]{1,5})(?!\s*[\w.\-])"
+)
+_NUMERIC_SINGLE_RE = re.compile(
+    r"(?<![\w.\-])(?P<id>[0-9]{5,7})(?![\w.\-])"
+)
+_PREFIXED_PAIR_RE = re.compile(
+    r"(?<![\w.\-])(?P<id>[A-Z][A-Z0-9]{0,2}\s*-\s*[0-9]{1,5})(?!\s*[\w.\-])",
+    re.IGNORECASE,
+)
+_COMPACT_SHEET_RE = re.compile(
+    r"(?<![\w.\-])(?P<id>[A-Z][A-Z0-9]?\s*[0-9]{2,4})(?![\w.\-])",
+    re.IGNORECASE,
+)
+_NUMERIC_DOTTED_RE = re.compile(
+    r"(?<![\w.\-])(?P<id>[0-9]{1,4}(?:\.[0-9]{1,4}){2,})(?![\w.\-])"
+)
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$")
+# Compact date spellings that collide with the numeric-single sheet grammar.
+# Both common orders are covered; implausible month/day values are not dates.
+_COMPACT_DATE_RE = re.compile(
+    r"^(?:(?:19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])"
+    r"|(?:0[1-9]|[12][0-9]|3[01])(?:0[1-9]|1[0-2])(?:19|20)[0-9]{2}"
+    r"|(?:0[1-9]|[12][0-9]|3[01])(?:0[1-9]|1[0-2])[0-9]{2}"
+    r"|[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01]))$"
+)
 # Opaque storage identifiers (UUID/GUID) are not drawing numbers. Some public
 # archives and document exports name every PDF after a UUID; admitting that
 # token as an identity makes every page of a multi-page PDF look like a
@@ -172,7 +204,10 @@ class IdentifierCandidate:
     value: str
     start: int
     end: int
-    grammar: str  # ``tekla`` | ``structured`` | ``short``
+    # ``tekla`` | ``structured`` | ``dotted`` | ``short`` plus the
+    # labelled-field-only ``numeric_pair``, ``numeric_single``,
+    # ``prefixed_pair`` and ``compact_sheet`` grammars.
+    grammar: str
     parts: tuple[str, ...]
     revision_suffix: str | None = None
     raw_value: str = ""
@@ -222,6 +257,57 @@ def _candidate_from_match(
             1 <= len(parts[0]) <= 3 and 1 <= len(parts[1]) <= 5
         ):
             return None
+    elif grammar == "prefixed_pair":
+        # ``P1-11``, ``B01-032``, ``R1-06``. The prefix must start with a
+        # letter and contain at most one digit; the sheet part is numeric.
+        if len(parts) != 2:
+            return None
+        prefix = parts[0]
+        if not (1 <= len(prefix) <= 3) or not prefix[0].isalpha():
+            return None
+        if sum(ch.isdigit() for ch in prefix) > 1:
+            return None
+        if not parts[1].isdigit() or not (1 <= len(parts[1]) <= 5):
+            return None
+    elif grammar == "numeric_pair":
+        # ``13-06``, ``157-85``, ``0-51``. Deliberately no date: a three-part
+        # date cannot match this two-part grammar, and the lookahead rejects a
+        # following ``-`` group.
+        if len(parts) != 2 or not all(p.isdigit() for p in parts):
+            return None
+        if not (1 <= len(parts[0]) <= 5 and 1 <= len(parts[1]) <= 5):
+            return None
+    elif grammar == "numeric_dotted":
+        # ``2.00.01`` — a numeric dotted sheet number. Only a drawing-number
+        # label slot may request this grammar; free text/scales are excluded.
+        dotted = tuple(p for p in normalized.split(".") if p)
+        if len(dotted) < 3 or not all(p.isdigit() for p in dotted):
+            return None
+        if not all(1 <= len(p) <= 4 for p in dotted):
+            return None
+        parts = dotted
+    elif grammar == "numeric_single":
+        # A bare printed sheet number such as ``101481``. Only 5-7 digits are
+        # accepted; four-digit years and eight-digit dates never match.
+        if len(parts) != 1 or not normalized.isdigit():
+            return None
+        if not (5 <= len(normalized) <= 7):
+            return None
+        if _COMPACT_DATE_RE.match(normalized):
+            return None
+    elif grammar == "compact_sheet":
+        # ``S001`` / ``C101`` / ``R6041``. Two letters at most keeps common
+        # standard/company prefixes (``ISO9001``, ``ASTM36``) out.
+        if len(parts) != 1:
+            return None
+        if not (4 <= len(normalized) <= 6):
+            return None
+        letters = sum(ch.isalpha() for ch in normalized)
+        digits = sum(ch.isdigit() for ch in normalized)
+        if not (1 <= letters <= 2):
+            return None
+        if not (2 <= digits <= 4) or letters + digits != len(normalized):
+            return None
     elif grammar == "dotted":
         # A single dot-separated sheet token: the dot is part of the value, not
         # a dash-separated group. Require both a letter prefix and digits.
@@ -263,6 +349,7 @@ def find_identifier_candidates(
     text: str,
     *,
     include_short: bool = True,
+    include_field_grammars: bool = False,
 ) -> list[IdentifierCandidate]:
     """Return identifier-shaped observations in ``text``.
 
@@ -270,6 +357,12 @@ def find_identifier_candidates(
     apply contextual admission. Overlapping matches prefer the longest value so
     a profile-specific full identifier is never truncated by the generic
     grammar.
+
+    ``include_field_grammars`` enables shapes that are common sheet numbers but
+    ambiguous in free text (numeric pairs, bare numeric numbers, prefixed pairs
+    with a digit in the prefix and compact letter+digit stamps). Only a
+    recognised drawing-number label slot may request them; filename and
+    unlabelled spatial discovery must stay on the conservative grammars.
     """
     if isinstance(profile, str) or profile is None:
         profile = get_profile(profile)
@@ -296,6 +389,18 @@ def find_identifier_candidates(
             candidate = _candidate_from_match(match, "short", text)
             if candidate is not None:
                 found.append(candidate)
+    if include_field_grammars:
+        for regex, grammar in (
+            (_NUMERIC_PAIR_RE, "numeric_pair"),
+            (_NUMERIC_SINGLE_RE, "numeric_single"),
+            (_NUMERIC_DOTTED_RE, "numeric_dotted"),
+            (_PREFIXED_PAIR_RE, "prefixed_pair"),
+            (_COMPACT_SHEET_RE, "compact_sheet"),
+        ):
+            for match in regex.finditer(match_text):
+                candidate = _candidate_from_match(match, grammar, text)
+                if candidate is not None:
+                    found.append(candidate)
     if not found:
         return []
     # Longest match wins on overlap; identical spans are de-duplicated.
@@ -587,9 +692,23 @@ GENERIC_TITLEBLOCK_LABELS: Mapping[str, tuple[str, ...]] = {
     "drawing_number": (
         "Teikninganúmer",
         "Teikninganumer",
+        "Teikningarnúmer",
+        "Teikningarnumer",
+        "Teikninúmer",
+        "Teikninumer",
+        "Númer teikningar",
+        "Numer teikningar",
         "Teikning nr",
         "Teikning nr.",
         "Teikningar nr",
+        "Teikn nr",
+        "Teikn nr.",
+        "Teikn. nr",
+        "Teikn. nr.",
+        "Tkn nr",
+        "Tkn nr.",
+        "Tkn. nr",
+        "Tkn. nr.",
         "Nr. teikningar",
         "Nr. teikningar:",
         "Telkn nr",
@@ -601,19 +720,31 @@ GENERIC_TITLEBLOCK_LABELS: Mapping[str, tuple[str, ...]] = {
         "DWG No.",
         "Dwg No",
         "Dwg. No.",
+        "Dwg nr",
+        "Dwg. nr",
         "Drg No",
         "Drg. No.",
         "Sheet No",
         "Sheet Number",
     ),
+    # A bare "Teikning"/"Drawing" label may head either the drawing number or
+    # the drawing title cell. It is resolved from the associated value shape,
+    # never from an assumed layout.
+    "drawing_label": ("Teikning", "Drawing"),
+    "drawing_type": (
+        "Tegund teikningar",
+        "Tegund",
+        "Drawing type",
+        "Sheet type",
+    ),
     "drawing_title": (
         "Heiti",
         "Heiti teikningar",
+        "Teikniheiti",
         "Titill",
         "Title",
         "Drawing Title",
-        "Drawing",
-        "Teikning",
+        "Drawing Title:",
     ),
     "issue": (
         "Útgáfa",
@@ -638,7 +769,13 @@ GENERIC_TITLEBLOCK_LABELS: Mapping[str, tuple[str, ...]] = {
         "Scale @A1",
     ),
     "date": ("Dagsetning", "Dags", "Date", "Date Drawn"),
-    "project": ("Verkefni", "Verkefnisheiti", "Project", "Project Name"),
+    "project": (
+        "Verkefni",
+        "Verkefnisheiti",
+        "Verkheiti",
+        "Project",
+        "Project Name",
+    ),
     "project_number": (
         "Verknúmer",
         "Verknumer",
@@ -665,10 +802,31 @@ GENERIC_TITLEBLOCK_LABELS: Mapping[str, tuple[str, ...]] = {
         "Type",
     ),
     "company": ("Fyrirtæki", "Fyrirtaeki", "Company"),
-    "designer": ("Hönnuður", "Honnudur", "Designer", "Designed by"),
-    "checked_by": ("Skoðað af", "Skodad af", "Checked by", "Checked"),
+    "designer": (
+        "Hönnuður",
+        "Honnudur",
+        "Hannað",
+        "Hannad",
+        "Designer",
+        "Designed by",
+    ),
+    "checked_by": (
+        "Skoðað af",
+        "Skodad af",
+        "Yfirfarið",
+        "Yfirfarid",
+        "Checked by",
+        "Checked",
+    ),
     "approved_by": ("Samþykkt af", "Samthykkt af", "Approved by", "Approved"),
-    "drawn_by": ("Teiknað af", "Teiknad af", "Drawn by", "Drawn"),
+    "drawn_by": (
+        "Teiknað af",
+        "Teiknad af",
+        "Teiknað",
+        "Teiknad",
+        "Drawn by",
+        "Drawn",
+    ),
     "status": ("Staða", "Stada", "Status"),
     "milestone": ("Tímamót", "Timamot", "Milestone"),
     "project_stage": ("Verkefnastig", "Project Stage"),

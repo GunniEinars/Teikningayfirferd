@@ -1,0 +1,3364 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-11-06T13:23:38.701062+00:00",
+  "scope": "GENERALIZATION-1 real-world drawing acquisition",
+  "corpus_root": "C:\\Users\\goe\\Build\\drawing-corpus\\generalization-1",
+  "storage_policy": {
+    "originals": "outside the Git repository, once only",
+    "repository": "metadata, hashes, partitions and derived analysis only",
+    "storage_budget_bytes": 3221225472,
+    "actual_bytes": 1076448519
+  },
+  "source": {
+    "archive": "Skjalasafn Reykjavíkur",
+    "archive_id": "5004",
+    "archive_name": "Séruppdrættir",
+    "discovery_links": [
+      "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/?txnm=6638e22a5f5f723a05a9a10d",
+      "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/?txnm=6638e2335f5f723a05a9a10e",
+      "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/?txnm=6638e23d5f5f723a05a9a10f",
+      "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/?txnm=6638e24b5f5f723a05a9a110"
+    ],
+    "terms": "Access is granted subject to the condition that the works are not published, copied, distributed or otherwise used without the author's consent. Originals are kept outside Git."
+  },
+  "totals": {
+    "sets": 19,
+    "files": 201,
+    "pages": 469,
+    "bytes": 1076448519
+  },
+  "partitions": {
+    "development": [
+      "case-123-64",
+      "case-157-85",
+      "case-279-62",
+      "case-332-67",
+      "case-732-91",
+      "case-747-95",
+      "case-89-87",
+      "case-USK23020107",
+      "case-USK23070155",
+      "case-USK24020089",
+      "case-USK24030047"
+    ],
+    "validation": [
+      "case-440-83",
+      "case-613-94",
+      "case-USK23050295",
+      "case-USK23100364"
+    ],
+    "held_out": [
+      "case-0-51",
+      "case-205-65",
+      "case-USK23080234",
+      "case-USK24100226"
+    ]
+  },
+  "partition_policy": "Partition at the building/project-family level. No sheet from one family appears in more than one partition.",
+  "sets": [
+    {
+      "set_id": "case-0-51",
+      "case": "0-51",
+      "family_key": "Baronstigur-47-Heilsuverndarstofnun",
+      "partition": "held_out",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 0-51",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:48:00.567380+00:00",
+      "archive_metadata": {
+        "address_as_served": "Barónsstígur 47",
+        "display_address": "Barónsstígur 47",
+        "building": "Heilsuverndarstöð Reykjavíkur - Heilsuverndarstöðin í Reykjavík",
+        "land_number": "102532",
+        "disciplines": [
+          "Burður",
+          "Lagnir",
+          "Raflagnir",
+          "Sérteikningar",
+          "burður"
+        ]
+      },
+      "classification": {
+        "apparent_age": "early-to-mid 20th century; exact date not established",
+        "age_evidence": "hand-lettered title block and archive stamp; no machine-readable date field",
+        "titleblock_layout": "bottom-right, hand-lettered, archive stamp; no native text layer",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; sepia/cyan prints; rotated 90 in the stored frame",
+        "dimension_conventions": "hand-lettered linear dimensions and level marks; no S-mark chain evidence recovered",
+        "views_observed": "plans, sections, details, schedules across structural, plumbing, electrical and specialist pages",
+        "known_missing": "no native text, no OCR profile run; exact project date and sheet numbering not independently verified",
+        "native_text_pages": 0,
+        "raster_pages": 21,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1195.7,
+            843.8
+          ],
+          [
+            1351.4,
+            1058.4
+          ],
+          [
+            1659.6,
+            1164.5
+          ],
+          [
+            1671.8,
+            1197.1
+          ],
+          [
+            1674.0,
+            1123.2
+          ],
+          [
+            1679.5,
+            1185.1
+          ],
+          [
+            1680.0,
+            1171.0
+          ],
+          [
+            1681.0,
+            1190.2
+          ],
+          [
+            1692.7,
+            1196.9
+          ],
+          [
+            1697.0,
+            1184.4
+          ],
+          [
+            1697.8,
+            1379.5
+          ],
+          [
+            1699.0,
+            1185.1
+          ],
+          [
+            1700.3,
+            1198.8
+          ],
+          [
+            1705.4,
+            1183.7
+          ],
+          [
+            1710.7,
+            1164.5
+          ],
+          [
+            1715.4,
+            1134.0
+          ],
+          [
+            1716.7,
+            1133.3
+          ],
+          [
+            2148.5,
+            1618.6
+          ],
+          [
+            2239.2,
+            1636.8
+          ],
+          [
+            2281.0,
+            1700.6
+          ],
+          [
+            2411.0,
+            1692.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:100"
+        ]
+      },
+      "file_count": 21,
+      "page_count": 21,
+      "actual_bytes": 88914325,
+      "files": [
+        {
+          "filename": "0-51-1099-0001.pdf",
+          "sha256": "0c2939f6843909bf5d0de3a01d0b4f7a6c3fa8c320ed20f4ad98756bb35366c4",
+          "bytes": 5123795,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "0-51-1099-0002.pdf",
+          "sha256": "705346676994aa0652a42fbc45e2e97b3c21d44bd67a89bb7b1baf0eeab22433",
+          "bytes": 6384810,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "0-51-1249-0001.pdf",
+          "sha256": "5024a90af6bc00188bf00a72a870976d3ef12463b1e1423057cf37d5456cfec5",
+          "bytes": 2317563,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1249-0002.pdf",
+          "sha256": "c6f45e6855f3a19a4eba84b4c34e75209fb86c54ff6a51af86395d5be5b1b7e2",
+          "bytes": 3265467,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1263-0001.pdf",
+          "sha256": "a170e98658dc78396087c0b803c68f1b7849b5eec990fe8c40806d38c53ab107",
+          "bytes": 1736816,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1272-0001.pdf",
+          "sha256": "44bf6e38ed51f78c326c13d8ac609356e2abab632ce9688e797ef94a0f475fd4",
+          "bytes": 11248866,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1437-0001.pdf",
+          "sha256": "5deb3d0a06caf4a63316a9cdd8e66b0be58cfa023b9d90155f8b1f9e7190f961",
+          "bytes": 3962243,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1486-0001.pdf",
+          "sha256": "e4a488d600f295634ee9bce02adc3433046ece95301b1ec72752bf2caebc7968",
+          "bytes": 3498552,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1486-0002.pdf",
+          "sha256": "debabc4f8def3951920a9149dbe2ed9e215b257140308ec0e12c10423fde6005",
+          "bytes": 3379053,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1706-0001.pdf",
+          "sha256": "f3669d26e108855aa8764234ae8df1f54a4a5c02c14803cd94866282ca3632b0",
+          "bytes": 3482093,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1706-0002.pdf",
+          "sha256": "d6e63f1b965fc937a5b84e96b1226177371cecb0ec79b83cb275e9556bc3168f",
+          "bytes": 3889482,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-1993-0001.pdf",
+          "sha256": "21b9f369729357b76b26ad8c0ebc9c35a90ac56d7ebb29e8a5a0dff3a0a5958f",
+          "bytes": 2216828,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "0-51-288-0003.pdf",
+          "sha256": "7cdef0b4eec1a160178d13a919497a78d7db5e6087dfa9f2cc9e19651510026b",
+          "bytes": 3760780,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "burður"
+        },
+        {
+          "filename": "0-51-288-0004.pdf",
+          "sha256": "693cb9f030ac3e6f84dc70d324a63434e4b1d2a6bc918d610e2381726337f096",
+          "bytes": 3810336,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "burður"
+        },
+        {
+          "filename": "0-51-474-0001.pdf",
+          "sha256": "a6518b6bdead2812af35d02d03daf65571535256ffdc64bf14020efbf4ac138c",
+          "bytes": 8438951,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "0-51-541-0001.pdf",
+          "sha256": "aca148e19084f166780679e4e7357f8d4329c9c74fc87bf094e5468bb4db865b",
+          "bytes": 3982138,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-541-0002.pdf",
+          "sha256": "05063528bc92bb2c9fb8f8e81528d38956ec262dabf6b2e6e8e342e5366a3c96",
+          "bytes": 3583194,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-667-0001.pdf",
+          "sha256": "0f1f481796e7eab6a1b6489e56408f7518cf5519acc87bf5194a47c51f271c89",
+          "bytes": 4293629,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-667-0002.pdf",
+          "sha256": "86ddd464068d8bf8b247219af35dcf3391340038040d1dedb3022e3ab50a7461",
+          "bytes": 5223477,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-674-0001.pdf",
+          "sha256": "d3ed397819aad4b67908a4e30109079250140d926c64c113db536d2275949ce1",
+          "bytes": 3465781,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "0-51-859-0018.pdf",
+          "sha256": "5d3dfa326cad82e27c7e8894e3c35a88d30c0791c455882310ae07e48768878e",
+          "bytes": 1850471,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Raflagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-123-64",
+      "case": "123-64",
+      "family_key": "Hjardarhagi-44-50",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 123-64",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:42:16.112940+00:00",
+      "archive_metadata": {
+        "address_as_served": "Hjarðarhagi 44-50",
+        "display_address": "Hjarðarhagi 44-50",
+        "building": "Hjarðarhagi 44, 46, 48, 50",
+        "land_number": "106499",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1966",
+        "age_evidence": "title block 'Dags. 13.4.66'",
+        "titleblock_layout": "bottom-right, hand-lettered, producer stamp",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans on cyan/white paper; rotated 90 in the stored frame",
+        "dimension_conventions": "hand-lettered linear dimensions, reinforcement schedules, section marks",
+        "views_observed": "beam and slab sections, reinforcement details, plans",
+        "known_missing": "no native text; OCR not run for this set; no machine-readable sheet identity",
+        "native_text_pages": 0,
+        "raster_pages": 10,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1675.4,
+            1194.5
+          ],
+          [
+            1688.4,
+            1197.4
+          ],
+          [
+            1691.3,
+            1197.4
+          ],
+          [
+            1692.0,
+            1196.6
+          ],
+          [
+            1692.7,
+            1195.9
+          ],
+          [
+            1694.2,
+            1197.4
+          ],
+          [
+            1698.5,
+            1201.0
+          ],
+          [
+            1699.2,
+            1190.9
+          ],
+          [
+            1700.6,
+            1194.5
+          ],
+          [
+            2392.6,
+            1694.9
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 10,
+      "page_count": 10,
+      "actual_bytes": 18718484,
+      "files": [
+        {
+          "filename": "123-64-1345-0001.pdf",
+          "sha256": "e169e7281f0cf2590a9d02545beb8e4eaedc4ba39490031e68310d5571a6bd48",
+          "bytes": 3032721,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "123-64-1345-0002.pdf",
+          "sha256": "468604f5a7eb6c206e9b83d87a72010e98f9878b9376e58586b03f7f0c3b2942",
+          "bytes": 2338920,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "123-64-1345-0003.pdf",
+          "sha256": "ec3b6b031915108ca95eb67fcba2cf47a112425982629deb2dd3492a1ff531fd",
+          "bytes": 1366906,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "123-64-1345-0004.pdf",
+          "sha256": "3ccb91cc5ba2d2140ac9ab0045b42fe7d1c304ea3bcf0b7d14575df2e33586ee",
+          "bytes": 1402718,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "123-64-1345-0005.pdf",
+          "sha256": "8a87fdd672ed652617584936e20d436645b04b1e1dcfbea83107c870ea694432",
+          "bytes": 2014207,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "123-64-1345-0006.pdf",
+          "sha256": "dda46167e01297fbbfab923ad6afa29d26a53488b89718c985caacd076e0b679",
+          "bytes": 1530124,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "123-64-1345-0007.pdf",
+          "sha256": "1f51ba7dea32bac602b06c93f6b57bd7931279246114cc869354b6976eedb9c7",
+          "bytes": 1672186,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "123-64-1345-0008.pdf",
+          "sha256": "465ae3b7a811b6c7acc24ba40ea880a9ece7da888c383e172072e62b444ca034",
+          "bytes": 1809517,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "123-64-1345-0009.pdf",
+          "sha256": "81e2c394cb9b1e74e31683b27391eb503357a9617a7e8869625d287aa2fd8a69",
+          "bytes": 1792413,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "123-64-1345-0010.pdf",
+          "sha256": "522818f8e0734548af5caf3f2ae9bb76766320f6c2813b3fa8dd56a78c19186c",
+          "bytes": 1758772,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-157-85",
+      "case": "157-85",
+      "family_key": "Akurgerdi-26",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 157-85",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:45:53.101450+00:00",
+      "archive_metadata": {
+        "address_as_served": "Akurgerði 26",
+        "display_address": "Akurgerði 26",
+        "building": "",
+        "land_number": "107838",
+        "disciplines": [
+          "Burður"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1985",
+        "age_evidence": "title block OCR 'MAÍ 85' and drawing 85.01-101",
+        "titleblock_layout": "bottom-right, drawing-office title block with explanatory notes",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; some pages are explanatory note sheets",
+        "dimension_conventions": "linear dimensions in mm and level marks; no S-mark chain evidence",
+        "views_observed": "structural plans, sections and notes",
+        "known_missing": "no native text; OCR not run; exact date and sheet identity unresolved",
+        "native_text_pages": 0,
+        "raster_pages": 6,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1708.6,
+            1195.9
+          ],
+          [
+            1708.8,
+            1194.5
+          ],
+          [
+            1709.3,
+            1195.9
+          ],
+          [
+            1709.5,
+            1194.5
+          ],
+          [
+            1709.5,
+            1195.2
+          ],
+          [
+            1710.5,
+            1194.5
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 6,
+      "page_count": 6,
+      "actual_bytes": 23573783,
+      "files": [
+        {
+          "filename": "157-85-1901-0001.pdf",
+          "sha256": "34b455e2401790fd4aec73c1a63c635d842d9bee1ac1a485b01d3b1c38dc0712",
+          "bytes": 3772632,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "157-85-1901-0002.pdf",
+          "sha256": "535b5332b634f48db27e22a819a8da22810b67f78bf8cf30269e2de1b091e38b",
+          "bytes": 4029280,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "157-85-1901-0003.pdf",
+          "sha256": "c936f3e801332c7ddbe98ab569a2cfea4556a222189c899fd76cef01fa18bca8",
+          "bytes": 3713171,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "157-85-1901-0004.pdf",
+          "sha256": "e3e5b507567473e4d78e3af32bb77faf2e2c289f17cca4dee62695f36d66bd01",
+          "bytes": 3702155,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "157-85-1901-0005.pdf",
+          "sha256": "a8b5dadac802bda599c4a0c0f110938ab34218d058cdb65081bece3518daaffb",
+          "bytes": 4401841,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "157-85-1901-0006.pdf",
+          "sha256": "48bdc4eaf959b0217170a70b7bd40ade43a6f76f48b329d0e66716166f8d9b35",
+          "bytes": 3954704,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-205-65",
+      "case": "205-65",
+      "family_key": "Bogahlid-8-10",
+      "partition": "held_out",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 205-65",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:46:37.007959+00:00",
+      "archive_metadata": {
+        "address_as_served": "Bogahlíð 8-10",
+        "display_address": "Bogahlíð 8-10",
+        "building": "",
+        "land_number": "107253",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1965",
+        "age_evidence": "title block date OCR '17-8-65'",
+        "titleblock_layout": "bottom-right, hand-lettered title block and reinforcement schedule",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; rotated 90 in the stored frame",
+        "dimension_conventions": "hand-lettered linear dimensions and reinforcement schedules",
+        "views_observed": "structural plans, beam/slab sections, reinforcement schedules",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 12,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1635.0,
+            1187.7
+          ],
+          [
+            1670.4,
+            1194.0
+          ],
+          [
+            1682.6,
+            1208.4
+          ],
+          [
+            1682.6,
+            1211.0
+          ],
+          [
+            1683.5,
+            1199.9
+          ],
+          [
+            1684.1,
+            1208.4
+          ],
+          [
+            2338.9,
+            1688.1
+          ],
+          [
+            2342.8,
+            1690.0
+          ],
+          [
+            2383.9,
+            1676.9
+          ],
+          [
+            2387.3,
+            1689.1
+          ],
+          [
+            2389.7,
+            1689.1
+          ],
+          [
+            2392.8,
+            1686.2
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [
+          "17-8-65"
+        ],
+        "titleblock_crop_scales": [
+          "1:10",
+          "1:20",
+          "1:50"
+        ]
+      },
+      "file_count": 12,
+      "page_count": 12,
+      "actual_bytes": 93121979,
+      "files": [
+        {
+          "filename": "205-65-1751-0001.pdf",
+          "sha256": "eefe046ae398760edab6d7c9c0827e3bd23580d730b846898321625bb64b4e40",
+          "bytes": 11510462,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0002.pdf",
+          "sha256": "5676b0a7f00c2ba575abfb9990c343c7d413b2252d755265ace82de46c75380b",
+          "bytes": 11144285,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0003.pdf",
+          "sha256": "f4ec487d96543f093611421d1e50e850723f03385ed625015ec9ddf5acc255ab",
+          "bytes": 11396908,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0004.pdf",
+          "sha256": "d00381643f9425ff7b975bb9b457f5389dcaef52871da0a0a6f78f0ef15b3e15",
+          "bytes": 11113656,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0005.pdf",
+          "sha256": "1e36a31f6772f9f1ef614178ff1116aad29d78a3859bfd439d5ebb5a3c582a29",
+          "bytes": 10154779,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0006.pdf",
+          "sha256": "6e382e8f71f41a4bc20e443817c7596953ad9827766412d0345185705916ee17",
+          "bytes": 8653569,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "205-65-1751-0007.pdf",
+          "sha256": "fab639ba0928bd776e3b7da69af77a7b9ba70b23ee86f9fcf65d4c3aa84f8a0c",
+          "bytes": 4903890,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "205-65-1751-0008.pdf",
+          "sha256": "3fea8254995f810928d4d3c107d9797215aed945a9faa3dc5dd5611814d6caf6",
+          "bytes": 4630570,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "205-65-1751-0009.pdf",
+          "sha256": "dffe2555bde29ad7196520b1c312ac85368ff4ae31bf466cd463cef9b5c8f4d1",
+          "bytes": 4347477,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "205-65-1751-0010.pdf",
+          "sha256": "fc7037701d90acefd3cd517b7bd12d55fcf9b923d3996d04999acb1dd20fedee",
+          "bytes": 3718970,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "205-65-1751-0011.pdf",
+          "sha256": "ef12965b252d7a420430417df676c0941aa24df6907c42bd7804214b75d5a60e",
+          "bytes": 7700003,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "205-65-1751-0012.pdf",
+          "sha256": "bbb1bc4ad0353e5a7d88e91321dc7e8208ba1caefc051a9302c20701ba7e35f6",
+          "bytes": 3847410,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-279-62",
+      "case": "279-62",
+      "family_key": "Kullunarklettsvegur-3-5-Kletti",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 279-62",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:45:28.463885+00:00",
+      "archive_metadata": {
+        "address_as_served": "Köllunarklettsvegur 3-5",
+        "display_address": "Kúllunarklettsvegur 3-5",
+        "building": "Síldar- og fiskmjölsverksmiðjan Kletti",
+        "land_number": "103875",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "apparent 1963 (title block 'Dags. 5-63'); exact day not resolved",
+        "age_evidence": "title block OCR 'Dags. 5-63'",
+        "titleblock_layout": "bottom-right, hand-lettered; industrial producer title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; structural and plumbing sheets",
+        "dimension_conventions": "linear dimensions and industrial equipment schedules",
+        "views_observed": "plans, sections, equipment details",
+        "known_missing": "no native text; OCR not run; exact date and identity unresolved",
+        "native_text_pages": 0,
+        "raster_pages": 10,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1661.0,
+            1165.0
+          ],
+          [
+            1673.3,
+            1175.5
+          ],
+          [
+            1677.6,
+            1165.0
+          ],
+          [
+            1679.0,
+            1182.2
+          ],
+          [
+            1683.4,
+            1183.0
+          ],
+          [
+            1683.4,
+            1188.0
+          ],
+          [
+            1686.2,
+            1185.5
+          ],
+          [
+            2397.6,
+            1684.8
+          ],
+          [
+            2397.6,
+            1692.7
+          ],
+          [
+            2399.0,
+            1693.4
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:20",
+          "1:3"
+        ]
+      },
+      "file_count": 10,
+      "page_count": 10,
+      "actual_bytes": 47734207,
+      "files": [
+        {
+          "filename": "279-62-1105-0001.pdf",
+          "sha256": "27b196c845ecffa7ebac23bc8a16ee451c56ad765a8d97b63c689f13ffda9d96",
+          "bytes": 12348946,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1105-0002.pdf",
+          "sha256": "f62c3cc857331eb90b9c5b3f25b645f6ab0406895777c1b7848a9db1a05fe94a",
+          "bytes": 11466929,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1105-0003.pdf",
+          "sha256": "cee1d1c0dd7217afa0402b81071d98f30a1b7e39ba73ea4bc273a079ffe3770d",
+          "bytes": 11032467,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1345-0001.pdf",
+          "sha256": "e4a5e22c2ff6666b3fe3b6db67a8ee94bd04c6c86a344477c0e19d065f30f605",
+          "bytes": 3332459,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "279-62-1345-0002.pdf",
+          "sha256": "b3ddd7b56bb2395f035c132197273581660f77b18a1bee4caf0428203baa82c9",
+          "bytes": 1153793,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "279-62-1345-0003.pdf",
+          "sha256": "073b2100ebceb62bb71a32c58349fb59f4e6c75c7ec9cda2c26cda1af63c2968",
+          "bytes": 1304575,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1345-0004.pdf",
+          "sha256": "9343fa19523656b054cfdf4ab755ff64f54785e59443ef4e0c8966ccd4c63088",
+          "bytes": 1806788,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1345-0005.pdf",
+          "sha256": "171e8ff67bbfba80fd416797b336f39144e731ac337f1cccaaaed7caed06ca94",
+          "bytes": 1637824,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1345-0006.pdf",
+          "sha256": "7ba66a672cc3e192c17b08526c2a905fc93c3abe8d6345f860a0512376722e2a",
+          "bytes": 1888746,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "279-62-1345-0007.pdf",
+          "sha256": "cacd8f11ab525876a8cf907c56abf367f6d60d13c4640106cdca3e93251fec48",
+          "bytes": 1761680,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-332-67",
+      "case": "332-67",
+      "family_key": "Bardavogur-13",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 332-67",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:42:28.329713+00:00",
+      "archive_metadata": {
+        "address_as_served": "Barðavogur 13",
+        "display_address": "Barðavogur 13",
+        "building": "",
+        "land_number": "105509",
+        "disciplines": [
+          "Burður",
+          "Lagnir",
+          "Sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1967",
+        "age_evidence": "title block date OCR '10.10.67'",
+        "titleblock_layout": "bottom-right, hand-lettered producer title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; structural, plumbing and specialist sheets",
+        "dimension_conventions": "hand-lettered linear dimensions, sections and reinforcement details",
+        "views_observed": "plans, sections, details, specialist layouts",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 12,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1604.9,
+            1145.5
+          ],
+          [
+            1633.7,
+            1166.4
+          ],
+          [
+            1637.3,
+            1173.6
+          ],
+          [
+            1680.0,
+            1198.1
+          ],
+          [
+            1680.0,
+            1199.5
+          ],
+          [
+            1697.3,
+            1195.9
+          ],
+          [
+            1700.2,
+            1195.9
+          ],
+          [
+            1700.4,
+            1206.0
+          ],
+          [
+            1703.8,
+            1199.5
+          ],
+          [
+            1704.0,
+            1194.5
+          ],
+          [
+            1704.0,
+            1197.4
+          ],
+          [
+            1706.2,
+            1202.4
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [
+          "10.10.67"
+        ],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 12,
+      "page_count": 12,
+      "actual_bytes": 60696054,
+      "files": [
+        {
+          "filename": "332-67-1809-0001.pdf",
+          "sha256": "844b0d3ff69f6ec07bc52449eea53b5845e7189fc355d69c1666280c619a472f",
+          "bytes": 7458974,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "332-67-1809-0002.pdf",
+          "sha256": "0bc862d9a81705aa368c04c965898d3535d9fd7b3a172227c0270e75c68adac8",
+          "bytes": 6003549,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0003.pdf",
+          "sha256": "a893b39a1826290dcd16c602ec51dd8072f09e8bdcd2208104c6b5d510c30185",
+          "bytes": 5621274,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0004.pdf",
+          "sha256": "6cc82303381b68f7abe57c898493b1c76db4f7f13221527f69cfd2b1f57af6db",
+          "bytes": 4223542,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0005.pdf",
+          "sha256": "2babab16cb5c1fb2d030f14daef69d1a81188aa87fff5a0a29340567409bfe76",
+          "bytes": 7035544,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0006.pdf",
+          "sha256": "e37288226f2b85fefbdf32d82c3e765f101c66fb07920761806baf6dbc2e11c7",
+          "bytes": 3689945,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0007.pdf",
+          "sha256": "a7c4e3540fa27278af284096cbc2e516b5e565f3cb6d0c7df0083209463707fd",
+          "bytes": 5183522,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0008.pdf",
+          "sha256": "408896499c38da580fc3369c42111be4e00c5b1e577e5ba9cb387a6c14712af4",
+          "bytes": 4354267,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0009.pdf",
+          "sha256": "c47fcef14f91e56363da7e8aa4675d99434a5ba9c1197a42ca15eab9b2bb41d1",
+          "bytes": 4933957,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "332-67-1809-0010.pdf",
+          "sha256": "eabbd831b78c08080c46d155455fe65bde252cf9be8faa3b1c82bc30f2b79624",
+          "bytes": 4098451,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "332-67-1809-0011.pdf",
+          "sha256": "9894843fdc4f360246a5ac76348d92edb2dfaad2ce81edf11601ee55841ee20b",
+          "bytes": 4019123,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "332-67-1809-0012.pdf",
+          "sha256": "52a1393315a02536cf8f10d6868c5cb980002f8a9f4900f0b124613660712d11",
+          "bytes": 4073906,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-440-83",
+      "case": "440-83",
+      "family_key": "Fiskislod-53-69",
+      "partition": "validation",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 440-83",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:46:08.857589+00:00",
+      "archive_metadata": {
+        "address_as_served": "Fiskislóð 53-69",
+        "display_address": "Fiskislóð 53-69",
+        "building": "",
+        "land_number": "100008",
+        "disciplines": [
+          "Lagnir",
+          "Sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "apparent 1984 (title block 'B4.08.84')",
+        "age_evidence": "title block OCR 'B4.08.84' and producer title block",
+        "titleblock_layout": "bottom-right, drawing-office title block; some sheets are notes/details",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; plumbing and specialist sheets",
+        "dimension_conventions": "pipe sizes, linear dimensions, riser/section annotations",
+        "views_observed": "plumbing plans, risers, sections, specialist details",
+        "known_missing": "no native text; OCR not run; exact date and identity unresolved",
+        "native_text_pages": 0,
+        "raster_pages": 17,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1697.0,
+            1192.8
+          ],
+          [
+            1697.5,
+            1193.5
+          ],
+          [
+            1698.5,
+            1193.5
+          ],
+          [
+            1699.0,
+            1193.5
+          ],
+          [
+            2395.9,
+            1691.3
+          ],
+          [
+            2400.0,
+            1692.7
+          ],
+          [
+            2400.5,
+            1692.0
+          ],
+          [
+            2400.7,
+            1687.0
+          ],
+          [
+            2400.7,
+            1692.0
+          ],
+          [
+            2400.7,
+            1692.7
+          ],
+          [
+            2401.0,
+            1692.0
+          ],
+          [
+            2401.0,
+            1692.7
+          ],
+          [
+            2401.2,
+            1692.0
+          ],
+          [
+            2404.6,
+            1691.0
+          ],
+          [
+            2404.8,
+            1692.0
+          ],
+          [
+            2406.7,
+            1689.1
+          ],
+          [
+            2407.4,
+            1691.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 17,
+      "page_count": 17,
+      "actual_bytes": 113733096,
+      "files": [
+        {
+          "filename": "440-83-1605-0001.pdf",
+          "sha256": "1f7246f4ddb3da8a10cddc64b0498883e6071aaf97bf87d33c418d169e839b17",
+          "bytes": 7118145,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1605-0002.pdf",
+          "sha256": "40a88e9b443f0480e6fec0c9534d5ede5f5b5507056613e1d9f5c22c427ce42a",
+          "bytes": 6931850,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1605-0003.pdf",
+          "sha256": "adb9e873c6391dd750132a8ac0047ad8b45f4b953863dcebb78411ed461ca905",
+          "bytes": 6507158,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1605-0004.pdf",
+          "sha256": "aa571cd9c5b9a0def694dfe6af9ca9d136222d51b2a39124a39556dc0d1b0b8d",
+          "bytes": 9946356,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1605-0005.pdf",
+          "sha256": "b2c79eb6b08ce19eda37faaa539c8254e3d669fda5e61177c414f3aea5cf9701",
+          "bytes": 6981947,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1605-0006.pdf",
+          "sha256": "09fbc84b886dcf06c89cb5d66b22e965a473a1facc9fad0ebe86590dbe6c7eee",
+          "bytes": 7162506,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1608-0001.pdf",
+          "sha256": "e5c17df8ddc04ef6b85aef6f5f9d5e79cfa4ded516b395ae82671dd06d7f33be",
+          "bytes": 3554312,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0002.pdf",
+          "sha256": "1efbe13c97198dca1309f5aa75d71ef4c75001589c923c58835a6e37576ea81a",
+          "bytes": 7326303,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0003.pdf",
+          "sha256": "a5eb2b9f55f99c247f1081677f41b26e44efdfd0443bab8356818e7b5f7b01a0",
+          "bytes": 6862577,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0004.pdf",
+          "sha256": "08b00bcc692a088a27b7b25e7a8e67fbec1ad8a7afb232301d5a3fbdf36ce1e1",
+          "bytes": 6835316,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0005.pdf",
+          "sha256": "2101c3f714e946d2d6f4d34401286b7dae41fc20f362c9339d83dc7ffd73605a",
+          "bytes": 7296027,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0006.pdf",
+          "sha256": "f071277dd709fb0ba4a015a1a2d15572ed44fa86110006edbae62f8728149b37",
+          "bytes": 6995024,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0007.pdf",
+          "sha256": "30b5d41d5105dd8134938f464a8d17dbdc26b340fd8549719991ea20aa40152d",
+          "bytes": 7223820,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1608-0008.pdf",
+          "sha256": "093070e59b7fe38e7d5d0604d0785699d222d72e96eda501107babe7e9807261",
+          "bytes": 7665206,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Sérteikningar"
+        },
+        {
+          "filename": "440-83-1611-0001.pdf",
+          "sha256": "a60b9a813631bfbf42ed0eeb2f6fae12563609113886d992918e29ff0611a9c6",
+          "bytes": 5218534,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1611-0002.pdf",
+          "sha256": "3b6e5b5dc3c97baa4c3347170bc2195a26606d6efe686e2281dbc35bef48cb74",
+          "bytes": 5062074,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "440-83-1611-0003.pdf",
+          "sha256": "948d640e6159721d2b299f39e8a8ab6833862c69aeab8553f6946109f0f0846a",
+          "bytes": 5045941,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-613-94",
+      "case": "613-94",
+      "family_key": "Dofraborgir-5",
+      "partition": "validation",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 613-94",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:45:48.542657+00:00",
+      "archive_metadata": {
+        "address_as_served": "Dofraborgir 5",
+        "display_address": "Dofraborgir 5",
+        "building": "",
+        "land_number": "173230",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "apparent c. 1991 (title-block date 10.91); archive filename 1994 is not a date",
+        "age_evidence": "title block 'Dofraborgir 5 ... 10.91'",
+        "titleblock_layout": "bottom-right, Verkfraedistofa Reykjavikur title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; structural and plumbing",
+        "dimension_conventions": "linear dimensions in mm; no S-mark chain evidence recovered",
+        "views_observed": "foundation/floor plans, sections, plumbing layouts",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 14,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1669.4,
+            1181.5
+          ],
+          [
+            1683.4,
+            1190.2
+          ],
+          [
+            1683.6,
+            1188.0
+          ],
+          [
+            1683.8,
+            1186.6
+          ],
+          [
+            1683.8,
+            1188.7
+          ],
+          [
+            1683.8,
+            1190.2
+          ],
+          [
+            1684.3,
+            1187.3
+          ],
+          [
+            1684.8,
+            1190.2
+          ],
+          [
+            1685.8,
+            1190.2
+          ],
+          [
+            1686.0,
+            1190.2
+          ],
+          [
+            1687.9,
+            1190.2
+          ],
+          [
+            1688.6,
+            1191.6
+          ],
+          [
+            1689.1,
+            1190.9
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 14,
+      "page_count": 14,
+      "actual_bytes": 65717579,
+      "files": [
+        {
+          "filename": "613-94-1692-0001.pdf",
+          "sha256": "ae60fa1374e3f04c04f13f39f3acfd7c1e59db3d5b5477b6eb131549211a357c",
+          "bytes": 4643291,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0002.pdf",
+          "sha256": "f551278d5f0249532868b2e820deade684a7be5c754aa94e9bcd8c3437ba4ac1",
+          "bytes": 4305843,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0003.pdf",
+          "sha256": "cc27db5f332ecad646e92d9bbe7895896aedd8e6205cc57d35a412c2bb0a70e6",
+          "bytes": 4115136,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0004.pdf",
+          "sha256": "420171d0f5cd35081e033689e03697b54f90eac421496da0189aefe068be603a",
+          "bytes": 4694397,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0005.pdf",
+          "sha256": "0d0a7994153cead08e5ceeead4f2015b66357e584414a5c9c283a545b040ec73",
+          "bytes": 4505063,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0006.pdf",
+          "sha256": "4b1de3ceecb6a3421d6cf74bdfa218cb64c21fdd01e639ceb02c094d3f8f82b9",
+          "bytes": 4697662,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0007.pdf",
+          "sha256": "1c512c55de41d0af92460be2c49cc79011d51ee90a01f28c0bdf9f602c926856",
+          "bytes": 4004991,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "613-94-1692-0008.pdf",
+          "sha256": "e7616438e481a152e1a428aee5c3ea43d86f25f5a428bcc39e32e800140932cc",
+          "bytes": 5748038,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0009.pdf",
+          "sha256": "eb2680e8e4638d788928890d1918e3265f208f0c50db4a420fe8b5b65cb1e628",
+          "bytes": 5010979,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0010.pdf",
+          "sha256": "67c4059a76525e16387559009b330b8fa97659a7cda352315ef029055c26af2f",
+          "bytes": 4915230,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0011.pdf",
+          "sha256": "a943866d89403ebfa0f4321913233cd6151be24f7d1be02bb26472b7d0418fb3",
+          "bytes": 4876226,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0012.pdf",
+          "sha256": "d5ae223046e3f3dc8105062e482613ad06c877af23e0675d7d31b4e27fa4db7b",
+          "bytes": 5091130,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0013.pdf",
+          "sha256": "66a8fa243ab39a096c26a6d5fb1c5441b13349d464b0370b6aa1f89ddff18338",
+          "bytes": 4672652,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "613-94-1692-0014.pdf",
+          "sha256": "649979eeb0353bef39448f3c6a38b0f981050ec85d05ab4ec61a85fbc80ccfbd",
+          "bytes": 4436941,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-732-91",
+      "case": "732-91",
+      "family_key": "Austurstraeti-8-10",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 732-91",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:42:12.061739+00:00",
+      "archive_metadata": {
+        "address_as_served": "Austurstræti 8-10",
+        "display_address": "Austurstræti 8-10",
+        "building": "Skrifstofur Alþingis",
+        "land_number": "100847",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1991",
+        "age_evidence": "title block 'Dags 26.10.91'",
+        "titleblock_layout": "bottom-right, Ragnar G. Gunnarsson title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; structural and plumbing",
+        "dimension_conventions": "linear dimensions in mm, level marks, material notes; no S-mark chain evidence recovered",
+        "views_observed": "floor plans, sections, details, plumbing layouts",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 17,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1669.0,
+            1179.8
+          ],
+          [
+            1684.8,
+            1195.7
+          ],
+          [
+            1684.8,
+            1200.7
+          ],
+          [
+            1686.2,
+            1199.8
+          ],
+          [
+            1689.1,
+            1187.5
+          ],
+          [
+            1689.1,
+            1198.8
+          ],
+          [
+            1689.8,
+            1200.0
+          ],
+          [
+            1693.4,
+            1188.7
+          ],
+          [
+            1696.1,
+            1188.7
+          ],
+          [
+            1696.8,
+            1189.4
+          ],
+          [
+            1699.9,
+            1190.9
+          ],
+          [
+            1701.1,
+            1192.3
+          ],
+          [
+            1701.1,
+            1193.5
+          ],
+          [
+            1701.4,
+            1192.3
+          ],
+          [
+            1701.6,
+            1193.0
+          ],
+          [
+            1702.3,
+            1191.6
+          ],
+          [
+            1702.8,
+            1191.6
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 17,
+      "page_count": 17,
+      "actual_bytes": 120833991,
+      "files": [
+        {
+          "filename": "732-91-1923-0001.pdf",
+          "sha256": "4dd6ddfacf43f8f8422c98bee4b2ad2a3505e15bcd8717a8adec7d16d3d7ff04",
+          "bytes": 7089442,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "732-91-1923-0002.pdf",
+          "sha256": "9b8d33db4e0b14889e77685d141d96659d42d999471562900fa08b8a297b10e2",
+          "bytes": 7021576,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "732-91-1923-0003.pdf",
+          "sha256": "332f4d206a09dc52b555a45450fc40bd3ce1e65f8a794038925124df186a98e4",
+          "bytes": 7040109,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "732-91-1923-0004.pdf",
+          "sha256": "825be7bf0306ffdd6e0d68557aa2211958d925d64fdde696cdfb3fb109fdc3db",
+          "bytes": 7375340,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0005.pdf",
+          "sha256": "fe730c670e463ce6072c126ad1de038f4c3c132ddc3e49d0f61233425515cb5b",
+          "bytes": 6757248,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0006.pdf",
+          "sha256": "2b76b78dd7d9e464e400b6660ba5ce59f148579377a7db559cbc84f349c0fb19",
+          "bytes": 6673267,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0007.pdf",
+          "sha256": "e03ca2125ab1db3e6e7d5175e716cb1dec861bf04956f3846b1ebb3ccf2aa910",
+          "bytes": 7517181,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0008.pdf",
+          "sha256": "ba60af1c45967bf5d614cefcc073b91280b80772dd194abd38eeee48f771d8eb",
+          "bytes": 7047798,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0009.pdf",
+          "sha256": "126774e080a6f885938fcdea16befbe9cc98e77ab440e80c3ea1bbb412805837",
+          "bytes": 7420253,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0010.pdf",
+          "sha256": "866c2fc1e6f4517e0401342161d6017040c3bd3daf8a0921d8b5e9345c5cbc12",
+          "bytes": 5973245,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0011.pdf",
+          "sha256": "863c42813d3625711838f6f914a0c00a38f98aa74317b78ae370896b28bd661e",
+          "bytes": 6035725,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0012.pdf",
+          "sha256": "159324ba13227e66623ccb126f150b806b34f85665aa6840a25bdce888e89f66",
+          "bytes": 7048908,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0013.pdf",
+          "sha256": "bad7e21a9392e13e8bf6f3f7ab837ffc9372965ce0b454c0927be64503d8dfd8",
+          "bytes": 6328393,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0014.pdf",
+          "sha256": "608b15515b109f3cfcf8ec4ccbb14b3f980ea759a0f39f84f641383214156641",
+          "bytes": 6494888,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0015.pdf",
+          "sha256": "d5a412dfff7557ea4178b98a1d88df786b013c19c49a57cf5f3ae6ed33344339",
+          "bytes": 8525482,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0016.pdf",
+          "sha256": "7819c960bd2e665c11c96093594451185874eb0b87738ae920b2f41d0cbaf6cd",
+          "bytes": 8343521,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "732-91-1923-0018.pdf",
+          "sha256": "4c9d25b70466eceafe3b27eee01493fbd7754f0323fad298e1a6e3fb5264c5ba",
+          "bytes": 8141615,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-747-95",
+      "case": "747-95",
+      "family_key": "Borgartun-7",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 747-95",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:46:54.611739+00:00",
+      "archive_metadata": {
+        "address_as_served": "Borgartún 7",
+        "display_address": "Borgartún 7",
+        "building": "",
+        "land_number": "102761",
+        "disciplines": [
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "apparent 1994 (title block '16.12.94'); archive filename 1995 is not treated as a date",
+        "age_evidence": "title block 'Dags. 16.12.94'",
+        "titleblock_layout": "bottom-right, VSR verkfraedistofa title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; plumbing only",
+        "dimension_conventions": "pipe sizes, linear dimensions, riser annotations",
+        "views_observed": "plumbing plans, risers, sections, schedules",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 12,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            2384.2,
+            1684.8
+          ],
+          [
+            2388.2,
+            1689.1
+          ],
+          [
+            2398.8,
+            1690.6
+          ],
+          [
+            2400.7,
+            1689.8
+          ],
+          [
+            2406.0,
+            1689.8
+          ],
+          [
+            2407.9,
+            1689.8
+          ],
+          [
+            2413.0,
+            1685.5
+          ],
+          [
+            2413.2,
+            1687.0
+          ],
+          [
+            2414.2,
+            1684.8
+          ],
+          [
+            2414.4,
+            1685.5
+          ],
+          [
+            2416.1,
+            1685.5
+          ],
+          [
+            2422.8,
+            1687.7
+          ]
+        ],
+        "rotations": [
+          90,
+          270
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 12,
+      "page_count": 12,
+      "actual_bytes": 127914722,
+      "files": [
+        {
+          "filename": "747-95-1921-0001.pdf",
+          "sha256": "1715563aa1ea6655db52765235748e28937cd00bbd3679f314cbf5d2c50648ec",
+          "bytes": 13720132,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0002.pdf",
+          "sha256": "696e0b5fbc15ec4bb030593f610790dfb9bb1e5c3331a3445124b3713bf35386",
+          "bytes": 13407033,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0003.pdf",
+          "sha256": "7413bb68dcbb318a5393527f7103b084fafc71f5a0b2d20d42901e57a6371be3",
+          "bytes": 12994044,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0004.pdf",
+          "sha256": "40f812af7147945f45845524fa38bcc0e0cd5a70e2df9b1aabf630e978ac3f2b",
+          "bytes": 12786296,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0005.pdf",
+          "sha256": "744ada0e556e6cb66ac3d6be7d9529bf0bd23e8957453b62034f40e9936980fc",
+          "bytes": 12823241,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0006.pdf",
+          "sha256": "83aab2371e08b1a39d7cf67b8081131bcb3216b783819b4291634b388a786c45",
+          "bytes": 8989038,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0007.pdf",
+          "sha256": "c2b854eda4ceb1d706f8689fc67edc520ba71591c1dd181103ae4b82dde37efc",
+          "bytes": 8496367,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0008.pdf",
+          "sha256": "5d0019c45766462ef0ad0728d76a5037247026e37a8712e2d4cf22cb5d56b0ad",
+          "bytes": 9211294,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0009.pdf",
+          "sha256": "5bd61386876130674fb3bf9b110489a3cd04cbbc36fe5c9762bee5eb47592bbd",
+          "bytes": 8732563,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0010.pdf",
+          "sha256": "16e3534ad837951bfd350915725fcddcfb6055a10382dcd47462b9bf3d1cc437",
+          "bytes": 8836827,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0011.pdf",
+          "sha256": "e5748fd65e6adaed77bab6458781f1a53f644d305676796eaefeedff25a9d5c1",
+          "bytes": 9057068,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "747-95-1921-0012.pdf",
+          "sha256": "0d92c8017f51cd679a108e1bd7a334cf667423c23abb040ffa11bdcd90e4035c",
+          "bytes": 8860819,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-89-87",
+      "case": "89-87",
+      "family_key": "Funafold-93",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = 89-87",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:45:38.745087+00:00",
+      "archive_metadata": {
+        "address_as_served": "Funafold 93",
+        "display_address": "Funafold 93",
+        "building": "",
+        "land_number": "110199",
+        "disciplines": [
+          "Burður",
+          "Lagnir"
+        ]
+      },
+      "classification": {
+        "apparent_age": "1987",
+        "age_evidence": "title block date OCR '27.11.87'",
+        "titleblock_layout": "bottom-right, Jón R Sigmundsson title block",
+        "representation": "raster_scan",
+        "representation_notes": "all pages raster scans; structural and plumbing",
+        "dimension_conventions": "linear dimensions in mm, level marks",
+        "views_observed": "plans, sections, details",
+        "known_missing": "no native text; OCR not run; no comparison-eligible chain",
+        "native_text_pages": 0,
+        "raster_pages": 15,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 0,
+        "page_sizes_pt": [
+          [
+            1684.3,
+            1197.8
+          ],
+          [
+            1686.0,
+            1183.0
+          ],
+          [
+            1692.5,
+            1196.6
+          ],
+          [
+            1696.1,
+            1198.1
+          ],
+          [
+            1696.8,
+            1203.1
+          ],
+          [
+            1697.3,
+            1197.8
+          ],
+          [
+            1698.0,
+            1200.2
+          ],
+          [
+            1698.0,
+            1211.0
+          ],
+          [
+            1699.7,
+            1202.4
+          ],
+          [
+            1743.8,
+            1225.0
+          ],
+          [
+            1751.5,
+            1241.3
+          ],
+          [
+            1753.9,
+            1235.5
+          ],
+          [
+            1755.1,
+            1237.7
+          ],
+          [
+            1756.6,
+            1236.2
+          ],
+          [
+            1758.7,
+            1231.9
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 0,
+        "vector_paths_total": 0,
+        "titleblock_crop_dates": [
+          "27.11.87"
+        ],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 15,
+      "page_count": 15,
+      "actual_bytes": 57593963,
+      "files": [
+        {
+          "filename": "89-87-1530-0001.pdf",
+          "sha256": "f3fce0f5a9b01c905ea766f23317d5f6c617dba391df670988402a2b90a650be",
+          "bytes": 3330410,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0002.pdf",
+          "sha256": "7b0ef2a1447967453adefb9324969cd493122e1d8e3e88e9ec5e3be2109668ac",
+          "bytes": 3319641,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0003.pdf",
+          "sha256": "bad5c13b00f4817ce2b6a0aadfbece762773446a5341c62005240bdec84d3d04",
+          "bytes": 3264132,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0004.pdf",
+          "sha256": "7b3f15d79170bb76da3ff76e398f9834e97afdb4740e6554070d11e4baa3fdd0",
+          "bytes": 3184161,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0005.pdf",
+          "sha256": "6eb7af510dc9b74887fce0c02db552c6d8cb8160e41fde06e2e9a5dc30c26ae0",
+          "bytes": 3946409,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0006.pdf",
+          "sha256": "2240b25e6ca61e6a16cf9d8b896b0b0cf52831308fad7741f45fe7bcca13802d",
+          "bytes": 3040020,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0007.pdf",
+          "sha256": "4e59d2cad39f4f03b4e8ef0dafd5e02245f26a7f29f50601eac7176ab29cdbcc",
+          "bytes": 3776425,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "89-87-1530-0008.pdf",
+          "sha256": "c5fa4524cd2a3da31f9f5ef494d8a261e71cde14f70766398cc0723574aeac3b",
+          "bytes": 4305259,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0009.pdf",
+          "sha256": "1b875d51ac7f0994bce80f7c86294943eba716fdf74e2b9177653b873dfd36e4",
+          "bytes": 4948699,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0010.pdf",
+          "sha256": "c39e5ad9802b865c10c7e8be19f2c61159a6d7186c9cbe98a378067f5c3becc8",
+          "bytes": 3908319,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0011.pdf",
+          "sha256": "e7e96c6eec98c91ac4c3fece8a9427e803bbc33ae0c9d0d6df0230428f968749",
+          "bytes": 4028335,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0012.pdf",
+          "sha256": "ddad660e4f77f65b5ccb6e7219f0b63a137f36ae69487ceb9a7552527d299ffb",
+          "bytes": 4361712,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0013.pdf",
+          "sha256": "fabecab0430285f907093fdef830b630b8be5484de3771b71ef2511b8f5f3946",
+          "bytes": 4697854,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0014.pdf",
+          "sha256": "f63dcec7760feae8c8cd48c4cd42a0982273abaa2911d27744b4f41c80118b98",
+          "bytes": 3794901,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "89-87-1530-0015.pdf",
+          "sha256": "0ea54adfc71f738cb14ffb254cd20beecbd6f2ed72f36815426890e4404afc8b",
+          "bytes": 3687686,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK23020107",
+      "case": "USK23020107",
+      "family_key": "Arkarvogur-1",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK23020107",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:42:42.021224+00:00",
+      "archive_metadata": {
+        "address_as_served": "Arkarvogur 1",
+        "display_address": "Arkarvogur 1 (printed title block: Kleppsmyrarvegur 6)",
+        "building": "Lagnir - 10 stk",
+        "land_number": "105602",
+        "disciplines": [
+          "Raflagnir",
+          "lagnateikningar",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2022",
+        "age_evidence": "title block date OCR '16.12.2022'",
+        "titleblock_layout": "bottom-right, modern producer title block; blue city archive stamp top-right; 39 pages across four PDFs",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster pages; site plans, plumbing, electrical and specialist diagrams",
+        "dimension_conventions": "printed linear dimensions and pipe sizes; no admitted S-mark chain",
+        "views_observed": "site plans, floor plans, riser diagrams, schedules",
+        "known_missing": "page identity unresolved; title-block fields present but no drawing-number field; 0 comparison-eligible annotations",
+        "native_text_pages": 15,
+        "raster_pages": 24,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 15,
+        "page_sizes_pt": [
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 32137,
+        "vector_paths_total": 469649,
+        "titleblock_crop_dates": [
+          "16.12.2022"
+        ],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 4,
+      "page_count": 39,
+      "actual_bytes": 75584030,
+      "files": [
+        {
+          "filename": "1bd88237-320e-4070-b1ee-11a2d5e20932.pdf",
+          "sha256": "decafa97af6022aa12c249ca69edb0491c35c14d94ba014a899098aef36ab5b9",
+          "bytes": 3024983,
+          "pages": 10,
+          "archive_pages": 10,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "7b826f5a-8c53-4240-beae-3cf152da164f.pdf",
+          "sha256": "0af640957a504161aaab8798ac24f8eb84b93c444ff8262bbaced906f23ebfbb",
+          "bytes": 10398727,
+          "pages": 9,
+          "archive_pages": 9,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "cdb7bc06-c01f-4e32-bd84-505415fde19f.pdf",
+          "sha256": "4acbc4190b0ddab502067a1fbcabac9bd4a98f02e3f2f6298f7d799692f290d0",
+          "bytes": 61632663,
+          "pages": 15,
+          "archive_pages": 15,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "ff6b1edb-9f5f-4294-b583-4b7d2b1f69eb.pdf",
+          "sha256": "b3cf5b05287cdfc48e88f2c473f22c7e92b374ad4276030ee1feb318b672847a",
+          "bytes": 527657,
+          "pages": 5,
+          "archive_pages": 5,
+          "discipline": "Raflagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK23050295",
+      "case": "USK23050295",
+      "family_key": "Lindargata-42",
+      "partition": "validation",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK23050295",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:48:03.192468+00:00",
+      "archive_metadata": {
+        "address_as_served": "Lindargata 42",
+        "display_address": "Lindargata 42",
+        "building": "Sérteikningar 2 stk",
+        "land_number": "200370",
+        "disciplines": [
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2023 (one legacy detail dated 2005)",
+        "age_evidence": "title block dates OCR '25.06.2023' and '06.07.2005'",
+        "titleblock_layout": "bottom-right, ASK title block; two-page specialist set",
+        "representation": "native_vector_or_text",
+        "representation_notes": "native text/vector; 2 pages",
+        "dimension_conventions": "printed linear dimensions in mm; no admitted S-mark chain",
+        "views_observed": "section/details",
+        "known_missing": "identity unresolved; no comparison-eligible annotation; 0 comparisons",
+        "native_text_pages": 2,
+        "raster_pages": 0,
+        "mixed_pages": 2,
+        "pages_with_vector_paths": 2,
+        "page_sizes_pt": [
+          [
+            1683.9,
+            1190.6
+          ]
+        ],
+        "rotations": [
+          0
+        ],
+        "text_chars_total": 5156,
+        "vector_paths_total": 476,
+        "titleblock_crop_dates": [
+          "06.07.2005",
+          "25.06.2023"
+        ],
+        "titleblock_crop_scales": [
+          "1:20",
+          "1:5"
+        ]
+      },
+      "file_count": 1,
+      "page_count": 2,
+      "actual_bytes": 1311035,
+      "files": [
+        {
+          "filename": "e9a111dd-17ed-4f10-8442-5d7c9a5144b8.pdf",
+          "sha256": "dd359effd9934f0a8790768f51191128efd8c26eef59b2bbe3fe084f86f129e4",
+          "bytes": 1311035,
+          "pages": 2,
+          "archive_pages": 2,
+          "discipline": "sérteikningar"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK23070155",
+      "case": "USK23070155",
+      "family_key": "Koparsletta-16A",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK23070155",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:47:14.827852+00:00",
+      "archive_metadata": {
+        "address_as_served": "Koparslétta 16A",
+        "display_address": "Koparslétta 16A",
+        "building": "Verkteikningar - 17 stk",
+        "land_number": "206625",
+        "disciplines": [
+          "Burður",
+          "Lagnir",
+          "Raflagnir",
+          "lagnateikningar",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2023",
+        "age_evidence": "title block date OCR '30.11.2023'",
+        "titleblock_layout": "bottom-right, modern title block; 75 pages across 25 PDFs and multiple disciplines",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; plans, sections, details, schedules, riser diagrams",
+        "dimension_conventions": "printed linear dimensions, pipe sizes and schedules; no admitted S-mark chain on most pages",
+        "views_observed": "plans, sections, details, schedules, riser diagrams",
+        "known_missing": "only 3/75 pages carry a printed title-block identity; the selected printed string ('LU-23022') is repeated and appears to be a series/project code rather than a unique sheet number; 0 comparison-eligible annotations",
+        "native_text_pages": 40,
+        "raster_pages": 35,
+        "mixed_pages": 2,
+        "pages_with_vector_paths": 40,
+        "page_sizes_pt": [
+          [
+            1684.0,
+            1191.0
+          ],
+          [
+            2384.0,
+            1684.0
+          ],
+          [
+            3370.0,
+            2384.0
+          ]
+        ],
+        "rotations": [
+          0,
+          90,
+          270
+        ],
+        "text_chars_total": 167091,
+        "vector_paths_total": 347738,
+        "titleblock_crop_dates": [
+          "30.11.2023"
+        ],
+        "titleblock_crop_scales": [
+          "1:20"
+        ]
+      },
+      "file_count": 25,
+      "page_count": 75,
+      "actual_bytes": 59692301,
+      "files": [
+        {
+          "filename": "06838704-33b7-49f2-a2ae-2febf99a0dc7.pdf",
+          "sha256": "8f5845175103ef381a5210568f3dfe616482a906c8299ace1d730061a328a8c7",
+          "bytes": 751224,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "0d052899-ba82-4666-a678-1d0008f5fb1e.pdf",
+          "sha256": "cb661385735f6fd996d66d11510d25afae3085181ae5deb2000e3dff4dde1885",
+          "bytes": 817857,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "187a654f-8494-42e4-9bed-6ab4909b210c.pdf",
+          "sha256": "623b30bfc2c4a7eccc422de9a9bc5f67b0b5be869a59730b2e76a01783791646",
+          "bytes": 817276,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+          "sha256": "16a545672ab1ce142f9efaf503f7406eca46173de1d7a030c34269e3f9c601c8",
+          "bytes": 10088241,
+          "pages": 5,
+          "archive_pages": 5,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "28555568-215c-4434-95e7-233e394871ef.pdf",
+          "sha256": "95f2f559717102a13b5fbef19e429970fdc3ab72d7fef50d321475f421e91828",
+          "bytes": 787963,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+          "sha256": "e17575ce64934b35a56db6ae847e8d48ecb95515df963100ea9787b0981334f8",
+          "bytes": 9656121,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "3f82e5f1-f1fa-4f8f-91c7-3ace44418372.pdf",
+          "sha256": "124c97772bf1b4427128829ae6b5a448bc1480baf25c3f6fdff070511e1b8d88",
+          "bytes": 789636,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "57c16923-1826-4d4a-8ca9-327d09cf6fb2.pdf",
+          "sha256": "c352ed1ceb4a121bef4aba3b70c732d8980d18121888171dbb46cac8b4a55b9b",
+          "bytes": 784526,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "67353a17-57b1-426a-be0f-772e7eb264c9.pdf",
+          "sha256": "605c4561c4b0800c55f0c00b3196bbe2c56ef53c784292f7b9e7cd56d5c959fa",
+          "bytes": 797867,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "79886394-036a-4541-a263-760a479f972c.pdf",
+          "sha256": "53b73c4378fc0fc76c8750160749436ab62ad7d0b9c400c4cf01db0fd24b3d60",
+          "bytes": 1427295,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "90ea144b-e9f2-42a4-be3a-9ceb673d7df4.pdf",
+          "sha256": "38f751296f596c79d69d3ee6f9502dee97e2971a5b45b44a7eade49e0808755e",
+          "bytes": 1182123,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "9ac64f06-9cac-4814-a4af-92ae27bf4d25.pdf",
+          "sha256": "2f50a2995abd361c108c091fcd85559f428a8a2db65567ed297b91187fa9cd66",
+          "bytes": 746731,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "9bcb69ac-dabb-403b-8c89-6a8e3ded5d95.pdf",
+          "sha256": "c45138c6f27884424d45b426b57cd718c39447cc93fb86291b385e259a99fe79",
+          "bytes": 1354664,
+          "pages": 3,
+          "archive_pages": 3,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "a15f694b-2ff0-44f0-84a0-f096694a31cb.pdf",
+          "sha256": "4bfbbe9abf637de3336a6a28b4104040cdaca6bb649bb2b9273073edd941613a",
+          "bytes": 1277265,
+          "pages": 5,
+          "archive_pages": 5,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "aa484ac2-32e5-4b13-a5e9-a96d2b36f925.pdf",
+          "sha256": "72f30b837f6cb148ce2068b2a57cac8e688b39f8c896ce4b217bfaa6e8ce5f2e",
+          "bytes": 795157,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "ad332bff-8391-475c-b628-9f1034c75150.pdf",
+          "sha256": "ebe5210313b8bb9756c2f41f9a00fcfae5a34016414977af9eef45f8fc275dde",
+          "bytes": 12123297,
+          "pages": 22,
+          "archive_pages": 22,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "ad716ca2-764a-4bba-8d6f-28a2c7b20f9f.pdf",
+          "sha256": "b299d36475d9486e39e9095a2c129dddb20073d9bde5c873642b929cf53b9eb3",
+          "bytes": 758891,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "b5110259-7a79-4c91-9a2e-3fa0a79321e5.pdf",
+          "sha256": "7d7321fc9c016ca192965e547801e87e32ac406f54dd6fb73daf960ad7a626fd",
+          "bytes": 783077,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "b7c7fb96-8cd5-4930-9f07-098fc2ea7392.pdf",
+          "sha256": "9a9c87a3b246fa8cd2ef9fe7319f0747a2a4e3070e14e4ffb7a5b94f164e6757",
+          "bytes": 750300,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "bd6e6826-1c83-4cde-a4b5-b716f94f9011.pdf",
+          "sha256": "672166ec32750ce04927746a964e7c2036d01cbd9b507ea96492d21e0ff36240",
+          "bytes": 880035,
+          "pages": 3,
+          "archive_pages": 3,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "bf7363c4-4a85-4247-bafa-16432445f72b.pdf",
+          "sha256": "61454f2cc13cc8efea9d97ecdd0071e02b0e2d42c85180f589c977e4f39d7569",
+          "bytes": 758600,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "c6b5de2f-2daf-4d9f-8f36-44ab327fa7cd.pdf",
+          "sha256": "f66eea118374e73ce3910661de7c3f257e6f7356ef23cd21498d09a0b064870c",
+          "bytes": 821949,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "d9405e12-a01d-4365-98d3-37baf4b5259f.pdf",
+          "sha256": "036ac410390ddc01dffd76c949c5099247ab81a4c15227196ad291bc6c500b83",
+          "bytes": 9181457,
+          "pages": 13,
+          "archive_pages": 13,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "e068f8b0-cb5b-43fe-a1ed-2ab54c302ede.pdf",
+          "sha256": "d2d25e5fda6d2aaab92980c60a7918941e45d1fb76bf289128635d33c6a9f25f",
+          "bytes": 779075,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "e4ca59e1-8791-4fc2-9d36-84540a78c24e.pdf",
+          "sha256": "a0b385352e75b7c2acf9f505bcc01111806bf99cc6bf976bb5e69a8af66f9d28",
+          "bytes": 781674,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "sérteikningar"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK23080234",
+      "case": "USK23080234",
+      "family_key": "Lambhagavegur-12",
+      "partition": "held_out",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK23080234",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:46:59.558253+00:00",
+      "archive_metadata": {
+        "address_as_served": "Lambhagavegur 12",
+        "display_address": "Lambhagavegur 12",
+        "building": "Lagnateikning - 8 stk",
+        "land_number": "216925",
+        "disciplines": [
+          "Lagnir",
+          "Raflagnir",
+          "lagnateikningar",
+          "raflagnateikningar",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2024",
+        "age_evidence": "title block date OCR '06.02.24'",
+        "titleblock_layout": "bottom-right, Ferill title block; 35 pages across six PDFs",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; plumbing, electrical and specialist diagrams",
+        "dimension_conventions": "printed dimensions; many annotations became ambiguous because the detected local view scale did not agree with the drawn span",
+        "views_observed": "site plans, plans, sections, diagrams, schedules",
+        "known_missing": "identity unresolved; 176/188 annotations ambiguous; 0 comparison-eligible annotations",
+        "native_text_pages": 25,
+        "raster_pages": 10,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 25,
+        "page_sizes_pt": [
+          [
+            1684.0,
+            1191.0
+          ],
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          0,
+          90
+        ],
+        "text_chars_total": 47704,
+        "vector_paths_total": 240677,
+        "titleblock_crop_dates": [
+          "06.02.24"
+        ],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 6,
+      "page_count": 35,
+      "actual_bytes": 21800459,
+      "files": [
+        {
+          "filename": "0172cfaf-d95d-4a0d-8402-fdc031d8257f.pdf",
+          "sha256": "9a45723440125faa35a187da19afdcbf9dba1f71895a6f6213ee66eadc0c152e",
+          "bytes": 6026012,
+          "pages": 8,
+          "archive_pages": 8,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "4355dc10-5b72-434f-b870-37ad429abacc.pdf",
+          "sha256": "a7eb2a04b12c0a9323134d2472df85a20f71ec177124b0de726bdd094f75a668",
+          "bytes": 1458939,
+          "pages": 2,
+          "archive_pages": 2,
+          "discipline": "raflagnateikningar"
+        },
+        {
+          "filename": "bc64cb34-c172-4a22-9d4e-7e8c7149116b.pdf",
+          "sha256": "9bab730ee4b86f90f7c4c3d8cdd0bfc24047d159f94ef604c93c4c23d8aa1578",
+          "bytes": 1583196,
+          "pages": 5,
+          "archive_pages": 5,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "df0fbcd4-32e3-4652-ae93-c5f376394d6c.pdf",
+          "sha256": "9a0c4215b69926538bf4670daeac39b57fc3ee3b22cd7f35abf2d32f7c3eaa13",
+          "bytes": 6480653,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "e83d150e-e3d2-4f93-9d24-e8d3d6a80d45.pdf",
+          "sha256": "e931d0060f2b43ce7532d2097f9f95c2bb626652b942717cd427efdf9169830d",
+          "bytes": 5574354,
+          "pages": 8,
+          "archive_pages": 8,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "e93cc6dd-792b-4a0b-9e80-d436e3d5d35f.pdf",
+          "sha256": "f8935e559db301c8311d865bdb5aedbd90d8235d18dec90b328c07f8f8d404cf",
+          "bytes": 677305,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "sérteikningar"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK23100364",
+      "case": "USK23100364",
+      "family_key": "Hagatorg-1",
+      "partition": "validation",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK23100364",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:47:19.313496+00:00",
+      "archive_metadata": {
+        "address_as_served": "Hagatorg 1",
+        "display_address": "Hagatorg 1",
+        "building": "Raflagnir 6 stk",
+        "land_number": "106504",
+        "disciplines": [
+          "Burður",
+          "Lagnir",
+          "Raflagnir",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2025",
+        "age_evidence": "title block date OCR '09.04.2025'",
+        "titleblock_layout": "bottom-right, LUMES title block; 45 pages across five PDFs",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; electrical riser diagrams, plans and specialist sheets",
+        "dimension_conventions": "printed dimensions and circuit/riser annotations; 0 comparison-eligible annotations",
+        "views_observed": "electrical riser diagrams, plans, details",
+        "known_missing": "identity unresolved; no comparison-eligible annotation; 0 comparisons",
+        "native_text_pages": 16,
+        "raster_pages": 28,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 16,
+        "page_sizes_pt": [
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 23067,
+        "vector_paths_total": 25080,
+        "titleblock_crop_dates": [
+          "09.04.2025"
+        ],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 5,
+      "page_count": 45,
+      "actual_bytes": 23974991,
+      "files": [
+        {
+          "filename": "7993e1d0-dd3b-4058-b3c4-7bff10a8d1ab.pdf",
+          "sha256": "12aae235939e4f72f415881f5abeed0c115a3d4c0c8beb5f54de8a2a557b86c1",
+          "bytes": 3561952,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "87c607da-4732-4673-ae3c-ea31113eb629.pdf",
+          "sha256": "98107ac38ed53233cea14e6581429342d1b4fefe8e69a7e6a853c07fafd675cd",
+          "bytes": 666594,
+          "pages": 12,
+          "archive_pages": 12,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "9e65febf-4014-40b4-92cb-f0942a09ec8a.pdf",
+          "sha256": "00abee27d68b9e60a93f4a0800092df9700eca3407f77474efe60edd1a4a4f1b",
+          "bytes": 326397,
+          "pages": 4,
+          "archive_pages": 4,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "e7ab861e-e09f-4a87-b4b0-0d7f85b2d7bc.pdf",
+          "sha256": "ee1591439e5e5477095f23b5f7b59789252ced06d453940d86e35ce82445606d",
+          "bytes": 3744119,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "fc4cddfa-0977-408f-ab66-51e40e9dedb7.pdf",
+          "sha256": "7d1b47e9df4e15a75862d5feecb1116b792426578f0337191106fff3e3a19e47",
+          "bytes": 15675929,
+          "pages": 17,
+          "archive_pages": 17,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK24020089",
+      "case": "USK24020089",
+      "family_key": "Engihlid-6-8",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK24020089",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:42:31.361545+00:00",
+      "archive_metadata": {
+        "address_as_served": "Engihlíð 6",
+        "display_address": "Engihlíð 6-8",
+        "building": "Lagnir 19 stk",
+        "land_number": "106981",
+        "disciplines": [
+          "Burður",
+          "lagnateikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2024",
+        "age_evidence": "title block date OCR '20.12.2024'",
+        "titleblock_layout": "bottom-right, EFLA title block; first page is a drawing list; 31 pages across two PDFs",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; structural and plumbing",
+        "dimension_conventions": "printed dimensions, schedules and sections; 0 comparison-eligible annotations",
+        "views_observed": "drawing list, plans, sections, details, schedules",
+        "known_missing": "identity unresolved; 0 comparisons; title block drawing-number field not recovered",
+        "native_text_pages": 19,
+        "raster_pages": 12,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 19,
+        "page_sizes_pt": [
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 31453,
+        "vector_paths_total": 185530,
+        "titleblock_crop_dates": [
+          "20.12.2024"
+        ],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 2,
+      "page_count": 31,
+      "actual_bytes": 13403704,
+      "files": [
+        {
+          "filename": "053a2577-bf5f-459f-afac-fa5bd3383384.pdf",
+          "sha256": "4b04a9c1cd2225291dbe9a7df837825a92739a8add0f6eb4f4c5651e40c9616c",
+          "bytes": 1958867,
+          "pages": 19,
+          "archive_pages": 19,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "fdb3025b-51af-453a-899c-70c3c9b52cf3.pdf",
+          "sha256": "59c10d067d42952a056f4b22791770d4402030a5a44e64e0edc1be0e52eb0c03",
+          "bytes": 11444837,
+          "pages": 12,
+          "archive_pages": 12,
+          "discipline": "Burður"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK24030047",
+      "case": "USK24030047",
+      "family_key": "Haedargardur-22",
+      "partition": "development",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK24030047",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:47:01.842211+00:00",
+      "archive_metadata": {
+        "address_as_served": "Hæðargarður 22",
+        "display_address": "Hæðargarður 22",
+        "building": "Burðarþol - 7 stk",
+        "land_number": "108178",
+        "disciplines": [
+          "Lagnir",
+          "Raflagnir",
+          "burðarþolsteikningar",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2024",
+        "age_evidence": "title block date OCR '12.06.2024'",
+        "titleblock_layout": "bottom-right, VSB title block; 20 pages across four PDFs; composite detail sheet",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; structural, plumbing, electrical and specialist",
+        "dimension_conventions": "printed dimensions and details; 180 annotations ambiguous because no admitted local view scale supported the drawn span",
+        "views_observed": "composite details, plans, sections, schedules",
+        "known_missing": "identity unresolved; OCR pilot recovered 173 OCR annotations but 0 were geometry-corroborated; 0 comparisons",
+        "native_text_pages": 10,
+        "raster_pages": 10,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 10,
+        "page_sizes_pt": [
+          [
+            1684.0,
+            1191.0
+          ],
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 43327,
+        "vector_paths_total": 120248,
+        "titleblock_crop_dates": [
+          "12.06.2024"
+        ],
+        "titleblock_crop_scales": []
+      },
+      "file_count": 4,
+      "page_count": 20,
+      "actual_bytes": 6467478,
+      "files": [
+        {
+          "filename": "379d769a-6372-4831-9653-5746490376cf.pdf",
+          "sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+          "bytes": 1622303,
+          "pages": 7,
+          "archive_pages": 7,
+          "discipline": "burðarþolsteikningar"
+        },
+        {
+          "filename": "b1ef475d-6edb-4cbb-bc54-22dc8831e578.pdf",
+          "sha256": "6e5add4b4dacd26768370b6e86a90aa6a162ae956e458d025cee0e19aebb9848",
+          "bytes": 520105,
+          "pages": 3,
+          "archive_pages": 3,
+          "discipline": "Lagnir"
+        },
+        {
+          "filename": "e3a249fb-ad52-4741-b8a2-29d3a6aa2eb6.pdf",
+          "sha256": "ca95aa12cc801e947e2174dfe89d74a12953a725e28c66dc567c9dca558b6fa7",
+          "bytes": 3696428,
+          "pages": 9,
+          "archive_pages": 9,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "ee829ccd-d245-4884-a7e1-cce9135c6c23.pdf",
+          "sha256": "b4acb6628dae148d27c8520cc1ee0fa724a189d36084d31ddef569a2d16f7e28",
+          "bytes": 628642,
+          "pages": 1,
+          "archive_pages": 1,
+          "discipline": "Raflagnir"
+        }
+      ]
+    },
+    {
+      "set_id": "case-USK24100226",
+      "case": "USK24100226",
+      "family_key": "Vaettaborgir-11",
+      "partition": "held_out",
+      "source": {
+        "archive": "Skjalasafn Reykjavíkur",
+        "archive_id": "5004",
+        "archive_name": "Séruppdrættir",
+        "search": "metadata 209 = USK24100226",
+        "base_url": "https://skjalasafn.reykjavik.is/fotoweb/archives/5004-S%C3%A9ruppdr%C3%A6ttir/"
+      },
+      "retrieved_at": "2026-11-06T11:47:27.461709+00:00",
+      "archive_metadata": {
+        "address_as_served": "Vættaborgir 11",
+        "display_address": "Vættaborgir 11",
+        "building": "Sérteikning 14 stk + lóðarmynd",
+        "land_number": "177948",
+        "disciplines": [
+          "Burður",
+          "Lagnir",
+          "Raflagnir",
+          "lagnateikningar",
+          "sérteikningar"
+        ]
+      },
+      "classification": {
+        "apparent_age": "2024",
+        "age_evidence": "title block date OCR '03.12.2024'",
+        "titleblock_layout": "bottom-right, modern title block; 76 pages across eight PDFs",
+        "representation": "mixed_native_and_raster",
+        "representation_notes": "mixed native text and raster; plans, sections, details, schedules, specialist sheets",
+        "dimension_conventions": "printed dimensions and details; only 2 annotations located and both ambiguous",
+        "views_observed": "floor plans, sections, details, schedules, specialist sheets",
+        "known_missing": "identity unresolved; almost no dimension annotations recovered; 0 comparisons",
+        "native_text_pages": 25,
+        "raster_pages": 51,
+        "mixed_pages": 0,
+        "pages_with_vector_paths": 25,
+        "page_sizes_pt": [
+          [
+            1191.0,
+            842.0
+          ],
+          [
+            1684.0,
+            1191.0
+          ],
+          [
+            2384.0,
+            1684.0
+          ]
+        ],
+        "rotations": [
+          90
+        ],
+        "text_chars_total": 51428,
+        "vector_paths_total": 118947,
+        "titleblock_crop_dates": [
+          "03.12.2024"
+        ],
+        "titleblock_crop_scales": [
+          "1:50"
+        ]
+      },
+      "file_count": 8,
+      "page_count": 76,
+      "actual_bytes": 55662338,
+      "files": [
+        {
+          "filename": "21e0c625-39fb-430a-b339-bd05535fa47c.pdf",
+          "sha256": "de75043665bc4b0881a98908f8394ab07d53068fa46c4ad53d5a69f89e110677",
+          "bytes": 8401250,
+          "pages": 14,
+          "archive_pages": 14,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "308ebc2b-95fa-402c-b30a-a21713a651a7.pdf",
+          "sha256": "306690b87f8caf7a9fb95ca932582f4b0a6cb5068357fefbcf2f7adfde7ecf38",
+          "bytes": 13501400,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "5279d8a1-a025-43db-b6d6-39d2d7c49054.pdf",
+          "sha256": "61aff95377cef0cb8df1b71143f0d590af1fbad64463ea9723d5cee774d3c07d",
+          "bytes": 8086075,
+          "pages": 12,
+          "archive_pages": 12,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "62d85984-fc62-4d06-b84b-f3f59f607d93.pdf",
+          "sha256": "0b7c07c59b3e212291b0a3bf9207410aeb33450affc6505777d2eccced35314d",
+          "bytes": 3073993,
+          "pages": 7,
+          "archive_pages": 7,
+          "discipline": "lagnateikningar"
+        },
+        {
+          "filename": "c6c045e0-a4cc-4672-9673-1190c34c38d6.pdf",
+          "sha256": "e7ab7092b409cbd1f8a597a56e4a78acde77c5b0d389f6f2615bc977330fa0ba",
+          "bytes": 11182953,
+          "pages": 8,
+          "archive_pages": 8,
+          "discipline": "Burður"
+        },
+        {
+          "filename": "e16b42d9-0e78-4937-a118-aefd3dbf51fa.pdf",
+          "sha256": "a76a09f08f1af1c6e14afadffc946591ccb2d0fc485a530c652c60bc71a7659f",
+          "bytes": 870007,
+          "pages": 12,
+          "archive_pages": 12,
+          "discipline": "Raflagnir"
+        },
+        {
+          "filename": "e671591f-a2a1-4074-bc9d-e505ce26f084.pdf",
+          "sha256": "6bee8bc4a7ead2a635fee1efc9c76132a6212d36e2db8637406cc212f416bc3d",
+          "bytes": 7906329,
+          "pages": 11,
+          "archive_pages": 11,
+          "discipline": "sérteikningar"
+        },
+        {
+          "filename": "f2b3adc3-429f-4f78-9308-b559115e8b95.pdf",
+          "sha256": "bebaba4cf57ca8ec1f80c72a27c1f13b95b4978a1fc5c805c2101aca1e60faf2",
+          "bytes": 2640331,
+          "pages": 6,
+          "archive_pages": 6,
+          "discipline": "Lagnir"
+        }
+      ]
+    }
+  ]
+}

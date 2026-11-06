@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-11-06",
+  "application": "source Tauri/WebView2 debug build (custom-protocol)",
+  "binary": "C:\\Users\\goe\\Build\\bim-target\\x86_64-pc-windows-gnu\\debug\\bim-teikningar.exe",
+  "engine": "final source Python bridge via BIM_BRIDGE_SCRIPT; not the staged frozen engine; INDEX_RULE_VERSION 2.7.5",
+  "isolation": {
+    "BIM_APP_ROOT": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\gen2_ui_final\\app",
+    "BIM_ENGINE_DATA_ROOT": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\gen2_ui_final\\engine",
+    "WEBVIEW2_USER_DATA_FOLDER": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\gen2_ui_final\\webview",
+    "webview_target": "http://tauri.localhost/",
+    "cdp_endpoint": "http://127.0.0.1:9334"
+  },
+  "projects": [
+    {
+      "name": "GEN2 FINAL FAM-A",
+      "project_id": "prj-18e58048adf30e48",
+      "run_id": "run-20261106-160437-1db718b0",
+      "source": "additional local family A (architecture + fire) (9 PDFs)",
+      "analysis": "local basic analysis via the actual UI mode radio and start button",
+      "pages": 9,
+      "identities": ["2.00.00", "2.00.01", "2.00.02", "2.00.03", "2.00.04", "U81.001", "U81.101", "U81.105", "U81.201"],
+      "findings": 0,
+      "coverage": "partial (engineering review not complete, as expected)"
+    },
+    {
+      "name": "GEN2 FINAL USK23080234",
+      "project_id": "prj-18e58057fa634630",
+      "run_id": "run-20261106-160544-c8e7a2e6",
+      "source": "case-USK23080234 (6 PDFs, 35 pages)",
+      "analysis": "local basic analysis via the actual UI mode radio and start button",
+      "pages": 35,
+      "identities": ["S001", "S002", "S003", "S004", "S-006"],
+      "findings": 2,
+      "findings_detail": [
+        "R-E1: two pages carry the printed identifier S-006 (truthful duplicate inquiry)",
+        "R-E2: a printed reference to S-006 resolves to two exact pages (truthful ambiguity)"
+      ],
+      "review_decision": {
+        "finding": "R-E2",
+        "decision": "rejected",
+        "persisted": true,
+        "evidence": "After save and app reload, read_review_contract returns R-E1 unreviewed and R-E2 rejected."
+      }
+    }
+  ],
+  "evidence_navigation": {
+    "finding": "R-E2",
+    "source_pdf": "e93cc6dd-792b-4a0b-9e80-d436e3d5d35f.pdf",
+    "page": "1 / 6",
+    "marker": "S001",
+    "location": "Nákvæm staðsetning staðfest gegn texta í teikningunni.",
+    "target": "S-006 (ambiguous; no single target PDF)",
+    "provenance": "phase3_finding_evidence",
+    "source_page_uid_prefix": "8866355f7006768f",
+    "verdict": "opened and rendered in the native WebView2 PDF pane"
+  },
+  "isolation_check": {
+    "data_level": "each project has its own engine data directory and run id; FAM-A shows 0 findings and USK23080234 shows 2; the R-E2 decision exists only in the USK project",
+    "limitation": "switching projects from inside the review view can leave stale PDF-pane content until the app is reloaded; persisted data and the findings list remain project-scoped"
+  },
+  "no_network": "no provider request was made; the local basic analysis path was used"
+}

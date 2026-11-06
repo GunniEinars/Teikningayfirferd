@@ -824,15 +824,21 @@ class IndexingController:
         # Refresh per-page counts stored in index_states.
         self._refresh_counts(run_id)
 
+        counts = self.store.count_index_states(run_id)
+        total = self.db.total_pages_for_run(run_id)
+        remaining = counts.get(INDEX_PENDING, 0) + counts.get(INDEX_PROCESSING, 0)
+
+        # Once the whole set is indexed, reconcile repeated printed drawing
+        # numbers against secondary sheet codes. This is additive evidence and
+        # never changes an identity.
+        if remaining == 0 and not cancelled_run:
+            self.store.annotate_set_identity_scope(run_id)
+
         digest = None
         if do_reconcile and not cancelled_run:
             rec = reconcile(self.db, self.store, run_id)
             digest = self._digest(run_id)
             self.store.set_index_meta(run_id, digest=digest)
-
-        counts = self.store.count_index_states(run_id)
-        total = self.db.total_pages_for_run(run_id)
-        remaining = counts.get(INDEX_PENDING, 0) + counts.get(INDEX_PROCESSING, 0)
         status = "completed" if remaining == 0 and counts.get(INDEX_FAILED, 0) == 0 else (
             "completed_with_failures" if remaining == 0 else "running"
         )

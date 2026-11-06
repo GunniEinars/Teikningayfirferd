@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "status": "protocol_and_pilot_only_not_independently_labeled",
+  "purpose": "Define an efficient technical-review protocol and record a small metadata-only pilot. This is not an independent answer key and must not be used to claim precision or recall.",
+  "reviewer_requirement": "A qualified technical drafter or engineer who did not build the engine and who can inspect the source PDF at high resolution.",
+  "sample_unit": "one page/view, selected deliberately for identity, dimension, subject, relationship and insufficiency cases",
+  "fields": [
+    "set_id",
+    "source_pdf_sha256",
+    "page_index",
+    "printed_drawing_number",
+    "printed_revision",
+    "printed_project_number",
+    "printed_date",
+    "printed_scale",
+    "discipline",
+    "view_type",
+    "printed_dimensions (value, unit, property, direction, subject mark/profile)",
+    "engineering_subject",
+    "sheet_or_view_relationship",
+    "comparable_properties",
+    "true_discrepancies",
+    "correctly_equal_properties",
+    "insufficient_information (reason)"
+  ],
+  "protocol": [
+    "Open the immutable original and record its SHA-256 from REAL_WORLD_CORPUS_MANIFEST.json.",
+    "Record the printed title-block identity from the drawing itself, not from the archive filename or archive metadata.",
+    "Record whether the identifier is unique in the set; if the same printed string repeats, mark it as series/project code unless the set convention proves a sheet number.",
+    "Record each dimension with its unit, property, direction, subject and the exact printed text.",
+    "Record the relationship evidence (same view, cross-view, cross-sheet callout, cross-revision) and whether the target resolves uniquely.",
+    "Record true discrepancies and true equalities only when two independently supported facts share a value-independent subject.",
+    "Record missing/ambiguous information explicitly; do not guess.",
+    "Two reviewers should label a calibration subset and resolve disagreements before precision/recall is computed."
+  ],
+  "pilot_cases": [
+    {
+      "set_id": "case-732-91",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "3B",
+      "printed_date": "1991-10-26",
+      "printed_address": "Austurstraeti 10A",
+      "printed_scale": "1:50",
+      "discipline": "structural",
+      "view_type": "plan/section composite",
+      "note": "Title-block OCR evidence. Dimensions are visible but their subject/direction were not independently labelled."
+    },
+    {
+      "set_id": "case-123-64",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "61.981.14 (candidate from title block)",
+      "printed_date": "1966-04-13",
+      "printed_address": "Hjardarhagi 44-50",
+      "printed_scale": "not resolved",
+      "discipline": "structural",
+      "view_type": "beam/slab sections and details",
+      "note": "Title-block crop evidence; the drawing number is a candidate and was not independently verified."
+    },
+    {
+      "set_id": "case-USK23020107",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "not clearly identified (title block contains P/R series cells and project 22150)",
+      "printed_date": "2022-12-16",
+      "printed_address": "printed Kleppsmyrarvegur 6; archive metadata Arkarvogur 1",
+      "printed_scale": "1:50",
+      "discipline": "plumbing",
+      "view_type": "site plan",
+      "note": "This case demonstrates an identity/address discrepancy between the printed sheet and the archive metadata. The archive metadata is acquisition context, not drawing identity."
+    },
+    {
+      "set_id": "case-USK23050295",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "not resolved",
+      "printed_date": "2023-06-25 (legacy detail dated 2005-07-06)",
+      "printed_address": "Lindargata 42",
+      "printed_scale": "1:20 / 1:5",
+      "discipline": "specialist",
+      "view_type": "section/detail",
+      "note": "Two dates on the sheet; a naive single-date extraction would be wrong."
+    },
+    {
+      "set_id": "case-USK23080234",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "not resolved",
+      "printed_date": "2024-02-06",
+      "printed_address": "Lambhagavegur 12",
+      "printed_scale": "not resolved from the title-block crop",
+      "discipline": "plumbing/electrical/specialist",
+      "view_type": "site plan/legend",
+      "note": "176 annotations became ambiguous because the detected local view scale did not agree with the drawn span."
+    },
+    {
+      "set_id": "case-USK24100226",
+      "page_index": 0,
+      "label_status": "pilot_only_not_independent",
+      "printed_drawing_number": "not resolved",
+      "printed_date": "2024-12-03",
+      "printed_address": "Vaettaborgir 11",
+      "printed_scale": "not resolved from the title-block crop",
+      "discipline": "structural/plumbing/electrical/specialist",
+      "view_type": "floor plan",
+      "note": "Only 2 dimension annotations were located on the whole 76-page set; this is a coverage failure, not a clean result."
+    }
+  ],
+  "metrics_policy": {
+    "precision_recall": "not computed",
+    "reason": "No independent labels and no complete labelled denominator.",
+    "false_positive_claim": "Only the UUID filename-based identity findings are demonstrably false by identifier semantics; they are not an engineering ground-truth claim.",
+    "false_negative_claim": "not made"
+  }
+}

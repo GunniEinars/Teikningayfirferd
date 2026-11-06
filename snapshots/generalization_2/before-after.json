@@ -1,0 +1,432 @@
+{
+  "generated_at": "2026-11-06",
+  "source": "GENERALIZATION-2 isolated production pipeline",
+  "corpus": {
+    "manifest": "REAL_WORLD_CORPUS_MANIFEST.json",
+    "sets": 19,
+    "pages": 469
+  },
+  "baseline_total": {
+    "sets": 19,
+    "pages": 469,
+    "identity_total": 469,
+    "identity_titleblock": 3,
+    "identity_filename": 0,
+    "identity_none": 466,
+    "annotations": 2453,
+    "annotations_comparison_eligible": 0,
+    "chains": 0,
+    "comparisons": 0,
+    "findings": 2,
+    "coverage_not_analyzed": 11,
+    "coverage_partially_analyzed": 8,
+    "coverage_analyzed": 0,
+    "total_wall_s_sum": 332.45,
+    "memory_note": "Native per-step peak working set was not reliably captured by the development harness; the OCR pilot was observed at about 833 MB. Runtime is from the uninstrumented run."
+  },
+  "partitions": {
+    "development": {
+      "sets": 11,
+      "pages": 247,
+      "before_titleblock_identities": 3,
+      "after_titleblock_identities": 58,
+      "before_findings": 2,
+      "after_findings": 0
+    },
+    "validation": {
+      "sets": 4,
+      "pages": 78,
+      "before_titleblock_identities": 0,
+      "after_titleblock_identities": 0,
+      "before_findings": 0,
+      "after_findings": 0
+    },
+    "held_out": {
+      "sets": 4,
+      "pages": 144,
+      "before_titleblock_identities": 0,
+      "after_titleblock_identities": 6,
+      "before_findings": 0,
+      "after_findings": 2
+    }
+  },
+  "additional_families": [
+    {
+      "set": "additional local family A (architecture + fire)",
+      "partition": "additional_independent_family (used for correction, not blind)",
+      "pages": 9,
+      "before": {
+        "titleblock_identities": 0,
+        "findings": 0
+      },
+      "after": {
+        "titleblock_identities": 9,
+        "findings": 0
+      },
+      "note": "2.00.00-2.00.04 and U81.001/101/105/201; triggered the numeric-dotted and below-overlap corrections"
+    }
+  ],
+  "sets": [
+    {
+      "set": "case-0-51",
+      "partition": "held_out",
+      "pages": 21,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 21,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-123-64",
+      "partition": "development",
+      "pages": 10,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 10,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-157-85",
+      "partition": "development",
+      "pages": 6,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 6,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-205-65",
+      "partition": "held_out",
+      "pages": 12,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 12,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-279-62",
+      "partition": "development",
+      "pages": 10,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 10,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-332-67",
+      "partition": "development",
+      "pages": 12,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 12,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-440-83",
+      "partition": "validation",
+      "pages": 17,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 17,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-613-94",
+      "partition": "validation",
+      "pages": 14,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 14,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-732-91",
+      "partition": "development",
+      "pages": 17,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 17,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-747-95",
+      "partition": "development",
+      "pages": 12,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 12,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-89-87",
+      "partition": "development",
+      "pages": 15,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 15,
+        "findings": 0,
+        "annotations": 0,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "not re-measured; no native text / no identity path affected",
+        "status": "unchanged"
+      }
+    },
+    {
+      "set": "case-USK23020107",
+      "partition": "development",
+      "pages": 39,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 39,
+        "findings": 0,
+        "annotations": 112,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 15,
+        "findings": 0,
+        "note": "15 Teikning P/R series recovered; 24 raster pages unresolved",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK23050295",
+      "partition": "validation",
+      "pages": 2,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 2,
+        "findings": 0,
+        "annotations": 3,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "native font encoding garbled; no authoritative identity",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK23070155",
+      "partition": "development",
+      "pages": 75,
+      "before": {
+        "titleblock_identities": 3,
+        "filename_identities": 0,
+        "unresolved": 72,
+        "findings": 2,
+        "annotations": 1713,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 17,
+        "findings": 0,
+        "note": "17 unique TEIKNING NR. 13-xx; 58 pages without native title block",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK23080234",
+      "partition": "held_out",
+      "pages": 35,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 35,
+        "findings": 0,
+        "annotations": 188,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 6,
+        "findings": 2,
+        "note": "S001/S002/S003/S004/S-006; two truthful S-006 findings (duplicate identifier and ambiguous reference)",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK23100364",
+      "partition": "validation",
+      "pages": 45,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 45,
+        "findings": 0,
+        "annotations": 26,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "native font encoding garbled; no authoritative identity",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK24020089",
+      "partition": "development",
+      "pages": 31,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 31,
+        "findings": 0,
+        "annotations": 161,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 16,
+        "findings": 0,
+        "note": "101481 set-wide; 16 distinct secondary sheet codes reconcile duplicates",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK24030047",
+      "partition": "development",
+      "pages": 20,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 20,
+        "findings": 0,
+        "annotations": 248,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 10,
+        "findings": 0,
+        "note": "10 Teikning B/P series recovered; 10 raster pages unresolved",
+        "status": "measured"
+      }
+    },
+    {
+      "set": "case-USK24100226",
+      "partition": "held_out",
+      "pages": 76,
+      "before": {
+        "titleblock_identities": 0,
+        "filename_identities": 0,
+        "unresolved": 76,
+        "findings": 0,
+        "annotations": 2,
+        "comparisons": 0
+      },
+      "after": {
+        "titleblock_identities": 0,
+        "findings": 0,
+        "note": "native font encoding garbled; no authoritative identity",
+        "status": "measured"
+      }
+    }
+  ]
+}

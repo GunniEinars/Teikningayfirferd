@@ -29,6 +29,8 @@ correctness.
 | Layer | Command | Notes |
 |---|---|---|
 | Python unit + integration | `cd bim_review_engine; python -m pytest tests -q` | Offline and deterministic by default |
+| GENERALIZATION-1 identifier authority | `cd bim_review_engine; python -m pytest tests/test_generalization_1_identity.py -q` | UUID/GUID file stems and printed tokens never become drawing identifiers; short, structured, dotted, Icelandic-producer and Tekla identifiers are preserved. Regression for the real-corpus false duplicate/set-convention findings |
+| GENERALIZATION-2 layout-adaptive identity | `cd bim_review_engine; python -m pytest tests/test_generalization_2_identity.py tests/test_rules_phase3.py -q` | Field-only numeric-pair/numeric/bare/dotted/prefixed/compact grammars, UUID refusal in field context, filename refusal of ambiguous grammars, prose guard against revision-table titles, secondary sheet-code capture, R-H1 multi-series structure, R-E1 set-wide-number reconciliation |
 | Rust shell | `cd desktop/src-tauri; cargo test` | Needs MinGW on `PATH` |
 | Rust distribution/data-root (DEV variant) | `cd desktop/src-tauri; cargo test --features dev-qualification` | Also compiles the `installed-dev` arm so the DEV data-root selection and identifier guard are exercised (`DISTRIBUTION == "installed-dev"`); offline |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |

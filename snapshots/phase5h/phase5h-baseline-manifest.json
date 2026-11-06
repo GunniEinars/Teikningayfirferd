@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "19d3e53e36f3e6dbf3d8fe9a16890173d0bc5ea14fe68301c37bf0038af8408c",
+    "bim_engine/constants.py": "bf205096d3e8e7f02912eda2c23689e9a9aaaf90d7b3d5b3c91f21c96076e5da",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -516,5 +516,29 @@
       "bim_engine/constants.py": "19d3e53e36f3e6dbf3d8fe9a16890173d0bc5ea14fe68301c37bf0038af8408c"
     },
     "reason": "CORE-Q4 footprint-side recovery: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.3 to 2.7.4 (dimension-annotation rule 2.10.0). SpatialIndex.rectangles_with_axis_bounds no longer keeps only the first 12 perpendicular strokes per measured boundary in storage order; candidate selection is geometric (a side must reach a real closing stroke spanning the measured width) and sub-stroke variants of one footprint are deduplicated with the existing geometry rule. rectangle_at still validates every four-side closure, containment, scale and ambiguity rules are unchanged, and a recovered footprint is not a subject. The 44-sheet reference collection keeps 2 983 annotations, 1 602 supported, 13 equal comparisons and 0 findings; footprint associations change on 49 rows, printed-mark subjects are unchanged, and two additional member-profile rows lose a false sub-stroke ambiguity. Frozen Phase 5F/5G artifacts, the 11/16 result, schema v18, provider/OCR/VLM paths, preserved runs and installed state are unchanged. The feature is unreleased and is not independently reviewed."
-  }
+  },
+  "rebaseline_log": [
+    {
+      "date": "2026-11-06",
+      "slice": "GENERALIZATION-2",
+      "file": "bim_engine/constants.py",
+      "field": "RULE_SET_VERSION",
+      "old_value": "3.0.0",
+      "new_value": "3.1.0",
+      "old_sha256": "19d3e53e36f3e6dbf3d8fe9a16890173d0bc5ea14fe68301c37bf0038af8408c",
+      "new_sha256": "9b1454098d47bf7d930227db5c5410f1d947328c8518496179c68e3e9b045d0b",
+      "reason": "Drawing-set identity convention and duplicate rules changed: R-H1 now compares established identifier structure/series, and R-E1 honours set-wide drawing numbers reconciled by distinct secondary sheet codes."
+    },
+    {
+      "date": "2026-11-06",
+      "slice": "GENERALIZATION-2",
+      "file": "bim_engine/constants.py",
+      "field": "INDEX_RULE_VERSION",
+      "old_value": "2.7.4",
+      "new_value": "2.7.5",
+      "old_sha256": "9b1454098d47bf7d930227db5c5410f1d947328c8518496179c68e3e9b045d0b",
+      "new_sha256": "bf205096d3e8e7f02912eda2c23689e9a9aaaf90d7b3d5b3c91f21c96076e5da",
+      "reason": "Existing indexes must re-queue so pages are re-extracted with the layout-adaptive drawing-number pipeline."
+    }
+  ]
 }

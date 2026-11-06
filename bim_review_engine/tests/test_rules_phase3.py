@@ -334,6 +334,62 @@ def test_rh1_uniform_collection_is_clean(make_config):
         assert evals.get("evaluated_clean", 0) == 2
 
 
+def test_rh1_multiple_series_with_same_structure_is_clean(make_config):
+    """A real set may contain R1/P1/P2 series; only structure is a convention."""
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, _ = _prepare(cfg, db, [
+            _page("a.pdf", "P1-11"),
+            _page("b.pdf", "R1-06"),
+            _page("c.pdf", "R7-02"),
+            _page("d.pdf", "P2-04"),
+        ])
+        _detect(cfg, db, run_id, ["R-H1"])
+        assert _findings(db, run_id, "R-H1") == []
+
+
+def test_re1_set_wide_number_with_distinct_sheet_codes_is_clean(make_config):
+    """101481 + 02_2_23_01 / 01_2_33_01 is a set identity, not a duplicate."""
+    import json
+
+    from bim_engine.index_store import IndexStore
+
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, mapping = _prepare(cfg, db, [
+            _page("a.pdf", D1),
+            _page("b.pdf", D1),
+        ])
+        store = IndexStore(db)
+        for rel_path, code in (("a.pdf", "02_2_23_01"), ("b.pdf", "01_2_33_01")):
+            page = mapping[rel_path]
+            row = db.conn.execute(
+                "SELECT evidence_json FROM drawing_identities "
+                "WHERE run_id = ? AND page_uid = ?",
+                (run_id, page),
+            ).fetchone()
+            evidence = json.loads(row["evidence_json"] or "{}")
+            evidence["sheet_codes"] = [
+                {
+                    "value": code,
+                    "normalized": code,
+                    "source": "drawing_number_field",
+                    "authority": "secondary_unlabelled_not_identity",
+                }
+            ]
+            db.conn.execute(
+                "UPDATE drawing_identities SET evidence_json = ? "
+                "WHERE run_id = ? AND page_uid = ?",
+                (json.dumps(evidence), run_id, page),
+            )
+        db.conn.commit()
+        assert store.annotate_set_identity_scope(run_id) == 2
+        _detect(cfg, db, run_id, ["R-E1"])
+        assert _findings(db, run_id, "R-E1") == []
+
+
 # ---------------------------------------------------------------------------
 # Deferred rules
 # ---------------------------------------------------------------------------

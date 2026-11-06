@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Mapping, Sequence
 
 from .constants import (
@@ -163,6 +163,9 @@ def _label_field(
     label_runs: Sequence[tuple[TextRun, str]],
     lookup: dict[str, str],
     profile: ExtractionProfile,
+    *,
+    start_tolerance: float | None = None,
+    require_center_below: bool = False,
 ) -> FieldValue | None:
     """Associate value runs with one label in the label's reading frame."""
     if tuple(profile.label_value_slots) != ("below",):
@@ -211,19 +214,27 @@ def _label_field(
     # small OCR-only tolerance; the value must still start below the label's
     # reading-frame top and before the next label's slot.
     row_overlap_tolerance = (
-        6.0
-        if str(getattr(label_run, "evidence_origin", "native")) in ("ocr", "fused")
-        else 2.0
+        start_tolerance
+        if start_tolerance is not None
+        else (
+            6.0
+            if str(getattr(label_run, "evidence_origin", "native"))
+            in ("ocr", "fused")
+            else 2.0
+        )
     )
+    label_dc = (ld0 + ld1) / 2.0
     for run in runs:
         if run is label_run or not _same_orientation(label_run, run):
             continue
         if _run_is_label(run, lookup):
             continue
-        ou0, _ou1, od0, _od1 = oriented_bounds(
+        ou0, _ou1, od0, od1 = oriented_bounds(
             (run.x0, run.y0, run.x1, run.y1), orientation
         )
         if od0 < ld1 - row_overlap_tolerance or od0 > lower:
+            continue
+        if require_center_below and ((od0 + od1) / 2.0) <= label_dc:
             continue
         if ou0 < lu0 - 5.0 or ou0 >= right_bound:
             continue
@@ -297,6 +308,7 @@ def _label_field(
             "orientation": orientation,
             "label_bounds": [round(v, 2) for v in (lu0, lu1, ld0, ld1)],
             "value_run_count": len(candidates),
+            "value_slot": "below",
             "evidence_origin": evidence_origin,
             "ocr_confidence": mean_ocr,
         },
@@ -471,6 +483,214 @@ def _label_field_profiled(
     )
 
 
+_FIELD_DATE_RE = re.compile(
+    r"^(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})$"
+)
+_FIELD_ISSUE_RE = re.compile(r"^(?:REV\.?|R)?\s*[A-Z0-9]{1,3}$", re.IGNORECASE)
+_FIELD_PROJECT_NO_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-]{1,15}$")
+_FIELD_KENNITALA_RE = re.compile(r"^\d{6}-\d{4}$")
+# Words that legitimately occur inside an identifier cell (units, sheet sizes,
+# field abbreviations). Everything else of three or more letters is prose.
+_NON_PROSE_TOKENS = {
+    "REV",
+    "NR",
+    "NO",
+    "DWG",
+    "DRG",
+    "SHEET",
+    "DRAWING",
+    "TEIKNING",
+    "VERK",
+    "DAG",
+    "DAGS",
+    "KVAR",
+    "MAE",
+    "MAL",
+    "UTG",
+    "BLA",
+    "SID",
+    "PP",
+    "DN",
+}
+
+
+def _line_is_prose(line: str) -> bool:
+    long_words = []
+    for token in (line or "").split():
+        cleaned = token.strip(".,;:()[]{}\"'")
+        if not cleaned:
+            continue
+        # A token that carries a digit or an identifier separator is a
+        # code/number, not a prose word (``PRJ-2026-STR-DWG-1042``).
+        if any(ch.isdigit() for ch in cleaned) or any(
+            sep in cleaned for sep in "-._/"
+        ):
+            continue
+        if not cleaned.isalpha():
+            continue
+        if len(cleaned) >= 3 and cleaned.upper() not in _NON_PROSE_TOKENS:
+            long_words.append(cleaned)
+    return len(long_words) >= 2
+
+
+def _line_starts_with_known_label(line: str, lookup: dict[str, str]) -> bool:
+    tokens = (line or "").split()
+    for count in (1, 2, 3, 4):
+        if count > len(tokens):
+            break
+        if norm_label(" ".join(tokens[:count])) in lookup:
+            return True
+    return False
+
+
+def _field_value_contains_prose(
+    field_value: FieldValue, profile: ExtractionProfile | None = None
+) -> bool:
+    """True when the value is prose or a title, not an identifier cell.
+
+    A value slot can swallow the next cell when its label is missing from the
+    lexicon. If the first non-empty line is prose, the slot is title/revision
+    text. If the value starts with an identifier but a later prose line begins
+    with a *recognised* label, that later cell is the boundary and the
+    identifier is valid. Otherwise the prose belongs to the same cell and the
+    whole observation is refused.
+    """
+    lookup = titleblock_label_lookup(profile) if profile is not None else {}
+    seen_value = False
+    for line in field_value.lines:
+        if not (line or "").strip():
+            continue
+        if _line_is_prose(line):
+            if seen_value and lookup and _line_starts_with_known_label(line, lookup):
+                return False
+            return True
+        seen_value = True
+    return False
+
+
+def _field_value_has_identifier(
+    field_value: FieldValue, profile: ExtractionProfile
+) -> bool:
+    """True when a field's value is itself an identifier-shaped token.
+
+    Used only to disambiguate the bare ``Teikning``/``Drawing`` label. A prose
+    title never becomes a drawing number merely because the label is ambiguous.
+    """
+    if _field_value_contains_prose(field_value, profile):
+        return False
+    for line in field_value.lines:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        normalized_line = norm_identifier(stripped)
+        for candidate in find_identifier_candidates(
+            profile, stripped, include_field_grammars=True
+        ):
+            if candidate.normalized == normalized_line:
+                return True
+            if (
+                (candidate.end - candidate.start) / max(len(stripped), 1) >= 0.5
+                and len(stripped.split()) <= 3
+            ):
+                return True
+    return False
+
+
+def _field_value_fits(
+    key: str, field_value: FieldValue | None, profile: ExtractionProfile
+) -> bool:
+    """Whether a candidate value slot has the expected shape for ``key``.
+
+    This is deliberately permissive. It is used only to decide whether the
+    historical ``below`` slot should be *replaced* by an inline slot; a value
+    that already fits is never reinterpreted. Unknown fields always fit.
+    """
+    if field_value is None:
+        return False
+    text = " ".join(line for line in field_value.lines if line.strip()).strip()
+    if not text:
+        return False
+    if key == "drawing_label":
+        # The ambiguous label is resolved after association; never move its
+        # value slot based on a guessed meaning.
+        return True
+    if key == "drawing_number":
+        return _field_value_has_identifier(field_value, profile)
+    if key in ("date", "date_drawn"):
+        return bool(_FIELD_DATE_RE.match(norm_identifier(text)))
+    if key == "scale":
+        return bool(profile.scale_re.search(text))
+    if key in ("issue", "issue_number", "revision_issue", "revision"):
+        return bool(_FIELD_ISSUE_RE.match(text.strip()))
+    if key in ("project_number", "project_no"):
+        normalized = norm_identifier(text)
+        if _FIELD_KENNITALA_RE.match(normalized):
+            # A company/legal identifier is not a project number.
+            return False
+        return bool(_FIELD_PROJECT_NO_RE.match(normalized))
+    return True
+
+
+def _label_field_adaptive(
+    label_run: TextRun,
+    key: str,
+    runs: Sequence[TextRun],
+    label_runs: Sequence[tuple[TextRun, str]],
+    lookup: dict[str, str],
+    profile: ExtractionProfile,
+) -> FieldValue | None:
+    """Associate a value using the layout observed on the page.
+
+    The historical ``below`` slot is tried first. Only when its value does not
+    fit the field's expected shape is the same-row ``inline_right`` slot
+    considered. Profiles that declare their own slots are never reinterpreted.
+    """
+    primary = _label_field(label_run, key, runs, label_runs, lookup, profile)
+    if tuple(profile.label_value_slots) != ("below",):
+        return primary
+    if primary is not None and _field_value_fits(key, primary, profile):
+        return primary
+
+    # Tight title blocks often place the value baseline so close to the label
+    # that their boxes overlap by a few points. Re-run the below slot with a
+    # bounded overlap and require the value's centre to be below the label's
+    # centre, so a same-row neighbour is never captured.
+    orientation = orientation_key(label_run.direction_x, label_run.direction_y)
+    _lu0, _lu1, ld0, ld1 = oriented_bounds(
+        (label_run.x0, label_run.y0, label_run.x1, label_run.y1), orientation
+    )
+    overlap_tolerance = max(4.0, (ld1 - ld0) * 0.5)
+    overlap = _label_field(
+        label_run,
+        key,
+        runs,
+        label_runs,
+        lookup,
+        profile,
+        start_tolerance=overlap_tolerance,
+        require_center_below=True,
+    )
+    if overlap is not None and _field_value_fits(key, overlap, profile):
+        overlap.evidence["value_slot"] = "below_overlap"
+        overlap.evidence["adaptive_slot_fallback"] = True
+        overlap.evidence["rejected_primary_value"] = (
+            None if primary is None else primary.value
+        )
+        return overlap
+
+    inline_profile = replace(profile, label_value_slots=("inline_right",))
+    inline = _label_field_profiled(
+        label_run, key, runs, label_runs, lookup, inline_profile
+    )
+    if inline is not None and _field_value_fits(key, inline, profile):
+        inline.evidence["adaptive_slot_fallback"] = True
+        inline.evidence["rejected_primary_value"] = (
+            None if primary is None else primary.value
+        )
+        return inline
+    return primary
+
+
 # ---------------------------------------------------------------------------
 # Candidate scoring / admission
 # ---------------------------------------------------------------------------
@@ -525,9 +745,17 @@ def _score_candidate(
 
     Returns ``(score, admitted, rejection_reason, evidence)``.
     """
-    base = {"tekla": 0.62, "structured": 0.55, "dotted": 0.40, "short": 0.28}.get(
-        candidate.grammar, 0.30
-    )
+    base = {
+        "tekla": 0.62,
+        "structured": 0.55,
+        "dotted": 0.40,
+        "short": 0.28,
+        "prefixed_pair": 0.26,
+        "numeric_pair": 0.24,
+        "numeric_dotted": 0.24,
+        "numeric_single": 0.20,
+        "compact_sheet": 0.20,
+    }.get(candidate.grammar, 0.30)
     standalone = _standalone(run, candidate)
     score = base
     if standalone:
@@ -634,13 +862,80 @@ def _candidate_hypothesis(
     }
 
 
+# A secondary sheet/drawing code printed in the same title-block cell as the
+# authoritative drawing number (e.g. EFLA ``02_2_23_01`` beside ``101481``).
+# This is evidence for set-level reconciliation only; it never becomes the
+# drawing identity.
+_SECONDARY_CODE_RE = re.compile(
+    r"(?<![A-Z0-9_])(?P<code>[A-Z0-9]{1,4}(?:_[A-Z0-9]{1,4}){2,})(?![A-Z0-9_])",
+    re.IGNORECASE,
+)
+
+
+def _secondary_sheet_codes(
+    field: FieldValue, drawing_number_normalized: str
+) -> list[dict]:
+    codes: list[dict] = []
+    seen: set[str] = set()
+    for line in field.lines:
+        for match in _SECONDARY_CODE_RE.finditer(line or ""):
+            raw = match.group("code")
+            normalized = norm_identifier(raw)
+            if not normalized or normalized == drawing_number_normalized:
+                continue
+            if not (6 <= len(normalized) <= 32):
+                continue
+            if sum(ch.isdigit() for ch in normalized) < 2:
+                continue
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            codes.append(
+                {
+                    "value": raw,
+                    "normalized": normalized,
+                    "source": "drawing_number_field",
+                    "field_key": field.key,
+                    "label_text": field.label_text,
+                    "bbox": [
+                        round(field.x0, 2),
+                        round(field.y0, 2),
+                        round(field.x1, 2),
+                        round(field.y1, 2),
+                    ],
+                    "authority": "secondary_unlabelled_not_identity",
+                }
+            )
+    return codes
+
+
 def _field_candidates(
     field: FieldValue,
     profile: ExtractionProfile,
 ) -> list[tuple[IdentifierCandidate, SpanRef | None]]:
+    if _field_value_contains_prose(field, profile):
+        # A drawing-number label that swallowed a title, revision note or path
+        # must not contribute an identifier embedded in that prose. The field
+        # remains recorded as an observation with its original text.
+        return []
+    lookup = titleblock_label_lookup(profile)
     out: list[tuple[IdentifierCandidate, SpanRef | None]] = []
+    seen_value = False
     for line in field.lines:
-        for candidate in find_identifier_candidates(profile, line):
+        if _line_is_prose(line):
+            # A prose line is either an unrelated neighbour (skip it) or the
+            # start of the next labelled cell (stop; later values belong to
+            # that cell, not to the drawing-number field).
+            if seen_value and _line_starts_with_known_label(line, lookup):
+                break
+            continue
+        seen_value = True
+        # This function is reached only for a recognised drawing-number label
+        # field. Field context is what makes the ambiguous numeric/compact
+        # grammars admissible; filename and spatial discovery never see them.
+        for candidate in find_identifier_candidates(
+            profile, line, include_field_grammars=True
+        ):
             values = [
                 member
                 for role, member in field.anchors
@@ -1537,16 +1832,46 @@ def extract_titleblock(
     methods: dict[str, str] = {}
     field_observations: list[FieldValue] = []
     for label_run, key in label_runs:
-        field_value = _label_field(
+        field_value = _label_field_adaptive(
             label_run, key, runs, label_runs, lookup, profile
         )
         if field_value is None:
             continue
+        if key == "drawing_label":
+            # A bare "Teikning"/"Drawing" label is resolved from the value, not
+            # from the label word. An identifier-shaped value is a drawing
+            # number; prose is a drawing title. The original label remains in
+            # the evidence for review.
+            resolved = (
+                "drawing_number"
+                if _field_value_has_identifier(field_value, profile)
+                else "drawing_title"
+            )
+            field_value.key = resolved
+            field_value.evidence["ambiguous_label"] = key
+            field_value.evidence["label_disambiguation"] = (
+                "identifier_value" if resolved == "drawing_number" else "prose_value"
+            )
+            key = resolved
         field_observations.append(field_value)
         # Prefer the first/highest-confidence observation for the selected
-        # mapping; every observation remains in ``field_observations``.
-        if key in fields and fields[key].confidence >= field_value.confidence:
-            continue
+        # mapping; every observation remains in ``field_observations``. For a
+        # drawing number, an observation that actually contains an admitted
+        # identifier outranks a higher-confidence legend/notes cell that does
+        # not.
+        if key in fields:
+            existing = fields[key]
+            if key == "drawing_number":
+                existing_has = bool(_field_candidates(existing, profile))
+                candidate_has = bool(_field_candidates(field_value, profile))
+                if existing_has and not candidate_has:
+                    continue
+                if candidate_has and not existing_has:
+                    fields[key] = field_value
+                    methods[key] = field_value.method
+                    continue
+            if existing.confidence >= field_value.confidence:
+                continue
         fields[key] = field_value
         methods[key] = field_value.method
 
@@ -1582,22 +1907,54 @@ def extract_titleblock(
         for role, span in field_value.anchors
         if role == "value"
     }
-    spatial_field, spatial_hypotheses, rejected, ambiguity = _spatial_identity_field(
-        runs,
-        selected,
-        profile,
-        filename_hint=filename_hint,
-        collection_hints=collection_hints,
-        page_width=page_width,
-        page_height=page_height,
-        page_uid=page_uid,
-        source_sha256=source_sha256,
-        page_index=page_index,
-        excluded_addresses=excluded_addresses,
-        labeled_drawing_number=(
-            native_drawing_number or native_supports_filename
-        ),
-    )
+    # A labeled region whose drawing-number values are prose is not a title
+    # block for identity purposes (typically a revision-history table that
+    # repeats document titles). Its spatial runs must not be re-read as a sheet
+    # identity after the label evidence has just been refused.
+    labelled_number_fields = [
+        observation
+        for observation in field_observations
+        if observation.key == "drawing_number"
+        and observation.method.startswith("titleblock_label_slot")
+    ]
+    clean_labelled_number = False
+    for observation in labelled_number_fields:
+        if _field_candidates(observation, profile):
+            clean_labelled_number = True
+            continue
+        if _field_value_contains_prose(observation, profile):
+            observation.evidence["rejected_as_identity_source"] = "prose_value"
+    prose_only_labelled_region = bool(labelled_number_fields) and not clean_labelled_number
+    if prose_only_labelled_region:
+        spatial_field, spatial_hypotheses, rejected, ambiguity = (
+            None,
+            [],
+            [
+                {
+                    "value": None,
+                    "source": "titleblock_spatial",
+                    "reason": "drawing_number_label_value_is_prose",
+                }
+            ],
+            None,
+        )
+    else:
+        spatial_field, spatial_hypotheses, rejected, ambiguity = _spatial_identity_field(
+            runs,
+            selected,
+            profile,
+            filename_hint=filename_hint,
+            collection_hints=collection_hints,
+            page_width=page_width,
+            page_height=page_height,
+            page_uid=page_uid,
+            source_sha256=source_sha256,
+            page_index=page_index,
+            excluded_addresses=excluded_addresses,
+            labeled_drawing_number=(
+                native_drawing_number or native_supports_filename
+            ),
+        )
     if "drawing_number" not in fields and spatial_field is not None:
         fields["drawing_number"] = spatial_field
         methods["drawing_number"] = spatial_field.method
@@ -1862,6 +2219,23 @@ def build_identity(
         tb_best = tb_candidates[0]
     tb_id = (tb_best.get("value") or tb_best["raw_text"]) if tb_best else None
 
+    # Secondary, unlabelled sheet/drawing code printed in the same cell. It is
+    # reconciliation evidence only (never the drawing identity) and is used by
+    # the set-level pass to distinguish a repeated set-wide drawing number from
+    # a genuine duplicate sheet.
+    sheet_codes: list[dict] = []
+    if tb_best and label_fields:
+        for label_field in label_fields:
+            entries = _field_candidates(label_field, profile)
+            if any(
+                candidate.normalized == tb_best["normalized"]
+                for candidate, _member in entries
+            ):
+                sheet_codes = _secondary_sheet_codes(
+                    label_field, tb_best["normalized"]
+                )
+                break
+
     ambiguity = None
     distinct_tb = {h["normalized"] for h in tb_candidates}
     if len(distinct_tb) > 1:
@@ -1996,6 +2370,7 @@ def build_identity(
         # ``source``/``admitted``; serialising them a second time only inflated
         # evidence_json on dense pages.
         "identifier_hypotheses": identifier_hypotheses,
+        "sheet_codes": sheet_codes,
         "ambiguity": ambiguity,
         "titleblock_evidence_origin": tb_origin,
         "ocr_only_titleblock_identity": tb_origin == "ocr",
