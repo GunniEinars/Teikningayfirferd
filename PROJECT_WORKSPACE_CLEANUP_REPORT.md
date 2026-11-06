@@ -160,7 +160,7 @@ protected roots before execution.
 | `%USERPROFILE%\Build\bim-target` | 1 dir | 30,305.5 MiB | configured Cargo target; rebuilt and tested, then cleaned again |
 | Stale/mis-encoded sibling directories | 4 dirs | ~0.1 MiB | empty, cache-only or byte-identical duplicate |
 | Python caches (`__pycache__`, `.pytest_cache`) | 9 dirs | 20.4 MiB | regenerable |
-| **Total** | **64 entries** | **39,619.1 MiB (38.69 GiB)** | permanently removed |
+| **Total** | **64 entries** | **39,619.0 MiB (38.69 GiB)** | permanently removed |
 
 The installer hashes for every deleted release version remain in the retained
 `build-manifest-<version>.json` records. The deletion manifest also records the
@@ -273,7 +273,7 @@ All values are measured, not inferred from folder names.
 | Preserved cold recovery (`Build\recovery`) | 1.02 GiB | 1.02 GiB | unchanged |
 | Preserved older archive (`workspace-cleanup-2026-10-15`) | 497.8 MiB | 497.8 MiB | unchanged |
 
-Permanent deletion, verified by the manifest: **39,619.1 MiB = 38.69 GiB**.
+Permanent deletion, verified by the manifest: **39,619.0 MiB = 38.69 GiB**.
 The remaining 0.05 GiB of the active-footprint reduction was moved into the
 archive and is still on disk, so it is **not** counted as reclaimed.
 
