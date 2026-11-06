@@ -127,6 +127,15 @@ _DOTTED_RE = re.compile(
     re.IGNORECASE,
 )
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$")
+# Opaque storage identifiers (UUID/GUID) are not drawing numbers. Some public
+# archives and document exports name every PDF after a UUID; admitting that
+# token as an identity makes every page of a multi-page PDF look like a
+# duplicate sheet. Reject the shape before it can become a candidate.
+_UUID_RE = re.compile(
+    r"^\{?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}?$"
+    r"|^[0-9A-F]{32}$",
+    re.IGNORECASE,
+)
 _REVISION_ONLY_RE = re.compile(r"^(?:REV|R)-?[0-9]{1,3}$")
 _SCALE_RE = re.compile(r"^[0-9]+:[0-9]+$")
 _EXPLICIT_REVISION_SUFFIX_RE = re.compile(r"^(?:REV|R)[0-9]{1,3}$")
@@ -201,6 +210,11 @@ def _candidate_from_match(
     )
     normalized = norm_identifier(value)
     if not value or len(value) > 64:
+        return None
+    if _UUID_RE.match(normalized):
+        # A UUID/GUID is an opaque file-storage token, never a printed drawing
+        # number. Treating it as an identifier produces false duplicate-sheet
+        # findings for every page of a multi-page PDF.
         return None
     parts = identifier_parts(value)
     if grammar == "short":
