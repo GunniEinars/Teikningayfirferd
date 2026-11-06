@@ -88,6 +88,12 @@ For each page the stages were separated:
   suffixes and did not merge them.
 - Native versus OCR contribution: 6 OCR-supported, 0 native, 0 fused.
 - New downstream comparisons: **0**. No comparison admission was added.
+- New downstream findings: **1 advisory R-H1 inquiry** on `case-157-85`
+  (`drawing_set_consistency`, severity `inquiry`) because the recovered sheets
+  use visibly different printed number formats. It is not a confirmed physical
+  discrepancy and not a geometry comparison. `case-USK23050295`: 0 findings.
+- Authority breakdown (`case-157-85`): 4 `ocr_supported`, 2 `unresolved`;
+  `case-USK23050295`: 2 `ocr_supported`.
 - Unexpected regressions: 0 in the measured sample; the change only adds
   field-context grammar and identity authority.
 
@@ -140,8 +146,8 @@ Measured by the production bridge on the isolated corpus copies.
 | Run | Pages | Index wall time (includes OCR) | Notes |
 |---|---:|---:|---|
 | Baseline OCR `case-157-85` | 6 | 612.5 s | single-quarter-turn OCR, no identity consensus |
-| Final OCR `case-157-85` | 6 | 794.7 s | four-quarter-turn title-block consensus + expanded title-block crop |
-| Final OCR `case-USK23050295` | 2 | 19.9 s | includes OCR and title-block consensus |
+| Final OCR `case-157-85` | 6 | 808.1 s | four-quarter-turn title-block consensus + expanded title-block crop (+31.9% index wall time) |
+| Final OCR `case-USK23050295` | 2 | 19.9-36.6 s | includes OCR and title-block consensus; cache/warm variance |
 
 The four-quarter-turn title-block consensus is the main new OCR cost. It is
 bounded to title-block regions; body tiles still use the existing rotation
@@ -177,8 +183,14 @@ claim is **NOT VERIFIED**. No installed 0.9.5 data was touched.
 ## 6. Benchmark regressions
 
 - Focused Python identity/OCR/rules/phase-5H/5I tests pass.
-- The complete isolated Python suite result is recorded in
-  `snapshots/generalization_3/suite-isolated.json`.
+- The isolated per-file suite was stopped at the pre-existing
+  `test_ocr_stage3_real.py` (900 s timeout; the killed child did not release its
+  capture pipe). 64 files completed before the stop; the partial record is
+  `snapshots/generalization_3/suite-isolated.json`. This is **not** a full-suite
+  pass. The single-process suite was not run. The pre-existing
+  `run_liveness.py: socket` audit failure is unchanged and is not caused by this
+  slice. The two version-expectation files were updated and re-run after the
+  suite; both pass.
 - The 44-sheet reference collection source was not available in this
   environment. The 44-sheet rerun is **NOT VERIFIED**; no comparison or finding
   count from that family is claimed.

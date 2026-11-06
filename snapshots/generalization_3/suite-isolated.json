@@ -1,0 +1,32 @@
+{
+  "incomplete": true,
+  "scope": "fresh-process per-file Python suite (not a single-process full-suite pass)",
+  "date": "2026-11-06",
+  "completed_files_before_stop": 64,
+  "total_test_files": 247,
+  "stopped_at": "tests/test_ocr_stage3_real.py",
+  "reason": "The pre-existing real-OCR acceptance file exceeded the runner's 900 s per-file timeout. The killed child did not release its capture pipe in this environment, so the runner was stopped. Prior CORE-Q1 evidence records the same file as a 900.3 s timeout; this is a pre-existing environment limitation, not a GENERALIZATION-3 regression.",
+  "failed_files_seen": [
+    {
+      "file": "tests/test_core_q3_view_label_classification.py",
+      "failure": "version expectation INDEX_RULE_VERSION 2.7.5",
+      "resolution": "updated to 2.8.0; the file was re-run after the suite and passed"
+    },
+    {
+      "file": "tests/test_core_q7_comparison_relationship_truth.py",
+      "failure": "version expectation CONTRACT_VERSION 1.32.1",
+      "resolution": "updated to 1.33.0; the file was re-run after the suite and passed"
+    },
+    {
+      "file": "tests/test_detection.py",
+      "failure": "run_liveness.py: socket audit",
+      "resolution": "pre-existing failure recorded in earlier slices; not caused by GENERALIZATION-3"
+    }
+  ],
+  "focused_after_suite": {
+    "command": "python -m pytest tests/test_indexing.py tests/test_drawing_identity.py tests/test_rules_phase3.py tests/test_generalization_3_identity.py tests/test_ocr_integration.py tests/test_ocr_policy.py tests/test_v2_phase6_status_vs_coverage.py tests/test_v2_real_drawing_coverage_fixes.py -q",
+    "result": "99 passed"
+  },
+  "log": "suite-isolated.log",
+  "note": "This partial artifact must never be reported as a full-suite pass. The single-process suite was not run."
+}
