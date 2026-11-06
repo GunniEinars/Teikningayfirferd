@@ -133,8 +133,23 @@ evaluated first, and the two fallback turns are paid for only when that stage is
 weak. Native region plans keep their existing bounded candidate contract.
 Identity construction consumes native text plus title-block-role OCR only
 (`PageOcrOutcome.identity_runs`); body-tile OCR remains engineering evidence and
-cannot establish or compete for the printed drawing identity. `INDEX_RULE_VERSION`
-2.9.0 re-queues existing indexes for the new plan and authority boundary.
+cannot establish or compete for the printed drawing identity.
+
+GENERALIZATION-3R adds two invariants to that path. First,
+`visual_rendering.open_page_frame` reads the unrotated frame through a temporary
+rotation-neutralised page and restores the source `/Rotate` before returning;
+`render_clip` suspends rotation only for the single `get_pixmap` call. The shared
+in-memory page is therefore never left mutated, every render reports the true
+source rotation, and stored PDF, page-space, rendered-pixel and evidence-marker
+coordinates remain consistent for 0/90/180/270. Second, engineering OCR span
+direction is derived from the stored polygon
+(`ocr_fusion.stored_text_direction`), not from the quarter-turn applied before
+inference; identity/title-block fusion deliberately keeps the established
+applied-rotation projection. Title-block/reference OCR roles are refused for
+engineering admission, a suppressed body duplicate inherits the overlapping
+OCR-only status, and the bounded engineering span budget is 80.
+`INDEX_RULE_VERSION` 2.9.7 re-queues existing indexes for the corrected
+projection.
 5. The job reports a clean completion only when the persisted occurrence/page
    reconciliation says `processing_complete` and the V2 projection says
    engineering work is complete. A completed task ledger with unresolved

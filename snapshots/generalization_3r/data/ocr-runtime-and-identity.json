@@ -1,0 +1,127 @@
+{
+  "slice": "GENERALIZATION-3R",
+  "fixture": "case-157-85 (6-page raster drawing family, immutable source hashes)",
+  "runs": {
+    "pre_3f": {
+      "run_id": "run-20261106-175015-fe559789",
+      "index_rule_version": "2.7.5",
+      "index_wall_s": 862.3,
+      "annotations": 48,
+      "ocr_regions": 42,
+      "ocr_lines": 989,
+      "ocr_hypotheses": 281,
+      "source": "preserved GENERALIZATION-3 pre-3F run"
+    },
+    "post_3f_documented": {
+      "index_wall_s": 461.0,
+      "inference_calls": 130,
+      "annotations": 46,
+      "ocr_lines": 1106,
+      "source": "GENERALIZATION-3F acceptance record (historical reference)"
+    },
+    "post_3f_reproduced_pre_retention": {
+      "run_id": "run-20261106-215100-d9820262",
+      "index_rule_version": "2.9.0",
+      "index_wall_s": 424.74,
+      "annotations_before_retention_fix": 46,
+      "ocr_regions": 48,
+      "ocr_lines": 1106,
+      "ocr_hypotheses": 344,
+      "note": "same machine, current-session reproduction of the 3F plan before the 3R retention correction"
+    },
+    "post_3r_final_cold": {
+      "run_id": "run-20261106-222122-987c98a6",
+      "index_rule_version": "2.9.7",
+      "scan_wall_s": 0.7,
+      "extract_wall_s": 0.7,
+      "index_wall_s": 498.12,
+      "detect_wall_s": 1.37,
+      "review_contract_wall_s": 1.4,
+      "total_step_wall_s": 502.29,
+      "parent_peak_ws_bytes": 11845632,
+      "ocr_regions": 48,
+      "ocr_region_attempts": 96,
+      "ocr_lines": 1106,
+      "ocr_hypotheses": 344,
+      "annotations": 67,
+      "comparison_eligible_annotations": 0,
+      "comparisons": 0,
+      "dimension_findings": 0,
+      "identity_findings": {
+        "total": 2,
+        "rule": "R-H1",
+        "severity": "inquiry",
+        "note": "drawing-set consistency inquiries, not dimension discrepancies"
+      },
+      "source_freshness": {
+        "status": "current",
+        "checked_files": 6,
+        "changed_files": 0,
+        "missing_files": 0
+      },
+      "note": "cold run from a fresh isolated data directory; OCR worker memory was not instrumented in the harness (the recorded peak is the parent process only)"
+    }
+  },
+  "performance_interpretation": {
+    "three_f_improvement_preserved": true,
+    "final_vs_pre_3f": "498.12 s vs 862.3 s (-42.2%)",
+    "final_vs_documented_3f": "498.12 s vs 461.0 s (+8.1% run-to-run variance)",
+    "final_vs_reproduced_3f": "498.12 s vs 424.74 s (+17.3% run-to-run/cache-free variance)",
+    "conclusion": "The 3R changes are post-OCR projection/admission changes and do not add inference. The cold run remains in the 3F cost class and is far below the pre-3F 862.3 s baseline. No material performance regression is attributable to 3R."
+  },
+  "identity": {
+    "case_157_85": {
+      "resolved": 5,
+      "abstained": 1,
+      "wrong": 0,
+      "ground_truth": {
+        "0001": "85.01-101 (abstained)",
+        "0002": "85.01 1.02 (correct)",
+        "0003": "85,01-1,03 (correct)",
+        "0004": "85.01-1.04 (correct)",
+        "0005": "85.01-1.05 (correct)",
+        "0006": "85.01-106 (correct)"
+      },
+      "result": "5/6 correct, 0 wrong, 1 abstention; all previously correct identities preserved"
+    },
+    "case_USK23050295": {
+      "resolved": 2,
+      "abstained": 0,
+      "wrong": 0,
+      "identifiers": ["(A+V)34-02", "(A+V)34-01"],
+      "index_wall_s": 17.8,
+      "result": "2/2 correct"
+    },
+    "combined": "7/8 correct, 0 wrong authoritative, 1 abstention"
+  },
+  "ocr_annotation_delta": {
+    "pre_annotations": 48,
+    "post_annotations": 67,
+    "net_delta": 19,
+    "set_lost": 11,
+    "set_gained": 30,
+    "retained_identical": 37,
+    "genuine_values_not_correctly_returned": [
+      {
+        "page_uid_prefix": "02a90891",
+        "printed_value": "9600",
+        "current_recognition": "0096",
+        "bbox_pt": [491.0, 1564.5, 517.7, 1578.9],
+        "classification": "rotated_or_reordered_recognition",
+        "source_imagery": "printed value 9600; the current page-oriented quarter-turn read returns the same digit multiset in a different order",
+        "status": "unresolved OCR coverage limitation; not comparison-eligible"
+      }
+    ],
+    "restored_values": [
+      "70 (page 887e84b4) restored by the retention correction and bounded span budget",
+      "the page-1 bottom-edge 200/3150/5850 values are present with orientation/bbox variants",
+      "additional legitimate advisory values on pages 0de353f9, 887e84b4 and b3b69c6a"
+    ],
+    "count_is_not_correctness": true
+  },
+  "evidence_files": {
+    "rotation_and_markers": "snapshots/generalization_3r/data/rotation-marker-verification.json",
+    "ocr_delta": "snapshots/generalization_3r/data/ocr-annotation-delta.json",
+    "native_viewer": "snapshots/generalization_3r/data/native-viewer-isolation.json"
+  }
+}

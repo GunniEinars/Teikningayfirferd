@@ -1,0 +1,1015 @@
+{
+  "slice": "GENERALIZATION-3R",
+  "purpose": "Compare the preserved pre-3F OCR run with the current post-3R run on the same immutable six-page source family. Counts are not correctness.",
+  "pre": {
+    "run_id": "run-20261106-175015-fe559789",
+    "index_rule_version": null,
+    "index_wall_s": 862.3,
+    "scan_wall_s": 0.89,
+    "extract_wall_s": 0.83,
+    "detect_wall_s": 2.62,
+    "review_contract_wall_s": 1.64,
+    "peak_ws_bytes": {
+      "value": 11776000
+    },
+    "annotations": 48,
+    "ocr": {
+      "runs": 6,
+      "by_status": {
+        "completed": 6
+      },
+      "regions": 42,
+      "regions_by_status": {
+        "completed": 42
+      },
+      "regions_by_inspection": {
+        "text_present": 42
+      },
+      "lines": 989,
+      "hypotheses": 281
+    },
+    "identities": {
+      "total": 6,
+      "by_source": {
+        "none": 2,
+        "titleblock": 4
+      },
+      "by_agreement": {
+        "none": 2,
+        "titleblock_only": 4
+      },
+      "by_discipline": {
+        "": 6
+      },
+      "by_method": {
+        "filename+titleblock": 6
+      },
+      "sample": [
+        {
+          "identity_id": null,
+          "run_id": null,
+          "page_uid": null,
+          "identity_key": "none",
+          "full_identifier": "none",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.0
+        },
+        {
+          "identity_id": null,
+          "run_id": null,
+          "page_uid": null,
+          "identity_key": "none",
+          "full_identifier": "none",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.0
+        },
+        {
+          "identity_id": "85.01 1.02",
+          "run_id": null,
+          "page_uid": "85.01 1.02",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85.01-1.04",
+          "run_id": null,
+          "page_uid": "85.01-1.04",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85.01-1.05",
+          "run_id": null,
+          "page_uid": "85.01-1.05",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85,01-1,03",
+          "run_id": null,
+          "page_uid": "85,01-1,03",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        }
+      ]
+    },
+    "source_freshness": {
+      "version": "1.1.0",
+      "status": "current",
+      "current": true,
+      "stale": false,
+      "verification_limited": false,
+      "source_root_available": true,
+      "checked_files": 6,
+      "changed_files": [],
+      "missing_files": [],
+      "unreadable_files": [],
+      "unverifiable_files": [],
+      "affected_page_uids": [],
+      "entries": [
+        {
+          "rel_path": "157-85-1901-0001.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "34B455E2401790FD4AEC73C1A63C635D842D9BEE1AC1A485B01D3B1C38DC0712",
+          "actual_sha256": "34B455E2401790FD4AEC73C1A63C635D842D9BEE1AC1A485B01D3B1C38DC0712"
+        },
+        {
+          "rel_path": "157-85-1901-0002.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "535B5332B634F48DB27E22A819A8DA22810B67F78BF8CF30269E2DE1B091E38B",
+          "actual_sha256": "535B5332B634F48DB27E22A819A8DA22810B67F78BF8CF30269E2DE1B091E38B"
+        },
+        {
+          "rel_path": "157-85-1901-0003.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "C936F3E801332C7DDBE98AB569A2CFEA4556A222189C899FD76CEF01FA18BCA8",
+          "actual_sha256": "C936F3E801332C7DDBE98AB569A2CFEA4556A222189C899FD76CEF01FA18BCA8"
+        },
+        {
+          "rel_path": "157-85-1901-0004.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "E3E5B507567473E4D78E3AF32BB77FAF2E2C289F17CCA4DEE62695F36D66BD01",
+          "actual_sha256": "E3E5B507567473E4D78E3AF32BB77FAF2E2C289F17CCA4DEE62695F36D66BD01"
+        },
+        {
+          "rel_path": "157-85-1901-0005.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "A8B5DADAC802BDA599C4A0C0F110938AB34218D058CDB65081BECE3518DAAFFB",
+          "actual_sha256": "A8B5DADAC802BDA599C4A0C0F110938AB34218D058CDB65081BECE3518DAAFFB"
+        },
+        {
+          "rel_path": "157-85-1901-0006.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "48BDC4EAF959B0217170A70B7BD40ADE43A6F76F48B329D0E66716166F8D9B35",
+          "actual_sha256": "48BDC4EAF959B0217170A70B7BD40ADE43A6F76F48B329D0E66716166F8D9B35"
+        }
+      ],
+      "limitations": []
+    }
+  },
+  "post": {
+    "run_id": "run-20261106-222122-987c98a6",
+    "index_rule_version": null,
+    "index_wall_s": 498.12,
+    "scan_wall_s": 0.7,
+    "extract_wall_s": 0.7,
+    "detect_wall_s": 1.37,
+    "review_contract_wall_s": 1.4,
+    "peak_ws_bytes": {
+      "value": 11845632
+    },
+    "annotations": 67,
+    "ocr": {
+      "runs": 6,
+      "by_status": {
+        "completed": 6
+      },
+      "regions": 48,
+      "regions_by_status": {
+        "completed": 48
+      },
+      "regions_by_inspection": {
+        "text_present": 48
+      },
+      "lines": 1106,
+      "hypotheses": 344
+    },
+    "identities": {
+      "total": 6,
+      "by_source": {
+        "none": 1,
+        "titleblock": 5
+      },
+      "by_agreement": {
+        "none": 1,
+        "titleblock_only": 5
+      },
+      "by_discipline": {
+        "": 6
+      },
+      "by_method": {
+        "filename+titleblock": 6
+      },
+      "sample": [
+        {
+          "identity_id": null,
+          "run_id": null,
+          "page_uid": null,
+          "identity_key": "none",
+          "full_identifier": "none",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.0
+        },
+        {
+          "identity_id": "85.01-106",
+          "run_id": null,
+          "page_uid": "85.01-106",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85.01 1.02",
+          "run_id": null,
+          "page_uid": "85.01 1.02",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85.01-1.04",
+          "run_id": null,
+          "page_uid": "85.01-1.04",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85.01-1.05",
+          "run_id": null,
+          "page_uid": "85.01-1.05",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        },
+        {
+          "identity_id": "85,01-1,03",
+          "run_id": null,
+          "page_uid": "85,01-1,03",
+          "identity_key": "titleblock",
+          "full_identifier": "titleblock_only",
+          "normalized_identifier": null,
+          "filename_identifier": null,
+          "titleblock_identifier": null,
+          "identifier_source": 0.84
+        }
+      ]
+    },
+    "source_freshness": {
+      "version": "1.1.0",
+      "status": "current",
+      "current": true,
+      "stale": false,
+      "verification_limited": false,
+      "source_root_available": true,
+      "checked_files": 6,
+      "changed_files": [],
+      "missing_files": [],
+      "unreadable_files": [],
+      "unverifiable_files": [],
+      "affected_page_uids": [],
+      "entries": [
+        {
+          "rel_path": "157-85-1901-0001.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "34B455E2401790FD4AEC73C1A63C635D842D9BEE1AC1A485B01D3B1C38DC0712",
+          "actual_sha256": "34B455E2401790FD4AEC73C1A63C635D842D9BEE1AC1A485B01D3B1C38DC0712"
+        },
+        {
+          "rel_path": "157-85-1901-0002.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "535B5332B634F48DB27E22A819A8DA22810B67F78BF8CF30269E2DE1B091E38B",
+          "actual_sha256": "535B5332B634F48DB27E22A819A8DA22810B67F78BF8CF30269E2DE1B091E38B"
+        },
+        {
+          "rel_path": "157-85-1901-0003.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "C936F3E801332C7DDBE98AB569A2CFEA4556A222189C899FD76CEF01FA18BCA8",
+          "actual_sha256": "C936F3E801332C7DDBE98AB569A2CFEA4556A222189C899FD76CEF01FA18BCA8"
+        },
+        {
+          "rel_path": "157-85-1901-0004.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "E3E5B507567473E4D78E3AF32BB77FAF2E2C289F17CCA4DEE62695F36D66BD01",
+          "actual_sha256": "E3E5B507567473E4D78E3AF32BB77FAF2E2C289F17CCA4DEE62695F36D66BD01"
+        },
+        {
+          "rel_path": "157-85-1901-0005.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "A8B5DADAC802BDA599C4A0C0F110938AB34218D058CDB65081BECE3518DAAFFB",
+          "actual_sha256": "A8B5DADAC802BDA599C4A0C0F110938AB34218D058CDB65081BECE3518DAAFFB"
+        },
+        {
+          "rel_path": "157-85-1901-0006.pdf",
+          "status": "current",
+          "reason": null,
+          "expected_sha256": "48BDC4EAF959B0217170A70B7BD40ADE43A6F76F48B329D0E66716166F8D9B35",
+          "actual_sha256": "48BDC4EAF959B0217170A70B7BD40ADE43A6F76F48B329D0E66716166F8D9B35"
+        }
+      ],
+      "limitations": []
+    }
+  },
+  "documented_3f": {
+    "annotations": 46,
+    "index_wall_s": 461.0,
+    "note": "GENERALIZATION-3F acceptance figures, retained as history only."
+  },
+  "counts": {
+    "pre_annotations": 48,
+    "post_annotations": 67,
+    "net_delta": 19,
+    "set_lost": 11,
+    "set_gained": 30,
+    "retained_identical": 37,
+    "by_page_pre": {
+      "02a90891": 20,
+      "09c09fc5": 2,
+      "0de353f9": 11,
+      "887e84b4": 4,
+      "b3b69c6a": 5,
+      "cfe8711b": 6
+    },
+    "by_page_post": {
+      "02a90891": 24,
+      "09c09fc5": 2,
+      "0de353f9": 18,
+      "887e84b4": 8,
+      "b3b69c6a": 9,
+      "cfe8711b": 6
+    }
+  },
+  "lost": [
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "50",
+      "orientation": "H",
+      "bbox_pt": [
+        248.6,
+        806.3,
+        264.6,
+        819.0
+      ],
+      "region_key": "tile-2#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 0.8687,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "100",
+      "orientation": "H",
+      "bbox_pt": [
+        359.3,
+        1383.6,
+        373.1,
+        1404.0
+      ],
+      "region_key": "tile-2#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "partial_or_expanded_recognition",
+      "rationale": "the current run returns a different digit string at the same printed location"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "3150",
+      "orientation": "V",
+      "bbox_pt": [
+        298.8,
+        1537.8,
+        323.6,
+        1551.1
+      ],
+      "region_key": "tile-4#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "5850",
+      "orientation": "V",
+      "bbox_pt": [
+        567.7,
+        1537.8,
+        592.9,
+        1551.1
+      ],
+      "region_key": "tile-4#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "200",
+      "orientation": "V",
+      "bbox_pt": [
+        406.1,
+        1538.2,
+        426.2,
+        1550.8
+      ],
+      "region_key": "tile-4#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "9600",
+      "orientation": "V",
+      "bbox_pt": [
+        491.0,
+        1564.5,
+        517.7,
+        1578.9
+      ],
+      "region_key": "tile-4#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "rotated_or_reordered_recognition",
+      "rationale": "the current run returns the same digit multiset in a different order at the same printed location"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "25",
+      "orientation": "H",
+      "bbox_pt": [
+        1027.5,
+        995.8,
+        1043.8,
+        1010.7
+      ],
+      "region_key": "tile-3#ocrg-38B03955C9A01AD122510A99E983F1E9040BE2CC",
+      "confidence": 0.9882,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "70",
+      "orientation": "H",
+      "bbox_pt": [
+        302.0,
+        1434.1,
+        315.0,
+        1446.7
+      ],
+      "region_key": "tile-4#ocrg-38B03955C9A01AD122510A99E983F1E9040BE2CC",
+      "confidence": 0.963,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "22",
+      "orientation": "H",
+      "bbox_pt": [
+        805.8,
+        1299.5,
+        824.7,
+        1313.6
+      ],
+      "region_key": "tile-3#ocrg-6586883AA06B69AB1CEA22F09984706A1179FA55",
+      "confidence": 0.9445,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "220",
+      "orientation": "H",
+      "bbox_pt": [
+        379.6,
+        1314.4,
+        399.2,
+        1327.1
+      ],
+      "region_key": "tile-2#ocrg-6586883AA06B69AB1CEA22F09984706A1179FA55",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "80",
+      "orientation": "H",
+      "bbox_pt": [
+        847.8,
+        1504.2,
+        864.0,
+        1517.5
+      ],
+      "region_key": "tile-5#ocrg-6586883AA06B69AB1CEA22F09984706A1179FA55",
+      "confidence": 0.8879,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    }
+  ],
+  "gained": [
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "50",
+      "orientation": "V",
+      "bbox_pt": [
+        248.6,
+        806.3,
+        264.6,
+        819.0
+      ],
+      "region_key": "tile-2#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 0.8687,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "3600",
+      "orientation": "V",
+      "bbox_pt": [
+        291.4,
+        1010.4,
+        317.2,
+        1023.8
+      ],
+      "region_key": "tile-2#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "200",
+      "orientation": "V",
+      "bbox_pt": [
+        179.3,
+        1031.8,
+        201.4,
+        1046.3
+      ],
+      "region_key": "tile-2#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "4100",
+      "orientation": "H",
+      "bbox_pt": [
+        359.6,
+        1382.7,
+        372.6,
+        1410.0
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "partial_or_expanded_recognition",
+      "rationale": "the current run returns a different digit string at the same printed location"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "200",
+      "orientation": "H",
+      "bbox_pt": [
+        160.9,
+        1468.3,
+        175.0,
+        1490.3
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "200",
+      "orientation": "V",
+      "bbox_pt": [
+        711.4,
+        1534.9,
+        736.9,
+        1552.2
+      ],
+      "region_key": "tile-5#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "200",
+      "orientation": "V",
+      "bbox_pt": [
+        405.7,
+        1537.1,
+        426.2,
+        1550.8
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "3150",
+      "orientation": "V",
+      "bbox_pt": [
+        298.8,
+        1537.5,
+        324.0,
+        1550.8
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "5850",
+      "orientation": "V",
+      "bbox_pt": [
+        567.7,
+        1537.8,
+        593.3,
+        1551.1
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "0096",
+      "orientation": "V",
+      "bbox_pt": [
+        490.3,
+        1564.1,
+        518.8,
+        1579.9
+      ],
+      "region_key": "tile-4#ocrg-61224FF5D7D7A6B47DFD1A5D27FB2A43598256D4",
+      "confidence": 0.9999,
+      "classification": "partial_or_expanded_recognition",
+      "rationale": "the current run returns a different digit string at the same printed location"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "2400",
+      "orientation": "V",
+      "bbox_pt": [
+        259.6,
+        193.3,
+        285.5,
+        207.0
+      ],
+      "region_key": "tile-0#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "2100",
+      "orientation": "V",
+      "bbox_pt": [
+        283.1,
+        742.0,
+        309.6,
+        756.6
+      ],
+      "region_key": "tile-2#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "2400",
+      "orientation": "V",
+      "bbox_pt": [
+        256.6,
+        823.0,
+        283.4,
+        837.5
+      ],
+      "region_key": "tile-2#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "1000",
+      "orientation": "V",
+      "bbox_pt": [
+        155.7,
+        823.4,
+        181.1,
+        836.8
+      ],
+      "region_key": "tile-2#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "1000",
+      "orientation": "H",
+      "bbox_pt": [
+        799.7,
+        890.9,
+        811.6,
+        915.2
+      ],
+      "region_key": "tile-3#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "1600",
+      "orientation": "H",
+      "bbox_pt": [
+        799.3,
+        966.8,
+        811.3,
+        991.8
+      ],
+      "region_key": "tile-3#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 0.9999,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "0de353f9",
+      "printed_text": "7500",
+      "orientation": "H",
+      "bbox_pt": [
+        97.6,
+        1287.0,
+        110.7,
+        1314.6
+      ],
+      "region_key": "tile-2#ocrg-2D5B270B5A29C825BD6D61D9FF83208E7B40439F",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "800",
+      "orientation": "V",
+      "bbox_pt": [
+        451.4,
+        402.8,
+        473.8,
+        416.2
+      ],
+      "region_key": "tile-0#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "150",
+      "orientation": "V",
+      "bbox_pt": [
+        517.3,
+        402.8,
+        538.6,
+        416.5
+      ],
+      "region_key": "tile-0#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "180",
+      "orientation": "H",
+      "bbox_pt": [
+        760.2,
+        964.3,
+        778.4,
+        987.9
+      ],
+      "region_key": "tile-3#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "25",
+      "orientation": "V",
+      "bbox_pt": [
+        1027.5,
+        995.8,
+        1043.8,
+        1010.7
+      ],
+      "region_key": "tile-3#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 0.9882,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "150",
+      "orientation": "H",
+      "bbox_pt": [
+        697.5,
+        996.2,
+        711.3,
+        1016.5
+      ],
+      "region_key": "tile-2#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 0.8803,
+      "classification": "duplicate_recognition",
+      "rationale": "the same value is already present at a nearby printed location"
+    },
+    {
+      "page_uid_prefix": "887e84b4",
+      "printed_text": "70",
+      "orientation": "V",
+      "bbox_pt": [
+        302.0,
+        1434.1,
+        315.0,
+        1446.7
+      ],
+      "region_key": "tile-4#ocrg-BA7A3B276B84D8359967BF95F2DFBA1EEB18F21C",
+      "confidence": 0.963,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "b3b69c6a",
+      "printed_text": "85",
+      "orientation": "V",
+      "bbox_pt": [
+        831.2,
+        684.0,
+        845.6,
+        697.7
+      ],
+      "region_key": "tile-3#ocrg-B5DB1EF14E26564C5803499A67A5FDC267C5E245",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "b3b69c6a",
+      "printed_text": "350",
+      "orientation": "H",
+      "bbox_pt": [
+        436.3,
+        691.9,
+        449.6,
+        715.3
+      ],
+      "region_key": "tile-2#ocrg-B5DB1EF14E26564C5803499A67A5FDC267C5E245",
+      "confidence": 1.0,
+      "classification": "duplicate_recognition",
+      "rationale": "the same value is already present at a nearby printed location"
+    },
+    {
+      "page_uid_prefix": "b3b69c6a",
+      "printed_text": "610",
+      "orientation": "H",
+      "bbox_pt": [
+        806.4,
+        798.1,
+        820.8,
+        818.3
+      ],
+      "region_key": "tile-3#ocrg-B5DB1EF14E26564C5803499A67A5FDC267C5E245",
+      "confidence": 0.9999,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "b3b69c6a",
+      "printed_text": "80",
+      "orientation": "H",
+      "bbox_pt": [
+        484.6,
+        1174.7,
+        496.4,
+        1190.2
+      ],
+      "region_key": "tile-2#ocrg-B5DB1EF14E26564C5803499A67A5FDC267C5E245",
+      "confidence": 1.0,
+      "classification": "additional_advisory_value",
+      "rationale": "the current run locates an additional printed numeric value"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "22",
+      "orientation": "V",
+      "bbox_pt": [
+        805.8,
+        1299.5,
+        824.7,
+        1313.6
+      ],
+      "region_key": "tile-3#ocrg-E43B9F0D34B14D77956D2F01ED394B726A5697D1",
+      "confidence": 0.9445,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "220",
+      "orientation": "V",
+      "bbox_pt": [
+        379.6,
+        1314.4,
+        399.2,
+        1327.1
+      ],
+      "region_key": "tile-2#ocrg-E43B9F0D34B14D77956D2F01ED394B726A5697D1",
+      "confidence": 1.0,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    },
+    {
+      "page_uid_prefix": "cfe8711b",
+      "printed_text": "80",
+      "orientation": "V",
+      "bbox_pt": [
+        847.8,
+        1504.2,
+        864.0,
+        1517.5
+      ],
+      "region_key": "tile-5#ocrg-E43B9F0D34B14D77956D2F01ED394B726A5697D1",
+      "confidence": 0.8879,
+      "classification": "orientation_or_bbox_variant",
+      "rationale": "same value at the same printed location; display orientation or bounding box changed"
+    }
+  ],
+  "genuine_losses": [
+    {
+      "page_uid_prefix": "02a90891",
+      "printed_text": "9600",
+      "orientation": "V",
+      "bbox_pt": [
+        491.0,
+        1564.5,
+        517.7,
+        1578.9
+      ],
+      "region_key": "tile-4#ocrg-2B0EB22E7923861DF3935865024E117AEC75CF6B",
+      "confidence": 1.0,
+      "classification": "rotated_or_reordered_recognition",
+      "rationale": "the current run returns the same digit multiset in a different order at the same printed location"
+    }
+  ],
+  "reversed_recognition_losses": [],
+  "conclusion": "Most set differences are display-orientation or sub-point bounding-box variants of the same printed value, or partial/expanded reads at the same location. The retention correction restores legitimate advisory values that the previous projection dropped (including the page-4 value 70). Any item classified as a genuine loss or a rotated/reordered recognition is reported as an OCR coverage limitation, not as equivalent coverage."
+}

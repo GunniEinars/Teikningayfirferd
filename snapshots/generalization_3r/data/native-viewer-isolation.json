@@ -1,0 +1,159 @@
+{
+  "slice": "GENERALIZATION-3R",
+  "environment": "actual Tauri/WebView2 source development app (debug), isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2_USER_DATA_FOLDER, CDP on 127.0.0.1:9334",
+  "target": {
+    "url": "http://127.0.0.1:1420/",
+    "isolated_synthetic_fixture": true,
+    "installed_data_touched": false
+  },
+  "fixture": {
+    "project_a_findings": 2,
+    "project_b_findings": 1,
+    "project_a_second_run": "run-20261106-221659-ebeabd99"
+  },
+  "journeys": {
+    "results-initialization": {
+      "pass": true,
+      "findings": 2,
+      "runPillMatches": true
+    },
+    "open-a1-two-sided-evidence": {
+      "pass": true,
+      "panes": [
+        {
+          "relPath": "alpha-source.pdf",
+          "markers": 1,
+          "pageInput": "1",
+          "canvasW": 242,
+          "canvasH": 171
+        },
+        {
+          "relPath": "alpha-target.pdf",
+          "markers": 1,
+          "pageInput": "1",
+          "canvasW": 242,
+          "canvasH": 171
+        }
+      ]
+    },
+    "rapid-a-b-a-switch": {
+      "pass": true,
+      "panes": [
+        {
+          "relPath": "alpha-source.pdf",
+          "markers": 1
+        },
+        {
+          "relPath": "alpha-target.pdf",
+          "markers": 1
+        }
+      ]
+    },
+    "same-project-finding-switch": {
+      "pass": true,
+      "panes": [
+        {
+          "relPath": "beta-target.pdf",
+          "markers": 1
+        },
+        {
+          "relPath": "beta-source.pdf",
+          "markers": 1
+        }
+      ],
+      "previousFindingDrawingAbsent": true
+    },
+    "missing-target-evidence": {
+      "attempted": true,
+      "pass": true,
+      "targetPane": {
+        "relPath": "",
+        "placeholderHidden": false,
+        "placeholderBig": "Gat ekki opnað teikningu",
+        "placeholderSmall": "Skrá er ekki aðgengileg: Teikningin fannst ekki á skráðri slóð. Hún gæti hafa verið flutt. (registered file not found at its recorded location; user-directed relinking may resolve it)",
+        "markers": 0
+      },
+      "sourcePane": {
+        "relPath": "beta-target.pdf",
+        "markers": 1
+      }
+    },
+    "review-single-navigation": {
+      "pass": true,
+      "activeFinding": "visual_finding:2",
+      "panes": [
+        {
+          "relPath": "beta-target.pdf",
+          "markers": 1
+        },
+        {
+          "relPath": "beta-source.pdf",
+          "markers": 1
+        }
+      ]
+    },
+    "review-bulk-navigation": {
+      "pass": true,
+      "toolbarVisible": true,
+      "selectedCount": 1,
+      "selectionAfterOpen": 1,
+      "panes": [
+        {
+          "relPath": "alpha-source.pdf",
+          "markers": 1
+        },
+        {
+          "relPath": "alpha-target.pdf",
+          "markers": 1
+        }
+      ]
+    },
+    "same-project-run-switch": {
+      "pass": true,
+      "run2": {
+        "runId": "run-20261106-221659-ebeabd99",
+        "findings": 3,
+        "panes": [
+          {
+            "relPath": "delta-source.pdf",
+            "markers": 1
+          },
+          {
+            "relPath": "delta-target.pdf",
+            "markers": 1
+          }
+        ]
+      },
+      "run1AfterReturn": {
+        "runId": "run-20261106-221200-d269ed84",
+        "findings": 2,
+        "panes": [
+          {
+            "relPath": "alpha-source.pdf",
+            "markers": 1
+          },
+          {
+            "relPath": "alpha-target.pdf",
+            "markers": 1
+          }
+        ]
+      },
+      "run2PathAbsent": true
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "counts": {
+      "console": 0,
+      "pageErrors": 0,
+      "requestFailures": 0
+    }
+  },
+  "summary": {
+    "journeys": 8,
+    "passed": 8,
+    "failed": 0
+  }
+}

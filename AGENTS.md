@@ -1629,6 +1629,28 @@ release-identity upgrade remain open blockers. Record:
 `snapshots/release_090_gate/`. Do not install over MAIN, distribute, push, tag or
 alter the USB.
 
+**GENERALIZATION-3R (2026-11-06) is implemented in source, uncommitted and not
+independently reviewed.** It closes the three GENERALIZATION-3F acceptance gaps
+without a new OCR architecture: `open_page_frame` no longer leaves the shared
+in-memory page rotation-neutralised (the true source rotation is restored before
+returning and `render_clip` neutralises only for the single pixmap call);
+engineering OCR span direction is derived from the stored polygon while
+identity/title-block fusion keeps its established projection; title-block roles
+no longer consume the bounded engineering-span budget, a suppressed body
+duplicate inherits the overlapping OCR-only status, and the bounded budget is 80.
+`INDEX_RULE_VERSION` 2.9.7. The six-page advisory set is 48 → 67; the previously
+dropped page-4 value `70` is restored, while one printed `9600` is still returned
+as the rotated/reordered `0096` (unresolved recognition limitation, not
+equivalent coverage). Identity remains 5/6 + 2/2 correct, 0 wrong, 1 abstention.
+The current cold six-page index is 498.12 s (3F documented 461.0 s; pre-3F
+862.3 s). The actual source-development Tauri/WebView2 app passed 8/8 isolated
+viewer journeys (rapid A→B→A, finding switch, missing target, single/bulk review
+navigation, same-project run switch) with 0 console/page/request errors. No
+installer, MAIN data, USB, push, provider or VLM change. See
+`GENERALIZATION_3R_CLOSURE.md`, `GENERALIZATION_4_ENGINEERING_HANDOFF.md` and
+`snapshots/generalization_3r/`. Do not begin GENERALIZATION-4 automatically; the
+handoff is a planning document only.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

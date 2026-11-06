@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## DRAWING-GENERALIZATION-3R — ROTATION, OCR RETENTION AND NATIVE VIEWER (2026-11-06, UNRELEASED)
+
+Records: `GENERALIZATION_3R_CLOSURE.md`,
+`GENERALIZATION_4_ENGINEERING_HANDOFF.md`; evidence:
+`snapshots/generalization_3r/`.
+
+- Corrected the PDF page-frame mutation: `visual_rendering.open_page_frame` no
+  longer leaves the shared in-memory page rotation-neutralised. It reads the
+  unrotated frame through a temporary neutralisation and restores the source
+  `/Rotate` before returning; `render_clip` suspends rotation only for the
+  single `get_pixmap` call. Every render now reports the true source rotation and
+  the shared page is unmutated between regions. The obsolete
+  `v2_dev_runtime` workaround was removed. Added 0/90/180/270 successive,
+  reverse-order and repeated-render regressions with exact stored↔pixel
+  round-trip; real-PDF rotation/marker verification passed for 0/90/270 and
+  17/17 sampled annotation boxes contained printed ink.
+- Fixed the OCR annotation retention defect without reverting the 3F cost-aware
+  plan. Engineering span direction now comes from the stored polygon
+  (`ocr_fusion.stored_text_direction`); identity/title-block fusion keeps its
+  established applied-rotation projection. Title-block/reference OCR roles no
+  longer consume the bounded span budget, a suppressed body-tile duplicate
+  inherits the overlapping OCR-only evidence, and the bounded budget is 80.
+  `INDEX_RULE_VERSION` 2.9.7 re-queues existing indexes; the Phase 5H/5I registry
+  was re-baselined through the logged mechanism.
+- Six-page result on the same immutable source hashes: advisory annotations
+  48 → 67; the previously dropped page-4 value `70` is restored. The set
+  comparison is 11 lost / 30 gained signatures, almost all orientation or
+  sub-point bbox variants; one printed value (`9600`, page 1) is still returned
+  as the rotated/reordered `0096` and is reported as an unresolved OCR
+  recognition limitation, not equivalent coverage. Identity is preserved at
+  5/6 + 2/2 correct, 0 wrong, 1 abstention.
+- Final cold six-page run: index **498.12 s**, total steps 502.29 s, 48 OCR
+  regions, 96 recorded region attempts, 1,106 lines, 344 hypotheses. This stays
+  in the 3F cost class (documented 461.0 s; same-session reproduction 424.74 s)
+  and is far below the pre-3F 862.3 s baseline. No material 3R performance
+  regression.
+- Updated the stale GENERALIZATION-3F OCR-region fixture expectation in
+  `tests/test_offline_core1_fixture.py` from 28/19 to 33/24 after confirming the
+  five extra regions are exactly `titleblock-prior-top` on the five OCR pages.
+  This is test maintenance for the accepted 3F plan, not a 3R behaviour change.
+- Rebuilt the source-development Tauri/WebView2 executable from the cleaned
+  canonical workspace and exercised it against isolated synthetic roots: **8/8**
+  native journeys passed (rapid A→B→A, finding switch, missing target evidence,
+  single/bulk review navigation, same-project run switch) with 0 console, page
+  or request errors. Installed/frozen GUI and native Save As remain NOT VERIFIED.
+- Verdict: **IMPLEMENTATION GATES PASSED — READY FOR ADVERSARIAL REVIEW**. This
+  is not a release; independent review, a qualified build and installed
+  acceptance remain required. No installer, MAIN upgrade, USB change or push.
+
 ## DRAWING-GENERALIZATION-3F — OCR PERFORMANCE AND IDENTITY AUTHORITY (2026-11-06, UNRELEASED)
 
 Record: `GENERALIZATION_3F_ACCEPTANCE.md`.

@@ -1,0 +1,295 @@
+{
+  "slice": "GENERALIZATION-3R",
+  "source": "real PDF pages from the development corpus",
+  "rotation_invariants": {
+    "passed": true,
+    "items": [
+      {
+        "rel_path": "case-USK23050295/e9a111dd-17ed-4f10-8442-5d7c9a5144b8.pdf",
+        "rotation": 0,
+        "renders": 3,
+        "rotation_metadata_stable": true,
+        "reverse_repeat_round_trip_exact": true,
+        "render_sha256_unique": 1
+      },
+      {
+        "rel_path": "case-0-51/0-51-1099-0001.pdf",
+        "rotation": 90,
+        "renders": 3,
+        "rotation_metadata_stable": true,
+        "reverse_repeat_round_trip_exact": true,
+        "render_sha256_unique": 1
+      },
+      {
+        "rel_path": "case-747-95/747-95-1921-0002.pdf",
+        "rotation": 270,
+        "renders": 3,
+        "rotation_metadata_stable": true,
+        "reverse_repeat_round_trip_exact": true,
+        "render_sha256_unique": 1
+      }
+    ]
+  },
+  "source_page_markers": {
+    "sampled_annotations": 17,
+    "pages": 6,
+    "all_markers_have_printed_ink": true,
+    "items": [
+      {
+        "page_uid_prefix": "02a90891",
+        "orientation": "H",
+        "bbox_pt": [
+          160.92,
+          1468.34,
+          174.96,
+          1490.3
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "3283d92dd4ed69f2",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0971,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "02a90891",
+        "orientation": "V",
+        "bbox_pt": [
+          490.32,
+          1564.1,
+          518.76,
+          1579.94
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "e1b92194168514ee",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0432,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "02a90891",
+        "orientation": "H",
+        "bbox_pt": [
+          767.03,
+          1387.25,
+          785.88,
+          1403.95
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "da69a91be411662b",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.042,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "09c09fc5",
+        "orientation": "H",
+        "bbox_pt": [
+          346.32,
+          371.16,
+          358.56,
+          386.28
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "3995cc011cfb6d5b",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0947,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "09c09fc5",
+        "orientation": "H",
+        "bbox_pt": [
+          618.12,
+          1415.52,
+          630.36,
+          1437.48
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "46c7f7bd4c1d70ac",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0891,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "0de353f9",
+        "orientation": "H",
+        "bbox_pt": [
+          799.66,
+          890.91,
+          811.62,
+          915.24
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "b950b00ef762a078",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0931,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "0de353f9",
+        "orientation": "V",
+        "bbox_pt": [
+          155.69,
+          823.38,
+          181.09,
+          836.81
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "92d77a41b2c26003",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0561,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "0de353f9",
+        "orientation": "H",
+        "bbox_pt": [
+          348.03,
+          683.95,
+          360.37,
+          704.28
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "7b0488cf6fdd9b56",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0978,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "887e84b4",
+        "orientation": "H",
+        "bbox_pt": [
+          697.44,
+          996.57,
+          710.14,
+          1015.81
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "f9b04c1975ef967e",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0596,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "887e84b4",
+        "orientation": "H",
+        "bbox_pt": [
+          697.5,
+          996.2,
+          711.29,
+          1016.54
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "6e93713d45caa6f0",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0503,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "887e84b4",
+        "orientation": "V",
+        "bbox_pt": [
+          517.32,
+          402.84,
+          538.56,
+          416.52
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "8f7d2e49c7d03723",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0603,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "b3b69c6a",
+        "orientation": "H",
+        "bbox_pt": [
+          805.32,
+          613.8,
+          819.36,
+          634.32
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "22727e9781963422",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0679,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "b3b69c6a",
+        "orientation": "H",
+        "bbox_pt": [
+          830.16,
+          528.84,
+          844.56,
+          549.0
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "eec35f2e514afca0",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0777,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "b3b69c6a",
+        "orientation": "H",
+        "bbox_pt": [
+          436.32,
+          691.92,
+          449.64,
+          715.32
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "c9ae3656b1f061df",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.082,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "cfe8711b",
+        "orientation": "H",
+        "bbox_pt": [
+          349.48,
+          1289.31,
+          362.18,
+          1308.92
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "dbca143039495e57",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0817,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "cfe8711b",
+        "orientation": "H",
+        "bbox_pt": [
+          827.94,
+          1280.6,
+          840.26,
+          1300.21
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "b5cf770316233379",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0714,
+        "marker_has_printed_ink": true
+      },
+      {
+        "page_uid_prefix": "cfe8711b",
+        "orientation": "H",
+        "bbox_pt": [
+          877.68,
+          1499.14,
+          896.4,
+          1518.22
+        ],
+        "render_rotation": 90,
+        "render_sha256_prefix": "8283127d3fb473b1",
+        "marker_inside_rendered_region": true,
+        "marker_dark_ink_ratio": 0.0471,
+        "marker_has_printed_ink": true
+      }
+    ]
+  }
+}
