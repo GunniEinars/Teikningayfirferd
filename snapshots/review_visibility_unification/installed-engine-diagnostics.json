@@ -1,0 +1,44 @@
+{
+  "installed_version": "0.9.5",
+  "engine_sha256": "CA9C69A4B8F314BEF192D03096B4BFA49CC8A5F3DA1F5F855E6459A737435977",
+  "review_assistant_info": {
+    "contract": "bim_review_engine.review_assistant",
+    "version": "1.3.0",
+    "language": "is",
+    "answer_language": "is",
+    "question_languages": ["is", "en"],
+    "intents": 17,
+    "model_required": false,
+    "network_required": false
+  },
+  "offline_ocr_status": {
+    "profile": "offline_full_review",
+    "ocr_requested": true,
+    "state": "available",
+    "available": true,
+    "qualification_authorized": true,
+    "models_verified": true,
+    "backend_available": true,
+    "engine": "rapidocr",
+    "engine_version": "3.10.0",
+    "runtime": "onnxruntime",
+    "runtime_version": "1.31.0",
+    "execution_provider": "CPUExecutionProvider",
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "models": ["cls", "det", "rec"]
+  },
+  "grounded_assistant": {
+    "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+    "intent": "findings.rejected",
+    "status": "answered",
+    "answer_is": "9 athugasemdum hefur verið hafnað. Hafnaðar athugasemdir eru varðveittar í yfirferðarsögunni og eru ekki taldar með í sjálfgefna virka listanum.",
+    "rejected": 9,
+    "agrees_with_sqlite": true
+  },
+  "reports": {
+    "management": { "pages": 6, "bytes": 156116 },
+    "detailed": { "pages": 82, "bytes": 350454 },
+    "source": "read-only installed review-report generation over the disposable synthetic fixture"
+  },
+  "network_requests": 0
+}

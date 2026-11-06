@@ -161,6 +161,19 @@ append-only events and correct revision sequences.
 The installed run used the frozen engine and recorded no console, page or
 failed-request errors.
 
+Installed frozen-engine preservation checks
+(`installed-engine-diagnostics.json`):
+
+- offline OCR profile `offline_full_review`: `state=available`,
+  `qualification_authorized=true`, `models_verified=true`,
+  `backend_available=true`, 3 approved models, RapidOCR 3.10.0 / ONNX Runtime
+  1.31.0 CPU;
+- grounded deterministic assistant 1.3.0 answered
+  `findings.rejected` with **9**, matching the SQLite status count, with no
+  model or network required;
+- both report kinds rendered from the same isolated fixture: management 6 pages
+  / 156,116 bytes and detailed 82 pages / 350,454 bytes.
+
 ### USB delivery
 
 The USB was **not assumed present and was not modified**. The technical drafter

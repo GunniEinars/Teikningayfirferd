@@ -64,6 +64,7 @@ python snapshots\review_visibility_unification\tools\verify_sqlite.py `
 | `installed-native-restart.json` | Installed 0.9.5 fresh-process restart and project-isolation verification |
 | `installed-native-results-filters.json` | Installed 0.9.5 explicit Results status-filter verification |
 | `installed-native-sqlite.json` | Installed 0.9.5 authoritative SQLite verification |
+| `installed-engine-diagnostics.json` | Installed frozen-engine OCR availability, grounded-assistant answer and both PDF report kinds |
 | `screenshots/01-allar-rejected-evidence.png` | Allar keeps a `Hafnað` row selected with both PDF evidence panes |
 | `screenshots/02-virkar-hides-rejected.png` | Virkar hides rejected rows without changing the filter |
 | `tools/native_visibility_probe.mjs` | Single/bulk workspace acceptance driver |
