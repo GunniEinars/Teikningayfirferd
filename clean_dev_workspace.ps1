@@ -260,6 +260,20 @@ if ($busy.Count -gt 0) {
 foreach ($c in $unique | Sort-Object { $_.Path.Length } -Descending) {
     Assert-NotProtected $c.Path
     if (-not (Test-Path -LiteralPath $c.Path)) { continue }
+    if ($c.Category -eq 'RustTarget' -and
+        (Get-NormalizedFullPath $c.Path) -eq (Get-NormalizedFullPath $ws.TargetDir)) {
+        Push-Location (Join-Path $root 'desktop\src-tauri')
+        try {
+            & cargo clean
+            if ($LASTEXITCODE -ne 0) { throw 'cargo clean failed.' }
+        }
+        finally { Pop-Location }
+        if (Test-Path -LiteralPath $c.Path) {
+            throw "REFUSED: cargo clean did not remove '$($c.Path)'."
+        }
+        Write-Host "cleaned via cargo clean: $($c.Path)"
+        continue
+    }
     Remove-Item -LiteralPath $c.Path -Recurse -Force
     Write-Host "removed: $($c.Path)"
 }
