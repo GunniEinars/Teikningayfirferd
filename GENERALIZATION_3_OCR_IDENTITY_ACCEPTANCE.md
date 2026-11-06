@@ -234,9 +234,12 @@ is **development-level**, not blind-generalization success.
 - The 44-sheet reference collection source was **not available** in this
   environment, so the 44-sheet rerun is **NOT VERIFIED**. The native/OCR identity
   change cannot add a comparison, but this is not a substitute for the rerun.
-- The native comparison remains `deferred_index_incompatible` on a mixed
-  validation run because `INDEX_RULE_VERSION` moved; this is expected and
-  fail-closed, not a new discrepancy.
+- The raster validation run's native comparison completed with 0 pairs and 0
+  comparisons. Its 48 OCR dimension annotations remain advisory
+  (`geometry_corroborated=0`, `comparison_admitted=0`); no engineering
+  comparison authority was added. The single advisory R-H1 inquiry is a
+  set-convention question about the visibly varied printed formats, not a
+  confirmed discrepancy.
 
 ---
 
