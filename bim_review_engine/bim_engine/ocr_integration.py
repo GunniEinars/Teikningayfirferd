@@ -129,7 +129,7 @@ from .titleblock import (
 )
 from .visual_rendering import RenderError, open_document, render_region
 
-OCR_INTEGRATION_VERSION = "1.2.0"
+OCR_INTEGRATION_VERSION = "1.3.0"
 RENDER_PIPELINE_VERSION = "bim-render-v1"
 MAX_IMAGE_REGION_CANDIDATES = 8
 MAX_ROTATION_ATTEMPTS = 4
@@ -704,6 +704,9 @@ class PageOcrOutcome:
     renders: int = 0
     render_dpi_min: float | None = None
     render_dpi_max: float | None = None
+    # Identity-bearing text evidence only. Body tiles are engineering evidence
+    # and may not establish, alter or compete for the printed drawing identity.
+    identity_runs: list[TextRun] = field(default_factory=list)
 
     def summary(self) -> dict:
         return {
@@ -1265,30 +1268,46 @@ def _planned_regions(
             x0, y0, x1, y1 = (float(v) for v in full)
             width = x1 - x0
             height = y1 - y0
-            prior_bbox = (
-                x0 + width * 0.52,
-                y0 + height * 0.48,
-                x1,
-                y1,
-            )
-            entries.append(
-                _PlannedRegion(
-                    region_key="titleblock-prior",
-                    role=RegionRole.TITLE_BLOCK.value,
-                    bbox=prior_bbox,
-                    dpi=_titleblock_prior_dpi(
-                        prior_bbox, float(config.ocr_region_dpi)
-                    ),
-                    preprocessing="adaptive_contrast",
-                    preprocessing_version="ocr-preprocess-1",
-                    rotation_candidates=RASTER_ROTATION_CANDIDATES,
-                    reason="right/bottom title-block region prior for tiled raster pages",
+            for suffix, prior_bbox, description in (
+                (
+                    "",
+                    (x0 + width * 0.65, y0 + height * 0.48, x1, y1),
+                    "right/bottom",
+                ),
+                (
+                    "-top",
+                    (x0 + width * 0.65, y0, x1, y0 + height * 0.52),
+                    "right/top",
+                ),
+            ):
+                entries.append(
+                    _PlannedRegion(
+                        region_key=f"titleblock-prior{suffix}",
+                        role=RegionRole.TITLE_BLOCK.value,
+                        bbox=prior_bbox,
+                        dpi=_titleblock_prior_dpi(
+                            prior_bbox, float(config.ocr_region_dpi)
+                        ),
+                        preprocessing="adaptive_contrast",
+                        preprocessing_version="ocr-preprocess-1",
+                        rotation_candidates=RASTER_ROTATION_CANDIDATES,
+                        reason=(
+                            f"{description} title-block region prior for tiled "
+                            "raster pages"
+                        ),
+                    )
                 )
-            )
-        # The title-block prior is the most valuable crop for identity; place it
-        # before body tiles so an aggregate pixel budget can never drop it.
-        prior = [entry for entry in entries if entry.region_key == "titleblock-prior"]
-        tiles = [entry for entry in entries if entry.region_key != "titleblock-prior"]
+        # The title-block priors are the most valuable crops for identity; place
+        # them before body tiles so an aggregate pixel budget can never drop
+        # them. Both vertical halves of the right edge are evaluated because a
+        # quarter-turn scan can put the title block in either half; the shared
+        # Stage 2 parsers still decide what each crop means.
+        prior = [
+            entry for entry in entries if entry.region_key.startswith("titleblock-prior")
+        ]
+        tiles = [
+            entry for entry in entries if not entry.region_key.startswith("titleblock-prior")
+        ]
         return prior + tiles
     return entries[: max(0, config.ocr_max_regions)]
 
@@ -1584,6 +1603,61 @@ def _is_strong_result(result: OcrResult, lookup: dict[str, str] | None = None) -
         and _label_order_score(result, lookup) >= 0.5
     )
 
+
+def _is_strong_content(result: OcrResult) -> bool:
+    """Whether a read already contains substantial confident text.
+
+    This is the orientation-independent half of :func:`_is_strong_result`.
+    ``_orientation_consistency`` compares a line's PDF-space bbox aspect with
+    the quarter turn that was applied to the *rendered* image. On a rotated
+    page the same read is mapped back into the stored CropBox frame, so the
+    bbox aspect does not describe the applied turn and the check fails for the
+    upright attempt even when the text was read correctly. The recogniser's
+    line-orientation classifier already reads quarter-turn text, so a
+    text-rich, high-confidence stage is sufficient evidence to stop paying for
+    the remaining quarter turns. Identity regions are excluded by the caller
+    and keep the full cross-rotation consensus.
+    """
+
+    if len(result.lines) < WEAK_RESULT_MIN_LINES:
+        return False
+    confidences = [line.confidence for line in result.lines]
+    mean = sum(confidences) / len(confidences) if confidences else 0.0
+    chars = sum(len(line.raw_text.strip()) for line in result.lines)
+    return (
+        mean >= STRONG_RESULT_MIN_CONFIDENCE
+        and chars >= 4
+        and _alnum_ratio(result) >= 0.5
+    )
+
+
+def _staged_rotation_plan(
+    rotations: Sequence[int], page_rotation: int
+) -> tuple[tuple[int, ...], int]:
+    """Order a four-quarter raster plan around the page's display orientation.
+
+    A raster scan has no native text orientation, but the PDF still records how
+    the page is intended to be displayed (``/Rotate``). The text in a rotated
+    page's stored frame is predominantly vertical, so the two rotations that
+    make it readable are the page rotation and its opposite. Try that pair
+    first and keep the other two as a bounded fallback. Native and already
+    bounded candidate sets are returned unchanged.
+    """
+
+    candidates = tuple(int(r) for r in rotations)
+    if len(candidates) < 4:
+        return candidates, len(candidates)
+    primary = int(page_rotation) % 360
+    if primary not in candidates:
+        primary = 0
+    pair = (primary, (primary + 180) % 360)
+    if not all(rotation in candidates for rotation in pair):
+        return candidates, len(candidates)
+    remaining = tuple(
+        rotation for rotation in candidates if rotation not in pair
+    )
+    return pair + remaining, 2
+
 def _identity_consensus_region(entry: _PlannedRegion) -> bool:
     return str(entry.role) == RegionRole.TITLE_BLOCK.value
 
@@ -1759,6 +1833,7 @@ def _run_region_ocr(
     rotations_override: Sequence[int] | None = None,
     allow_deskew: bool = True,
     profile: ExtractionProfile | None = None,
+    page_rotation: int | None = None,
 ) -> tuple[OcrResult | None, str | None, int, float]:
     results: list[tuple[int, float, OcrResult]] = []
     error: str | None = None
@@ -1791,7 +1866,7 @@ def _run_region_ocr(
         return True
 
     identity_consensus = _identity_consensus_region(entry)
-    rotations = (
+    base_rotations = (
         IDENTITY_CONSENSUS_ROTATIONS
         if identity_consensus
         else (
@@ -1800,19 +1875,40 @@ def _run_region_ocr(
             else (tuple(entry.rotation_candidates) or (0,))
         )
     )[:MAX_ROTATION_ATTEMPTS]
+    if identity_consensus:
+        rotations, first_stage = base_rotations, len(base_rotations)
+    elif entry.region_key.startswith("tile-") or entry.region_key == "full-page":
+        rotations, first_stage = _staged_rotation_plan(
+            base_rotations,
+            int(page_rotation if page_rotation is not None else image.rotation),
+        )
+    else:
+        # A native region already has a supported native orientation. Keep its
+        # existing bounded candidate contract unchanged.
+        rotations, first_stage = base_rotations, len(base_rotations)
     for position, rotation in enumerate(rotations):
         if not attempt(int(rotation), 0.0):
             break
-        # For the common upright page the first pass is already confident and
-        # text-like. Do not pay for three more inferences per region. Identity
-        # regions are the exception: their correct value is selected by
-        # cross-rotation consensus, not by a single confident but wrong read.
-        if (
-            position == 0
-            and not identity_consensus
-            and _is_strong_result(results[-1][2], lookup)
+        if identity_consensus:
+            # Identity regions keep the full cross-rotation consensus.
+            continue
+        if first_stage <= 1 and position == 0 and _is_strong_result(
+            results[-1][2], lookup
         ):
+            # Native/bounded regions already had one supported orientation.
             break
+        if first_stage > 1 and position + 1 == first_stage:
+            # Both page-oriented quarter turns have been read. If the better of
+            # them is already a confident, text-rich result, the two remaining
+            # fallback turns cannot change what the existing selection would
+            # prefer often enough to justify their cost. A weak stage keeps the
+            # full four-quarter search.
+            best = max(
+                results,
+                key=lambda item: _result_score(item[2], item[0], item[1], lookup),
+            )
+            if _is_strong_content(best[2]) or _is_strong_result(best[2], lookup):
+                break
 
     if not results:
         return None, error or "OCR failed", rotations[0] if rotations else 0, 0.0
@@ -2589,6 +2685,7 @@ def integrate_page_ocr(
                     rotations_override=rotations_override,
                     allow_deskew=allow_deskew,
                     profile=profile,
+                    page_rotation=rotation,
                 )
                 if (
                     rotations_override is not None
@@ -2613,6 +2710,7 @@ def integrate_page_ocr(
                                 rotations_override=fallback_rotations,
                                 allow_deskew=True,
                                 profile=profile,
+                                page_rotation=rotation,
                             )
                         )
                         if fallback is not None and fallback.lines:
@@ -2777,6 +2875,29 @@ def integrate_page_ocr(
     else:
         runs = list(native_runs)
 
+    # Identity is documentary authority. Only title-block-role OCR evidence
+    # (plus native text) may establish or compete for the printed drawing
+    # identity. Body-tile OCR remains engineering evidence and can never
+    # promote a filename, a stray page label or a tile-local number into the
+    # authoritative identity.
+    identity_runs = list(native_runs)
+    identity_observations = tuple(
+        observation
+        for observation in observations
+        if str(getattr(observation, "role", "")) == RegionRole.TITLE_BLOCK.value
+    )
+    if identity_observations:
+        identity_fusion = fuse_native_and_ocr(
+            native_spans,
+            identity_observations,
+            profile=profile,
+            page_width=fusion_page_width,
+            page_height=fusion_page_height,
+            collection_hints=collection_hints,
+            native_runs=native_runs,
+        )
+        identity_runs = list(identity_fusion.runs)
+
     if own_runtime:
         runtime.close()
 
@@ -2808,6 +2929,7 @@ def integrate_page_ocr(
         renders=runtime.renders - renders_before,
         render_dpi_min=round(min(page_dpis), 3) if page_dpis else None,
         render_dpi_max=round(max(page_dpis), 3) if page_dpis else None,
+        identity_runs=identity_runs,
     )
 
 

@@ -24,7 +24,9 @@ from bim_engine.ocr_policy import (
 from bim_engine.ocr_fusion import fuse_native_and_ocr
 from bim_engine.ocr_integration import (
     IDENTITY_CONSENSUS_ROTATIONS,
+    _is_strong_content,
     _select_identity_consensus,
+    _staged_rotation_plan,
 )
 from bim_engine.profiles import (
     find_identifier_candidates,
@@ -127,6 +129,46 @@ def _ocr_result(text, *, rotation=0, confidence=0.99, bbox=(100.0, 100.0, 200.0,
         image_width=200,
         image_height=200,
         rotation=int(rotation),
+        model_id="fake",
+    )
+
+
+def _two_line_result(rows):
+    lines = tuple(
+        OcrLine(
+            raw_text=text,
+            normalized_text=" ".join(text.split()),
+            polygon=(
+                (100.0, 100.0 + index * 20),
+                (200.0, 100.0 + index * 20),
+                (200.0, 112.0 + index * 20),
+                (100.0, 112.0 + index * 20),
+            ),
+            bbox=(100.0, 100.0 + index * 20, 200.0, 112.0 + index * 20),
+            pixel_polygon=(),
+            confidence=float(confidence),
+            line_index=index,
+            orientation=0,
+            region_id="region-1",
+        )
+        for index, (text, confidence) in enumerate(rows)
+    )
+    return OcrResult(
+        region_id="region-1",
+        page_uid=PAGE,
+        source_file_sha256="a" * 64,
+        render_id="render-1",
+        lines=lines,
+        engine="fake",
+        engine_version="1.0",
+        manifest_id="fake",
+        model_sha256="0" * 64,
+        preprocessing="none",
+        preprocessing_version="ocr-preprocess-1",
+        elapsed_ms=0.1,
+        image_width=200,
+        image_height=200,
+        rotation=0,
         model_id="fake",
     )
 
@@ -400,3 +442,41 @@ def test_consensus_normalises_lost_whitespace_and_decimal_comma():
 
 def test_identity_consensus_rotation_set_is_explicit():
     assert IDENTITY_CONSENSUS_ROTATIONS == (0, 90, 180, 270)
+
+
+# ---------------------------------------------------------------------------
+# Cost-aware quarter-turn plan (GENERALIZATION-3F)
+# ---------------------------------------------------------------------------
+
+
+def test_staged_rotation_plan_starts_with_page_orientation_pair():
+    assert _staged_rotation_plan((0, 90, 180, 270), 90) == (
+        (90, 270, 0, 180),
+        2,
+    )
+    assert _staged_rotation_plan((0, 90, 180, 270), 0) == (
+        (0, 180, 90, 270),
+        2,
+    )
+    assert _staged_rotation_plan((0, 90, 180, 270), 270) == (
+        (270, 90, 0, 180),
+        2,
+    )
+
+
+def test_staged_rotation_plan_keeps_native_bounded_sets_unchanged():
+    assert _staged_rotation_plan((0,), 90) == ((0,), 1)
+    assert _staged_rotation_plan((90, 270), 0) == ((90, 270), 2)
+
+
+def test_strong_content_accepts_a_confident_text_rich_read():
+    result = _two_line_result(
+        [("Teikn.nr.", 0.99), ("85.01-1.02", 0.98)]
+    )
+    assert _is_strong_content(result) is True
+
+
+def test_strong_content_rejects_a_weak_or_single_line_read():
+    assert _is_strong_content(_ocr_result("85.01-1.02", confidence=0.99)) is False
+    weak = _two_line_result([("Teikn.nr.", 0.55), ("85.01-1.02", 0.51)])
+    assert _is_strong_content(weak) is False

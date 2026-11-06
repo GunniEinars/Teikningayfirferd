@@ -286,3 +286,25 @@ The slice materially increases correctly attributed printed identities on
 previously zero-identity raster/broken-font families with zero false
 authoritative assignments in the measured sample. It does not prove general
 OCR identity precision or recall, and it does not promote a release.
+
+---
+
+## 9. GENERALIZATION-3F follow-up (2026-11-06)
+
+The follow-up slice is recorded in `GENERALIZATION_3F_ACCEPTANCE.md`.
+
+- The 612.5 s → 808.1 s regression observed here was diagnosed as four
+  quarter-turn OCR inferences per raster body tile (168 inferences, 663.7 s of a
+  722 s controlled profile). The fixed right/bottom title-block prior missed the
+  rotated family's title block, so body tiles were also supplying identity.
+- The corrected source uses two bounded right-edge title-block priors, a
+  page-oriented two-stage quarter-turn plan for tiled raster body regions, and
+  native/title-block-only identity runs. Existing indexes re-queue under
+  `INDEX_RULE_VERSION` 2.9.0.
+- Controlled after: `index` wall **461.0 s**, **130** inferences, identity
+  **7/8 correct, 0 wrong, 1 abstention** (all six original correct identities
+  preserved, one additional raster identity recovered). Advisory OCR annotations
+  48 → 46.
+- Blind generalization and the actual native Tauri/WebView2 PDF-isolation
+  journeys remain **NOT VERIFIED**; the 44-sheet reference collection was
+  unavailable.

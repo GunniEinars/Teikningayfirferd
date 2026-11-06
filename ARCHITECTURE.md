@@ -123,6 +123,18 @@ field-context and label-reliability checks; otherwise `full_identifier` is
 withheld. Unqualified OCR is never exposed to reference matching, R-A1 or
 CORE 3B revision admission. `set_identity_reconciliation` records series/repeat
 context read-only and never overrides printed evidence.
+
+The raster OCR plan is cost-aware (GENERALIZATION-3F). A tiled raster page is
+planned with two bounded right-edge title-block priors (right/top and
+right/bottom at 65 % width); both are `TITLE_BLOCK` authority and are read at
+four quarter turns. Body tiles are read with a two-stage quarter-turn plan
+ordered by the page's recorded `/Rotate`; the page rotation and its opposite are
+evaluated first, and the two fallback turns are paid for only when that stage is
+weak. Native region plans keep their existing bounded candidate contract.
+Identity construction consumes native text plus title-block-role OCR only
+(`PageOcrOutcome.identity_runs`); body-tile OCR remains engineering evidence and
+cannot establish or compete for the printed drawing identity. `INDEX_RULE_VERSION`
+2.9.0 re-queues existing indexes for the new plan and authority boundary.
 5. The job reports a clean completion only when the persisted occurrence/page
    reconciliation says `processing_complete` and the V2 projection says
    engineering work is complete. A completed task ledger with unresolved

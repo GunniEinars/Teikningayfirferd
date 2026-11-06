@@ -4,6 +4,41 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## DRAWING-GENERALIZATION-3F — OCR PERFORMANCE AND IDENTITY AUTHORITY (2026-11-06, UNRELEASED)
+
+Record: `GENERALIZATION_3F_ACCEPTANCE.md`.
+
+- Profiled the six-page `case-157-85` raster fixture stage by stage. The
+  bottleneck was not model initialisation, rendering or fusion: 168
+  quarter-turn OCR inferences consumed 663.7 s of a 722 s controlled wall
+  (91.9 %). Every body tile attempted all four quarter turns because the
+  stored-frame bbox/`orientation_consistency` check scored the upright read
+  inconsistent on a rotated page. The fixed right/bottom title-block prior also
+  missed the genuine title block, so body tiles were supplying identity.
+- Added two bounded right-edge title-block priors (right/top and right/bottom at
+  65 % width), a page-oriented two-stage quarter-turn plan for tiled raster body
+  regions with a weak-stage four-turn fallback, and an explicit
+  `PageOcrOutcome.identity_runs` authority that contains native text plus
+  title-block-role OCR only. Body-tile OCR can no longer establish or compete
+  for the printed identity. `OCR_INTEGRATION_VERSION` 1.3.0;
+  `INDEX_RULE_VERSION` 2.9.0 re-queues existing indexes. Phase 5H/5I hashes were
+  re-baselined through the logged mechanism.
+- Controlled result on the same fixture: `index` wall 862.3 s → **461.0 s**
+  (−46.5 %), inference calls 168 → **130** (−22.6 %), inference seconds
+  663.7 → **434.6** (−34.5 %). Advisory OCR annotations 48 → 46; OCR lines
+  1,978 → 1,106.
+- Identity result: `case-157-85` 4 → **5** correct, 0 wrong, 2 → 1 abstentions;
+  `case-USK23050295` 2 → 2 correct, 0 wrong. Combined **7/8 correct, 0 wrong
+  authoritative, 1 abstention**; all six previously correct identities preserved
+  and one additional correct raster identity recovered.
+- Verified: focused and broader Python suites (594 passed, 1 skipped), desktop
+  typecheck and `test:evidence-context`. **NOT VERIFIED:** the actual
+  Tauri/WebView2 PDF-isolation journeys (no rebuilt debug binary; installed
+  0.9.5 predates the guard) and the 44-sheet reference collection (unavailable).
+  No new untouched blind family was obtained, so no blind-generalization claim
+  is promoted. Verdict: **IMPLEMENTATION BLOCKED** for the full definition of
+  done; the bounded OCR slice is ready for adversarial review.
+
 ## DRAWING-GENERALIZATION-3 — ADAPTIVE NATIVE/OCR TITLE-BLOCK IDENTITY (2026-11-06, UNRELEASED)
 
 Records: `GENERALIZATION_3_OCR_IDENTITY_ACCEPTANCE.md`,

@@ -333,10 +333,18 @@ class IndexingController:
 
         profile, profile_selection = self._profile_for_runs(runs)
 
+        # Identity authority is explicit: only title-block-area OCR evidence
+        # (plus native text) may set the printed drawing identity. Body-tile OCR
+        # is engineering evidence and may not compete for identity. When OCR did
+        # not execute, the native runs are the only available identity text.
+        if ocr_outcome is not None and ocr_outcome.executed:
+            identity_runs = ocr_outcome.identity_runs
+        else:
+            identity_runs = runs
         identity = build_identity(
             page_uid,
             rel_path,
-            runs,
+            identity_runs,
             profile,
             page_w,
             page_h,
