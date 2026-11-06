@@ -1,0 +1,836 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4 new engineering comparison evidence",
+  "admission_rule": "Reuse skill_dimension.compare_dimension_pairs. A comparison requires the same value-independent engineering subject identity, qualified units/direction and an admitted relationship. A shared printed value is never identity.",
+  "summary": {
+    "admitted_at_comparator_level": 1,
+    "admitted_at_comparator_level_different": 0,
+    "integrated_in_production": false,
+    "cross_page_candidate_pairs": 11,
+    "same_page_same_value_candidates": 5,
+    "refusals_by_stage": {
+      "engineering_identity": 11,
+      "view_authority": 5
+    },
+    "status": "comparator-level proven; production integration blocked"
+  },
+  "admitted_comparisons": [],
+  "admitted_at_comparator_level": [
+    {
+      "printed_value_a": "1445",
+      "printed_value_b": "1445",
+      "geometry_delta_pt": 0.0,
+      "subject_identity": "TYPELEVEL:DUPLICATE_LAYOUT:3de2da8a0fd90f69|8c12d0d40598ed8b|1:50:H:1245.66:2387.92:2469.82",
+      "equal_pairs": 1,
+      "conflicts": 0,
+      "incompatible": 0,
+      "refused_unrelated": 0,
+      "outcome": "equal",
+      "evidence_locations": {
+        "source": {
+          "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+          "page_index": 4,
+          "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+          "dimension_line_pt": 1245.659912109375,
+          "boundaries_pt": [
+            2387.919921875,
+            2469.81982421875
+          ]
+        },
+        "target": {
+          "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+          "page_index": 3,
+          "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+          "dimension_line_pt": 1245.659912109375,
+          "boundaries_pt": [
+            2387.919921875,
+            2469.81982421875
+          ]
+        }
+      }
+    }
+  ],
+  "duplicate_layout_scan": {
+    "schema_version": "1.0.0",
+    "scope": "GENERALIZATION-4 duplicate-submission layout scan",
+    "integrated_in_production": false,
+    "conditions": {
+      "same_printed_project_number": true,
+      "same_printed_drawing_title": true,
+      "same_scale": true,
+      "different_printed_date": true,
+      "different_source_file": true,
+      "page_structure_jaccard_min": 0.95,
+      "dimension_geometry_delta_max_pt": 0.5,
+      "printed_value_used_for_identity": false
+    },
+    "admitted": [
+      {
+        "case_id": "case-USK23070155",
+        "source": {
+          "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+          "page_index": 4,
+          "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+          "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+          "printed_value": "1445"
+        },
+        "target": {
+          "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+          "page_index": 3,
+          "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+          "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+          "printed_value": "1445"
+        },
+        "identity": {
+          "project_identity_sha256": "3de2da8a0fd90f69b1015d842955c6169022350633b59a22c43bf69b386d2467",
+          "drawing_title_sha256": "8c12d0d40598ed8b57d5ba40d70a28afde0928db46892e02efd07f7400dac61a",
+          "scale": "1:50",
+          "printed_dates_differ": true,
+          "page_structure_jaccard": 0.9563,
+          "geometry_delta_pt": 0.0,
+          "raw_project_metadata_committed": false
+        },
+        "subject_identity": "TYPELEVEL:DUPLICATE_LAYOUT:3de2da8a0fd90f69|8c12d0d40598ed8b|1:50|H|1245.66|2387.92|2469.82",
+        "outcome": "equal",
+        "equal_pairs": 1,
+        "conflicts": 0
+      }
+    ],
+    "summary": {
+      "admitted_equal": 1,
+      "admitted_different": 0,
+      "cases": [
+        "case-USK23070155"
+      ]
+    },
+    "all_pairs": [
+      {
+        "case_id": "case-USK23070155",
+        "source": {
+          "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+          "page_index": 4,
+          "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+          "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+          "printed_value": "1445"
+        },
+        "target": {
+          "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+          "page_index": 3,
+          "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+          "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+          "printed_value": "1445"
+        },
+        "identity": {
+          "project_identity_sha256": "3de2da8a0fd90f69b1015d842955c6169022350633b59a22c43bf69b386d2467",
+          "drawing_title_sha256": "8c12d0d40598ed8b57d5ba40d70a28afde0928db46892e02efd07f7400dac61a",
+          "scale": "1:50",
+          "printed_dates_differ": true,
+          "page_structure_jaccard": 0.9563,
+          "geometry_delta_pt": 0.0,
+          "raw_project_metadata_committed": false
+        },
+        "subject_identity": "TYPELEVEL:DUPLICATE_LAYOUT:3de2da8a0fd90f69|8c12d0d40598ed8b|1:50|H|1245.66|2387.92|2469.82",
+        "outcome": "equal",
+        "equal_pairs": 1,
+        "conflicts": 0
+      }
+    ]
+  },
+  "integrated_in_production": false,
+  "production_blocker": "The production identity layer persists both duplicate-submission pages as identity_source=none even though their native title blocks carry the same printed project number and drawing title, and no production correspondence adapter supplies the layout identity to the comparison run. The comparator itself admits the pair; the application does not yet.",
+  "refused_cross_page_candidates": [
+    {
+      "case_id": "case-USK23020107",
+      "printed_value": 787.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+        "annotation_key": "7dfd9e5f6356391ce402a1aec59117e08089b817153cf3ea6f956c74087e98e9",
+        "view_key": "470ae2b4cb9edd3cc0ea32a2",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75",
+        "annotation_key": "0b733eb046a0c0f53208a350e1f5c87661788920f1601e26c1f3c62129863b8a",
+        "view_key": "b6a99b9b6716384af044520b",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23020107",
+      "printed_value": 6574.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "annotation_key": "05b7d90e2b2ba916d6b11ad43781a2796bcc8a2403921066e764bbe86de1f686",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "annotation_key": "3bc1483813e5301b3d6bbbdb99a669462d6d0e7b003fa44bd46a063eb953c067",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23020107",
+      "printed_value": 12754.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "annotation_key": "8ea42681fbcc0d4d80558a3c85bc01e9ebb88b6db32c94637a81c625673f6b45",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "annotation_key": "4a7d83adadae6bac5d1622d64d4b92ce3c4108bfa541725035c908b11e3f49b1",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23020107",
+      "printed_value": 1331.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "annotation_key": "e43b0770bbd279d96941dac99cd06e015db174faada1eed72591be68f78e96a3",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "annotation_key": "8f8c4f5d4ae5313e8a155a3df3ba1d1a1cf387cd5b73aacb208d9673106b4f4b",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23020107",
+      "printed_value": 1714.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "annotation_key": "ced6937f4d7e7d0fb9a14d668f80016ba3040fa24914baf9ed9cfe70dc7c6723",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "annotation_key": "c7de9ea65d0a285bcdbb0334d03ec2494b38fcd77e748be60b89431972bbf383",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23070155",
+      "printed_value": 1445.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+        "view_key": "f0c5f428cba162ec94ff81e1",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+        "view_key": "8e96fdecc47dcfc18e4b50a4",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK23070155",
+      "printed_value": 1350.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+        "annotation_key": "397e32a9adc307f024e7fb05664a9cf86f284a0b6e7e59515e8ae3e0428a5965",
+        "view_key": "a33856d4721a37441c7de117",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+        "annotation_key": "c83c2c37f08b09920492fc0d66c862190311aec8d7a046841ead2d47c2df7e69",
+        "view_key": "edfa0014f2ae765070398e2c",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      }
+    },
+    {
+      "case_id": "case-USK24030047",
+      "printed_value": 45.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      }
+    },
+    {
+      "case_id": "case-USK24030047",
+      "printed_value": 45.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      }
+    },
+    {
+      "case_id": "case-USK24030047",
+      "printed_value": 45.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      }
+    },
+    {
+      "case_id": "case-USK24030047",
+      "printed_value": 45.0,
+      "engineering_orientation": "H",
+      "admitted": false,
+      "refusal_stage": "engineering_identity",
+      "reason": "no shared value-independent engineering identity",
+      "source_evidence": {
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target_evidence": {
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      }
+    }
+  ],
+  "refused_same_page_candidates": [
+    {
+      "case_id": "case-USK24030047",
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "printed_value": 1624.0,
+      "occurrences": 4,
+      "view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "admitted": false,
+      "refusal_stage": "view_authority",
+      "reason": "same drawing view: the comparator never treats two readings of one view as independent corroboration",
+      "source_page_sha256": null
+    },
+    {
+      "case_id": "case-USK24030047",
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "printed_value": 371.0,
+      "occurrences": 4,
+      "view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "admitted": false,
+      "refusal_stage": "view_authority",
+      "reason": "same drawing view: the comparator never treats two readings of one view as independent corroboration",
+      "source_page_sha256": null
+    },
+    {
+      "case_id": "case-USK24030047",
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "printed_value": 1180.0,
+      "occurrences": 2,
+      "view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "admitted": false,
+      "refusal_stage": "view_authority",
+      "reason": "same drawing view: the comparator never treats two readings of one view as independent corroboration",
+      "source_page_sha256": null
+    },
+    {
+      "case_id": "case-USK24030047",
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "printed_value": 2155.0,
+      "occurrences": 2,
+      "view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "admitted": false,
+      "refusal_stage": "view_authority",
+      "reason": "same drawing view: the comparator never treats two readings of one view as independent corroboration",
+      "source_page_sha256": null
+    },
+    {
+      "case_id": "case-USK24030047",
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "printed_value": 45.0,
+      "occurrences": 2,
+      "view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "admitted": false,
+      "refusal_stage": "view_authority",
+      "reason": "same drawing view: the comparator never treats two readings of one view as independent corroboration",
+      "source_page_sha256": null
+    }
+  ],
+  "reproduced_candidate_refusals": {
+    "case-USK24030047": {
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "supported_dimensions": 26,
+      "distinct_view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "view_keys_merged": true,
+      "same_value_groups": [
+        {
+          "printed_value": 1624.0,
+          "occurrences": 4,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 371.0,
+          "occurrences": 4,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 1180.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 2155.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 45.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        }
+      ],
+      "section_cluster_jaccard": 0.6984,
+      "correspondence_threshold": 0.95,
+      "duplicate_view_correspondence_proven": false,
+      "verdict": "REFUSED: the two section clusters are not congruent native structure and the view detector assigns both to one view."
+    },
+    "case-USK23020107": {
+      "identifier_bearing_pages": [
+        "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+        "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75"
+      ],
+      "raw_label_span_samples": [
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            25,
+            50,
+            50,
+            55,
+            63,
+            47,
+            16
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            29,
+            45,
+            72
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            70,
+            1,
+            59,
+            48,
+            38
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            11,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            9,
+            6
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            8,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            15,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            8,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            13
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            7,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            33,
+            26,
+            4,
+            37,
+            37,
+            2,
+            37,
+            37
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            67,
+            7,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            12
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            9
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            11
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            13,
+            10
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            10,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            10,
+            6
+          ],
+          "font": "font000000002c199c71"
+        }
+      ],
+      "machine_readable_identifier": false,
+      "reason": "the printed label text is control-glyph data from a Type0 Identity-H subset with no ToUnicode map; the glyphs cannot be read as a value-independent identifier without a new font/glyph capability",
+      "verdict": "REFUSED: no machine-readable printed identifier."
+    }
+  },
+  "conclusion": "One real equal engineering comparison (1445 mm between two archive submissions of the same drawing) is proven at the unchanged comparator level. It is not integrated into the running application. All other same-value candidates are refused: case-USK24030047 page 5 assigns two sections to one view; case-USK23020107 labels are not machine-readable; the USK23070155 1350 and 1445 cross-page candidates were checked, and only the duplicate-submission 1445 pair satisfies the strict identity conditions. The production milestone therefore remains blocked at identity resolution and correspondence wiring."
+}

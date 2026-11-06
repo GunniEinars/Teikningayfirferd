@@ -4,6 +4,39 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4 — ENGINEERING SUBJECT BINDING (2026-11-06, UNRELEASED, BLOCKED)
+
+Record: `GENERALIZATION_4_ENGINEERING_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4_GROUND_TRUTH.json`,
+`GENERALIZATION_4_COMPARISON_EVIDENCE.json`, `snapshots/generalization_4/`.
+
+- Read-only audit of the unchanged 19-set / 469-page / 2,453-annotation baseline.
+  No production source, schema, configuration or installed data changed.
+- Separated the three binding stages. Of 82 supported native dimensions, all have
+  two reconstructed terminations and explicit scale agreement; 20 have a unique
+  structural return stroke at both ends, 62 have no structural boundary at one
+  end, and 0 carry a persisted value-independent engineering identity.
+- Audited all same-value candidates: 11 cross-page pairs and 5 same-page groups
+  (1624×4, 371×4, 1180×2, 2155×2, 45×2). None was admitted by value alone.
+  `case-USK24030047` page 5 assigns two non-congruent gable sections to one merged
+  view (section-cluster Jaccard 0.6984); `case-USK23020107` identifiers are
+  control-glyph data from a Type0 Identity-H subset with no ToUnicode map.
+- Proved one real equality at the unchanged comparator level: two archive
+  submissions of the same drawing in `case-USK23070155` have the same printed
+  project number and drawing title, same 1:50 scale, different printed dates and
+  source files, page-structure Jaccard 0.9563, and the identical 1445 mm dimension
+  line/boundaries. `skill_dimension.compare_dimension_pairs` returns one `equal`
+  pair and no conflict.
+- The comparison is **not integrated into the running application**. Both pages
+  are persisted as `identity_source=none`; no production correspondence adapter
+  supplies the duplicate-layout identity, and the cross-revision adapter requires
+  a printed drawing number/revision that these sheets do not carry. The app still
+  reports 0 comparisons.
+- Verdict: **IMPLEMENTATION BLOCKED** on production integration. The comparator
+  result is proven; the next task is conservative identity promotion for
+  project + drawing title + scale + date, followed by a duplicate-submission
+  layout adapter through the existing comparison path.
+
 ## DRAWING-GENERALIZATION-3R — ROTATION, OCR RETENTION AND NATIVE VIEWER (2026-11-06, UNRELEASED)
 
 Records: `GENERALIZATION_3R_CLOSURE.md`,

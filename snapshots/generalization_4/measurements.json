@@ -1,0 +1,5268 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4 read-only subject-binding gap audit",
+  "analysis_root": "C:\\Users\\goe\\Build\\drawing-corpus\\generalization-1\\analysis\\baseline-final",
+  "engine_source": "unchanged production source (no code change in this increment)",
+  "totals": {
+    "annotations": 2453,
+    "comparison_eligible": 0,
+    "chains": 0,
+    "comparisons": 0,
+    "same_value_cross_page_pairs": 11,
+    "same_value_pairs_with_shared_identity": 0,
+    "status:observed": 1610,
+    "status:refused": 220,
+    "status:supported": 82,
+    "blocking:subject_binding": 62,
+    "blocking:engineering_identity": 20,
+    "boundary:no_structural_boundary": 62,
+    "boundary:unique_structural_boundary": 20,
+    "identity:unproven": 82,
+    "status:ambiguous": 536,
+    "status:partial": 5
+  },
+  "result": {
+    "admitted_new_engineering_comparisons": 0,
+    "status": "blocked",
+    "blocking_stage": "engineering_identity",
+    "statement": "Annotation binding and printed values are recoverable, but no located native dimension in the real corpus carries a value-independent engineering subject identity that is shared with a second qualified view, sheet or revision. Same printed values are therefore never admitted as comparisons."
+  },
+  "cases": [
+    {
+      "case_id": "case-0-51",
+      "pages": 21,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-123-64",
+      "pages": 10,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-157-85",
+      "pages": 6,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-205-65",
+      "pages": 12,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-279-62",
+      "pages": 10,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-332-67",
+      "pages": 12,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-440-83",
+      "pages": 17,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-613-94",
+      "pages": 14,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-732-91",
+      "pages": 17,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-747-95",
+      "pages": 12,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-89-87",
+      "pages": 15,
+      "annotations": 0,
+      "annotations_by_status": {},
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-USK23020107",
+      "pages": 39,
+      "annotations": 112,
+      "annotations_by_status": {
+        "observed": 79,
+        "refused": 5,
+        "supported": 28
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [
+        {
+          "annotation_key": "e2a704f699dbb9896480ed805bc611407aa72244481c132c3e1f1c869c900ae6",
+          "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+          "printed_text": "198",
+          "printed_value": 198.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2234.62,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2245.78,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "470ae2b4cb9edd3cc0ea32a2",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "48555dfd281adab73c8ceed172c15d7b72b877bba4c7c633cf67cab8d8f64b22",
+          "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+          "printed_text": "742",
+          "printed_value": 742.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1226.782,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1268.902,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "470ae2b4cb9edd3cc0ea32a2",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "7dfd9e5f6356391ce402a1aec59117e08089b817153cf3ea6f956c74087e98e9",
+          "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+          "printed_text": "787",
+          "printed_value": 787.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2201.26,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2245.78,
+                "candidates": [
+                  {
+                    "coordinate": 2245.78,
+                    "length_pt": 288.601,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1080.5021,
+                      "y0": 2245.78,
+                      "x1": 791.9011,
+                      "y1": 2245.78,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 15473,
+                      "item": 0,
+                      "seqno": 15488,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "470ae2b4cb9edd3cc0ea32a2",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "fa21e6d9ceb9d2f87c0055661115db33b7587bb7ee006d84d4e9718f66235317",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "5500",
+          "printed_value": 5500.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 379.536,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 691.299,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "05b7d90e2b2ba916d6b11ad43781a2796bcc8a2403921066e764bbe86de1f686",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "6574",
+          "printed_value": 6574.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1040.257,
+                "candidates": [
+                  {
+                    "coordinate": 1040.257,
+                    "length_pt": 66.48,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1480.823,
+                      "y0": 1040.2571,
+                      "x1": 1414.343,
+                      "y1": 1040.2571,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22481,
+                      "item": 1,
+                      "seqno": 22681,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1412.978,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8ea42681fbcc0d4d80558a3c85bc01e9ebb88b6db32c94637a81c625673f6b45",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "12754",
+          "printed_value": 12754.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1412.978,
+                "candidates": [
+                  {
+                    "coordinate": 1412.977,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1467.5031,
+                      "y0": 1412.9771,
+                      "x1": 1461.863,
+                      "y1": 1412.9771,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22583,
+                      "item": 0,
+                      "seqno": 22798,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2136.1,
+                "candidates": [
+                  {
+                    "coordinate": 2135.979,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1467.5031,
+                      "y0": 2135.979,
+                      "x1": 1461.863,
+                      "y1": 2135.979,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22582,
+                      "item": 0,
+                      "seqno": 22797,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "e43b0770bbd279d96941dac99cd06e015db174faada1eed72591be68f78e96a3",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "1331",
+          "printed_value": 1331.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2136.1,
+                "candidates": [
+                  {
+                    "coordinate": 2135.979,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1467.5031,
+                      "y0": 2135.979,
+                      "x1": 1461.863,
+                      "y1": 2135.979,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22582,
+                      "item": 0,
+                      "seqno": 22797,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2211.58,
+                "candidates": [
+                  {
+                    "coordinate": 2211.58,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1468.8231,
+                      "y0": 2211.5798,
+                      "x1": 1463.1831,
+                      "y1": 2211.5798,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22494,
+                      "item": 2,
+                      "seqno": 22697,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "ced6937f4d7e7d0fb9a14d668f80016ba3040fa24914baf9ed9cfe70dc7c6723",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "1714",
+          "printed_value": 1714.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2211.58,
+                "candidates": [
+                  {
+                    "coordinate": 2211.58,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1468.8231,
+                      "y0": 2211.5798,
+                      "x1": 1463.1831,
+                      "y1": 2211.5798,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 22494,
+                      "item": 2,
+                      "seqno": 22697,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2308.78,
+                "candidates": [
+                  {
+                    "coordinate": 2308.78,
+                    "length_pt": 67.92,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1401.5031,
+                      "y0": 2308.78,
+                      "x1": 1469.4231,
+                      "y1": 2308.78,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 11057,
+                      "item": 0,
+                      "seqno": 11156,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "db6ceb73e4b08fb6a62a15c0d438b8cde67a94d181606c8dc709b20ed031ec48",
+          "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+          "printed_text": "16297",
+          "printed_value": 16297.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 181.891,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1105.778,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a90c50861eabd7a454df9b87",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "9efeeabab42bb1ed2e768d4e45e2c7e61ef646e9640b82cdede10700b9b36403",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "822",
+          "printed_value": 822.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2067.939,
+                "candidates": [
+                  {
+                    "coordinate": 2067.939,
+                    "length_pt": 603.241,
+                    "segment": {
+                      "k": "s",
+                      "x0": 731.541,
+                      "y0": 2067.939,
+                      "x1": 1334.782,
+                      "y1": 2067.939,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 30633,
+                      "item": 0,
+                      "seqno": 30650,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2114.619,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b711a8b9d9b54549513d20236508612cb41a31a9c60fcfc011ca2f36fe1c7349",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "750",
+          "printed_value": 750.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1275.263,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1317.743,
+                "candidates": [
+                  {
+                    "coordinate": 1317.743,
+                    "length_pt": 198.96,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1317.743,
+                      "y0": 1141.2981,
+                      "x1": 1317.743,
+                      "y1": 1340.2581,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 5042,
+                      "item": 0,
+                      "seqno": 5046,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "994853444966aa01d532be756bd322e1a1988f552006488f4fab6348f0aaa735",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "1760",
+          "printed_value": 1760.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1141.298,
+                "candidates": [
+                  {
+                    "coordinate": 1141.298,
+                    "length_pt": 85.08,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1232.6631,
+                      "y0": 1141.298,
+                      "x1": 1317.743,
+                      "y1": 1141.298,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 19305,
+                      "item": 0,
+                      "seqno": 19309,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1241.138,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "ab89e816b222ff38d77ec5f7c4ed6d60243b59a35ccf775f19d7ce4c79f8d681",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "8185",
+          "printed_value": 8185.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 253.298,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 717.464,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "27d79cce661eed8253e642fe6369d7e1907ec398f73f434c5cc8d2d42d5a11ce",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "4216",
+          "printed_value": 4216.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1107.217,
+                "candidates": [
+                  {
+                    "coordinate": 1107.218,
+                    "length_pt": 5.76,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1347.2629,
+                      "y0": 1107.218,
+                      "x1": 1341.5029,
+                      "y1": 1107.218,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34179,
+                      "item": 0,
+                      "seqno": 34293,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1346.019,
+                "candidates": [
+                  {
+                    "coordinate": 1346.258,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1335.863,
+                      "y0": 1346.2581,
+                      "x1": 1341.5031,
+                      "y1": 1346.2581,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34182,
+                      "item": 0,
+                      "seqno": 34297,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "94e0c09d38d61e20c9b85448652bc8dcbccd5bc5d62c62d30e7a5526a32f8337",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "6877",
+          "printed_value": 6877.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 717.464,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1107.218,
+                "candidates": [
+                  {
+                    "coordinate": 1107.217,
+                    "length_pt": 5.76,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1341.5031,
+                      "y0": 1107.217,
+                      "x1": 1347.2631,
+                      "y1": 1107.217,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34182,
+                      "item": 2,
+                      "seqno": 34297,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "ce8b0161599122d9d085a9e4123af40f91e9a1e76e9528aa48541890a22d59d8",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "5192",
+          "printed_value": 5192.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1346.019,
+                "candidates": [
+                  {
+                    "coordinate": 1346.258,
+                    "length_pt": 5.64,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1335.863,
+                      "y0": 1346.2581,
+                      "x1": 1341.5031,
+                      "y1": 1346.2581,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34182,
+                      "item": 0,
+                      "seqno": 34297,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1640.499,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "a125e80494c430f61e097d2651382ad005b3318a8e5a6d71fda958751dc13fb8",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "7541",
+          "printed_value": 7541.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1640.499,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2067.94,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "a11c88f407371af66f509474eea7d3b3b9630a9e4205da2bf24e872d8f52ce24",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "2104",
+          "printed_value": 2104.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1971.579,
+                "candidates": [
+                  {
+                    "coordinate": 1971.579,
+                    "length_pt": 286.922,
+                    "segment": {
+                      "k": "s",
+                      "x0": 444.621,
+                      "y0": 1971.579,
+                      "x1": 731.543,
+                      "y1": 1971.579,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 30702,
+                      "item": 0,
+                      "seqno": 30719,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2090.859,
+                "candidates": [
+                  {
+                    "coordinate": 2092.659,
+                    "length_pt": 19.8,
+                    "segment": {
+                      "k": "s",
+                      "x0": 629.541,
+                      "y0": 2092.6589,
+                      "x1": 609.741,
+                      "y1": 2092.6589,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 31288,
+                      "item": 0,
+                      "seqno": 31314,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "cf5ade620917c7d279d53bc03be65f7fe5ea3962ffa4b3cba94fe72a0519b8cb",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "1161",
+          "printed_value": 1161.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 665.54,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 731.421,
+                "candidates": [
+                  {
+                    "coordinate": 731.541,
+                    "length_pt": 96.36,
+                    "segment": {
+                      "k": "s",
+                      "x0": 731.541,
+                      "y0": 1971.579,
+                      "x1": 731.541,
+                      "y1": 2067.939,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 30651,
+                      "item": 0,
+                      "seqno": 30668,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "3bc1483813e5301b3d6bbbdb99a669462d6d0e7b003fa44bd46a063eb953c067",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "6574",
+          "printed_value": 6574.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 289.294,
+                "candidates": [
+                  {
+                    "coordinate": 289.294,
+                    "length_pt": 66.48,
+                    "segment": {
+                      "k": "s",
+                      "x0": 824.541,
+                      "y0": 289.2939,
+                      "x1": 758.061,
+                      "y1": 289.2939,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34079,
+                      "item": 1,
+                      "seqno": 34178,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 662.015,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "4a7d83adadae6bac5d1622d64d4b92ce3c4108bfa541725035c908b11e3f49b1",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "12754",
+          "printed_value": 12754.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 662.015,
+                "candidates": [
+                  {
+                    "coordinate": 662.016,
+                    "length_pt": 5.761,
+                    "segment": {
+                      "k": "s",
+                      "x0": 811.2241,
+                      "y0": 662.0161,
+                      "x1": 805.4631,
+                      "y1": 662.0161,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34186,
+                      "item": 0,
+                      "seqno": 34301,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1385.139,
+                "candidates": [
+                  {
+                    "coordinate": 1385.019,
+                    "length_pt": 5.761,
+                    "segment": {
+                      "k": "s",
+                      "x0": 811.2241,
+                      "y0": 1385.019,
+                      "x1": 805.4631,
+                      "y1": 1385.019,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34185,
+                      "item": 0,
+                      "seqno": 34300,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8f8c4f5d4ae5313e8a155a3df3ba1d1a1cf387cd5b73aacb208d9673106b4f4b",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "1331",
+          "printed_value": 1331.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1385.139,
+                "candidates": [
+                  {
+                    "coordinate": 1385.019,
+                    "length_pt": 5.761,
+                    "segment": {
+                      "k": "s",
+                      "x0": 811.2241,
+                      "y0": 1385.019,
+                      "x1": 805.4631,
+                      "y1": 1385.019,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34185,
+                      "item": 0,
+                      "seqno": 34300,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1460.499,
+                "candidates": [
+                  {
+                    "coordinate": 1460.498,
+                    "length_pt": 5.641,
+                    "segment": {
+                      "k": "s",
+                      "x0": 812.543,
+                      "y0": 1460.4979,
+                      "x1": 806.902,
+                      "y1": 1460.4979,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34096,
+                      "item": 2,
+                      "seqno": 34198,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "c7de9ea65d0a285bcdbb0334d03ec2494b38fcd77e748be60b89431972bbf383",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "1714",
+          "printed_value": 1714.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1460.499,
+                "candidates": [
+                  {
+                    "coordinate": 1460.498,
+                    "length_pt": 5.641,
+                    "segment": {
+                      "k": "s",
+                      "x0": 812.543,
+                      "y0": 1460.4979,
+                      "x1": 806.902,
+                      "y1": 1460.4979,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 34096,
+                      "item": 2,
+                      "seqno": 34198,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1557.698,
+                "candidates": [
+                  {
+                    "coordinate": 1557.698,
+                    "length_pt": 68.04,
+                    "segment": {
+                      "k": "s",
+                      "x0": 745.103,
+                      "y0": 1557.698,
+                      "x1": 813.143,
+                      "y1": 1557.698,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 25565,
+                      "item": 0,
+                      "seqno": 25574,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "a9c11f206c6d945727b0a42ba9cd7de2c18741cf05188af6cc58330337198b54",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "789",
+          "printed_value": 789.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2067.94,
+                "candidates": [
+                  {
+                    "coordinate": 2067.939,
+                    "length_pt": 603.241,
+                    "segment": {
+                      "k": "s",
+                      "x0": 731.541,
+                      "y0": 2067.939,
+                      "x1": 1334.782,
+                      "y1": 2067.939,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 30633,
+                      "item": 0,
+                      "seqno": 30650,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2112.7,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "9bc4ba55426a60c398f2792fd6a8e5669f7c3525904b2781036cccecd6f4e142",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "2741",
+          "printed_value": 2741.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 864.503,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1019.902,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "45b975c95f968bd92f8fe2687c85489a9994cfea1b659594392c1c50f26c7121",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "760",
+          "printed_value": 760.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 64.769,
+                "candidates": [
+                  {
+                    "coordinate": 64.768,
+                    "length_pt": 273.241,
+                    "segment": {
+                      "k": "s",
+                      "x0": 915.502,
+                      "y0": 64.7681,
+                      "x1": 1188.743,
+                      "y1": 64.7681,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 12902,
+                      "item": 1,
+                      "seqno": 12906,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 107.85,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "fdc4dc9191dbea11ad73d6b2cbd0974ad921c5316ace13916bbd278b03403aba",
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "printed_text": "1392",
+          "printed_value": 1392.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2067.939,
+                "candidates": [
+                  {
+                    "coordinate": 2067.939,
+                    "length_pt": 603.241,
+                    "segment": {
+                      "k": "s",
+                      "x0": 731.541,
+                      "y0": 2067.939,
+                      "x1": 1334.782,
+                      "y1": 2067.939,
+                      "style": "solid",
+                      "w": 0.6,
+                      "path": 30633,
+                      "item": 0,
+                      "seqno": 30650,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2146.899,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "20d37804a9848ef44ce85ef9",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "0b733eb046a0c0f53208a350e1f5c87661788920f1601e26c1f3c62129863b8a",
+          "page_uid": "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75",
+          "printed_text": "787",
+          "printed_value": 787.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2192.5,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 2237.02,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "b6a99b9b6716384af044520b",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        }
+      ],
+      "supported_blocking_stage_counts": {
+        "subject_binding": 20,
+        "engineering_identity": 8
+      },
+      "supported_structural_boundary_counts": {
+        "no_structural_boundary": 20,
+        "unique_structural_boundary": 8
+      },
+      "supported_identity_counts": {
+        "unproven": 28
+      },
+      "same_value_cross_page_pairs": [
+        {
+          "value": 787.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "7dfd9e5f6356391ce402a1aec59117e08089b817153cf3ea6f956c74087e98e9",
+            "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+            "view_key": "470ae2b4cb9edd3cc0ea32a2",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "0b733eb046a0c0f53208a350e1f5c87661788920f1601e26c1f3c62129863b8a",
+            "page_uid": "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75",
+            "view_key": "b6a99b9b6716384af044520b",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 6574.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "05b7d90e2b2ba916d6b11ad43781a2796bcc8a2403921066e764bbe86de1f686",
+            "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+            "view_key": "a90c50861eabd7a454df9b87",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "3bc1483813e5301b3d6bbbdb99a669462d6d0e7b003fa44bd46a063eb953c067",
+            "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+            "view_key": "20d37804a9848ef44ce85ef9",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 12754.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "8ea42681fbcc0d4d80558a3c85bc01e9ebb88b6db32c94637a81c625673f6b45",
+            "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+            "view_key": "a90c50861eabd7a454df9b87",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "4a7d83adadae6bac5d1622d64d4b92ce3c4108bfa541725035c908b11e3f49b1",
+            "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+            "view_key": "20d37804a9848ef44ce85ef9",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 1331.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "e43b0770bbd279d96941dac99cd06e015db174faada1eed72591be68f78e96a3",
+            "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+            "view_key": "a90c50861eabd7a454df9b87",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "8f8c4f5d4ae5313e8a155a3df3ba1d1a1cf387cd5b73aacb208d9673106b4f4b",
+            "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+            "view_key": "20d37804a9848ef44ce85ef9",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 1714.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "ced6937f4d7e7d0fb9a14d668f80016ba3040fa24914baf9ed9cfe70dc7c6723",
+            "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+            "view_key": "a90c50861eabd7a454df9b87",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "c7de9ea65d0a285bcdbb0334d03ec2494b38fcd77e748be60b89431972bbf383",
+            "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+            "view_key": "20d37804a9848ef44ce85ef9",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        }
+      ]
+    },
+    {
+      "case_id": "case-USK23050295",
+      "pages": 2,
+      "annotations": 3,
+      "annotations_by_status": {
+        "observed": 2,
+        "refused": 1
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-USK23070155",
+      "pages": 75,
+      "annotations": 1713,
+      "annotations_by_status": {
+        "ambiguous": 34,
+        "observed": 1458,
+        "partial": 5,
+        "refused": 205,
+        "supported": 11
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [
+        {
+          "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+          "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+          "printed_text": "1445",
+          "printed_value": 1445.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2387.92,
+                "candidates": [
+                  {
+                    "coordinate": 2387.92,
+                    "length_pt": 14.52,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1245.7198,
+                      "y0": 2387.9199,
+                      "x1": 1260.2399,
+                      "y1": 2387.9199,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 1376,
+                      "item": 0,
+                      "seqno": 1552,
+                      "layer": "0-MÁLSETNING"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2469.82,
+                "candidates": [
+                  {
+                    "coordinate": 2469.82,
+                    "length_pt": 788.04,
+                    "segment": {
+                      "k": "s",
+                      "x0": 843.1799,
+                      "y0": 2469.8201,
+                      "x1": 1631.2198,
+                      "y1": 2469.8201,
+                      "style": "solid",
+                      "w": 0.3,
+                      "path": 1267,
+                      "item": 7,
+                      "seqno": 1387,
+                      "layer": "P-VÚ-AREA OF OPERATION"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "f0c5f428cba162ec94ff81e1",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+          "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+          "printed_text": "1445",
+          "printed_value": 1445.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 2387.92,
+                "candidates": [
+                  {
+                    "coordinate": 2387.92,
+                    "length_pt": 14.52,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1245.7198,
+                      "y0": 2387.9199,
+                      "x1": 1260.2399,
+                      "y1": 2387.9199,
+                      "style": "solid",
+                      "w": 0.36,
+                      "path": 1493,
+                      "item": 0,
+                      "seqno": 1669,
+                      "layer": "0-MÁLSETNING"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 2469.82,
+                "candidates": [
+                  {
+                    "coordinate": 2469.82,
+                    "length_pt": 788.04,
+                    "segment": {
+                      "k": "s",
+                      "x0": 843.1799,
+                      "y0": 2469.8201,
+                      "x1": 1631.2198,
+                      "y1": 2469.8201,
+                      "style": "solid",
+                      "w": 0.3,
+                      "path": 1384,
+                      "item": 7,
+                      "seqno": 1504,
+                      "layer": "P-VÚ-AREA OF OPERATION"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "8e96fdecc47dcfc18e4b50a4",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "bc1f30bbaca42379518ba0ee3edfe0a40e87c7ae49759297c529f4ee85ac9556",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "770",
+          "printed_value": 770.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1149.6,
+                "candidates": [
+                  {
+                    "coordinate": 1149.6,
+                    "length_pt": 129.24,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1149.5999,
+                      "y0": 1619.6801,
+                      "x1": 1149.5999,
+                      "y1": 1748.92,
+                      "style": "solid",
+                      "w": 0.3,
+                      "path": 2105,
+                      "item": 0,
+                      "seqno": 2190,
+                      "layer": "P-VÚ-AREA OF OPERATION"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1197.78,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8e49a04269cea6f6796ffbf826f3e8ae55f767d8f2f7bd44c8065c3d3178356d",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "1450",
+          "printed_value": 1450.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1149.6,
+                "candidates": [
+                  {
+                    "coordinate": 1149.6,
+                    "length_pt": 51.06,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1149.6,
+                      "y0": 1443.4,
+                      "x1": 1149.6,
+                      "y1": 1392.3401,
+                      "style": "solid",
+                      "w": 0.54,
+                      "path": 1922,
+                      "item": 0,
+                      "seqno": 1940,
+                      "layer": "REF-23022-H1|útveggir"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1236.36,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8c76a7c714f31c89364762f423a356d5d292de24526c4d33aeb57821e36b27ac",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "1090",
+          "printed_value": 1090.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1684.3,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1748.92,
+                "candidates": [
+                  {
+                    "coordinate": 1748.92,
+                    "length_pt": 347.04,
+                    "segment": {
+                      "k": "s",
+                      "x0": 911.16,
+                      "y0": 1748.92,
+                      "x1": 1258.2,
+                      "y1": 1748.92,
+                      "style": "solid",
+                      "w": 0.54,
+                      "path": 573,
+                      "item": 0,
+                      "seqno": 577,
+                      "layer": "REF-23022-H1|útveggir"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "397e32a9adc307f024e7fb05664a9cf86f284a0b6e7e59515e8ae3e0428a5965",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "1350",
+          "printed_value": 1350.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1273.24,
+                "candidates": [
+                  {
+                    "coordinate": 1273.24,
+                    "length_pt": 510.54,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1331.58,
+                      "y0": 1273.2401,
+                      "x1": 1842.1199,
+                      "y1": 1273.2401,
+                      "style": "solid",
+                      "w": 0.3,
+                      "path": 2106,
+                      "item": 8,
+                      "seqno": 2191,
+                      "layer": "P-VÚ-AREA OF OPERATION"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1352.62,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "5793e66179eacab8c10b07e66eb3c6cf284b1ad10da58e54f60cf3bda62cc914",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "152",
+          "printed_value": 152.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1855.62,
+                "candidates": [
+                  {
+                    "coordinate": 1855.62,
+                    "length_pt": 146.28,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1855.6199,
+                      "y0": 1276.1201,
+                      "x1": 1855.6199,
+                      "y1": 1422.4001,
+                      "style": "solid",
+                      "w": 1.14,
+                      "path": 2505,
+                      "item": 0,
+                      "seqno": 2794,
+                      "layer": "P-VÚ-LAGNIR"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1864.2,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "f9b39805048b7e2300551af60ff0c982a82b7923b6d88c104dd82999bca808af",
+          "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+          "printed_text": "170",
+          "printed_value": 170.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1864.2,
+                "candidates": [
+                  {
+                    "coordinate": 1864.2,
+                    "length_pt": 168.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1864.1998,
+                      "y0": 1532.6201,
+                      "x1": 1864.1998,
+                      "y1": 1700.7401,
+                      "style": "solid",
+                      "w": 1.14,
+                      "path": 2454,
+                      "item": 1,
+                      "seqno": 2715,
+                      "layer": "P-VÚ-LAGNIR"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1873.86,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "a33856d4721a37441c7de117",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "7bc7b64c679bd1a34bb8b910d72c119e641101a82969342954f1e6829d6a1395",
+          "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+          "printed_text": "1420",
+          "printed_value": 1420.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1149.6,
+                "candidates": [
+                  {
+                    "coordinate": 1149.6,
+                    "length_pt": 52.44,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1149.6,
+                      "y0": 1696.48,
+                      "x1": 1149.6,
+                      "y1": 1748.9199,
+                      "style": "solid",
+                      "w": 0.54,
+                      "path": 880,
+                      "item": 0,
+                      "seqno": 890,
+                      "layer": "REF-23022-H1|útveggir"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1234.62,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "edfa0014f2ae765070398e2c",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "fd8d75cf5ac832c8d7b32b3c8944a9e2100a739cfa0609732a697cd2fa80b15b",
+          "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+          "printed_text": "1261",
+          "printed_value": 1261.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1674.64,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1746.1,
+                "candidates": [
+                  {
+                    "coordinate": 1746.1,
+                    "length_pt": 478.5,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1416.5999,
+                      "y0": 1746.1001,
+                      "x1": 1895.0999,
+                      "y1": 1746.1001,
+                      "style": "solid",
+                      "w": 1.14,
+                      "path": 2841,
+                      "item": 0,
+                      "seqno": 3134,
+                      "layer": "P-VÚ-LAGNIR"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "edfa0014f2ae765070398e2c",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "c83c2c37f08b09920492fc0d66c862190311aec8d7a046841ead2d47c2df7e69",
+          "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+          "printed_text": "1350",
+          "printed_value": 1350.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 50,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1273.24,
+                "candidates": [
+                  {
+                    "coordinate": 1273.24,
+                    "length_pt": 493.56,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1331.58,
+                      "y0": 1273.2401,
+                      "x1": 1825.1399,
+                      "y1": 1273.2401,
+                      "style": "solid",
+                      "w": 0.3,
+                      "path": 2474,
+                      "item": 6,
+                      "seqno": 2581,
+                      "layer": "P-VÚ-AREA OF OPERATION"
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1352.62,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "edfa0014f2ae765070398e2c",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        }
+      ],
+      "supported_blocking_stage_counts": {
+        "engineering_identity": 2,
+        "subject_binding": 9
+      },
+      "supported_structural_boundary_counts": {
+        "unique_structural_boundary": 2,
+        "no_structural_boundary": 9
+      },
+      "supported_identity_counts": {
+        "unproven": 11
+      },
+      "same_value_cross_page_pairs": [
+        {
+          "value": 1445.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+            "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+            "view_key": "f0c5f428cba162ec94ff81e1",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+            "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+            "view_key": "8e96fdecc47dcfc18e4b50a4",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 1350.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "397e32a9adc307f024e7fb05664a9cf86f284a0b6e7e59515e8ae3e0428a5965",
+            "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+            "view_key": "a33856d4721a37441c7de117",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "c83c2c37f08b09920492fc0d66c862190311aec8d7a046841ead2d47c2df7e69",
+            "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+            "view_key": "edfa0014f2ae765070398e2c",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        }
+      ]
+    },
+    {
+      "case_id": "case-USK23080234",
+      "pages": 35,
+      "annotations": 188,
+      "annotations_by_status": {
+        "ambiguous": 176,
+        "observed": 5,
+        "refused": 7
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-USK23100364",
+      "pages": 45,
+      "annotations": 26,
+      "annotations_by_status": {
+        "ambiguous": 12,
+        "observed": 14
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-USK24020089",
+      "pages": 31,
+      "annotations": 161,
+      "annotations_by_status": {
+        "ambiguous": 126,
+        "observed": 35
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    },
+    {
+      "case_id": "case-USK24030047",
+      "pages": 20,
+      "annotations": 248,
+      "annotations_by_status": {
+        "ambiguous": 186,
+        "observed": 17,
+        "refused": 2,
+        "supported": 43
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [
+        {
+          "annotation_key": "dfe601f93cd133f0a3dd71099e156f275baf30da87f1bfc61bd05cd27b482a00",
+          "page_uid": "0219d5ee429b91d0c5780713c7aec55595ae8c307d7f9b761ed26ec5a65cb56d",
+          "printed_text": "1146",
+          "printed_value": 1146.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1204.2,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1366.62,
+                "candidates": [
+                  {
+                    "coordinate": 1366.62,
+                    "length_pt": 75.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 344.7,
+                      "y0": 1366.62,
+                      "x1": 419.82,
+                      "y1": 1366.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 345,
+                      "item": 0,
+                      "seqno": 350,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "5311e0d005d80cea0c3561a0",
+          "view_assignment": "local_declaration",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "ee8aa6a2aa155335ca970b33dade13208da3ea484144c5d503e17257efa2a453",
+          "page_uid": "517008c72e280b77e914302c326909637c4ca970233caab0df1728cfeefef65f",
+          "printed_text": "100",
+          "printed_value": 100.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 901.92,
+                "candidates": [
+                  {
+                    "coordinate": 901.92,
+                    "length_pt": 95.16,
+                    "segment": {
+                      "k": "s",
+                      "x0": 901.92,
+                      "y0": 798.36,
+                      "x1": 901.92,
+                      "y1": 703.2,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1213,
+                      "item": 0,
+                      "seqno": 1229,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 916.08,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "181520e5356cacb3d5b1ff8f",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b4cfc249261cb80b2fd81dd404cf83c5ec7dbb07262fb606570b1acf619dac10",
+          "page_uid": "517008c72e280b77e914302c326909637c4ca970233caab0df1728cfeefef65f",
+          "printed_text": "120",
+          "printed_value": 120.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 901.92,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 918.9,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "181520e5356cacb3d5b1ff8f",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "e465b2a4ae52b4edaa3d56b55bc3727227db093a32fb65686d060674e4bb490b",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "145",
+          "printed_value": 145.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 464.4,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 505.5,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "87f6d0501382d2ec7d3e9edc",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "6b03abbb67c52d946d0b72ce9c10e823a6a5f62fea2d2e3107387178fb2d678d",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 454.62,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 467.4,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "87f6d0501382d2ec7d3e9edc",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b519afe546ea7f20c7f5e4fcd598a81e330497ea9d92ea83763eb8143e32e816",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "70",
+          "printed_value": 70.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 457.44,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 477.3,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "87f6d0501382d2ec7d3e9edc",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "231abc0913fadb63a3b6d16bf8fa0b7f6d1849c0301d682549dbb0e10effed3b",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "90",
+          "printed_value": 90.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 454.62,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 480.12,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "87f6d0501382d2ec7d3e9edc",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "9711919dcde0a67da7808ffed4ac54a01d9af1738ee2e4f0865836c1bb1554f3",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 467.4,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 480.12,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "87f6d0501382d2ec7d3e9edc",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "364fe32c8e578eda9f80017db457bd229e69431b5a4c241875b04bf1fadb648f",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "110",
+          "printed_value": 110.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 474.3,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 505.5,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "fe1c35aec3670e9a31d2c61a8aca2ab6b0f13a4594c55d9e9c01b46a6444ae17",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "35",
+          "printed_value": 35.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 464.4,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 474.3,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 459.66,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 472.44,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 472.44,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 485.22,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "1ed984d8660de5dca84450ce7e8980ea5b1561ff9e0f1a956b73e6e03c3a0123",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "30",
+          "printed_value": 30.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 660.18,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 668.7,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "a7b3e06c0ca7ed7372165bc3a22d6e7a2f7a8c1930b9511face2d3a694f5afd4",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "200",
+          "printed_value": 200.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 650.28,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 706.98,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "0063f5c3c9bbd4737f08fc795c8a537ea2a82a291c4eff57fd78bcdbf864454e",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "70",
+          "printed_value": 70.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 668.7,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 688.56,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "193df67b8ec88e3d05292c45276bd5a50e9c35b05a0a367c84a4d42599dda411",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "30",
+          "printed_value": 30.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 688.56,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 697.08,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "7769b1b18f3ac4b512445730079b6bd96cff58151448758a2b924a790ea942ef",
+          "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+          "printed_text": "90",
+          "printed_value": 90.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 10,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 459.66,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 485.22,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "dddd235a235e5669ddfe35ae",
+          "view_assignment": "local_scale_agreement",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "be07531ba73f7898110161c982d95be51e60e82f60fb9d907bd048bf6cfc7ba4",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1015",
+          "printed_value": 1015.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 944.58,
+                "candidates": [
+                  {
+                    "coordinate": 944.58,
+                    "length_pt": 175.68,
+                    "segment": {
+                      "k": "s",
+                      "x0": 944.58,
+                      "y0": 1320.0601,
+                      "x1": 944.58,
+                      "y1": 1144.3801,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1590,
+                      "item": 0,
+                      "seqno": 1608,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1088.46,
+                "candidates": [
+                  {
+                    "coordinate": 1088.46,
+                    "length_pt": 466.62,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1088.46,
+                      "y0": 1558.38,
+                      "x1": 1088.46,
+                      "y1": 1091.76,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1582,
+                      "item": 0,
+                      "seqno": 1600,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "d6031e5127eebca9474af9f8d8caaeb9b736901332cad4c3043ac3465f38832f",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "922",
+          "printed_value": 922.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 957.72,
+                "candidates": [
+                  {
+                    "coordinate": 957.72,
+                    "length_pt": 361.38,
+                    "segment": {
+                      "k": "s",
+                      "x0": 957.72,
+                      "y0": 807.0,
+                      "x1": 957.72,
+                      "y1": 445.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1781,
+                      "item": 0,
+                      "seqno": 1799,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1088.46,
+                "candidates": [
+                  {
+                    "coordinate": 1088.46,
+                    "length_pt": 466.62,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1088.46,
+                      "y0": 859.62,
+                      "x1": 1088.46,
+                      "y1": 393.0,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1774,
+                      "item": 0,
+                      "seqno": 1792,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "a794e0dbe4cdd213edee8384fa9f20d76fda8ba2c31e037a2020aecbc66f9a30",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "580",
+          "printed_value": 580.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 409.02,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 491.16,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "0d8a9bcdb5ede759a5a88992dca63fb4f335d5c2b460a93905e59eac45861c33",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "454",
+          "printed_value": 454.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 183.12,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 247.56,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1321.86,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1328.28,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "45",
+          "printed_value": 45.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": true,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 623.1,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 629.52,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": "measured_extent_along_annotation_axis"
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b0e2598ee1aa027cee1aadb6493918d04f2ca3c2d3ae12e84a78671100d24a40",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1624",
+          "printed_value": 1624.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1091.76,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1321.86,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "2f0f43ce9ef52e90e6e41b3352dbe0251724098394315569c61c5ec756741233",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1624",
+          "printed_value": 1624.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1328.28,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1558.38,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "991df03b5f0304ea4b4a490bd81fab57ae72004240b6153b0d2bdf57112850bc",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1624",
+          "printed_value": 1624.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 393.0,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 623.1,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "fe60cf7f68324f557c51078696299f79bdecf2866ac1db1621d58c7afb1b776e",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1624",
+          "printed_value": 1624.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 629.52,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 859.62,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "29b4ed43a411072ee3eb7e41e6c739a3cebf97b48680562fd14e9b25112da097",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1180",
+          "printed_value": 1180.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 615.84,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 783.06,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "048ef73b2b974edc5aa70fd505a75d49cecf0c5ff661b51c5bb597bea042433a",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1180",
+          "printed_value": 1180.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 615.84,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 783.06,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "870b5c60946e4d7dd911e031006349654f707933d98a9892ca385f00393b1f20",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1934",
+          "printed_value": 1934.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 670.44,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 944.58,
+                "candidates": [
+                  {
+                    "coordinate": 944.58,
+                    "length_pt": 175.68,
+                    "segment": {
+                      "k": "s",
+                      "x0": 944.58,
+                      "y0": 1320.0601,
+                      "x1": 944.58,
+                      "y1": 1144.3801,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1590,
+                      "item": 0,
+                      "seqno": 1608,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "9c6fd8f42e1614c948766288e15c933725435b483383dbbc7fb5ca412d9ad3eb",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "2027",
+          "printed_value": 2027.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 670.44,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 957.72,
+                "candidates": [
+                  {
+                    "coordinate": 957.72,
+                    "length_pt": 361.38,
+                    "segment": {
+                      "k": "s",
+                      "x0": 957.72,
+                      "y0": 807.0,
+                      "x1": 957.72,
+                      "y1": 445.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1781,
+                      "item": 0,
+                      "seqno": 1799,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "6dfa093ba459e3c6a6b6a2e29f7a33f6348d4181afeb9aee34e3b3133cfdf6b3",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "371",
+          "printed_value": 371.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1091.76,
+                "candidates": [
+                  {
+                    "coordinate": 1091.76,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1091.76,
+                      "x1": 790.92,
+                      "y1": 1091.76,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1543,
+                      "item": 0,
+                      "seqno": 1561,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1144.38,
+                "candidates": [
+                  {
+                    "coordinate": 1144.38,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1144.38,
+                      "x1": 801.72,
+                      "y1": 1144.38,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1556,
+                      "item": 0,
+                      "seqno": 1574,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "dbfa26dfe6c9010878bca293e9ee2c23142eba32102fdbe75b7d1c81b6282687",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "371",
+          "printed_value": 371.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1505.76,
+                "candidates": [
+                  {
+                    "coordinate": 1505.76,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1505.76,
+                      "x1": 801.72,
+                      "y1": 1505.76,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1559,
+                      "item": 0,
+                      "seqno": 1577,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1558.38,
+                "candidates": [
+                  {
+                    "coordinate": 1558.38,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1558.38,
+                      "x1": 790.92,
+                      "y1": 1558.38,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1526,
+                      "item": 0,
+                      "seqno": 1544,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8fd143e802a7e79784a1b4c1cd7e304f79caa8a02b5d44f2a372e5d5e718d3d0",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "371",
+          "printed_value": 371.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 393.0,
+                "candidates": [
+                  {
+                    "coordinate": 393.0,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 393.0,
+                      "x1": 790.92,
+                      "y1": 393.0,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1739,
+                      "item": 0,
+                      "seqno": 1757,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 445.62,
+                "candidates": [
+                  {
+                    "coordinate": 445.62,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 445.62,
+                      "x1": 801.72,
+                      "y1": 445.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1760,
+                      "item": 0,
+                      "seqno": 1778,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "e1576fe44552437aa57de1b07abcc43a588586b84f445706a6fca032affcfa12",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "371",
+          "printed_value": 371.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 807.0,
+                "candidates": [
+                  {
+                    "coordinate": 807.0,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 807.0,
+                      "x1": 801.72,
+                      "y1": 807.0,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1759,
+                      "item": 0,
+                      "seqno": 1777,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 859.62,
+                "candidates": [
+                  {
+                    "coordinate": 859.62,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 859.62,
+                      "x1": 790.92,
+                      "y1": 859.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1724,
+                      "item": 0,
+                      "seqno": 1742,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "f68d6ef6a01df1770c757e22e215e452076ae6889e81485112cb162b269203c2",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "2550",
+          "printed_value": 2550.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1144.38,
+                "candidates": [
+                  {
+                    "coordinate": 1144.38,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1144.38,
+                      "x1": 801.72,
+                      "y1": 1144.38,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1556,
+                      "item": 0,
+                      "seqno": 1574,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1505.76,
+                "candidates": [
+                  {
+                    "coordinate": 1505.76,
+                    "length_pt": 280.32,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1505.76,
+                      "x1": 801.72,
+                      "y1": 1505.76,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1559,
+                      "item": 0,
+                      "seqno": 1577,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "7cbbf6d7c1d9dedfff0c9e6816165025b8ec547fb3225c5570ac43d447a3fdd8",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1008",
+          "printed_value": 1008.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 801.72,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 944.58,
+                "candidates": [
+                  {
+                    "coordinate": 944.58,
+                    "length_pt": 175.68,
+                    "segment": {
+                      "k": "s",
+                      "x0": 944.58,
+                      "y0": 1320.0601,
+                      "x1": 944.58,
+                      "y1": 1144.3801,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1590,
+                      "item": 0,
+                      "seqno": 1608,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b78d6a24b96faaa23ce13124927e13f31856e40d44da959e128b2af4eec49dbd",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1100",
+          "printed_value": 1100.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 801.72,
+                "candidates": []
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 957.72,
+                "candidates": [
+                  {
+                    "coordinate": 957.72,
+                    "length_pt": 361.38,
+                    "segment": {
+                      "k": "s",
+                      "x0": 957.72,
+                      "y0": 807.0,
+                      "x1": 957.72,
+                      "y1": 445.62,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1781,
+                      "item": 0,
+                      "seqno": 1799,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "8b47fce1b0f5630cf223659a996a506635f1112d63bfc9ce2771aab0d4b6450e",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "2155",
+          "printed_value": 2155.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 783.06,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1088.46,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "1d4a91e144083e8aca2b40931692fe2a982567e86c324066f4f91f0dae8b2cae",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "2155",
+          "printed_value": 2155.0,
+          "orientation": "V",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "no_structural_boundary",
+            "ends": [
+              {
+                "status": "no_candidate",
+                "boundary_pt": 783.06,
+                "candidates": []
+              },
+              {
+                "status": "no_candidate",
+                "boundary_pt": 1088.46,
+                "candidates": []
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "subject_binding",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "f62a1e22738332ac6ca8590ad77ef96d69eba18bc56f924cd864c48e76617308",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "1611",
+          "printed_value": 1611.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1091.76,
+                "candidates": [
+                  {
+                    "coordinate": 1091.76,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1091.76,
+                      "x1": 790.92,
+                      "y1": 1091.76,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1543,
+                      "item": 0,
+                      "seqno": 1561,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1320.06,
+                "candidates": [
+                  {
+                    "coordinate": 1320.06,
+                    "length_pt": 131.1,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1320.0601,
+                      "x1": 950.9401,
+                      "y1": 1320.0601,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1572,
+                      "item": 0,
+                      "seqno": 1590,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "1e66acdabd0b9c48f036b6c00cc533d6c4d4467960d4df4c9e24b39098c47c0f",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "920",
+          "printed_value": 920.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1320.06,
+                "candidates": [
+                  {
+                    "coordinate": 1320.06,
+                    "length_pt": 131.1,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1320.0601,
+                      "x1": 950.9401,
+                      "y1": 1320.0601,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1572,
+                      "item": 0,
+                      "seqno": 1590,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1450.5,
+                "candidates": [
+                  {
+                    "coordinate": 1450.5,
+                    "length_pt": 131.1,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1450.5,
+                      "x1": 950.9401,
+                      "y1": 1450.5,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1571,
+                      "item": 0,
+                      "seqno": 1589,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        },
+        {
+          "annotation_key": "b47498f6392658087f436ddbc25820772fff4877817810db5f7ccf162caa9ef2",
+          "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+          "printed_text": "761",
+          "printed_value": 761.0,
+          "orientation": "H",
+          "status": "supported",
+          "annotation_binding": "two_terminations",
+          "scale_authority": "explicit",
+          "declared_scale_denominator": 20,
+          "geometric_footprint_association": false,
+          "structural_boundary": {
+            "status": "unique_structural_boundary",
+            "ends": [
+              {
+                "status": "unique",
+                "boundary_pt": 1450.5,
+                "candidates": [
+                  {
+                    "coordinate": 1450.5,
+                    "length_pt": 131.1,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1450.5,
+                      "x1": 950.9401,
+                      "y1": 1450.5,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1571,
+                      "item": 0,
+                      "seqno": 1589,
+                      "layer": ""
+                    }
+                  }
+                ]
+              },
+              {
+                "status": "unique",
+                "boundary_pt": 1558.38,
+                "candidates": [
+                  {
+                    "coordinate": 1558.38,
+                    "length_pt": 291.12,
+                    "segment": {
+                      "k": "s",
+                      "x0": 1082.04,
+                      "y0": 1558.38,
+                      "x1": 790.92,
+                      "y1": 1558.38,
+                      "style": "solid",
+                      "w": 0.72,
+                      "path": 1526,
+                      "item": 0,
+                      "seqno": 1544,
+                      "layer": ""
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "identity": {
+            "status": "unproven",
+            "basis": "no_persisted_value_independent_subject_identity",
+            "identifier": null,
+            "property": null
+          },
+          "blocking_stage": "engineering_identity",
+          "view_key": "ad7359a65df537017b41e901",
+          "view_assignment": "page_scope",
+          "view_scale_status": "explicit"
+        }
+      ],
+      "supported_blocking_stage_counts": {
+        "subject_binding": 33,
+        "engineering_identity": 10
+      },
+      "supported_structural_boundary_counts": {
+        "no_structural_boundary": 33,
+        "unique_structural_boundary": 10
+      },
+      "supported_identity_counts": {
+        "unproven": 43
+      },
+      "same_value_cross_page_pairs": [
+        {
+          "value": 45.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+            "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+            "view_key": "dddd235a235e5669ddfe35ae",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+            "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+            "view_key": "ad7359a65df537017b41e901",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": "measured_extent_along_annotation_axis"
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 45.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+            "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+            "view_key": "dddd235a235e5669ddfe35ae",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+            "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+            "view_key": "ad7359a65df537017b41e901",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": "measured_extent_along_annotation_axis"
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 45.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+            "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+            "view_key": "dddd235a235e5669ddfe35ae",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+            "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+            "view_key": "ad7359a65df537017b41e901",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": "measured_extent_along_annotation_axis"
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        },
+        {
+          "value": 45.0,
+          "orientation": "H",
+          "source": {
+            "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+            "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+            "view_key": "dddd235a235e5669ddfe35ae",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": null
+            }
+          },
+          "target": {
+            "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+            "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+            "view_key": "ad7359a65df537017b41e901",
+            "identity": {
+              "status": "unproven",
+              "basis": "no_persisted_value_independent_subject_identity",
+              "identifier": null,
+              "property": "measured_extent_along_annotation_axis"
+            }
+          },
+          "identity_match": false,
+          "admissible": false,
+          "refusal": "no shared value-independent engineering identity"
+        }
+      ]
+    },
+    {
+      "case_id": "case-USK24100226",
+      "pages": 76,
+      "annotations": 2,
+      "annotations_by_status": {
+        "ambiguous": 2
+      },
+      "annotations_comparison_eligible": 0,
+      "chains": 0,
+      "comparisons": 0,
+      "findings_by_category": {},
+      "supported_annotation_records": [],
+      "supported_blocking_stage_counts": {},
+      "supported_structural_boundary_counts": {},
+      "supported_identity_counts": {},
+      "same_value_cross_page_pairs": []
+    }
+  ],
+  "same_value_cross_page_pairs": [
+    {
+      "case_id": "case-USK23020107",
+      "value": 787.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "7dfd9e5f6356391ce402a1aec59117e08089b817153cf3ea6f956c74087e98e9",
+        "page_uid": "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+        "view_key": "470ae2b4cb9edd3cc0ea32a2",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "0b733eb046a0c0f53208a350e1f5c87661788920f1601e26c1f3c62129863b8a",
+        "page_uid": "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75",
+        "view_key": "b6a99b9b6716384af044520b",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23020107",
+      "value": 6574.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "05b7d90e2b2ba916d6b11ad43781a2796bcc8a2403921066e764bbe86de1f686",
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "3bc1483813e5301b3d6bbbdb99a669462d6d0e7b003fa44bd46a063eb953c067",
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23020107",
+      "value": 12754.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "8ea42681fbcc0d4d80558a3c85bc01e9ebb88b6db32c94637a81c625673f6b45",
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "4a7d83adadae6bac5d1622d64d4b92ce3c4108bfa541725035c908b11e3f49b1",
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23020107",
+      "value": 1331.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "e43b0770bbd279d96941dac99cd06e015db174faada1eed72591be68f78e96a3",
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "8f8c4f5d4ae5313e8a155a3df3ba1d1a1cf387cd5b73aacb208d9673106b4f4b",
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23020107",
+      "value": 1714.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "ced6937f4d7e7d0fb9a14d668f80016ba3040fa24914baf9ed9cfe70dc7c6723",
+        "page_uid": "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "view_key": "a90c50861eabd7a454df9b87",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "c7de9ea65d0a285bcdbb0334d03ec2494b38fcd77e748be60b89431972bbf383",
+        "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "view_key": "20d37804a9848ef44ce85ef9",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23070155",
+      "value": 1445.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+        "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "view_key": "f0c5f428cba162ec94ff81e1",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+        "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "view_key": "8e96fdecc47dcfc18e4b50a4",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK23070155",
+      "value": 1350.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "397e32a9adc307f024e7fb05664a9cf86f284a0b6e7e59515e8ae3e0428a5965",
+        "page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+        "view_key": "a33856d4721a37441c7de117",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "c83c2c37f08b09920492fc0d66c862190311aec8d7a046841ead2d47c2df7e69",
+        "page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+        "view_key": "edfa0014f2ae765070398e2c",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK24030047",
+      "value": 45.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK24030047",
+      "value": 45.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "2700914be3f746874368fa63e482f7e23ed8fb2b04305fe5aba2e56083f00d2d",
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK24030047",
+      "value": 45.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "7d3cf96a1938f70bca84f624dac5fdd699cb1cb098f0b13152b6fe68255bd67c",
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    },
+    {
+      "case_id": "case-USK24030047",
+      "value": 45.0,
+      "orientation": "H",
+      "source": {
+        "annotation_key": "1c86370c85c69f1765f78357440569db558d002e1820afe615edadb4baab9f4e",
+        "page_uid": "b287f28d7bc46bd8a51d3d617112b5d3d79bc5df2af6361fa068d9906e2ad48b",
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": null
+        }
+      },
+      "target": {
+        "annotation_key": "2c97b4aff6e3b11bc4278823f89e54a6c642f15beb4fe7ab48279486d8c789f2",
+        "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+        "view_key": "ad7359a65df537017b41e901",
+        "identity": {
+          "status": "unproven",
+          "basis": "no_persisted_value_independent_subject_identity",
+          "identifier": null,
+          "property": "measured_extent_along_annotation_axis"
+        }
+      },
+      "identity_match": false,
+      "admissible": false,
+      "refusal": "no shared value-independent engineering identity"
+    }
+  ]
+}

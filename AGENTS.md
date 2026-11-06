@@ -1651,6 +1651,28 @@ installer, MAIN data, USB, push, provider or VLM change. See
 `snapshots/generalization_3r/`. Do not begin GENERALIZATION-4 automatically; the
 handoff is a planning document only.
 
+**GENERALIZATION-4 (2026-11-06) is a read-only evidence increment and is not
+independently reviewed.** No production source, schema, configuration or
+installed data changed. It audited all 2,453 baseline annotations, separated
+annotation binding from subject binding and engineering identity, and refused all
+11 same-value cross-page pairs and 5 same-page groups because identity or view
+authority is missing. Two blockers are recorded: `case-USK24030047` page 5 merges
+two non-congruent gable sections into one view (section-cluster Jaccard 0.6984),
+and `case-USK23020107` labels are Type0 Identity-H control glyphs with no
+ToUnicode map. One genuine equality is proven at the unchanged comparator level:
+two archive submissions of the same drawing in `case-USK23070155` share the
+printed project number, drawing title, 1:50 scale and identical 1445 mm dimension
+geometry (page-structure Jaccard 0.9563), and
+`skill_dimension.compare_dimension_pairs` returns one equal pair. It is **not
+integrated**: both pages persist as `identity_source=none`, no correspondence
+adapter supplies the layout identity, and the app still reports 0 comparisons.
+Verdict **IMPLEMENTATION BLOCKED** on production integration. See
+`GENERALIZATION_4_ENGINEERING_ACCEPTANCE.md`,
+`GENERALIZATION_4_GROUND_TRUTH.json`,
+`GENERALIZATION_4_COMPARISON_EVIDENCE.json` and
+`snapshots/generalization_4/`. Do not treat the comparator-level equality as an
+installed result; do not convert duplicate submissions into defect findings.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

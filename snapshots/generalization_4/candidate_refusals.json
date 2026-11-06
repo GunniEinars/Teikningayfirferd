@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4 candidate comparison refusal verification",
+  "cases": {
+    "case-USK24030047": {
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "supported_dimensions": 26,
+      "distinct_view_keys": [
+        "ad7359a65df537017b41e901"
+      ],
+      "view_keys_merged": true,
+      "same_value_groups": [
+        {
+          "printed_value": 1624.0,
+          "occurrences": 4,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 371.0,
+          "occurrences": 4,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 1180.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 2155.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        },
+        {
+          "printed_value": 45.0,
+          "occurrences": 2,
+          "view_keys": [
+            "ad7359a65df537017b41e901"
+          ],
+          "same_view": true,
+          "refusal": "same drawing view: the comparator never treats two readings of one view as independent corroboration"
+        }
+      ],
+      "section_cluster_jaccard": 0.6984,
+      "correspondence_threshold": 0.95,
+      "duplicate_view_correspondence_proven": false,
+      "verdict": "REFUSED: the two section clusters are not congruent native structure and the view detector assigns both to one view."
+    },
+    "case-USK23020107": {
+      "identifier_bearing_pages": [
+        "7d9609b76c0b8a4aa71fedfa6b570fa222c273b2bc17908ba90f5f8af112bb36",
+        "923bf3e0cab800f40daa9bae19eca6e82161efd45f8ce340fae7a68faaecd425",
+        "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+        "fec59f2214519a96b43c73c1853a4946ac2f8775d39de1102b03870e0709ac75"
+      ],
+      "raw_label_span_samples": [
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            25,
+            50,
+            50,
+            55,
+            63,
+            47,
+            16
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            29,
+            45,
+            72
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            70,
+            1,
+            59,
+            48,
+            38
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            11,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            9,
+            6
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            8,
+            14
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            15,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            8,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            13
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            14,
+            2,
+            7,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            33,
+            26,
+            4,
+            37,
+            37,
+            2,
+            37,
+            37
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            67,
+            7,
+            7
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            12
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            14,
+            9
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            12,
+            11
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            13,
+            10
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            10,
+            15
+          ],
+          "font": "font000000002c199c71"
+        },
+        {
+          "page_uid": "cd6f4e7c7a07b7c6f194cc20c7128e4226238a585b472dc509beab8fdb230448",
+          "raw_text_codepoints": [
+            7,
+            11,
+            2,
+            10,
+            6
+          ],
+          "font": "font000000002c199c71"
+        }
+      ],
+      "machine_readable_identifier": false,
+      "reason": "the printed label text is control-glyph data from a Type0 Identity-H subset with no ToUnicode map; the glyphs cannot be read as a value-independent identifier without a new font/glyph capability",
+      "verdict": "REFUSED: no machine-readable printed identifier."
+    }
+  }
+}

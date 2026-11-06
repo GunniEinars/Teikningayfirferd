@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4 duplicate-submission layout scan",
+  "integrated_in_production": false,
+  "conditions": {
+    "same_printed_project_number": true,
+    "same_printed_drawing_title": true,
+    "same_scale": true,
+    "different_printed_date": true,
+    "different_source_file": true,
+    "page_structure_jaccard_min": 0.95,
+    "dimension_geometry_delta_max_pt": 0.5,
+    "printed_value_used_for_identity": false
+  },
+  "admitted": [
+    {
+      "case_id": "case-USK23070155",
+      "source": {
+        "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "page_index": 4,
+        "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+        "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+        "printed_value": "1445"
+      },
+      "target": {
+        "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "page_index": 3,
+        "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+        "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+        "printed_value": "1445"
+      },
+      "identity": {
+        "project_identity_sha256": "3de2da8a0fd90f69b1015d842955c6169022350633b59a22c43bf69b386d2467",
+        "drawing_title_sha256": "8c12d0d40598ed8b57d5ba40d70a28afde0928db46892e02efd07f7400dac61a",
+        "scale": "1:50",
+        "printed_dates_differ": true,
+        "page_structure_jaccard": 0.9563,
+        "geometry_delta_pt": 0.0,
+        "raw_project_metadata_committed": false
+      },
+      "subject_identity": "TYPELEVEL:DUPLICATE_LAYOUT:3de2da8a0fd90f69|8c12d0d40598ed8b|1:50|H|1245.66|2387.92|2469.82",
+      "outcome": "equal",
+      "equal_pairs": 1,
+      "conflicts": 0
+    }
+  ],
+  "summary": {
+    "admitted_equal": 1,
+    "admitted_different": 0,
+    "cases": [
+      "case-USK23070155"
+    ]
+  },
+  "all_pairs": [
+    {
+      "case_id": "case-USK23070155",
+      "source": {
+        "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "page_index": 4,
+        "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+        "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+        "printed_value": "1445"
+      },
+      "target": {
+        "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "page_index": 3,
+        "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+        "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+        "printed_value": "1445"
+      },
+      "identity": {
+        "project_identity_sha256": "3de2da8a0fd90f69b1015d842955c6169022350633b59a22c43bf69b386d2467",
+        "drawing_title_sha256": "8c12d0d40598ed8b57d5ba40d70a28afde0928db46892e02efd07f7400dac61a",
+        "scale": "1:50",
+        "printed_dates_differ": true,
+        "page_structure_jaccard": 0.9563,
+        "geometry_delta_pt": 0.0,
+        "raw_project_metadata_committed": false
+      },
+      "subject_identity": "TYPELEVEL:DUPLICATE_LAYOUT:3de2da8a0fd90f69|8c12d0d40598ed8b|1:50|H|1245.66|2387.92|2469.82",
+      "outcome": "equal",
+      "equal_pairs": 1,
+      "conflicts": 0
+    }
+  ]
+}
