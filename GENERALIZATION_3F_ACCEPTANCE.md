@@ -1,8 +1,8 @@
 # GENERALIZATION-3F — OCR PERFORMANCE, NATIVE INTEGRATION AND GENERALIZATION QUALIFICATION
 
 Date: 2026-11-06
-Status: **unreleased, locally committed as the GENERALIZATION-3F checkpoint,
-not independently reviewed**
+Status: **unreleased, locally committed as the GENERALIZATION-3F checkpoint
+(implementation commit `d4ef32b`), not independently reviewed**
 Scope owner: bounded implementation slice GENERALIZATION-3F
 
 This record reports what was **proven**, what was **implemented**, what was
