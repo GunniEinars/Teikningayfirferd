@@ -156,7 +156,9 @@ because the title-block read is now complete in one bounded crop.
 
 The pipeline runner's reported peak working set is the bridge shell, not the
 in-process ONNX working set; it is not represented here as a precise OCR peak.
-This is a measurement limitation.
+During the isolated real-OCR file the process working set reached about
+0.8-0.97 GB (RapidOCR/ONNX Runtime) before the pre-existing timeout. That is a
+real observation but not a corpus-run peak. This is a measurement limitation.
 
 ---
 
