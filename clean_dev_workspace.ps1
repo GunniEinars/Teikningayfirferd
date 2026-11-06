@@ -232,11 +232,29 @@ if (-not $Execute) {
     exit 0
 }
 
-$busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
-    $_.ProcessName -match '^(cargo|rustc|msbuild|makensis|bim_bridge|Teikningayfirferd)$'
-})
+$markers = @(
+    $root,
+    $ws.TargetDir,
+    $ws.AsciiRoot,
+    'bim_bridge.py',
+    'bim_bridge',
+    'Teikningayfirferd'
+)
+$busy = @()
+$processCandidates = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match '^(cargo|rustc|msbuild|makensis|bim_bridge|Teikningayfirferd|python|pythonw|node)(\.exe)?$' })
+foreach ($p in $processCandidates) {
+    $name = [string]$p.Name
+    $cmd = [string]$p.CommandLine
+    $isOurs = ($name -match '^(bim_bridge|Teikningayfirferd)') -or
+              ($cmd.Length -gt 0 -and @($markers | Where-Object {
+                  $cmd.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0
+              }).Count -gt 0)
+    if ($isOurs) { $busy += $p }
+}
 if ($busy.Count -gt 0) {
-    throw "REFUSED: a build/application process is active: $($busy.ProcessName -join ', ')."
+    $ids = @($busy | ForEach-Object { "$($_.Name)#$($_.ProcessId)" }) -join ', '
+    throw "REFUSED: a build/application process from this workspace is active: $ids."
 }
 
 foreach ($c in $unique | Sort-Object { $_.Path.Length } -Descending) {
