@@ -106,13 +106,66 @@ real synthetic PDFs) with isolated `BIM_APP_ROOT`, `BIM_ENGINE_DATA_ROOT` and
 
 ## 5. Release delivery
 
-To be completed after the release-channel build and isolated/MAIN installation.
+The release was built from clean commit
+`541caf19c51a4af4652970ae2cd275fbfbfd57fb` after the native source-app
+acceptance passed.
 
-- Version: 0.9.5
-- Installer: `dist/phase6c/release/Teikningayfirferd-Setup-0.9.5-x64.exe`
-- SHA-256: pending
-- Installed behaviour: pending
-- USB: not assumed present; delivery status will be reported after the build.
+| Field | Value |
+|---|---|
+| Version | **0.9.5** |
+| Channel / mode | release / installed |
+| Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.9.5-x64.exe` |
+| Installer bytes | 342,747,127 |
+| Installer SHA-256 | `51E62304815F3512B51C1EE30DC2BAC8A5945AA05ECCDDC47CCF522891B6F90F` |
+| Built at (UTC) | 2026-11-06T10:20:26Z |
+| Main exe SHA-256 | `1DE2196AFE1E933FA4F8EA4ED658A26202C354F12F3BAE7A729743B561DF43F4` |
+| Engine SHA-256 | `CA9C69A4B8F314BEF192D03096B4BFA49CC8A5F3DA1F5F855E6459A737435977` |
+| Engine tree | 128 files, `ff45f12d21b79b58c6dc4b060448f819918dead0e35ee3fab0b987bb2e0f53b8` |
+| Payload | full approved OCR bundle (3 models + marker) and offline WebView2 1.3.315.17 |
+| Manifest | `dist/phase6c/release/build-manifest-0.9.5.json` |
+| Signature | unsigned |
+
+### MAIN upgrade
+
+- MAIN data (`%LOCALAPPDATA%\Teikningayfirferd`) and the 0.9.4 application
+  directory (`%LOCALAPPDATA%\Teikningayfirferð`) were backed up first with a
+  verified byte-for-byte copy; the copies match 2,855 files / 664,631,018 bytes
+  and 131 files / 326,742,490 bytes respectively.
+- The installer was run with the standard per-user NSIS workflow (`/S`, no
+  elevation). Exit code 0. Registry `DisplayVersion` and the installed
+  file/product versions are **0.9.5**; the installed main exe and engine hashes
+  match the manifest exactly.
+- MAIN data after the upgrade: **18 databases, all byte-identical to the
+  pre-install hashes (0 changed)**; 2,855 files / 664,631,018 bytes unchanged.
+- The installed app was then exercised against the **isolated synthetic
+  fixture**, not MAIN data, with `BIM_APP_ROOT` / `BIM_ENGINE_DATA_ROOT` /
+  `WEBVIEW2_USER_DATA_FOLDER` and CDP port 9336.
+
+### Installed 0.9.5 acceptance
+
+`installed-native-visibility.json` — 17/17 steps passed on
+`http://tauri.localhost/`: all four decisions, single and bulk review under
+Virkar/Allar/Hafnað, `Allar` retained the selected rejected row with both PDF
+panes, and bulk rejection under Virkar left the filter at Virkar with the
+rejected rows gone.
+
+`installed-native-restart.json` — after a full process restart: 32 actionable
+rows, 38 under Allar, 6 under Hafnað, project B isolated, project A restored.
+
+`installed-native-results-filters.json` — explicit Results
+`Óyfirfarið`/Allar/`Hafnað` filters agreed for single and bulk rejection.
+
+`installed-native-sqlite.json` — 38 findings, exact status counts, 31
+append-only events and correct revision sequences.
+
+The installed run used the frozen engine and recorded no console, page or
+failed-request errors.
+
+### USB delivery
+
+The USB was **not assumed present and was not modified**. The technical drafter
+previously received 0.9.4, so **a new 0.9.5 transfer is required** before that
+handoff is current. No delivery files were silently overwritten.
 
 ## 6. Limitations and honesty
 
@@ -123,5 +176,16 @@ To be completed after the release-channel build and isolated/MAIN installation.
   review backend.
 - Native Save As and PDF report generation are not part of this UI-only slice
   and were not re-automated here.
-- The installed/frozen GUI acceptance, MAIN upgrade and release artefact
-  verification are recorded in §5 only after they actually occur.
+- The single-process full Python suite was not run for this slice; focused
+  review tests (96), Rust (173 + 3 integration), all desktop contracts and the
+  installed/source native acceptance passed.
+- Two pre-existing packaging-test environment failures remain and are not
+  caused by this change: three `workspace_paths` assertions about the
+  mis-encoded sibling folder names, and one `offline_installer` assertion that
+  still expects packaging workflow `1.3.0` instead of the current `1.4.0`.
+- The installed app was verified against the isolated fixture; MAIN production
+  project data was not opened or written. That preserves user data but means a
+  fresh MAIN-data UI journey is not part of this record.
+- The release is unsigned and remains **NOT READY FOR GENERAL SIGNED
+  DISTRIBUTION**; it is **READY FOR A CONTROLLED, POLICY-PERMITTED
+  TECHNICAL-DRAFTER PILOT**.

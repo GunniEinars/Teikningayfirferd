@@ -30,8 +30,17 @@ Record: `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`; evidence:
   SQLite verification: 38 findings, 31 append-only events, exact revisions.
 - No review backend, status vocabulary, audit semantics, comparator, provider,
   OCR/VLM, schema, engineering-evidence or installed-data-schema change.
-- Release identity: 0.9.5, installer hash and installation result recorded after
-  the release build. Not independently reviewed.
+- Release identity: clean source `541caf1`, release/installed **0.9.5**,
+  installer `Teikningayfirferd-Setup-0.9.5-x64.exe`, 342,747,127 bytes, SHA-256
+  `51E62304815F3512B51C1EE30DC2BAC8A5945AA05ECCDDC47CCF522891B6F90F`
+  (unsigned), full approved OCR payload and offline WebView2 1.3.315.17.
+  Installed over MAIN 0.9.4 with the standard per-user workflow after a verified
+  data/application backup; 18 MAIN databases byte-identical (0 changed) and
+  2,855 files / 664,631,018 bytes preserved. The installed app passed the same
+  17-step source fixture, restart, Results-filter and SQLite acceptance against
+  an isolated fixture. The USB was not assumed present or modified; a new 0.9.5
+  transfer is required for the technical-drafter handoff. Not independently
+  reviewed.
 
 ## REPORT-PERF-1 PDF REPORT PERFORMANCE — RELEASED 0.9.4 (2026-11-05)
 
