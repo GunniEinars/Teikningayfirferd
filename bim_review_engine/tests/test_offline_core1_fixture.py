@@ -163,10 +163,12 @@ def test_twelve_page_fixture_routing_evidence_and_coverage(tmp_path):
 
 
 def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path):
-    """28 required regions = 9 text reads + 19 content-bearing no-text regions.
+    """33 required regions = 9 text reads + 24 content-bearing no-text regions.
 
     The 12-page fixture's deterministic OCR engine only emits the lines a page
-    is configured to contain. The 19 ``no_text`` regions have inspection status
+    is configured to contain. GENERALIZATION-3F added one top title-block prior
+    to each of the five OCR-required pages (28 -> 33 regions); its text remains
+    body-independent. The 24 ``no_text`` regions have inspection status
     ``content_no_text``: the region was inspected and visibly contains content,
     but OCR recognized no text. They are not ``inspected_no_text`` (a confidently
     blank region), not a successful text read, and not silently dropped/pending.
@@ -186,10 +188,10 @@ def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path)
         ).fetchall()
         counts = {str(r["status"]): int(r["n"]) for r in rows}
         assert counts.get("completed", 0) == 9
-        assert counts.get("no_text", 0) == 19
+        assert counts.get("no_text", 0) == 24
         assert counts.get("pending", 0) == 0
         assert counts.get("running", 0) == 0
-        assert sum(counts.values()) == 28
+        assert sum(counts.values()) == 33
 
         inspection_rows = db.conn.execute(
             "SELECT r.inspection_status, COUNT(*) AS n FROM ocr_regions r "
@@ -201,19 +203,19 @@ def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path)
             str(row["inspection_status"]): int(row["n"]) for row in inspection_rows
         }
         assert inspection.get("text_present", 0) == 9
-        assert inspection.get("content_no_text", 0) == 19
+        assert inspection.get("content_no_text", 0) == 24
         assert inspection.get("inspected_no_text", 0) == 0
         assert inspection.get("not_inspected", 0) == 0
         assert inspection.get("ocr_failed", 0) == 0
 
         coverage = fixture["outcome"].analysis_coverage
-        assert coverage["ocr_regions_total"] == 28
+        assert coverage["ocr_regions_total"] == 33
         assert coverage["ocr_regions_completed"] == 9
-        assert coverage["ocr_regions_no_text"] == 19
+        assert coverage["ocr_regions_no_text"] == 24
         assert coverage["ocr_regions_inspected_no_text"] == 0
         # The existing truth label counts no-text inspection as not-read; it is
         # not reclassified as a successful text read.
-        assert coverage["ocr_regions_unread"] == 19
+        assert coverage["ocr_regions_unread"] == 24
         assert coverage["ocr_completed_pages"] == 3
     finally:
         db.close()

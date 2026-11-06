@@ -164,17 +164,87 @@ def _estimated_text_size(
     return round(width, 1)
 
 
+def stored_text_direction(
+    observation: OcrObservation,
+) -> tuple[float, float]:
+    """Return the OCR line's reading direction in the *stored* page frame.
+
+    ``OcrObservation.orientation`` records the quarter-turn that was applied to
+    the rendered crop before inference. It is provenance, not the reading
+    direction: a rotation-tolerant recogniser can read upright text after a
+    quarter-turn, and the stored-space polygon then remains horizontal even
+    though the applied rotation was 90/270. Using the applied rotation as the
+    reading direction mis-sizes every such span (it measures the long edge as
+    the text height) and can drop legitimate advisory values during admission.
+
+    The stored polygon is authoritative. Its longest edge gives the text axis;
+    the applied rotation is used only to disambiguate a near-square glyph whose
+    axis is not observable from the box.
+    """
+
+    fallback = reading_direction(int(observation.orientation) % 360)
+    polygon = tuple(observation.polygon or ())
+    if len(polygon) >= 2:
+        best_length = -1.0
+        best_edge = (0.0, 0.0)
+        for index in range(len(polygon)):
+            x0, y0 = polygon[index]
+            x1, y1 = polygon[(index + 1) % len(polygon)]
+            dx, dy = float(x1) - float(x0), float(y1) - float(y0)
+            length = math.hypot(dx, dy)
+            if length > best_length:
+                best_length = length
+                best_edge = (dx, dy)
+        dx, dy = best_edge
+        # Require a real, clearly dominant axis. A near-square single glyph has
+        # no reliable long edge and falls back to the box geometry below.
+        if best_length > 0.5 and max(abs(dx), abs(dy)) >= 0.25 * best_length:
+            if abs(dx) >= abs(dy):
+                # A horizontal applied rotation carries a meaningful sign;
+                # keep it. A vertical applied rotation says nothing about the
+                # horizontal axis, so the stored polygon decides the sign.
+                sign = (1.0 if dx >= 0 else -1.0) if fallback[0] == 0 else (
+                    1.0 if fallback[0] > 0 else -1.0
+                )
+                return (sign, 0.0)
+            sign = (1.0 if dy >= 0 else -1.0) if fallback[1] == 0 else (
+                1.0 if fallback[1] > 0 else -1.0
+            )
+            return (0.0, sign)
+
+
+    width = float(observation.bbox[2]) - float(observation.bbox[0])
+    height = float(observation.bbox[3]) - float(observation.bbox[1])
+    if width > height:
+        return (1.0 if fallback[0] >= 0 else -1.0, 0.0)
+    if height > width:
+        return (0.0, 1.0 if fallback[1] >= 0 else -1.0)
+    return fallback
+
+
 def observation_to_span(
-    observation: OcrObservation, index: int
+    observation: OcrObservation,
+    index: int,
+    *,
+    stored_direction: bool = False,
 ) -> SpanRef:
     """Project one OCR observation onto the native span contract.
 
     ``OcrObservation.bbox``/``polygon`` are already in stored PDF points because
     the engine maps the rendered crop back through the exact render transform.
     This function therefore performs no second coordinate conversion.
+
+    ``stored_direction`` is used by the engineering-evidence layer, where the
+    stored polygon is the authoritative text axis. Identity/title-block fusion
+    keeps its established applied-rotation projection so this engineering
+    retention correction cannot change drawing-identity parsing.
     """
 
-    direction = reading_direction(int(observation.orientation) % 360)
+    direction = (
+        stored_text_direction(observation)
+        if stored_direction
+        else reading_direction(int(observation.orientation) % 360)
+    )
     return SpanRef(
         block_no=OCR_BLOCK_BASE + int(index),
         line_no=0,

@@ -9,6 +9,8 @@ separate Stage 3 real-OCR acceptance test.
 
 from __future__ import annotations
 
+import pytest
+
 from bim_engine.drawing_identity import build_identity
 from bim_engine.ocr_evidence import OcrObservation
 from bim_engine.ocr_fusion import (
@@ -168,6 +170,8 @@ def test_overlapping_tile_duplicates_are_suppressed_but_separate_occurrences_are
 
 
 def test_ocr_projection_preserves_pdf_coordinates_and_quarter_turn_direction():
+    # Identity/title-block fusion keeps its established applied-rotation
+    # projection. The engineering retention correction must not change it.
     observation = _obs("S-203", (2100, 1450, 2160, 1462), orientation=90)
     span = observation_to_span(observation, 0)
     assert (span.x0, span.y0, span.x1, span.y1) == (2100.0, 1450.0, 2160.0, 1462.0)
@@ -175,6 +179,31 @@ def test_ocr_projection_preserves_pdf_coordinates_and_quarter_turn_direction():
     run = group_text_runs([span])[0]
     assert orientation_key(run.direction_x, run.direction_y) == 90
     assert run.evidence_origin == "ocr"
+
+
+def test_engineering_projection_uses_stored_polygon_not_applied_turn():
+    # GENERALIZATION-3R retention defect: the staged OCR plan may read upright
+    # stored text after a 90/270 quarter turn. The stored polygon is horizontal,
+    # so the engineering span must stay horizontal and its size must use the
+    # short edge. Treating the applied turn as reading direction measured the
+    # long edge (24.8 pt) and pushed a legitimate advisory value past the 20 pt
+    # OCR band.
+    observation = _obs("3150", (298.8, 1537.8, 323.6, 1551.1), orientation=90)
+    span = observation_to_span(observation, 0, stored_direction=True)
+    assert orientation_key(span.direction_x, span.direction_y) == 0
+    assert span.size == pytest.approx(13.3)
+    assert span.size <= 20.0
+
+
+def test_engineering_projection_stored_vertical_text_stays_vertical():
+    # The inverse case must also follow the stored polygon, not the applied
+    # rotation: a tall stored box is vertical even when the OCR turn was 180.
+    # The up/down sign follows the stored polygon order; both are vertical and
+    # therefore the same engineering orientation.
+    observation = _obs("1200", (340.0, 660.0, 353.0, 705.0), orientation=180)
+    span = observation_to_span(observation, 0, stored_direction=True)
+    assert orientation_key(span.direction_x, span.direction_y) in (90, 270)
+    assert span.size == pytest.approx(13.0)
 
 
 def test_ambiguous_identifier_variants_are_retained_and_matched_only_against_collection():

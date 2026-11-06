@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "0342221c651c2324c4ceea3fb7d6f3c0ba0b8d6b78d391ec8626dd0d66519908",
+    "bim_engine/constants.py": "eecc26751708ee1b2121b60f31d42990f73220ff82c4522d5e238b072f5ff3b7",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -561,6 +561,17 @@
       "old_sha256": "7a71ad9b1b5e1aa9bc25153576ea66b3f65524fb88211584c9a89e51de301eed",
       "new_sha256": "0342221c651c2324c4ceea3fb7d6f3c0ba0b8d6b78d391ec8626dd0d66519908",
       "reason": "OCR performance and identity-authority correction: the raster plan now evaluates the page-oriented quarter-turn pair first and escalates only for a weak stage, the bounded title-block prior set covers both vertical halves of the right edge, and identity authority is restricted to the title-block area (native text plus title-block-role OCR). Existing indexes must re-queue so persisted identity/OCR evidence is rebuilt under the new plan. Frozen Phase 5F/5G artifacts and the 11/16 result are unchanged."
+    },
+    {
+      "date": "2026-11-06",
+      "slice": "GENERALIZATION-3R",
+      "file": "bim_engine/constants.py",
+      "field": "INDEX_RULE_VERSION",
+      "old_value": "2.9.0",
+      "new_value": "2.9.7",
+      "old_sha256": "0342221c651c2324c4ceea3fb7d6f3c0ba0b8d6b78d391ec8626dd0d66519908",
+      "new_sha256": "eecc26751708ee1b2121b60f31d42990f73220ff82c4522d5e238b072f5ff3b7",
+      "reason": "GENERALIZATION-3R OCR annotation retention correction: engineering span projection now derives a line's stored reading direction from its stored polygon instead of reusing the applied quarter-turn as the reading direction, title-block/reference roles no longer consume the bounded engineering-span budget, a suppressed body-tile duplicate inherits the overlapping OCR-only evidence instead of being refused as unclassified, and the bounded span budget is 80 rather than 64 so a dense region cannot crowd out a real dimension. Existing indexes must re-queue so persisted OCR dimension annotations are rebuilt with the corrected projection. Only the mutable Phase 5H constants.py registry hash was refreshed; frozen Phase 5F/5G artifacts, the 11/16 result, comparison authority, schema v18 and installed state are unchanged."
     }
   ]
 }

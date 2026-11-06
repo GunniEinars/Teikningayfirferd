@@ -57,7 +57,7 @@ class Config:
     # value as a confirmed dimension; a value still needs independent native
     # vector geometry and scale agreement to become geometry-corroborated.
     ocr_engineering_min_confidence: float = 0.80
-    ocr_engineering_max_spans: int = 64
+    ocr_engineering_max_spans: int = 80
     # Offline Core 1R: run the existing deterministic V1 type-level comparison
     # when OCR qualification mode is active, and admit only *geometry-
     # corroborated* OCR-assisted tagged chains into it. OFF by default; the

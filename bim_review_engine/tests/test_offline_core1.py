@@ -9,6 +9,7 @@ environment.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -23,7 +24,7 @@ from bim_engine.ocr_evidence import (
     OcrObservation,
     compute_completeness,
 )
-from bim_engine.ocr_fusion import AGREEMENT, FusionLink, FusionResult
+from bim_engine.ocr_fusion import AGREEMENT, OCR_ONLY, FusionLink, FusionResult
 from bim_engine.ocr_integration import OcrRuntime
 from bim_engine.ocr_store import OcrStore
 from bim_engine.storage import Database
@@ -211,6 +212,77 @@ def test_unclassified_ocr_observation_is_refused(tmp_path):
     )
     assert spans == []
     assert summary["refused"]["refused_unclassified"] == 1
+
+
+def test_title_block_role_is_not_admitted_as_dimension_evidence():
+    # GENERALIZATION-3R: a title-block prior contains numbers, but it must not
+    # consume the bounded dimension-span budget (the annotation detector rejects
+    # it later anyway). Returning it as an engineering span starves real body
+    # dimensions when the cap is reached.
+    observation = replace(
+        _observation("1200", confidence=0.95), role="title_block"
+    )
+    fusion = FusionResult(
+        runs=(),
+        links=(
+            FusionLink(
+                run_id=0,
+                status=OCR_ONLY,
+                text="1200",
+                ocr_observation_ids=(observation.observation_id,),
+            ),
+        ),
+    )
+    spans, summary = admitted_dimension_spans(
+        (observation,),
+        fusion=fusion,
+        page_uid=observation.page_uid,
+        min_confidence=0.80,
+    )
+    assert spans == []
+    assert summary["refused"]["refused_non_dimension_role"] == 1
+
+
+def test_suppressed_body_duplicate_adopts_overlapping_ocr_status():
+    # A body tile and a title-block prior can recognise the same printed token
+    # at the same location. Fusion links only the canonical observation, so the
+    # body duplicate has no individual status. It must inherit the overlapping
+    # OCR-only evidence rather than being refused as unclassified while the
+    # title-block copy is refused by role (which together lost the value).
+    block = replace(
+        _observation("610", confidence=0.95),
+        observation_id="ocr-block",
+        role="title_block",
+        region_key="titleblock-prior-top",
+    )
+    body = replace(
+        _observation("610", confidence=0.95),
+        observation_id="ocr-body",
+        role="body",
+        region_key="tile-1",
+    )
+    fusion = FusionResult(
+        runs=(),
+        links=(
+            FusionLink(
+                run_id=0,
+                status=OCR_ONLY,
+                text="610",
+                ocr_observation_ids=(block.observation_id,),
+            ),
+        ),
+    )
+    spans, summary = admitted_dimension_spans(
+        (block, body),
+        fusion=fusion,
+        page_uid=body.page_uid,
+        min_confidence=0.80,
+    )
+    assert len(spans) == 1
+    assert spans[0]["evidence_origin"] == "ocr"
+    assert summary["admitted_total"] == 1
+    assert summary["refused"]["refused_non_dimension_role"] == 1
+    assert summary["refused"]["refused_unclassified"] == 0
 
 
 def test_native_complete_unresolved_identity_is_partial_even_without_ocr():

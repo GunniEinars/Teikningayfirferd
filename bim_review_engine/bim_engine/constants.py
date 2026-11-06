@@ -137,7 +137,7 @@ SCHEMA_VERSION = 18
 # plus title-block-role OCR). The title-block prior set now covers both vertical
 # halves of the right edge so a rotated scan's title block is no longer supplied
 # only by body tiles.
-INDEX_RULE_VERSION = "2.9.0"
+INDEX_RULE_VERSION = "2.9.7"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

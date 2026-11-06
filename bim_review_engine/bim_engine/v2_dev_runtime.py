@@ -1840,11 +1840,9 @@ def _render_inspections(
                             run, page_meta, page_uid, _RENDER_KIND
                         )
                     else:
-                        if frame.rotation:
-                            # ``open_page_frame`` neutralised rotation in memory;
-                            # restore it so the renderer re-captures the true
-                            # rotation provenance on its own open.
-                            doc[meta["page_index"]].set_rotation(frame.rotation)
+                        # ``open_page_frame`` restores the source rotation before
+                        # returning, so the renderer captures the true rotation
+                        # provenance on its own open without any local workaround.
                         image = render_localized_region(
                             doc, meta["page_index"], localized,
                             dpi=crop_dpi, max_pixels=max_pixels,

@@ -202,7 +202,16 @@ def open_document(path: str | Path) -> "fitz.Document":
 
 
 def open_page_frame(doc: "fitz.Document", page_index: int) -> PageFrame:
-    """Load one page and neutralise its rotation for consistent rendering."""
+    """Load one page and report its *unrotated* coordinate frame.
+
+    Stored text/vector coordinates always live in the page's unrotated CropBox
+    frame, while ``Page.rect`` changes shape with ``/Rotate``. Reading that
+    unrotated rectangle requires a rotation-neutralised page, so the rotation is
+    suspended only for the read and restored before returning. The document is
+    never left mutated: every render and every frame therefore reports the true
+    source rotation even when several regions are rendered successively (or in
+    reverse order) from one open document.
+    """
     if page_index < 0 or page_index >= doc.page_count:
         raise RenderError(f"page index {page_index} out of range (0..{doc.page_count - 1})")
     page = doc[page_index]
@@ -210,14 +219,20 @@ def open_page_frame(doc: "fitz.Document", page_index: int) -> PageFrame:
     cropbox = _rect_tuple(page.cropbox)
     mediabox = _rect_tuple(page.mediabox)
     if rotation:
-        # In-memory only; the document is never saved.
+        # In-memory only; the document is never saved and the rotation is
+        # restored in ``finally`` so the shared page object is not left mutated.
         page.set_rotation(0)
-    rect = _rect_tuple(page.rect)
+        try:
+            rect = _rect_tuple(page.rect)
+        finally:
+            page.set_rotation(rotation)
+    else:
+        rect = _rect_tuple(page.rect)
     return PageFrame(
         page_index=page_index,
         rect=rect,
-        width=float(page.rect.width),
-        height=float(page.rect.height),
+        width=float(rect[2] - rect[0]),
+        height=float(rect[3] - rect[1]),
         rotation=rotation,
         cropbox=cropbox,
         mediabox=mediabox,
@@ -298,12 +313,22 @@ def render_clip(
         raise RenderError(f"empty clip {clip}")
     zoom = _adaptive_zoom(width_pt, height_pt, dpi, max_pixels)
     page = frame._page
+    # ``clip`` and stored coordinates share the unrotated CropBox frame, so the
+    # page rotation is suspended for the duration of this one render only. The
+    # shared document page is restored immediately afterwards, which keeps the
+    # next region's rotation metadata and coordinates correct.
+    neutralised = bool(frame.rotation)
+    if neutralised:
+        page.set_rotation(0)
     try:
         pix = page.get_pixmap(
             matrix=fitz.Matrix(zoom, zoom), clip=fitz.Rect(clip), alpha=False
         )
     except Exception as exc:  # pragma: no cover - fitz render failure
         raise RenderError(f"render failed: {exc.__class__.__name__}: {exc}") from exc
+    finally:
+        if neutralised:
+            page.set_rotation(frame.rotation)
     data = pix.tobytes(IMAGE_FORMAT)
     sha = hashlib.sha256(data).hexdigest()
     return RenderedImage(

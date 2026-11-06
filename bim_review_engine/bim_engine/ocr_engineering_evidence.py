@@ -58,7 +58,14 @@ from .dimension_annotations import (
 )
 from .constants import VALID_OK
 from .ocr_evidence import OcrObservation
-from .ocr_fusion import AGREEMENT, CONFLICT, OCR_ONLY, FusionResult, observation_to_span
+from .ocr_fusion import (
+    AGREEMENT,
+    CONFLICT,
+    OCR_ONLY,
+    FusionResult,
+    bbox_iou,
+    observation_to_span,
+)
 from .tagged_dimensions import is_supported_dimension_number_text
 
 # Offline Core 1R-C: admission now distinguishes a corroborated annotation from
@@ -85,6 +92,7 @@ _REFUSED_LOW_CONFIDENCE = "refused_low_confidence"
 _REFUSED_NON_NUMERIC = "refused_non_numeric"
 _REFUSED_UNCLASSIFIED = "refused_unclassified"
 _REFUSED_LIMIT = "refused_span_limit"
+_REFUSED_ROLE = "refused_non_dimension_role"
 
 #: OCR roles that may contain an engineering dimension value. Title-block,
 #: reference and notes text remains inspectable OCR evidence but cannot supply a
@@ -100,7 +108,9 @@ def _has_numeric_content(text: str) -> bool:
 
 
 def _span_row(observation: OcrObservation, index: int, status: str) -> dict[str, Any]:
-    span = observation_to_span(observation, index)
+    # Engineering evidence uses the stored polygon's reading axis; identity
+    # fusion deliberately keeps its established applied-rotation projection.
+    span = observation_to_span(observation, index, stored_direction=True)
     return {
         "text": span.text,
         "x0": span.x0,
@@ -163,6 +173,7 @@ def admitted_dimension_spans(
         _REFUSED_NON_NUMERIC: 0,
         _REFUSED_UNCLASSIFIED: 0,
         _REFUSED_LIMIT: 0,
+        _REFUSED_ROLE: 0,
     }
     admitted: list[dict[str, Any]] = []
     admitted_ocr_only = 0
@@ -181,7 +192,7 @@ def admitted_dimension_spans(
     for observation in ordered:
         if str(observation.page_uid) != str(page_uid):
             continue
-        status = status_by_observation.get(str(observation.observation_id))
+        status = _fusion_status_for(observation, ordered, status_by_observation)
         if status == AGREEMENT:
             refused[_REFUSED_AGREEMENT] += 1
             continue
@@ -193,6 +204,13 @@ def admitted_dimension_spans(
             continue
         if float(observation.confidence) < float(min_confidence):
             refused[_REFUSED_LOW_CONFIDENCE] += 1
+            continue
+        # A title-block, reference or notes line can contain a number, but it is
+        # not a dimension declaration. Admitting it here would let title-block
+        # priors consume the bounded span budget and crowd out real body
+        # dimensions; the annotation detector would reject it later anyway.
+        if str(observation.role or "").strip().lower() not in _DIMENSION_VALUE_ROLES:
+            refused[_REFUSED_ROLE] += 1
             continue
         if require_numeric and not _has_numeric_content(observation.raw_text):
             refused[_REFUSED_NON_NUMERIC] += 1
@@ -215,6 +233,47 @@ def admitted_dimension_spans(
         "refused": dict(refused),
     }
     return admitted, summary
+
+
+def _canonical_text(text: str) -> str:
+    return " ".join(str(text or "").split()).casefold()
+
+
+def _fusion_status_for(
+    observation: OcrObservation,
+    observations: Sequence[OcrObservation],
+    status_by_observation: Mapping[str, str],
+) -> str | None:
+    """Resolve fusion status for an observation, including suppressed duplicates.
+
+    A fusion link names the canonical observations it represents. A duplicate
+    OCR observation that was suppressed by tiling/overlap can therefore be
+    absent from every link even though the same visual token *is* represented.
+    Without this fallback such a duplicate is refused as ``unclassified`` while
+    the canonical copy may be a title-block-role observation that cannot supply
+    a dimension value. The body-tile copy is then silently lost. An overlapping
+    same-text observation with an explicit OCR-only/conflict status carries the
+    same visual evidence, so its status is adopted. The caller still applies the
+    role and confidence gates independently.
+    """
+
+    status = status_by_observation.get(str(observation.observation_id))
+    if status is not None:
+        return status
+    canonical = _canonical_text(observation.raw_text)
+    if not canonical:
+        return None
+    for other in observations:
+        if other is observation or other.page_uid != observation.page_uid:
+            continue
+        other_status = status_by_observation.get(str(other.observation_id))
+        if other_status not in (OCR_ONLY, CONFLICT):
+            continue
+        if _canonical_text(other.raw_text) != canonical:
+            continue
+        if bbox_iou(other.bbox, observation.bbox) >= 0.5:
+            return other_status
+    return None
 
 
 def _span_key(text: str, bbox: Sequence[float]) -> tuple[str, float, float, float, float]:
