@@ -158,7 +158,12 @@ rights**. Installing over an existing version upgrades the app in place.
 
 ## Rollback precautions
 
-- Keep the previous installer so a rollback is possible.
+- Keep the previous installer so a rollback is possible. The current 0.9.5
+  and previous 0.9.4 installers are retained in `dist\phase6c\release\`.
+- Older installers (0.7.6–0.9.3) were removed in PROJECT-HYGIENE-1 after their
+  SHA-256 hashes and build manifests were preserved in the deletion manifest
+  and the per-version manifests. Do not treat a missing historical installer as
+  a missing release record.
 - Because the schema migrates **forward only and additively**, a rollback across
   a schema change should be done against a database copy if the older engine
   cannot read the newer schema. Validate on a disposable copy first.

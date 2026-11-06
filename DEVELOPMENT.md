@@ -15,9 +15,28 @@ desktop/
   src-tauri/src/     Rust shell (bridge, IPC commands, jobs, credential store)
   packaging/         PyInstaller spec + release-publish helpers
 snapshots/           immutable qualification artifacts + mutable code registry
-dist/phase6c/        built installers + build manifests
+dist/phase6c/release/  current 0.9.5 installer + previous 0.9.4 + build manifests
 PHASE*.md            historical phase reports (preserved; do not delete)
+clean_dev_workspace.ps1  dry-run-first cleanup of regenerable build artifacts
 ```
+
+## Workspace hygiene
+
+- One active repository root, one artifact root. Do not create sibling project
+  copies, experimental clones or per-build directories beside the repository.
+- Regenerable outputs live in `dist/`, `desktop/dist`,
+  `desktop/src-tauri/engine` (staged), `%USERPROFILE%\Build\bim-pkg`, and
+  `%USERPROFILE%\Build\bim-target`.
+- `clean_dev_workspace.ps1` is a preview unless `-Execute` is supplied. Use
+  `-Categories` to select `PythonCaches`, `RustTarget`, `FrontendBundle`,
+  `BuildStaging` (default) or the opt-in `StagedEngine` / `NodeModules`.
+- Never clean `%LOCALAPPDATA%\Teikningayfirferd`, `bim_review_engine/data`,
+  `snapshots`, `bim_review_engine/bim_engine/ocr_models`, `.venv-ocr`, or
+  `dist/phase6c/release`.
+- Historical archive and recovery material:
+  `%USERPROFILE%\Build\_archive\teikningayfirferd\workspace-cleanup-2026-11-06`.
+  The one-time deletion record is
+  `snapshots/workspace_cleanup_2026-11-06/deletion-manifest.json`.
 
 ## Python / Rust / TypeScript responsibilities
 

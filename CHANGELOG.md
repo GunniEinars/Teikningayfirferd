@@ -4,6 +4,32 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## PROJECT-HYGIENE-1 — WORKSPACE CONSOLIDATION (2026-11-06)
+
+Record: `PROJECT_WORKSPACE_CLEANUP_REPORT.md`; deletion manifest:
+`snapshots/workspace_cleanup_2026-11-06/deletion-manifest.json`.
+
+- Established `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`
+  as the only active repository. Removed four empty, duplicate or mis-encoded
+  sibling directories; archived the original bare-repository backup and the
+  older WP3 evidence under
+  `%USERPROFILE%\Build\_archive\teikningayfirferd\workspace-cleanup-2026-11-06`.
+- Reclaimed approximately 39.6 GiB of regenerable or duplicate artifacts: the
+  configured Cargo target (30.3 GB), frozen-engine staging, old 0.7.6–0.9.3
+  release installers, duplicate 0.7.9/0.8.x handoff installer payloads,
+  superseded qualification installers, redundant recovery bundles/source ZIPs
+  and stale Python caches.
+- Retained the 0.9.5 production installer, the 0.9.4 rollback installer, all
+  build manifests, accepted snapshots/evidence, pinned OCR models, the local
+  development database, `.venv-ocr`, and the installed
+  `%LOCALAPPDATA%\Teikningayfirferd` data root untouched.
+- Added `clean_dev_workspace.ps1` (dry-run by default, explicit `-Execute`,
+  category allowlist, canonical-root guard, protected-path checks) and updated
+  `README.md`, `AGENTS.md`, `BUILD.md`, `DEVELOPMENT.md`, `TESTING.md` and
+  `RELEASING.md`.
+- No application behavior, schema, comparator, provider, OCR/VLM, packaging
+  policy or installed data changed.
+
 ## REVIEW VISIBILITY CONSISTENCY — RELEASED 0.9.5 (2026-11-06)
 
 Record: `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`; evidence:

@@ -1664,11 +1664,31 @@ Prefer the built/native artifacts for runtime claims; mocks prove plumbing only.
 
 Build only from the authoritative repository
 (`C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`).
-`build_release.ps1` refuses to run from the stale accented siblings (`…sníða`,
-`…sína`, `…síða`) and from any source tree that is not the authoritative root
-(including a legitimate clone). An explicitly authorized alternate build (CI,
-relocation, another developer) requires the deliberate
-`-AllowNonCanonicalSource` switch; see `BUILD.md` → "Canonical workspace layout".
+`build_release.ps1` refuses the historical stale accented sibling leaf names
+and any source tree that is not the authoritative root (including a legitimate
+clone). An explicitly authorized alternate build (CI, relocation, another
+developer) requires the deliberate `-AllowNonCanonicalSource` switch; see
+`BUILD.md` → "Canonical workspace layout". The stale siblings themselves were
+removed or archived on 2026-11-06; see `PROJECT_WORKSPACE_CLEANUP_REPORT.md`.
+
+## Workspace hygiene
+
+- Keep one active repository root. Do not create sibling project copies,
+  experimental clones or per-build directories beside it.
+- Regenerable outputs live in `dist/`, `desktop/dist`,
+  `desktop/src-tauri/engine` (staged), `%USERPROFILE%\Build\bim-pkg`, and
+  `%USERPROFILE%\Build\bim-target`.
+- Run `.\clean_dev_workspace.ps1` for a dry-run inventory; add `-Execute` only
+  after reviewing the listed paths and sizes. Use `-Categories` to select
+  `PythonCaches`, `RustTarget`, `FrontendBundle`, `BuildStaging` (default) or
+  the opt-in `StagedEngine` / `NodeModules`.
+- Never clean `%LOCALAPPDATA%\Teikningayfirferd`, `bim_review_engine/data`,
+  `snapshots`, `bim_review_engine/bim_engine/ocr_models`, `.venv-ocr`, or
+  `dist/phase6c/release`.
+- The one-time cleanup is recorded in
+  `snapshots/workspace_cleanup_2026-11-06/deletion-manifest.json`; historical
+  recovery/archive material is under
+  `%USERPROFILE%\Build\_archive\teikningayfirferd\workspace-cleanup-2026-11-06`.
 
 ## Browser and UI automation safety (non-negotiable)
 

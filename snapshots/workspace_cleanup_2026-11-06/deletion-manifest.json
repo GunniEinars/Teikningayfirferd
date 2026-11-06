@@ -1,0 +1,641 @@
+﻿{
+    "project":  "TEIKNINGAYFIRFERD - PROJECT-HYGIENE-1",
+    "generated_at_utc":  "2026-11-06T11:07:56Z",
+    "canonical_root":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+    "archive_root":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06",
+    "execute":  true,
+    "summary":  {
+                    "planned_delete_bytes":  41543438690,
+                    "planned_delete_mib":  39618.9,
+                    "planned_move_bytes":  53969967,
+                    "planned_move_mib":  51.5,
+                    "delete_entries":  64,
+                    "move_entries":  8
+                },
+    "deletions":  [
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera snída",
+                          "bytes":  0,
+                          "files":  0,
+                          "classification":  "A-disposable",
+                          "reason":  "Empty directory or only pytest/__pycache__ artifacts; no source or evidence."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sníða",
+                          "bytes":  56083,
+                          "files":  11,
+                          "classification":  "A-disposable",
+                          "reason":  "Empty directory or only pytest/__pycache__ artifacts; no source or evidence."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera snýða",
+                          "bytes":  0,
+                          "files":  0,
+                          "classification":  "A-disposable",
+                          "reason":  "Empty directory or only pytest/__pycache__ artifacts; no source or evidence."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera síða",
+                          "bytes":  6767,
+                          "files":  1,
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of canonical snapshots/core_q7/consumer-verification.json."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.7.6-x64.exe",
+                          "bytes":  44333662,
+                          "sha256":  "8315C0653002CAB2AA6798DF91564B97EF36C44D418ECB10B043BC1B9AE04423",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.7.6.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.7.7-x64.exe",
+                          "bytes":  261295544,
+                          "sha256":  "801DEEDC6B2F5B6EDC7A46C08ED54A1928189599EAF52B7FB76484F4F8E57876",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.7.7.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.7.8-x64.exe",
+                          "bytes":  44699999,
+                          "sha256":  "C019278E11625D0A776B49365C8DB16BE4823E7FD5EFAF5B350206EEE969F9F9",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.7.8.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.7.9-x64.exe",
+                          "bytes":  261635376,
+                          "sha256":  "CB98E2EC7CD9F6A3C9AA9B8A100BBFBD74A8EF6C1A5C1C2F016B1B49669F403C",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.7.9.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.8.0.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.8.1-x64.exe",
+                          "bytes":  338000110,
+                          "sha256":  "86A50651F04930D527FA2E50D4934FDAC64689D87C7881E940763667A31C2B97",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.8.1.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.8.2-x64.exe",
+                          "bytes":  337998843,
+                          "sha256":  "3EFD228332DDA2B1A3BC6460773660AAA268C98F90F41F889C9FDE72B1B09D7B",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.8.2.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.8.3-x64.exe",
+                          "bytes":  338214634,
+                          "sha256":  "EB3B10D0942E0ABEE3F99C48E79DFBCE09D29F8096AC4CD49B63A718ED1B935A",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.8.3.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.0-x64.exe",
+                          "bytes":  341966782,
+                          "sha256":  "64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.9.0.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.1-x64.exe",
+                          "bytes":  342158689,
+                          "sha256":  "52FAB21C021ABB247007AA91CA86D709EB4B5D9E1BEF058656EF93864361BCD5",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.9.1.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.2-x64.exe",
+                          "bytes":  342339279,
+                          "sha256":  "7B2DC42B82724F670D9118E35E446D8CE7E450631952ABBAA834507CF12EF47B",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.9.2.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.3-x64.exe",
+                          "bytes":  342711263,
+                          "sha256":  "91D10699272234AB824550F25AA380A34DF1892489D41F97F0381A18F4DF406D",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded release installer; hash and build record are preserved in build-manifest-0.9.3.json. Current 0.9.5 and previous 0.9.4 are retained."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.0-clean-windows\\installer\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.0-upgrade-from-0.7.9\\installers\\Teikningayfirferd-Setup-0.7.9-x64.exe",
+                          "bytes":  261635376,
+                          "sha256":  "CB98E2EC7CD9F6A3C9AA9B8A100BBFBD74A8EF6C1A5C1C2F016B1B49669F403C",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.0-upgrade-from-0.7.9\\installers\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.1-upgrade-from-0.8.0\\installers\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.1-upgrade-from-0.8.0\\installers\\Teikningayfirferd-Setup-0.8.1-x64.exe",
+                          "bytes":  338000110,
+                          "sha256":  "86A50651F04930D527FA2E50D4934FDAC64689D87C7881E940763667A31C2B97",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.2-upgrade-from-0.8.0\\installers\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.2-upgrade-from-0.8.0\\installers\\Teikningayfirferd-Setup-0.8.1-x64.exe",
+                          "bytes":  338000110,
+                          "sha256":  "86A50651F04930D527FA2E50D4934FDAC64689D87C7881E940763667A31C2B97",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.2-upgrade-from-0.8.0\\installers\\Teikningayfirferd-Setup-0.8.2-x64.exe",
+                          "bytes":  337998843,
+                          "sha256":  "3EFD228332DDA2B1A3BC6460773660AAA268C98F90F41F889C9FDE72B1B09D7B",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.3-upgrade-from-0.8.2\\installers\\Teikningayfirferd-Setup-0.8.0-x64.exe",
+                          "bytes":  337977710,
+                          "sha256":  "EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.3-upgrade-from-0.8.2\\installers\\Teikningayfirferd-Setup-0.8.1-x64.exe",
+                          "bytes":  338000110,
+                          "sha256":  "86A50651F04930D527FA2E50D4934FDAC64689D87C7881E940763667A31C2B97",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.3-upgrade-from-0.8.2\\installers\\Teikningayfirferd-Setup-0.8.2-x64.exe",
+                          "bytes":  337998843,
+                          "sha256":  "3EFD228332DDA2B1A3BC6460773660AAA268C98F90F41F889C9FDE72B1B09D7B",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff\\installer-0.8.3-upgrade-from-0.8.2\\installers\\Teikningayfirferd-Setup-0.8.3-x64.exe",
+                          "bytes":  338214634,
+                          "sha256":  "EB3B10D0942E0ABEE3F99C48E79DFBCE09D29F8096AC4CD49B63A718ED1B935A",
+                          "classification":  "A-disposable",
+                          "reason":  "Byte-identical duplicate of the release installer; the handoff documentation and checksums are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\qual-tests-dup-743f9449",
+                          "bytes":  7,
+                          "files":  1,
+                          "classification":  "A-disposable",
+                          "reason":  "Disposable qualification test output (qual-tests-*), not a release or qualification record."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\finalpilot1\\Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe",
+                          "bytes":  49568551,
+                          "sha256":  "FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\fullint-2026-11-03\\Teikningayfirferd-Setup-0.5.3-qual-fullint-2026-11-03-x64.exe",
+                          "bytes":  341991446,
+                          "sha256":  "48AC9AA1E6D0279CC53FDD69DCD59A4BBCEB3DD1A1065E9D0E9D192F1DE47EEE",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\releasep3\\Teikningayfirferd-Setup-0.5.3-qual-releasep3-x64.exe",
+                          "bytes":  49076247,
+                          "sha256":  "2568C6D7ECF25A19188312646729670546CDFB893EE47141F15F51CAF40CB12E",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\releasep4\\Teikningayfirferd-Setup-0.5.3-qual-releasep4-x64.exe",
+                          "bytes":  49273239,
+                          "sha256":  "F9A06D766C28EC8A522586F6412F573380976F458E04E18F7AC4198D889E5B40",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\releasep5\\Teikningayfirferd-Setup-0.5.3-qual-releasep5-x64.exe",
+                          "bytes":  49619207,
+                          "sha256":  "32B956BC62B63A708B7FEF38CC96EF42D030CE040F73D1BF8C662CE6FED9F021",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp7-2026-10-31\\Teikningayfirferd-Setup-0.5.3-qual-wp7-2026-10-31-x64.exe",
+                          "bytes":  121634806,
+                          "sha256":  "5E7E886C12FF7FF5013326B8A09765D30808A1DD056859466E267865E711116E",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp7r-2026-10-31\\Teikningayfirferd-Setup-0.5.3-qual-wp7r-2026-10-31-x64.exe",
+                          "bytes":  121648501,
+                          "sha256":  "D3BC97E08D0CE9251A8C0BF768933B1DF05A0A6B37484EB133593C6BB560E741",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp7r-2026-10-31b\\Teikningayfirferd-Setup-0.5.3-qual-wp7r-2026-10-31b-x64.exe",
+                          "bytes":  121635309,
+                          "sha256":  "12250395D1D937B2BE72B81893186693C07217C29FBFBC8D79B8287DF9FB27EB",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp8-2026-10-31\\Teikningayfirferd-Setup-0.5.3-qual-wp8-2026-10-31-x64.exe",
+                          "bytes":  121619910,
+                          "sha256":  "8F715BC9A6FD3C3A531F5BFF22E9ED59F25F5AF8F0D2B82A2F1F3A6AF766ACDA",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp8-2026-10-31-clean\\Teikningayfirferd-Setup-0.5.3-qual-wp8-2026-10-31-clean-x64.exe",
+                          "bytes":  121634010,
+                          "sha256":  "3B2540DDCB9F8C0FE1C526736E029C5CDCB21D4F05A8913AE1365C20E3612512",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification\\wp8r-2026-10-31\\Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe",
+                          "bytes":  122094056,
+                          "sha256":  "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+                          "classification":  "A-disposable",
+                          "reason":  "Superseded development qualification installer; build manifest and SHA256SUMS are retained in the archive."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1-pre-edit-20261024-084304\\repo-all-refs.bundle",
+                          "bytes":  31072664,
+                          "sha256":  "5A3B78006C2AAF663153F043CE9EA485FB7670F795D89ED3C1EFD77FB8A301F8",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r-pre-edit-20261024-111946\\repo-all-refs.bundle",
+                          "bytes":  31134167,
+                          "sha256":  "A30D21BC4B272A1648A6BE0C8F80EBC15AFFF64998CE3A87F3C01EA461962EB1",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r2-pre-edit-20261024-143005\\repo-all-refs.bundle",
+                          "bytes":  31148241,
+                          "sha256":  "EA19B175D19BC8B414A266EA071A74148661FE9C3AF3C034BDB7881BE2755B28",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r2f1-pre-edit-20261024-155500\\repo-all-refs.bundle",
+                          "bytes":  31177319,
+                          "sha256":  "9AD37D5FC8710510083594BBDCC676EFCF85C2883B253B776110A2D0D7780FD7",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c2-pre-edit-20261024-235954\\repo-all-refs.bundle",
+                          "bytes":  31196169,
+                          "sha256":  "502F9A4EF0D58E7B011B403046F8E16BCAAE6F7BA7DAF9C10034CB8C782A685D",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c2a-pre-edit-20261025-070756\\repo-all-refs.bundle",
+                          "bytes":  31256479,
+                          "sha256":  "45265C113E9C568E405F2A5E479765BFAB889B542B30027FD544077110D2D96F",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit git bundle; every bundle head is present in canonical history, so the bundle is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1-pre-edit-20261024-084304\\source-HEAD-ca7903f.zip",
+                          "bytes":  30937017,
+                          "sha256":  "31AE2480BE186D7541762D3BBEC216D46AB97BDB8B87AF10DA8D9D91431AA2D1",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r-pre-edit-20261024-111946\\source-HEAD-7efa775.zip",
+                          "bytes":  30971951,
+                          "sha256":  "DADE7D30E239F607F69E419FE014B8E883D3BFEFF0FF2F2A88B81C74A7199D2F",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r2-pre-edit-20261024-143005\\source-HEAD-0df36fc.zip",
+                          "bytes":  31002731,
+                          "sha256":  "B7B1DB432DF79033A87913C6F85FB8FDEADE68FFCC7D709E2AADAF7E8AB077EA",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c1r2f1-pre-edit-20261024-155500\\source-HEAD-c0c7191.zip",
+                          "bytes":  31027112,
+                          "sha256":  "DF0F6E0984BD0E18C59EC7222A89CB2E4CBADDBED176DBCC22143DF4CB767959",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c2-pre-edit-20261024-235954\\source-HEAD-695de81.zip",
+                          "bytes":  31044304,
+                          "sha256":  "A4DC3BF0E3731DE6314698136641F6263D8DEC70CCC9046EC991954A513A9AFA",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_file",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery\\stage4c2a-pre-edit-20261025-070756\\source-HEAD-9a4f8c3.zip",
+                          "bytes":  31120190,
+                          "sha256":  "F9D86BEB92CFFC0F8C1A03DAA294146D79416A9E0EBCE5320ECE8B4202FFCD16",
+                          "classification":  "B-valuable-cold",
+                          "reason":  "Pre-edit source ZIP; its commit is present in canonical history, so the ZIP is redundant recovery material."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\src-tauri\\target",
+                          "bytes":  447092675,
+                          "files":  892,
+                          "classification":  "A-disposable",
+                          "reason":  "Stale repository-local Rust target; Cargo build output is regenerable."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\bim-pkg",
+                          "bytes":  341353643,
+                          "files":  143,
+                          "classification":  "A-disposable",
+                          "reason":  "Frozen-engine staging workspace; regenerated by build_release.ps1. The active staged engine remains at desktop/src-tauri/engine."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\bim-target",
+                          "bytes":  31777606425,
+                          "files":  16073,
+                          "classification":  "A-disposable",
+                          "reason":  "Configured Cargo target directory; all Rust build products are regenerable. Removed with cargo clean after verification."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\.pytest_cache",
+                          "bytes":  2235,
+                          "files":  5,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\.pytest_cache",
+                          "bytes":  304519,
+                          "files":  5,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\__pycache__",
+                          "bytes":  5210488,
+                          "files":  123,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\tests\\__pycache__",
+                          "bytes":  15044453,
+                          "files":  501,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\tools\\__pycache__",
+                          "bytes":  626810,
+                          "files":  43,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\.pytest_cache",
+                          "bytes":  532,
+                          "files":  4,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\bridge\\__pycache__",
+                          "bytes":  177509,
+                          "files":  1,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\packaging\\__pycache__",
+                          "bytes":  3919,
+                          "files":  1,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      },
+                      {
+                          "action":  "delete_dir",
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\src-tauri\\.pytest_cache",
+                          "bytes":  532,
+                          "files":  4,
+                          "classification":  "A-disposable",
+                          "reason":  "Regenerable Python cache."
+                      }
+                  ],
+    "moves":  [
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\YfirferÃ° teikninga nÃºmera sniÃ°a",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\sibling-mojibake-wp3-evidence",
+                      "bytes":  357872,
+                      "files":  2,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Older WP3 evidence with a mis-encoded folder name; superseded by canonical snapshots/wp3 but not byte-identical."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14",
+                      "bytes":  6560220,
+                      "files":  538,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical bare-repository backup and bundle; preserved outside the active workspace."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\handoff",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-handoff-0.8.x-docs-fixtures",
+                      "bytes":  10187062,
+                      "files":  91,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical 0.8.x handoff documentation and fixtures; duplicate installer payloads removed."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\qualification",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-qualification-records",
+                      "bytes":  109811,
+                      "files":  22,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical qualification manifests/checksums; qualification installers removed."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\recovery",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-recovery-text-records",
+                      "bytes":  199104,
+                      "files":  15,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Recovery baseline/checksum text records; redundant repository bundles and source ZIPs removed."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6a",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-phase6a",
+                      "bytes":  34210697,
+                      "files":  6,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical build/review output; preserved outside the active release directory."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\review",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-review",
+                      "bytes":  2338099,
+                      "files":  81,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical build/review output; preserved outside the active release directory."
+                  },
+                  {
+                      "action":  "move",
+                      "source":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\plan-0.9.3.json",
+                      "destination":  "C:\\Users\\goe\\Build\\_archive\\teikningayfirferd\\workspace-cleanup-2026-11-06\\dist-plans\\plan-0.9.3.json",
+                      "bytes":  7102,
+                      "files":  1,
+                      "classification":  "B-valuable-cold",
+                      "reason":  "Historical build plan; preserved outside the active release directory."
+                  }
+              ],
+    "protected":  [
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.4-x64.exe",
+                          "reason":  "Current release or previous rollback installer (0.9.4)."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\dist\\phase6c\\release\\Teikningayfirferd-Setup-0.9.5-x64.exe",
+                          "reason":  "Current release or previous rollback installer (0.9.5)."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\data",
+                          "reason":  "Local development database/test output; may contain real project data. Preserved."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots",
+                          "reason":  "Accepted engineering/qualification evidence. Preserved."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\src-tauri\\engine",
+                          "reason":  "Current staged frozen engine used by the source app. Preserved."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\.venv-ocr",
+                          "reason":  "Local OCR qualification environment. Preserved."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\node_modules",
+                          "reason":  "Installed frontend dependencies. Preserved for active development."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\desktop\\dist",
+                          "reason":  "Current frontend bundle. Preserved for the active source app."
+                      },
+                      {
+                          "path":  "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferd",
+                          "reason":  "Installed application data root. Never touched."
+                      }
+                  ]
+}

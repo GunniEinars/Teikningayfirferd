@@ -226,16 +226,17 @@ root *is* the git repository itself.
 | **Authoritative source** | `%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða` | the only repository; contains `.git` |
 | **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
-| **Release artifacts** | `<repo>\dist\phase6c\release\` | NSIS installers + `build-manifest-<ver>.json` |
-| **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt` |
+| **Release artifacts** | `<repo>\dist\phase6c\release\` | current 0.9.5 and previous 0.9.4 installers + all `build-manifest-<ver>.json` records |
+| **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt`; historical records are archived, not kept as active output |
 | **Qualification evidence** | `<repo>\snapshots\` | immutable, versioned |
-| **Historical history backup** | `%USERPROFILE%\Build\Formatting\ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14` | local-only; **never** publish |
+| **Historical archive** | `%USERPROFILE%\Build\_archive\teikningayfirferd\workspace-cleanup-2026-11-06` | local-only; **never** publish |
 
-Stale, similarly named sibling folders exist beside the repository and must
-never be built from: `Yfirferð teikninga númera sníða` (`í`, U+00ED),
-`Yfirferð teikninga númera sína`, and `Yfirferð teikninga númera síða`. The guard
-also refuses a directory that is not a git repository and a tree whose git
-toplevel differs from the build root.
+The stale, similarly named sibling folders that used to exist beside the
+repository were removed or archived on 2026-11-06 (see
+`PROJECT_WORKSPACE_CLEANUP_REPORT.md`). The guard still refuses the historical
+stale leaf names, any directory that is not a git repository, and a tree whose
+git toplevel differs from the build root. Do not recreate sibling project
+copies; use `clean_dev_workspace.ps1` for regenerable outputs.
 
 **A normal build runs only from the authoritative root.** The guard resolves the
 build root to its *real, on-disk* location (following junctions, 8.3 short names

@@ -3593,3 +3593,16 @@ existing project that is not re-indexed keeps its persisted annotations; a later
 release must schedule the re-index through the normal index-rule path rather than
 rewrite user data. No installed database was touched by WP4B.
 
+## Workspace cleanup
+
+- Preview: `.\clean_dev_workspace.ps1` (never deletes without `-Execute`).
+- Execute selected categories:
+  `.\clean_dev_workspace.ps1 -Execute -Categories PythonCaches,FrontendBundle`.
+- The canonical-root guard is exercised by
+  `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1`.
+  With no stale siblings present, the sibling-matching block is skipped, not
+  treated as a failure.
+- The one-time PROJECT-HYGIENE-1 manifest is
+  `snapshots/workspace_cleanup_2026-11-06/deletion-manifest.json`. A dry-run
+  report is not evidence of deletion; only the executed manifest and the
+  post-cleanup measurements are.
