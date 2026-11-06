@@ -4,6 +4,49 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## DRAWING-GENERALIZATION-3 — ADAPTIVE NATIVE/OCR TITLE-BLOCK IDENTITY (2026-11-06, UNRELEASED)
+
+Records: `GENERALIZATION_3_OCR_IDENTITY_ACCEPTANCE.md`,
+`GENERALIZATION_3_VALIDATION_RESULTS.md`; evidence:
+`snapshots/generalization_3/`.
+
+- Added a native-text reliability signal (`textgroups.text_reliability`,
+  `ocr_policy.POLICY_VERSION` 1.1.0): a title-block region whose decoded native
+  text contains replacement/control characters, an unexpected script or a low
+  lexical ratio requires local OCR even when the page has plenty of native text.
+- Added four-quarter-turn identity consensus for title-block OCR
+  (`OCR_INTEGRATION_VERSION` 1.2.0), bounded title-block crop expansion, an
+  `above`/`inline_left` value-slot fallback, and a page-frame row fallback for
+  upside-down title blocks. Rejected quarter-turn readings persist as
+  `identity_rotation_observation` hypotheses.
+- Added field-only grammars `numeric_composite` (`85.01-101`, `85.01 1.02`,
+  `85,01-1,03`), `numeric_dotted_pair` (`85.01`) and `alnum_field_id`
+  (`(A+V)34-01`), plus OCR-damaged label wildcard matching. Dates, scales,
+  concrete grades, UUID fragments and prose remain refused.
+- Added the explicit identity authority contract
+  (`IDENTITY_AUTHORITY_CONTRACT_VERSION` 1.0.0): `native_printed`,
+  `ocr_supported`, `filename_suggestion`, `ambiguous`, `unresolved`. An
+  OCR-only identity is authoritative only when the label slot, uniqueness,
+  ambiguity, confidence, field context and label reliability checks all pass;
+  otherwise `full_identifier` is withheld and the page is ambiguous/unresolved.
+- Added additive `identity_coverage.authority_counts` (`COVERAGE_VERSION`
+  1.7.0), `CONTRACT_VERSION` 1.33.0, and read-only
+  `set_identity_reconciliation` evidence. `R-A1` 3.1.0 and `RULE_SET_VERSION`
+  3.2.0 do not create findings from unqualified OCR; `INDEX_RULE_VERSION` 2.8.0
+  re-queues existing indexes. Phase 5H/5I code-registry hashes were re-baselined
+  through the logged mechanism.
+- Fixed stale cross-project PDF panes with a project+run generation guard
+  (`desktop/src/pdf/evidence_context.ts`), awaited-generation re-checks, explicit
+  loading/empty panes and `PdfPane.clearDoc` identity reset. Separate desktop
+  source ownership and tests.
+- Development/validation evidence (not blind): `case-157-85` raster 0 → 4
+  correct OCR-supported identities, 0 wrong, 2 abstentions; `case-USK23050295`
+  broken native font 0 → 2 correct OCR-supported identities, 0 wrong. Combined
+  6/8 correct, 0 incorrect authoritative, 2 abstentions. The 44-sheet reference
+  source was unavailable and is NOT VERIFIED; no blind-generalization or release
+  claim is made. Verdict: **PARTIAL — IMPLEMENTATION COMPLETE; DEVELOPMENT-LEVEL
+  IDENTITY RECOVERY PROVEN.**
+
 ## DRAWING-GENERALIZATION-2 — ADAPTIVE DRAWING-SET IDENTITY (2026-11-06, UNRELEASED)
 
 Record: `GENERALIZATION_2_IDENTITY_ACCEPTANCE.md`; evidence:

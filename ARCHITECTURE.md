@@ -106,6 +106,23 @@ The normal desktop `heild` action is the single full-review path:
 4. `index` runs the existing native-first extraction/OCR policy; `detect` runs
    the accepted deterministic V1 rules and V1 native/OCR-assisted type-level
    comparison; `visual` runs the existing V2 engineering orchestration.
+
+Title-block identity is documentary evidence, not engineering geometry
+authority. `textgroups.text_reliability` marks a decoded native identifier region
+unreliable when it contains replacement/control characters, an unexpected script
+or a low lexical ratio; such a region requires local OCR. A title-block region is
+read at four quarter turns and its identity value is selected by cross-rotation
+consensus (support, prefix completeness, rotation 0, explicit separator,
+confidence), not by a single confident but wrong turn. Field/value association
+has `below`, `below_overlap`, `above`, `inline_right`, `inline_left` and an
+upside-down page-frame row fallback for the drawing-number field. Persisted
+`identifier_authority` distinguishes `native_printed`, `ocr_supported`,
+`filename_suggestion`, `ambiguous` and `unresolved`: OCR-only identity is
+`ocr_supported` only after the labelled-slot, uniqueness, ambiguity, confidence,
+field-context and label-reliability checks; otherwise `full_identifier` is
+withheld. Unqualified OCR is never exposed to reference matching, R-A1 or
+CORE 3B revision admission. `set_identity_reconciliation` records series/repeat
+context read-only and never overrides printed evidence.
 5. The job reports a clean completion only when the persisted occurrence/page
    reconciliation says `processing_complete` and the V2 projection says
    engineering work is complete. A completed task ledger with unresolved

@@ -173,7 +173,7 @@ def _resolved(ref) -> bool:
 
 class IdentitySourceDisagreement(Rule):
     rule_id = "R-A1"
-    rule_version = "3.0.0"
+    rule_version = "3.1.0"
     category = CAT_IDENTITY
     title_is = "Ósamræmi í auðkenni teikningar (skráarnafn á móti titilblokkar)"
     description_is = (
@@ -190,6 +190,15 @@ class IdentitySourceDisagreement(Rule):
             puid = ident["page_uid"]
             fn = ident["filename_identifier"]
             tb = ident["titleblock_identifier"]
+            if not ident["full_identifier"] or ident["identifier_source"] == "none":
+                # An unqualified OCR candidate is preserved as evidence but is
+                # not an authoritative identity; it must not create a
+                # filename-vs-title-block finding.
+                result.add_eval(
+                    "drawing", puid, EVAL_NOT_APPLICABLE, examined=1,
+                    reason="Engin staðfest auðkennislind er til að bera saman.",
+                )
+                continue
             if not fn or not tb:
                 result.add_eval(
                     "drawing", puid, EVAL_NOT_APPLICABLE, examined=1,

@@ -131,12 +131,12 @@ SCHEMA_VERSION = 18
 # 2.7.5 re-queues pages for the GENERALIZATION-2 layout-adaptive drawing-number
 # extraction (field-context grammars, ambiguous label resolution, value-slot
 # adaptation and prose guard).
-INDEX_RULE_VERSION = "2.7.5"
+INDEX_RULE_VERSION = "2.8.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
 # is preserved per detection pass.
-RULE_SET_VERSION = "3.1.0"
+RULE_SET_VERSION = "3.2.0"
 
 # ---------------------------------------------------------------------------
 # Run lifecycle states

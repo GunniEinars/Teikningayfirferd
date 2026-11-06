@@ -89,6 +89,8 @@ from .ocr_store import (
     INSPECTION_NOT_INSPECTED,
     INSPECTION_OCR_FAILED,
     INSPECTION_TEXT,
+    OCR_HYPOTHESIS_ACCEPTED,
+    OCR_HYPOTHESIS_REJECTED,
     OCR_RUN_COMPLETED,
     OCR_RUN_FAILED,
     OCR_RUN_INTERRUPTED,
@@ -101,6 +103,7 @@ from .ocr_store import (
 from .profiles import (
     CollectionIdentityHints,
     ExtractionProfile,
+    find_identifier_candidates,
     get_profile,
     titleblock_label_lookup,
 )
@@ -111,7 +114,13 @@ from .project_files import (
     resolve_source,
 )
 from .storage import Database, utcnow
-from .textgroups import SpanRef, TextRun, group_text_runs, spans_from_rows
+from .textgroups import (
+    SpanRef,
+    TextRun,
+    group_text_runs,
+    spans_from_rows,
+    text_reliability,
+)
 from .titleblock import (
     discover_titleblock_hypotheses,
     label_key,
@@ -120,7 +129,7 @@ from .titleblock import (
 )
 from .visual_rendering import RenderError, open_document, render_region
 
-OCR_INTEGRATION_VERSION = "1.1.0"
+OCR_INTEGRATION_VERSION = "1.2.0"
 RENDER_PIPELINE_VERSION = "bim-render-v1"
 MAX_IMAGE_REGION_CANDIDATES = 8
 MAX_ROTATION_ATTEMPTS = 4
@@ -928,6 +937,7 @@ def _region_signals(
     )
     if identifier_text and contains_ambiguous_identifier(identifier_text):
         ambiguity = tuple(cls.code for cls in ambiguity_classes(identifier_text))
+    reliability = text_reliability(text)
     return RegionSignals(
         region_id=region_id,
         role=role,
@@ -941,6 +951,8 @@ def _region_signals(
         rotation=rotation,
         native_direction=_most_common_direction(subset),
         text_ambiguity=ambiguity,
+        native_text_reliable=bool(reliability["reliable"]),
+        native_text_quality=float(reliability["lexical_ratio"]),
     )
 
 
@@ -1115,6 +1127,12 @@ TITLEBLOCK_PRIOR_MAX_PIXELS = 4_000_000
 # quarter turns are bounded candidates; the engine scores them and one is
 # selected. Tiled/full-page scans use the same bounded set.
 RASTER_ROTATION_CANDIDATES = (0, 90, 180, 270)
+# Identity-bearing title-block regions are read at all four quarter turns even
+# when the first pass looks confident. The recogniser can read rotated text at a
+# wrong quarter turn with a plausible but wrong value (``101`` vs ``1.01``), so
+# the identity value is selected by cross-rotation consensus rather than by a
+# single per-region score.
+IDENTITY_CONSENSUS_ROTATIONS = (0, 90, 180, 270)
 # Deskew is only attempted when the best quarter-turn result is weak. This keeps
 # the common native/unrotated path at one inference per region.
 DESKEW_FALLBACK_CANDIDATES = (-5.0, 5.0)
@@ -1152,15 +1170,54 @@ def _titleblock_prior_dpi(
     return max(100.0, min(float(requested_dpi), cap))
 
 
-def _planned_regions(plan: OcrPlan, config: Config) -> list[_PlannedRegion]:
+def _expanded_titleblock_bbox(
+    bbox: tuple[float, float, float, float],
+    frame_width: float,
+    frame_height: float,
+) -> tuple[float, float, float, float]:
+    """Add a bounded margin around a discovered title-block OCR region.
+
+    The native label cluster can be narrower than the title-block grid: the
+    drawing-number row may extend one or two cells to the left of the labelled
+    issue/date column. A fixed small crop then misses the identity cell entirely.
+    The margin is one tenth of the shorter page side (bounded), which is smaller
+    than a title-block cell on normal construction sheets.
+    """
+
+    x0, y0, x1, y1 = (float(v) for v in bbox)
+    margin = max(36.0, min(0.10 * min(frame_width, frame_height), 150.0))
+    return (
+        max(0.0, x0 - margin),
+        max(0.0, y0 - margin),
+        min(frame_width, x1 + margin),
+        min(frame_height, y1 + margin),
+    )
+
+
+def _planned_regions(
+    plan: OcrPlan,
+    config: Config,
+    *,
+    frame_width: float | None = None,
+    frame_height: float | None = None,
+) -> list[_PlannedRegion]:
     entries: list[_PlannedRegion] = []
     if plan.mode is OcrMode.REGION:
         for region in plan.regions:
+            bbox = tuple(float(v) for v in region.bbox)
+            if (
+                region.role is RegionRole.TITLE_BLOCK
+                and frame_width
+                and frame_height
+            ):
+                bbox = _expanded_titleblock_bbox(
+                    bbox, float(frame_width), float(frame_height)
+                )
             entries.append(
                 _PlannedRegion(
                     region_key=f"region-{region.region_id}",
                     role=region.role.value,
-                    bbox=tuple(float(v) for v in region.bbox),
+                    bbox=bbox,
                     dpi=float(region.dpi),
                     preprocessing=region.preprocessing,
                     preprocessing_version=region.preprocessing_version,
@@ -1360,7 +1417,11 @@ def _region_cache_context(
     """
 
     engine_id, engine_version, manifest_id, model_sha256 = _engine_identity(runtime.engine)
-    rotations = (tuple(entry.rotation_candidates) or (0,))[:MAX_ROTATION_ATTEMPTS]
+    rotations = (
+        IDENTITY_CONSENSUS_ROTATIONS
+        if _identity_consensus_region(entry)
+        else (tuple(entry.rotation_candidates) or (0,))
+    )[:MAX_ROTATION_ATTEMPTS]
     params_hash = _params_hash(
         runtime.config, entry.preprocessing, rotations, entry.dpi
     )
@@ -1523,6 +1584,169 @@ def _is_strong_result(result: OcrResult, lookup: dict[str, str] | None = None) -
         and _label_order_score(result, lookup) >= 0.5
     )
 
+def _identity_consensus_region(entry: _PlannedRegion) -> bool:
+    return str(entry.role) == RegionRole.TITLE_BLOCK.value
+
+
+def _identity_consensus_key(value: str) -> str:
+    """Canonical comparison key for cross-rotation identity agreement.
+
+    Decimal commas/dots and lost whitespace are OCR spelling variance, not a
+    different printed identity. The raw reading is preserved on the selected
+    OCR line; only this comparison key is folded.
+    """
+
+    return "".join(str(value or "").split()).upper().replace(",", ".")
+
+
+def _identity_rotation_tokens(
+    result: OcrResult, profile: ExtractionProfile
+) -> list[dict[str, object]]:
+    tokens: list[dict[str, object]] = []
+    for line in result.lines:
+        for candidate in find_identifier_candidates(
+            profile, line.raw_text, include_field_grammars=True
+        ):
+            key = _identity_consensus_key(candidate.value)
+            if not key:
+                continue
+            tokens.append(
+                {
+                    "value": candidate.value,
+                    "key": key,
+                    "grammar": candidate.grammar,
+                    "confidence": float(line.confidence),
+                    "bbox": tuple(float(v) for v in line.bbox),
+                    "explicit_separator": bool(
+                        re.search(r"[\s/\-]", candidate.value)
+                        or re.search(r"[\s/\-]", line.raw_text)
+                    ),
+                }
+            )
+    return tokens
+
+
+def _select_identity_consensus(
+    results: Sequence[tuple[int, float, OcrResult]],
+    *,
+    profile: ExtractionProfile,
+    lookup: dict[str, str] | None,
+) -> tuple[int, float, OcrResult, dict] | None:
+    """Select the cross-rotation identity reading.
+
+    Support is the number of distinct quarter turns that produced the same
+    canonical value. A shorter reading that is a strict prefix of an equally
+    supported complete reading is treated as a truncated fragment and loses.
+    Rotation 0, explicit printed separators and confidence only break ties; no
+    model or language prior is involved.
+    """
+
+    if len(results) < 2:
+        return None
+    tokens_by_rotation: dict[int, list[dict[str, object]]] = {}
+    groups: dict[str, dict[str, object]] = {}
+    for rotation, deskew, result in results:
+        tokens = _identity_rotation_tokens(result, profile)
+        tokens_by_rotation[int(rotation)] = tokens
+        for token in tokens:
+            key = str(token["key"])
+            group = groups.setdefault(
+                key,
+                {"rotations": set(), "max_confidence": 0.0, "value": token["value"]},
+            )
+            group["rotations"].add(int(rotation))  # type: ignore[union-attr]
+            confidence = float(token["confidence"])
+            if confidence > float(group["max_confidence"]):
+                group["max_confidence"] = confidence
+                group["value"] = token["value"]
+    if not groups:
+        return None
+
+    def support(key: str) -> int:
+        return len(groups[key]["rotations"])  # type: ignore[arg-type]
+
+    def complete(key: str) -> bool:
+        return not any(
+            other != key
+            and other.startswith(key)
+            and support(other) >= support(key)
+            for other in groups
+        )
+
+    chosen_key = max(
+        groups,
+        key=lambda key: (
+            support(key),
+            1 if complete(key) else 0,
+            1 if 0 in groups[key]["rotations"] else 0,  # type: ignore[operator]
+            float(groups[key]["max_confidence"]),
+            len(key),
+        ),
+    )
+
+    candidates: list[tuple[int, float, OcrResult, dict[str, object]]] = []
+    for rotation, deskew, result in results:
+        for token in tokens_by_rotation.get(int(rotation), ()):
+            if str(token["key"]) != chosen_key:
+                continue
+            candidates.append((int(rotation), float(deskew), result, token))
+    if not candidates:
+        return None
+    rotation, deskew, result, token = max(
+        candidates,
+        key=lambda item: (
+            1 if item[3]["explicit_separator"] else 0,
+            _result_score(item[2], item[0], item[1], lookup),
+            1 if item[0] == 0 else 0,
+            float(item[3]["confidence"]),
+        ),
+    )
+    evidence = {
+        "consensus_key": chosen_key,
+        "consensus_value": token["value"],
+        "support": support(chosen_key),
+        "rotations": sorted(int(r) for r in groups[chosen_key]["rotations"]),  # type: ignore[arg-type]
+        "selected_rotation": int(rotation),
+        "competing_keys": sorted(key for key in groups if key != chosen_key)[:8],
+    }
+    return rotation, deskew, result, evidence
+
+
+def _record_identity_consensus_hypotheses(
+    *,
+    store: OcrStore,
+    region_id: str,
+    results: Sequence[tuple[int, float, OcrResult]],
+    chosen_key: str,
+    profile: ExtractionProfile,
+) -> None:
+    """Persist each rejected quarter-turn identity reading as audit evidence."""
+
+    for rotation, _deskew, result in results:
+        for token in _identity_rotation_tokens(result, profile):
+            key = str(token["key"])
+            if key == chosen_key:
+                continue
+            try:
+                store.add_hypothesis(
+                    region_id=region_id,
+                    kind="identity_rotation_observation",
+                    raw_text=str(token["value"]),
+                    alternatives=(),
+                    normalized_value=key,
+                    confidence=float(token["confidence"]),
+                    status=OCR_HYPOTHESIS_REJECTED,
+                    reason=(
+                        f"quarter-turn {int(rotation)} reading rejected by "
+                        f"identity consensus {chosen_key}"
+                    ),
+                )
+            except Exception:
+                # Audit evidence must never turn a successful OCR read into a
+                # failure. The selected result still carries the consensus note.
+                return
+
+
 def _run_region_ocr(
     *,
     runtime: OcrRuntime,
@@ -1534,6 +1758,7 @@ def _run_region_ocr(
     lookup: dict[str, str] | None = None,
     rotations_override: Sequence[int] | None = None,
     allow_deskew: bool = True,
+    profile: ExtractionProfile | None = None,
 ) -> tuple[OcrResult | None, str | None, int, float]:
     results: list[tuple[int, float, OcrResult]] = []
     error: str | None = None
@@ -1565,25 +1790,60 @@ def _run_region_ocr(
         results.append((int(rotation), float(deskew), result))
         return True
 
+    identity_consensus = _identity_consensus_region(entry)
     rotations = (
-        tuple(rotations_override)
-        if rotations_override is not None
-        else (tuple(entry.rotation_candidates) or (0,))
+        IDENTITY_CONSENSUS_ROTATIONS
+        if identity_consensus
+        else (
+            tuple(rotations_override)
+            if rotations_override is not None
+            else (tuple(entry.rotation_candidates) or (0,))
+        )
     )[:MAX_ROTATION_ATTEMPTS]
     for position, rotation in enumerate(rotations):
         if not attempt(int(rotation), 0.0):
             break
         # For the common upright page the first pass is already confident and
-        # text-like. Do not pay for three more inferences per region.
-        if position == 0 and _is_strong_result(results[-1][2], lookup):
+        # text-like. Do not pay for three more inferences per region. Identity
+        # regions are the exception: their correct value is selected by
+        # cross-rotation consensus, not by a single confident but wrong read.
+        if (
+            position == 0
+            and not identity_consensus
+            and _is_strong_result(results[-1][2], lookup)
+        ):
             break
 
     if not results:
         return None, error or "OCR failed", rotations[0] if rotations else 0, 0.0
 
-    best_rotation, best_deskew, best = max(
-        results, key=lambda item: _result_score(item[2], item[0], item[1], lookup)
-    )
+    consensus = None
+    if identity_consensus:
+        consensus = _select_identity_consensus(
+            results,
+            profile=profile or get_profile(None),
+            lookup=lookup,
+        )
+    if consensus is not None:
+        best_rotation, best_deskew, best, consensus_evidence = consensus
+        note = (
+            "identity_consensus:"
+            + str(consensus_evidence["consensus_key"])
+            + f":support={int(consensus_evidence['support'])}"
+            + f":rotations={','.join(str(r) for r in consensus_evidence['rotations'])}"
+        )
+        best = replace(best, warnings=tuple((*best.warnings, note)))
+        _record_identity_consensus_hypotheses(
+            store=runtime.store,
+            region_id=region_id,
+            results=results,
+            chosen_key=str(consensus_evidence["consensus_key"]),
+            profile=profile or get_profile(None),
+        )
+    else:
+        best_rotation, best_deskew, best = max(
+            results, key=lambda item: _result_score(item[2], item[0], item[1], lookup)
+        )
 
     # A skewed scan often still yields a partial horizontal read. Only pay for
     # bounded deskew when that best quarter-turn read is actually weak.
@@ -2083,7 +2343,18 @@ def integrate_page_ocr(
             pass_id=str(pass_id or ""),
         )
 
-    entries = _planned_regions(plan, config)
+    page_row = db.get_page(page_uid)
+    rotation = int((page_row["rotation"] if page_row is not None else 0) or 0) % 360
+    page_width = float(page_row["width_pt"] if page_row is not None else 0.0)
+    page_height = float(page_row["height_pt"] if page_row is not None else 0.0)
+    if rotation in (90, 270):
+        page_width, page_height = page_height, page_width
+    entries = _planned_regions(
+        plan,
+        config,
+        frame_width=page_width or None,
+        frame_height=page_height or None,
+    )
     entries, budget_truncated = _apply_page_pixel_budget(
         entries, config.ocr_page_pixel_budget
     )
@@ -2317,6 +2588,7 @@ def integrate_page_ocr(
                     lookup=lookup,
                     rotations_override=rotations_override,
                     allow_deskew=allow_deskew,
+                    profile=profile,
                 )
                 if (
                     rotations_override is not None
@@ -2340,6 +2612,7 @@ def integrate_page_ocr(
                                 lookup=lookup,
                                 rotations_override=fallback_rotations,
                                 allow_deskew=True,
+                                profile=profile,
                             )
                         )
                         if fallback is not None and fallback.lines:

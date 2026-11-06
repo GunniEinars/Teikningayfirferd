@@ -13,10 +13,104 @@ never on iteration order.
 from __future__ import annotations
 
 import math
+import unicodedata
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 from .profiles import ExtractionProfile, get_profile
+
+
+_NON_LATIN_SCRIPT_PREFIXES = (
+    "CYRILLIC",
+    "GREEK",
+    "HEBREW",
+    "ARABIC",
+    "CJK",
+    "HIRAGANA",
+    "KATAKANA",
+    "HANGUL",
+    "THAI",
+)
+_LEXICAL_PUNCTUATION = ".,-/:()#+&=_%°±øØ"
+
+
+def text_reliability(text: str | None) -> dict[str, object]:
+    """Classify whether a native text string is lexically trustworthy.
+
+    A successfully decoded string is not automatically correct. Broken
+    producer/font encodings commonly appear as replacement characters, control
+    code points, private-use glyphs, unexpected non-Latin scripts or a very high
+    symbol ratio. A single such character is enough to mark a small
+    identifier-bearing region unreliable; this only triggers local OCR, it never
+    deletes the native observation.
+    """
+
+    value = str(text or "")
+    total = bad = non_latin = lexical = 0
+    for character in value:
+        if character.isspace():
+            continue
+        total += 1
+        category = unicodedata.category(character)
+        if character == "\ufffd" or category in ("Cc", "Co", "Cs", "Cn"):
+            bad += 1
+            continue
+        if category.startswith("L"):
+            name = unicodedata.name(character, "")
+            if name.startswith(_NON_LATIN_SCRIPT_PREFIXES):
+                non_latin += 1
+            else:
+                lexical += 1
+            continue
+        if character.isdigit() or character in _LEXICAL_PUNCTUATION:
+            lexical += 1
+    if total == 0:
+        return {
+            "char_count": 0,
+            "bad_chars": 0,
+            "non_latin_letters": 0,
+            "bad_ratio": 0.0,
+            "non_latin_ratio": 0.0,
+            "lexical_ratio": 0.0,
+            "reliable": False,
+            "reason": "empty",
+        }
+    bad_ratio = bad / total
+    non_latin_ratio = non_latin / total
+    lexical_ratio = lexical / total
+    if bad:
+        reliable = False
+        reason = "replacement_or_control_characters"
+    elif non_latin_ratio >= 0.02:
+        reliable = False
+        reason = "unexpected_non_latin_script"
+    elif lexical_ratio < 0.60:
+        reliable = False
+        reason = "low_lexical_ratio"
+    else:
+        reliable = True
+        reason = "lexically_plausible"
+    return {
+        "char_count": total,
+        "bad_chars": bad,
+        "non_latin_letters": non_latin,
+        "bad_ratio": round(bad_ratio, 4),
+        "non_latin_ratio": round(non_latin_ratio, 4),
+        "lexical_ratio": round(lexical_ratio, 4),
+        "reliable": reliable,
+        "reason": reason,
+    }
+
+
+def native_text_reliability(runs: Iterable["TextRun"]) -> dict[str, object]:
+    """Same classification over the native members of one run collection."""
+
+    text = " ".join(
+        run.text
+        for run in runs
+        if str(getattr(run, "evidence_origin", "native") or "native") != "ocr"
+    )
+    return text_reliability(text)
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,7 @@ from enum import Enum
 from itertools import product
 from typing import Iterable, Sequence
 
-POLICY_VERSION = "1.0.0"
+POLICY_VERSION = "1.1.0"
 
 
 class PageContentClass(str, Enum):
@@ -68,6 +68,7 @@ class UncertaintyClass(str, Enum):
     NATIVE_ABSENT = "native_absent"
     NATIVE_SPARSE = "native_sparse"
     NATIVE_GEOMETRY_UNRELIABLE = "native_geometry_unreliable"
+    NATIVE_TEXT_UNRELIABLE = "native_text_unreliable"
     IMAGE_DOMINANT = "image_dominant"
     RASTER_ONLY = "raster_only"
     SCAN_METADATA = "scan_metadata"
@@ -120,6 +121,12 @@ class RegionSignals:
     rotation: float = 0.0
     native_direction: tuple[float, float] | None = None
     text_ambiguity: tuple[str, ...] = ()
+    # Additive reliability signal for a decoded native string. A corrupt font
+    # mapping can return plenty of characters while every identifier value is
+    # wrong, so character count alone must not make an identifier region
+    # trustworthy.
+    native_text_reliable: bool = True
+    native_text_quality: float = 1.0
 
     def __post_init__(self) -> None:
         if len(self.bbox) != 4:
@@ -438,14 +445,25 @@ def region_need(
         reasons.append("region contains confusable identifier characters")
         uncertainties.append(UncertaintyClass.AMBIGUOUS_IDENTIFIER)
 
-    # A well-read body region with horizontal native text does not need OCR.
-    # A title/reference/notes/dimension region with absent or conflicting
-    # evidence does. Ambiguity alone is enough for identifier-bearing roles.
     identifier_role = role in (
         RegionRole.TITLE_BLOCK,
         RegionRole.REFERENCES,
         RegionRole.NOTES,
     )
+    native_text_unreliable = (
+        identifier_role
+        and region.native_span_count > 0
+        and not region.native_text_reliable
+    )
+    if native_text_unreliable:
+        reasons.append(
+            "native text in region is corrupt or uses an unmapped font encoding"
+        )
+        uncertainties.append(UncertaintyClass.NATIVE_TEXT_UNRELIABLE)
+
+    # A well-read body region with horizontal native text does not need OCR.
+    # A title/reference/notes/dimension region with absent, corrupt or
+    # conflicting evidence does. Ambiguity alone is enough for identifier roles.
     # Ambiguity in a *well-read native* region is not a reason to OCR a whole
     # sheet. Native text is authoritative; targeted verification is reserved for
     # absent/image-dominant evidence or a single isolated native token with no
@@ -458,6 +476,7 @@ def region_need(
     required = (
         absent
         or image_dominant
+        or native_text_unreliable
         or (rotated and identifier_role)
         or ambiguous_native_needs_verification
         or (role == RegionRole.UNKNOWN and absent)

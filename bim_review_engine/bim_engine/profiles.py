@@ -150,7 +150,47 @@ _COMPACT_SHEET_RE = re.compile(
 _NUMERIC_DOTTED_RE = re.compile(
     r"(?<![\w.\-])(?P<id>[0-9]{1,4}(?:\.[0-9]{1,4}){2,})(?![\w.\-])"
 )
+# Label-slot composite sheet/group numbers such as ``85.01-101``,
+# ``85.01 1.02`` and ``85,01-1,03``. The first component must carry a decimal
+# separator; a second numeric component may be joined by a dash, slash or the
+# printed whitespace. This is deliberately field-only: free text still uses the
+# conservative grammars above, so a dimension pair or a date is never promoted.
+_NUMERIC_COMPOSITE_RE = re.compile(
+    r"(?<![\w.,/\-])"
+    r"(?P<id>[0-9]{1,4}(?:[.,][0-9]{1,4})+"
+    r"(?:(?:\s*[-/]\s*|\s+)[0-9]{1,4}(?:[.,][0-9]{1,4})*)+)"
+    r"(?![\w.,/\-])"
+)
+# A two-component dotted number such as ``85.01``. The partial-date check in
+# ``_candidate_from_match`` keeps ``06.07`` out when both components are valid
+# day/month values.
+_NUMERIC_DOTTED_PAIR_RE = re.compile(
+    r"(?<![\w.,/\-])(?P<id>[0-9]{2,4}[.,][0-9]{2,4})(?![\w.,/\-])"
+)
+# A labelled identifier that mixes a short alphanumeric group, an optional
+# parenthesised/ampersand prefix and one or more separator-joined groups, for
+# example ``(A+V)34-01`` or ``AB12-34``. It must contain both a letter and a
+# digit; pure numeric pairs stay on the numeric grammars above.
+_FIELD_ALNUM_RE = re.compile(
+    r"(?<![\w(])"
+    r"(?P<id>\(?[A-Z0-9]{1,8}(?:[+&][A-Z0-9]{1,8})*\)?[A-Z0-9]{0,8}"
+    r"(?:[-/.]/?[A-Z0-9]{1,8})+)"
+    r"(?![\w)])",
+    re.IGNORECASE,
+)
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$")
+# Dotted/spaced dates that would otherwise match the field grammars.
+_DOTTED_DATE_RE = re.compile(
+    r"^(?:(?:19|20)[0-9]{2}[.,\- ](?:0?[1-9]|1[0-2])[.,\- ]"
+    r"(?:0?[1-9]|[12][0-9]|3[01])"
+    r"|(?:0?[1-9]|[12][0-9]|3[01])[.,\- ](?:0?[1-9]|1[0-2])"
+    r"[.,\- ](?:19|20)?[0-9]{2})$"
+)
+# A valid day.month or month.day pair without a year.
+_PARTIAL_DATE_RE = re.compile(
+    r"^(?:(?:0?[1-9]|[12][0-9]|3[01])[.](?:0?[1-9]|1[0-2])"
+    r"|(?:0?[1-9]|1[0-2])[.](?:0?[1-9]|[12][0-9]|3[01]))$"
+)
 # Compact date spellings that collide with the numeric-single sheet grammar.
 # Both common orders are covered; implausible month/day values are not dates.
 _COMPACT_DATE_RE = re.compile(
@@ -168,6 +208,31 @@ _UUID_RE = re.compile(
     r"|^[0-9A-F]{32}$",
     re.IGNORECASE,
 )
+_UUID_TOKEN_RE = re.compile(
+    r"\{?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}?",
+    re.IGNORECASE,
+)
+# A truncated UUID (the first four groups) is still opaque storage identity.
+_UUID_FRAGMENT_RE = re.compile(
+    r"^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$",
+    re.IGNORECASE,
+)
+
+# When two grammars match the same span, the more specific field grammar wins.
+_GRAMMAR_PRIORITY = {
+    "tekla": 0,
+    "structured": 1,
+    "numeric_composite": 2,
+    "numeric_dotted_pair": 3,
+    "prefixed_pair": 4,
+    "numeric_pair": 5,
+    "numeric_single": 6,
+    "numeric_dotted": 7,
+    "compact_sheet": 8,
+    "dotted": 9,
+    "short": 10,
+    "alnum_field_id": 11,
+}
 _REVISION_ONLY_RE = re.compile(r"^(?:REV|R)-?[0-9]{1,3}$")
 _SCALE_RE = re.compile(r"^[0-9]+:[0-9]+$")
 _EXPLICIT_REVISION_SUFFIX_RE = re.compile(r"^(?:REV|R)[0-9]{1,3}$")
@@ -206,7 +271,9 @@ class IdentifierCandidate:
     end: int
     # ``tekla`` | ``structured`` | ``dotted`` | ``short`` plus the
     # labelled-field-only ``numeric_pair``, ``numeric_single``,
-    # ``prefixed_pair`` and ``compact_sheet`` grammars.
+    # ``numeric_dotted``, ``prefixed_pair``, ``compact_sheet``,
+    # ``numeric_composite``, ``numeric_dotted_pair`` and ``alnum_field_id``
+    # grammars.
     grammar: str
     parts: tuple[str, ...]
     revision_suffix: str | None = None
@@ -246,11 +313,23 @@ def _candidate_from_match(
     normalized = norm_identifier(value)
     if not value or len(value) > 64:
         return None
-    if _UUID_RE.match(normalized):
+    if _UUID_RE.match(normalized) or _UUID_FRAGMENT_RE.match(normalized):
         # A UUID/GUID is an opaque file-storage token, never a printed drawing
         # number. Treating it as an identifier produces false duplicate-sheet
         # findings for every page of a multi-page PDF.
         return None
+    if source_text:
+        # A grammar may match one fragment of a full UUID (the ASCII hyphens are
+        # identifier-shaped). Reject anything contained in a UUID token.
+        for uuid_match in _UUID_TOKEN_RE.finditer(source_text):
+            # Any overlap (not only full containment) is part of an opaque
+            # storage identifier; an extension or separator can extend the
+            # grammar match past the UUID token.
+            if (
+                uuid_match.start() < match.end("id")
+                and match.start("id") < uuid_match.end()
+            ):
+                return None
     parts = identifier_parts(value)
     if grammar == "short":
         if len(parts) != 2 or not (
@@ -285,7 +364,68 @@ def _candidate_from_match(
             return None
         if not all(1 <= len(p) <= 4 for p in dotted):
             return None
+        if _DOTTED_DATE_RE.match(normalized):
+            return None
         parts = dotted
+    elif grammar == "numeric_composite":
+        # ``85.01-101`` / ``85.01 1.02`` / ``85,01-1,03``. The field label and
+        # slot are the admission context; this branch only proves the printed
+        # token is a coherent multi-component number, never a date or scale.
+        if len(value) < 4 or len(value) > 32:
+            return None
+        digits = sum(ch.isdigit() for ch in value)
+        if digits < 3:
+            return None
+        if not re.search(r"[.,]", value):
+            return None
+        if (
+            _DATE_RE.match(normalized)
+            or _DOTTED_DATE_RE.match(normalized)
+            or _COMPACT_DATE_RE.match(normalized)
+            or _SCALE_RE.match(normalized)
+        ):
+            return None
+        parts = tuple(
+            p for p in re.split(r"[.,\-\s]+", value.strip()) if p
+        )
+        if len(parts) < 2:
+            return None
+        if not all(p.isdigit() for p in parts):
+            return None
+    elif grammar == "numeric_dotted_pair":
+        # ``85.01``. Two numeric dotted groups are common sheet identifiers in a
+        # drawing-number slot; a valid day.month pair is rejected as a date.
+        if len(value) < 4 or len(value) > 16:
+            return None
+        if _PARTIAL_DATE_RE.match(normalized) or _DOTTED_DATE_RE.match(normalized):
+            return None
+        parts = tuple(p for p in normalized.split(".") if p)
+        if len(parts) != 2 or not all(p.isdigit() for p in parts):
+            return None
+        if not all(2 <= len(p) <= 4 for p in parts):
+            return None
+    elif grammar == "alnum_field_id":
+        # ``(A+V)34-01`` / ``AB12-34``. A labelled field slot may contain a
+        # separator-joined alphanumeric stamp; prose, profile designations,
+        # revision codes, dates, scales and concrete grades are refused.
+        if len(value) < 4 or len(value) > 32:
+            return None
+        if not any(ch.isalpha() for ch in value):
+            return None
+        if sum(ch.isdigit() for ch in value) < 2:
+            return None
+        if not re.search(r"[-/+.]", value):
+            return None
+        if in_concrete_grade(source_text, match.start("id"), match.end("id")):
+            return None
+        if (
+            _DATE_RE.match(normalized)
+            or _DOTTED_DATE_RE.match(normalized)
+            or _REVISION_ONLY_RE.match(normalized)
+            or _SCALE_RE.match(normalized)
+        ):
+            return None
+        parts = tuple(p for p in re.split(r"[-/+.\s]+", value) if p)
     elif grammar == "numeric_single":
         # A bare printed sheet number such as ``101481``. Only 5-7 digits are
         # accepted; four-digit years and eight-digit dates never match.
@@ -391,6 +531,9 @@ def find_identifier_candidates(
                 found.append(candidate)
     if include_field_grammars:
         for regex, grammar in (
+            (_NUMERIC_COMPOSITE_RE, "numeric_composite"),
+            (_NUMERIC_DOTTED_PAIR_RE, "numeric_dotted_pair"),
+            (_FIELD_ALNUM_RE, "alnum_field_id"),
             (_NUMERIC_PAIR_RE, "numeric_pair"),
             (_NUMERIC_SINGLE_RE, "numeric_single"),
             (_NUMERIC_DOTTED_RE, "numeric_dotted"),
@@ -403,8 +546,17 @@ def find_identifier_candidates(
                     found.append(candidate)
     if not found:
         return []
-    # Longest match wins on overlap; identical spans are de-duplicated.
-    found.sort(key=lambda c: (c.start, -(c.end - c.start), c.grammar, c.value))
+    # Longest match wins on overlap; identical spans are de-duplicated with the
+    # more specific field grammar first.
+    found.sort(
+        key=lambda c: (
+            c.start,
+            -(c.end - c.start),
+            _GRAMMAR_PRIORITY.get(c.grammar, 99),
+            c.grammar,
+            c.value,
+        )
+    )
     out: list[IdentifierCandidate] = []
     for candidate in found:
         if any(

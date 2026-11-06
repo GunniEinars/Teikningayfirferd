@@ -124,6 +124,20 @@ def _identity_coverage_snapshot(identity, pass_id: str | None) -> dict:
         "ocr_only_titleblock_identity": bool(
             evidence.get("ocr_only_titleblock_identity")
         ),
+        "identifier_authority": evidence.get("identifier_authority"),
+        "identifier_authority_reason": evidence.get("identifier_authority_reason"),
+        "ocr_identity_qualification": (
+            {
+                "status": (
+                    evidence.get("ocr_identity_qualification") or {}
+                ).get("status"),
+                "reason": (
+                    evidence.get("ocr_identity_qualification") or {}
+                ).get("reason"),
+            }
+            if evidence.get("ocr_identity_qualification")
+            else None
+        ),
         "source_sha256": source_sha256,
         "coverage_pass_id": str(pass_id or ""),
         "identifier_hypotheses": admitted_titleblock,

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from typing import Any, Sequence
 
@@ -1088,6 +1089,63 @@ class IndexStore:
                     )
                 )
                 annotated.add(row["identity_id"])
+
+        # Additive GENERALIZATION-3 read-only series/authority reconciliation.
+        # It records what the set structure supports but never changes the
+        # printed identity, its authority or any finding.
+        series_groups: dict[str, set[str]] = {}
+        identity_groups: dict[str, set[str]] = {}
+        for row in rows:
+            normalized = row["normalized_identifier"] or ""
+            if not normalized:
+                continue
+            identity_groups.setdefault(normalized, set()).add(row["page_uid"])
+            parts = [
+                part
+                for part in re.split(r"[-/\s]+", normalized)
+                if part
+            ]
+            series_key = (
+                "-".join(parts[:-1])
+                if len(parts) >= 2 and any(ch.isdigit() for ch in parts[-1])
+                else normalized
+            )
+            series_groups.setdefault(series_key, set()).add(row["page_uid"])
+        for row in rows:
+            normalized = row["normalized_identifier"] or ""
+            if not normalized:
+                continue
+            evidence = parsed[row["identity_id"]]
+            if "set_identity_reconciliation" in evidence:
+                evidence.pop("set_identity_reconciliation", None)
+            parts = [
+                part
+                for part in re.split(r"[-/\s]+", normalized)
+                if part
+            ]
+            series_key = (
+                "-".join(parts[:-1])
+                if len(parts) >= 2 and any(ch.isdigit() for ch in parts[-1])
+                else normalized
+            )
+            evidence["set_identity_reconciliation"] = {
+                "series_key": series_key,
+                "series_page_count": len(series_groups.get(series_key, ())),
+                "repeated_identity_page_count": len(
+                    identity_groups.get(normalized, ())
+                ),
+                "repeated_identity": len(identity_groups.get(normalized, ())) >= 2,
+                "authority": evidence.get("identifier_authority"),
+                "note": (
+                    "read_only_set_reconciliation_evidence_not_an_identity_change"
+                ),
+            }
+            updates.append(
+                (
+                    json.dumps(evidence, ensure_ascii=False, sort_keys=True),
+                    row["identity_id"],
+                )
+            )
 
         with self.db.conn:
             for evidence_json, identity_id in updates:

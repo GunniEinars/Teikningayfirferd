@@ -1,0 +1,348 @@
+{
+ "slice": "GENERALIZATION-3",
+ "date": "2026-11-06",
+ "status": "development_level_partial",
+ "blind_qualification": false,
+ "families": [
+  {
+   "set_id": "case-157-85",
+   "representation": "raster_scan",
+   "pages": 6,
+   "baseline_identities": 0,
+   "correct_authoritative": 4,
+   "wrong_authoritative": 0,
+   "unresolved": 2,
+   "ground_truth": {
+    "157-85-1901-0001.pdf": "85.01-101",
+    "157-85-1901-0002.pdf": "85.01 1.02",
+    "157-85-1901-0003.pdf": "85,01-1,03",
+    "157-85-1901-0004.pdf": "85.01-1.04",
+    "157-85-1901-0005.pdf": "85.01-1.05",
+    "157-85-1901-0006.pdf": "85.01-106"
+   },
+   "note": "0001 production OCR read 85.01-1.01 (not admitted); 0006 OCR read 85.01-106 correctly but the diagonal label/value cells were not associated",
+   "runtime_s": {
+    "scan": 1.36,
+    "extract": 1.63,
+    "index": 808.07,
+    "detect": 1.2,
+    "review_contract": 1.44
+   },
+   "identities": [
+    {
+     "page_uid": "02a90891acbad1ca1c6f91ec27480eb9b084752d14d600d073c0e43cbb27cd19",
+     "full_identifier": null,
+     "titleblock_identifier": null,
+     "identifier_source": "none",
+     "agreement": "none",
+     "confidence": 0.0,
+     "identifier_authority": "unresolved",
+     "identifier_authority_reason": "no title-block or filename identity",
+     "ocr_only_titleblock_identity": false,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {},
+      "contract_version": "1.0.0",
+      "reason": "identity is not OCR-only",
+      "status": "not_applicable"
+     }
+    },
+    {
+     "page_uid": "09c09fc5387e71d97418ff80dc6dca4ee3d00aec0dc1a7c015f9c156ccaf4a71",
+     "full_identifier": null,
+     "titleblock_identifier": null,
+     "identifier_source": "none",
+     "agreement": "none",
+     "confidence": 0.0,
+     "identifier_authority": "unresolved",
+     "identifier_authority_reason": "no title-block or filename identity",
+     "ocr_only_titleblock_identity": false,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {},
+      "contract_version": "1.0.0",
+      "reason": "identity is not OCR-only",
+      "status": "not_applicable"
+     }
+    },
+    {
+     "page_uid": "0de353f98ba729e9aef7ef5edbad13427667a5f459fdbb423c7c44631f318d73",
+     "full_identifier": "85.01 1.02",
+     "titleblock_identifier": "85.01 1.02",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "below",
+       "labelled_field": true,
+       "native_text_reliable": false,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9981,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    },
+    {
+     "page_uid": "887e84b4bec012e08746cde9054d86cec5f9a4e7ab563df54ac9daab84f4474b",
+     "full_identifier": "85.01-1.04",
+     "titleblock_identifier": "85.01-1.04",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "below",
+       "labelled_field": true,
+       "native_text_reliable": false,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9953,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    },
+    {
+     "page_uid": "b3b69c6aa7c5465e38de6f1c936c3c5deda562f48173605bd0b560d2ff4133b8",
+     "full_identifier": "85.01-1.05",
+     "titleblock_identifier": "85.01-1.05",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "below",
+       "labelled_field": true,
+       "native_text_reliable": false,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9986,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    },
+    {
+     "page_uid": "cfe8711b94f745353aa22456bf8df400cabde4b63e0a7717afbad2e303fb8121",
+     "full_identifier": "85,01-1,03",
+     "titleblock_identifier": "85,01-1,03",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 0,
+      "lexical_ratio": 0.0,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "empty",
+      "reliable": false
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "above",
+       "labelled_field": true,
+       "native_text_reliable": false,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9823,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    }
+   ]
+  },
+  {
+   "set_id": "case-USK23050295",
+   "representation": "mixed_broken_native_font",
+   "pages": 2,
+   "baseline_identities": 0,
+   "correct_authoritative": 2,
+   "wrong_authoritative": 0,
+   "unresolved": 0,
+   "ground_truth": {
+    "page_1": "(A+V)34-01",
+    "page_2": "(A+V)34-02"
+   },
+   "note": "broken native TE(AW)34-02 on page 1 was not used as authority",
+   "runtime_s": {
+    "scan": 0.99,
+    "extract": 0.97,
+    "index": 36.55,
+    "detect": 1.36,
+    "review_contract": 1.86
+   },
+   "identities": [
+    {
+     "page_uid": "098440b1e8f36b415adea770dc062575365470bd5ec83d51a5ed012b678c6862",
+     "full_identifier": "(A+V)34-02",
+     "titleblock_identifier": "(A+V)34-02",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 125,
+      "lexical_ratio": 0.92,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "lexically_plausible",
+      "reliable": true
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "below_overlap",
+       "labelled_field": true,
+       "native_text_reliable": true,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9961,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    },
+    {
+     "page_uid": "6f34ba857e8e39a0656cea052ebb9c5258baadfeff4f68af0f11386ae721152e",
+     "full_identifier": "(A+V)34-01",
+     "titleblock_identifier": "(A+V)34-01",
+     "identifier_source": "titleblock",
+     "agreement": "titleblock_only",
+     "confidence": 0.84,
+     "identifier_authority": "ocr_supported",
+     "identifier_authority_reason": "labelled title-block OCR value with unique admitted field context",
+     "ocr_only_titleblock_identity": true,
+     "native_text_reliability": {
+      "bad_chars": 0,
+      "bad_ratio": 0.0,
+      "char_count": 188,
+      "lexical_ratio": 0.9734,
+      "non_latin_letters": 0,
+      "non_latin_ratio": 0.0,
+      "reason": "lexically_plausible",
+      "reliable": true
+     },
+     "ocr_identity_qualification": {
+      "checks": {
+       "field_context": true,
+       "label_text_reliable": true,
+       "label_value_slot": "page_frame_below",
+       "labelled_field": true,
+       "native_text_reliable": true,
+       "no_reported_ambiguity": true,
+       "ocr_confidence": 0.9992,
+       "ocr_confidence_ok": true,
+       "single_admitted_candidate": true,
+       "standalone_value": true
+      },
+      "contract_version": "1.0.0",
+      "reason": "labelled, unique, standalone OCR drawing-number value",
+      "status": "qualified"
+     }
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "pages": 8,
+  "correct_authoritative": 6,
+  "wrong_authoritative": 0,
+  "unresolved": 2,
+  "correct_rate": 0.75
+ },
+ "note": "Counts only; no drawing images, OCR text bodies, addresses or client payloads."
+}

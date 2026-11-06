@@ -53,7 +53,7 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.6.0"
+COVERAGE_VERSION = "1.7.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -672,6 +672,13 @@ def build_coverage_summary(
         "conflicting_pages": 0,
         "competing_titleblock_pages": 0,
     }
+    authority_counts = {
+        "native_printed": 0,
+        "ocr_supported": 0,
+        "filename_suggestion": 0,
+        "ambiguous": 0,
+        "unresolved": 0,
+    }
     for row in completeness_rows:
         page_status = str(row["page_status"])
         if page_status == PAGE_FULLY_ANALYZED:
@@ -779,6 +786,10 @@ def build_coverage_summary(
             and identity is not None
             and _row_value(identity, "full_identifier")
         )
+        if identity is not None:
+            authority = str(evidence.get("identifier_authority") or "")
+            if authority in authority_counts:
+                authority_counts[authority] += 1
         (
             competing_titleblock,
             cross_source_conflict,
@@ -1203,6 +1214,7 @@ def build_coverage_summary(
             "not_applicable_pages": identity_not_applicable_pages,
             "insufficient_pages": identity_insufficient_pages,
             "stale_identity_pages": identity_stale_pages,
+            "authority_counts": dict(authority_counts),
             **provenance,
         },
         overall_status=overall_status,

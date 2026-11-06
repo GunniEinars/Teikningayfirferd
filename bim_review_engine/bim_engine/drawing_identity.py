@@ -41,7 +41,14 @@ from .profiles import (
     normalize_for_matching,
     titleblock_label_lookup,
 )
-from .textgroups import SpanRef, TextRun, oriented_bounds, orientation_key
+from .textgroups import (
+    SpanRef,
+    TextRun,
+    native_text_reliability,
+    oriented_bounds,
+    orientation_key,
+    text_reliability,
+)
 from .titleblock import (
     RegionHypothesis,
     discover_titleblock_hypotheses,
@@ -118,6 +125,11 @@ class DrawingIdentity:
     rejected_candidates: list[dict] = field(default_factory=list)
     source_sha256: str | None = None
     page_index: int | None = None
+    # Additive GENERALIZATION-3 authority classification. The persisted string
+    # is one of native_printed | ocr_supported | filename_suggestion |
+    # ambiguous | unresolved.
+    identifier_authority: str = "unresolved"
+    identifier_authority_reason: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +160,34 @@ def _lookup(profile: ExtractionProfile) -> dict[str, str]:
 
 def _run_is_label(run: TextRun, lookup: dict[str, str]) -> str | None:
     return label_key(run.text.strip(), lookup)
+
+
+def _field_label_reliability(run: TextRun) -> dict:
+    """Whether the label itself is trustworthy evidence for its field.
+
+    A native label with replacement/control characters or an unexpected script
+    can still be matched by a wildcard, but it must not outrank a clean OCR label
+    for the same field. OCR labels are allowed to carry OCR damage because the
+    bounded wildcard lookup and OCR confidence govern them.
+    """
+
+    origin = str(getattr(run, "evidence_origin", "native") or "native")
+    if origin in ("ocr", "fused"):
+        return {
+            "reliable": True,
+            "origin": origin,
+            "reason": "ocr_label_wildcard_eligible",
+            "bad_chars": 0,
+        }
+    report = text_reliability(run.text)
+    return {
+        "reliable": bool(report["reliable"]),
+        "origin": origin,
+        "reason": str(report["reason"]),
+        "bad_chars": int(report["bad_chars"]),
+        "non_latin_letters": int(report["non_latin_letters"]),
+        "lexical_ratio": float(report["lexical_ratio"]),
+    }
 
 
 def _same_orientation(a: TextRun, b: TextRun) -> bool:
@@ -291,6 +331,7 @@ def _label_field(
         confidence = min(0.80, 0.55 + (mean_ocr or 0.0) * 0.30)
     elif evidence_origin == "fused":
         confidence = 0.9
+    label_reliability = _field_label_reliability(label_run)
     return FieldValue(
         key=key,
         value=" | ".join(lines),
@@ -311,6 +352,162 @@ def _label_field(
             "value_slot": "below",
             "evidence_origin": evidence_origin,
             "ocr_confidence": mean_ocr,
+            "label_text_reliable": bool(label_reliability["reliable"]),
+            "label_text_quality": label_reliability,
+        },
+    )
+
+
+def _label_field_above(
+    label_run: TextRun,
+    key: str,
+    runs: Sequence[TextRun],
+    label_runs: Sequence[tuple[TextRun, str]],
+    lookup: dict[str, str],
+    profile: ExtractionProfile,
+    *,
+    start_tolerance: float | None = None,
+) -> FieldValue | None:
+    """Associate a value printed immediately above the label.
+
+    This is the mirror of the historical ``below`` slot. It exists because a
+    rotated or vertically stacked OCR title block can place the drawing number
+    on the other side of its label; the whole field must be evaluated in the
+    label's reading frame instead of assuming a page-bottom layout.
+    """
+
+    orientation = orientation_key(label_run.direction_x, label_run.direction_y)
+    lu0, lu1, ld0, ld1 = oriented_bounds(
+        (label_run.x0, label_run.y0, label_run.x1, label_run.y1), orientation
+    )
+    prev_d: float | None = None
+    for other, _other_key in label_runs:
+        if other is label_run or not _same_orientation(label_run, other):
+            continue
+        ou0, _ou1, od0, od1 = oriented_bounds(
+            (other.x0, other.y0, other.x1, other.y1), orientation
+        )
+        if abs(ou0 - lu0) <= profile.label_value_dx and od1 < ld0:
+            if prev_d is None or od1 > prev_d:
+                prev_d = od1
+    upper = (prev_d + 1.0) if prev_d is not None else (ld0 - profile.label_value_dy)
+    right_bound: float | None = None
+    for other, _other_key in label_runs:
+        if other is label_run or not _same_orientation(label_run, other):
+            continue
+        _ou0, _ou1, od0, od1 = oriented_bounds(
+            (other.x0, other.y0, other.x1, other.y1), orientation
+        )
+        label_dc = (ld0 + ld1) / 2.0
+        if abs((od0 + od1) / 2.0 - label_dc) <= profile.baseline_tol_pt + 2.0:
+            other_u0, _other_u1, _a, _b = oriented_bounds(
+                (other.x0, other.y0, other.x1, other.y1), orientation
+            )
+            if other_u0 > lu1:
+                if right_bound is None or other_u0 < right_bound:
+                    right_bound = other_u0
+    if right_bound is None:
+        right_bound = lu0 + profile.label_value_dx
+
+    tolerance = (
+        start_tolerance
+        if start_tolerance is not None
+        else (
+            6.0
+            if str(getattr(label_run, "evidence_origin", "native"))
+            in ("ocr", "fused")
+            else 2.0
+        )
+    )
+    candidates: list[TextRun] = []
+    for run in runs:
+        if run is label_run or not _same_orientation(label_run, run):
+            continue
+        if _run_is_label(run, lookup):
+            continue
+        ou0, _ou1, od0, od1 = oriented_bounds(
+            (run.x0, run.y0, run.x1, run.y1), orientation
+        )
+        if od1 > ld0 + tolerance or od0 < upper:
+            continue
+        if ou0 < lu0 - 5.0 or ou0 >= right_bound:
+            continue
+        candidates.append(run)
+    if not candidates:
+        return None
+
+    def row_key(run: TextRun):
+        return oriented_bounds((run.x0, run.y0, run.x1, run.y1), orientation)
+
+    candidates.sort(key=lambda run: row_key(run)[0])
+    rows: list[list[TextRun]] = []
+    row_centres: list[float] = []
+    for run in candidates:
+        _u0, _u1, d0, d1 = row_key(run)
+        dc = (d0 + d1) / 2.0
+        if rows and abs(dc - row_centres[-1]) <= profile.baseline_tol_pt + 2.0:
+            rows[-1].append(run)
+        else:
+            rows.append([run])
+            row_centres.append(dc)
+    lines: list[str] = []
+    for row in rows:
+        ordered = sorted(row, key=lambda run: row_key(run)[0])
+        line = " ".join(run.text.strip() for run in ordered).strip()
+        if line:
+            lines.append(line)
+    if not lines:
+        return None
+    x0 = min(run.x0 for run in candidates)
+    y0 = min(run.y0 for run in candidates)
+    x1 = max(run.x1 for run in candidates)
+    y1 = max(run.y1 for run in candidates)
+    anchors: list[tuple[str, SpanRef]] = [("label", s) for s in label_run.members]
+    for run in candidates:
+        anchors.extend(("value", s) for s in run.members)
+    origins = {getattr(run, "evidence_origin", "native") for run in (label_run, *candidates)}
+    if origins == {"ocr"}:
+        evidence_origin = "ocr"
+    elif "ocr" in origins:
+        evidence_origin = "fused"
+    else:
+        evidence_origin = "native"
+    ocr_confidences = [
+        run.ocr_confidence
+        for run in (label_run, *candidates)
+        if getattr(run, "ocr_confidence", None) is not None
+    ]
+    mean_ocr = (
+        sum(ocr_confidences) / len(ocr_confidences) if ocr_confidences else None
+    )
+    confidence = 0.9
+    if evidence_origin == "ocr":
+        confidence = min(0.80, 0.55 + (mean_ocr or 0.0) * 0.30)
+    elif evidence_origin == "fused":
+        confidence = 0.9
+    label_reliability = _field_label_reliability(label_run)
+    return FieldValue(
+        key=key,
+        value=" | ".join(lines),
+        lines=lines,
+        label_text=label_run.text.strip(),
+        x0=x0,
+        y0=y0,
+        x1=x1,
+        y1=y1,
+        method="titleblock_label_slot",
+        confidence=round(confidence, 3),
+        anchors=anchors,
+        raw_text=" | ".join(lines),
+        evidence={
+            "orientation": orientation,
+            "label_bounds": [round(v, 2) for v in (lu0, lu1, ld0, ld1)],
+            "value_run_count": len(candidates),
+            "value_slot": "above",
+            "evidence_origin": evidence_origin,
+            "ocr_confidence": mean_ocr,
+            "label_text_reliable": bool(label_reliability["reliable"]),
+            "label_text_quality": label_reliability,
         },
     )
 
@@ -377,6 +574,25 @@ def _label_field_profiled(
         if inline:
             candidates = inline
             mode = "inline_right"
+    if not candidates and "inline_left" in slots:
+        # A rotated reading frame can place the value immediately before the
+        # label on the same visual row. This is the mirror of inline_right.
+        column_start = lu0 - profile.label_value_dx
+        inline_left: list[TextRun] = []
+        for run in runs:
+            if not usable(run):
+                continue
+            ou0, ou1, od0, od1 = oriented_bounds(
+                (run.x0, run.y0, run.x1, run.y1), orientation
+            )
+            if abs((od0 + od1) / 2.0 - label_dc) > profile.baseline_tol_pt + 2.0:
+                continue
+            if ou1 > lu0 + 2.0 or ou1 < column_start:
+                continue
+            inline_left.append(run)
+        if inline_left:
+            candidates = inline_left
+            mode = "inline_left"
     if not candidates and "above_top" in slots:
         # Revision histories place the newest issue in the topmost row above
         # the label row. Collect the label's column and keep only its top row.
@@ -459,6 +675,7 @@ def _label_field_profiled(
         confidence = min(0.80, 0.55 + (mean_ocr or 0.0) * 0.30)
     elif evidence_origin == "fused":
         confidence = 0.9
+    label_reliability = _field_label_reliability(label_run)
     return FieldValue(
         key=key,
         value=" | ".join(lines),
@@ -479,6 +696,8 @@ def _label_field_profiled(
             "value_slot": mode,
             "evidence_origin": evidence_origin,
             "ocr_confidence": mean_ocr,
+            "label_text_reliable": bool(label_reliability["reliable"]),
+            "label_text_quality": label_reliability,
         },
     )
 
@@ -631,6 +850,181 @@ def _field_value_fits(
     return True
 
 
+def _label_field_page_frame(
+    label_run: TextRun,
+    key: str,
+    runs: Sequence[TextRun],
+    label_runs: Sequence[tuple[TextRun, str]],
+    lookup: dict[str, str],
+    profile: ExtractionProfile,
+    *,
+    side: str,
+) -> FieldValue | None:
+    """Associate the next page-frame row for an upside-down title block.
+
+    A scanned title block can be printed upside down (OCR reading orientation
+    180). Its cells still form an ordinary page-frame grid, but the text-frame
+    ``above``/``below`` axes are reversed. For the drawing-number field only,
+    this bounded fallback looks at the row immediately below/above in page
+    coordinates and requires the value column to be centred under/over the
+    label. Rotated (90/270) title blocks keep the reading-frame model.
+    """
+
+    if key != "drawing_number":
+        return None
+    lx0, ly0, lx1, ly1 = (
+        float(label_run.x0),
+        float(label_run.y0),
+        float(label_run.x1),
+        float(label_run.y1),
+    )
+    label_width = max(1.0, lx1 - lx0)
+    label_height = max(1.0, ly1 - ly0)
+    max_gap = max(profile.label_value_dy, label_height * 2.0)
+    candidates: list[TextRun] = []
+    for run in runs:
+        if run is label_run or _run_is_label(run, lookup):
+            continue
+        rx0, ry0, rx1, ry1 = (
+            float(run.x0),
+            float(run.y0),
+            float(run.x1),
+            float(run.y1),
+        )
+        centre_x = (rx0 + rx1) / 2.0
+        if abs(centre_x - (lx0 + lx1) / 2.0) > label_width * 0.75:
+            continue
+        if side == "below":
+            gap = ry0 - ly1
+        else:
+            gap = ly0 - ry1
+        if gap < -2.0 or gap > max_gap:
+            continue
+        candidates.append(run)
+    if not candidates:
+        return None
+
+    # Keep the nearest page-frame row; a neighbouring cell in the same row is
+    # deliberately outside the column test above.
+    def row_gap(run: TextRun) -> float:
+        if side == "below":
+            return max(0.0, float(run.y0) - ly1)
+        return max(0.0, ly0 - float(run.y1))
+
+    nearest = min(row_gap(run) for run in candidates)
+    row = [run for run in candidates if row_gap(run) <= nearest + 2.0]
+    row.sort(key=lambda run: run.x0)
+    line = " ".join(run.text.strip() for run in row).strip()
+    if not line:
+        return None
+    x0 = min(run.x0 for run in row)
+    y0 = min(run.y0 for run in row)
+    x1 = max(run.x1 for run in row)
+    y1 = max(run.y1 for run in row)
+    anchors: list[tuple[str, SpanRef]] = [("label", s) for s in label_run.members]
+    for run in row:
+        anchors.extend(("value", s) for s in run.members)
+    origins = {
+        getattr(run, "evidence_origin", "native")
+        for run in (label_run, *row)
+    }
+    if origins == {"ocr"}:
+        evidence_origin = "ocr"
+    elif "ocr" in origins:
+        evidence_origin = "fused"
+    else:
+        evidence_origin = "native"
+    ocr_confidences = [
+        run.ocr_confidence
+        for run in (label_run, *row)
+        if getattr(run, "ocr_confidence", None) is not None
+    ]
+    mean_ocr = (
+        sum(ocr_confidences) / len(ocr_confidences) if ocr_confidences else None
+    )
+    confidence = 0.9
+    if evidence_origin == "ocr":
+        confidence = min(0.80, 0.55 + (mean_ocr or 0.0) * 0.30)
+    label_reliability = _field_label_reliability(label_run)
+    return FieldValue(
+        key=key,
+        value=line,
+        lines=[line],
+        label_text=label_run.text.strip(),
+        x0=x0,
+        y0=y0,
+        x1=x1,
+        y1=y1,
+        method="titleblock_label_slot",
+        confidence=round(confidence, 3),
+        anchors=anchors,
+        raw_text=line,
+        evidence={
+            "orientation": orientation_key(
+                label_run.direction_x, label_run.direction_y
+            ),
+            "value_slot": f"page_frame_{side}",
+            "page_frame_fallback": True,
+            "value_run_count": len(row),
+            "evidence_origin": evidence_origin,
+            "ocr_confidence": mean_ocr,
+            "label_text_reliable": bool(label_reliability["reliable"]),
+            "label_text_quality": label_reliability,
+        },
+    )
+
+
+def _narrow_identifier_field(
+    field_value: FieldValue | None,
+    key: str,
+    profile: ExtractionProfile,
+) -> FieldValue | None:
+    """Keep the identifier-bearing row of a slot that swallowed a neighbour.
+
+    A rotated title-block column can contain the drawing number together with a
+    title or a second cell. The value slot is still useful evidence, but the
+    identity parser must not reject the whole slot merely because a prose line
+    was included. Only a row that is itself an admitted field identifier is kept.
+    """
+
+    if field_value is None or key != "drawing_number":
+        return field_value
+    if not _field_value_contains_prose(field_value, profile):
+        return field_value
+    fitting: list[tuple[int, str]] = []
+    for line in field_value.lines:
+        stripped = line.strip()
+        if not stripped or _line_is_prose(stripped):
+            continue
+        candidates = find_identifier_candidates(
+            profile, stripped, include_field_grammars=True
+        )
+        if not candidates:
+            continue
+        fitting.append(
+            (
+                max(len(candidate.normalized) for candidate in candidates),
+                stripped,
+            )
+        )
+    if not fitting:
+        return field_value
+    _length, line = max(fitting, key=lambda item: (item[0], item[1]))
+    narrowed = replace(
+        field_value,
+        value=line,
+        lines=[line],
+        raw_text=line,
+        evidence={
+            **(field_value.evidence or {}),
+            "narrowed_identifier_row": True,
+            "original_value_slot": field_value.value,
+            "original_value_slot_lines": list(field_value.lines),
+        },
+    )
+    return narrowed
+
+
 def _label_field_adaptive(
     label_run: TextRun,
     key: str,
@@ -648,6 +1042,7 @@ def _label_field_adaptive(
     primary = _label_field(label_run, key, runs, label_runs, lookup, profile)
     if tuple(profile.label_value_slots) != ("below",):
         return primary
+    primary = _narrow_identifier_field(primary, key, profile)
     if primary is not None and _field_value_fits(key, primary, profile):
         return primary
 
@@ -670,6 +1065,7 @@ def _label_field_adaptive(
         start_tolerance=overlap_tolerance,
         require_center_below=True,
     )
+    overlap = _narrow_identifier_field(overlap, key, profile)
     if overlap is not None and _field_value_fits(key, overlap, profile):
         overlap.evidence["value_slot"] = "below_overlap"
         overlap.evidence["adaptive_slot_fallback"] = True
@@ -678,16 +1074,69 @@ def _label_field_adaptive(
         )
         return overlap
 
+    # A rotated/vertical title block may place the value on the other side of
+    # the label. Try the mirrored slot before changing the reading row.
+    above = _label_field_above(
+        label_run,
+        key,
+        runs,
+        label_runs,
+        lookup,
+        profile,
+        start_tolerance=overlap_tolerance,
+    )
+    above = _narrow_identifier_field(above, key, profile)
+    if above is not None and _field_value_fits(key, above, profile):
+        above.evidence["adaptive_slot_fallback"] = True
+        above.evidence["rejected_primary_value"] = (
+            None if primary is None else primary.value
+        )
+        return above
+
+    # Upside-down scanned title blocks reverse the text-frame row axis. Use the
+    # page-frame row for the drawing-number field only.
+    if orientation_key(label_run.direction_x, label_run.direction_y) == 180:
+        for side in ("below", "above"):
+            page_row = _label_field_page_frame(
+                label_run,
+                key,
+                runs,
+                label_runs,
+                lookup,
+                profile,
+                side=side,
+            )
+            page_row = _narrow_identifier_field(page_row, key, profile)
+            if page_row is not None and _field_value_fits(key, page_row, profile):
+                page_row.evidence["adaptive_slot_fallback"] = True
+                page_row.evidence["rejected_primary_value"] = (
+                    None if primary is None else primary.value
+                )
+                return page_row
+
     inline_profile = replace(profile, label_value_slots=("inline_right",))
     inline = _label_field_profiled(
         label_run, key, runs, label_runs, lookup, inline_profile
     )
+    inline = _narrow_identifier_field(inline, key, profile)
     if inline is not None and _field_value_fits(key, inline, profile):
         inline.evidence["adaptive_slot_fallback"] = True
         inline.evidence["rejected_primary_value"] = (
             None if primary is None else primary.value
         )
         return inline
+
+    inline_left_profile = replace(profile, label_value_slots=("inline_left",))
+    inline_left = _label_field_profiled(
+        label_run, key, runs, label_runs, lookup, inline_left_profile
+    )
+    inline_left = _narrow_identifier_field(inline_left, key, profile)
+    if inline_left is not None and _field_value_fits(key, inline_left, profile):
+        inline_left.evidence["adaptive_slot_fallback"] = True
+        inline_left.evidence["rejected_primary_value"] = (
+            None if primary is None else primary.value
+        )
+        return inline_left
     return primary
 
 
@@ -2003,6 +2452,168 @@ def extract_titleblock(
 # ---------------------------------------------------------------------------
 
 
+IDENTITY_AUTHORITY_NATIVE = "native_printed"
+IDENTITY_AUTHORITY_OCR = "ocr_supported"
+IDENTITY_AUTHORITY_FILENAME = "filename_suggestion"
+IDENTITY_AUTHORITY_AMBIGUOUS = "ambiguous"
+IDENTITY_AUTHORITY_UNRESOLVED = "unresolved"
+IDENTITY_AUTHORITY_CONTRACT_VERSION = "1.0.0"
+
+
+def _native_reliability_for_region(
+    runs: Sequence[TextRun],
+    region: tuple[float, float, float, float],
+    page_width: float,
+    page_height: float,
+) -> dict:
+    """Native-text reliability inside the selected title-block region.
+
+    A corrupt special glyph elsewhere on a large sheet must not make a clean
+    title block look untrustworthy. The region is a sub-rectangle of the page;
+    when no native run falls inside it, fall back to the whole page so an empty
+    region cannot silently claim reliability.
+    """
+
+    # ``select_region`` returns page-point coordinates on the current pipeline;
+    # a 0..1 tuple is still accepted for older callers.
+    if max(abs(float(v)) for v in region) <= 1.5:
+        x0 = float(region[0]) * page_width
+        y0 = float(region[1]) * page_height
+        x1 = float(region[2]) * page_width
+        y1 = float(region[3]) * page_height
+    else:
+        x0, y0, x1, y1 = (float(v) for v in region)
+    subset = [
+        run
+        for run in runs
+        if str(getattr(run, "evidence_origin", "native") or "native") != "ocr"
+        and x0 <= run.cx <= x1
+        and y0 <= run.cy <= y1
+    ]
+    return native_text_reliability(subset or runs)
+
+# A qualified OCR-only identity must be a labelled drawing-number value with a
+# single coherent reading, no competing admitted candidate and enough OCR
+# confidence. This is documentary identity evidence, never engineering geometry
+# authority.
+OCR_IDENTITY_MIN_CONFIDENCE = 0.80
+
+
+def _qualify_ocr_identity(
+    *,
+    tb_best: dict | None,
+    label_candidates: Sequence[dict],
+    prepared_label_fields: Sequence[
+        tuple[FieldValue, list[tuple[IdentifierCandidate, SpanRef | None, str]]]
+    ],
+    ambiguity: str | None,
+    native_reliability: dict,
+) -> tuple[str, str, dict]:
+    """Return ``(authority, reason, qualification)`` for one identity.
+
+    Only OCR-only title-block candidates reach the qualification checks. A
+    native/fused value is handled by the native authority path. The qualification
+    record is persisted verbatim so a reviewer can see why an OCR reading was or
+    was not admitted.
+    """
+
+    qualification: dict = {
+        "contract_version": IDENTITY_AUTHORITY_CONTRACT_VERSION,
+        "status": "not_applicable",
+        "reason": "identity is not OCR-only",
+        "checks": {},
+    }
+    if tb_best is None:
+        return IDENTITY_AUTHORITY_UNRESOLVED, "no title-block or filename identity", qualification
+    origin = str(tb_best.get("evidence_origin", "native") or "native")
+    evidence = tb_best.get("evidence") or {}
+    label_reliable = bool(evidence.get("label_text_reliable", True))
+    if origin != "ocr":
+        qualification["checks"] = {
+            "label_text_reliable": label_reliable,
+            "reported_ambiguity": bool(ambiguity),
+        }
+        if not label_reliable:
+            qualification["status"] = "ambiguous"
+            qualification["reason"] = "native label text is corrupt or unmapped"
+            return (
+                IDENTITY_AUTHORITY_AMBIGUOUS,
+                "native title-block value is supported only by a corrupt label",
+                qualification,
+            )
+        if ambiguity:
+            qualification["status"] = "ambiguous"
+            qualification["reason"] = "competing title-block identifiers"
+            return (
+                IDENTITY_AUTHORITY_AMBIGUOUS,
+                "native title-block value has competing admitted identifiers",
+                qualification,
+            )
+        qualification["status"] = "qualified"
+        qualification["reason"] = "native or fused printed title-block evidence"
+        return (
+            IDENTITY_AUTHORITY_NATIVE,
+            "native or fused printed title-block evidence",
+            qualification,
+        )
+
+    source = str(tb_best.get("source") or "")
+    confidence = float(tb_best.get("ocr_confidence") or 0.0)
+    evidence = tb_best.get("evidence") or {}
+    label_reliable = bool(evidence.get("label_text_reliable", True))
+    distinct = {str(h.get("normalized") or "") for h in label_candidates}
+    distinct.discard("")
+    checks = {
+        "labelled_field": source == "titleblock_label",
+        "single_admitted_candidate": len(distinct) == 1,
+        "no_reported_ambiguity": not ambiguity,
+        "ocr_confidence": round(confidence, 4),
+        "ocr_confidence_ok": confidence >= OCR_IDENTITY_MIN_CONFIDENCE,
+        "field_context": bool(evidence.get("field_context")),
+        "standalone_value": bool(evidence.get("standalone")),
+        "label_text_reliable": label_reliable,
+        "label_value_slot": evidence.get("value_slot"),
+        "native_text_reliable": bool(native_reliability.get("reliable", True)),
+    }
+    qualification["checks"] = checks
+    failures = [
+        name
+        for name, ok in (
+            ("labelled_field", checks["labelled_field"]),
+            ("single_admitted_candidate", checks["single_admitted_candidate"]),
+            ("no_reported_ambiguity", checks["no_reported_ambiguity"]),
+            ("ocr_confidence_ok", checks["ocr_confidence_ok"]),
+            ("field_context", checks["field_context"]),
+            ("standalone_value", checks["standalone_value"]),
+        )
+        if not ok
+    ]
+    if failures:
+        qualification["status"] = "ambiguous"
+        qualification["reason"] = "failed checks: " + ", ".join(failures)
+        return (
+            IDENTITY_AUTHORITY_AMBIGUOUS,
+            "OCR title-block identity did not meet the authority policy: "
+            + ", ".join(failures),
+            qualification,
+        )
+    if not label_reliable:
+        qualification["status"] = "ambiguous"
+        qualification["reason"] = "the native label supporting the field is corrupt"
+        return (
+            IDENTITY_AUTHORITY_AMBIGUOUS,
+            "OCR title-block identity is supported only by a corrupt native label",
+            qualification,
+        )
+    qualification["status"] = "qualified"
+    qualification["reason"] = "labelled, unique, standalone OCR drawing-number value"
+    return (
+        IDENTITY_AUTHORITY_OCR,
+        "labelled title-block OCR value with unique admitted field context",
+        qualification,
+    )
+
+
 def build_identity(
     page_uid: str,
     rel_path: str,
@@ -2028,6 +2639,9 @@ def build_identity(
         page_uid=page_uid,
         source_sha256=source_sha256,
         page_index=page_index,
+    )
+    native_reliability = _native_reliability_for_region(
+        runs, tb.region, page_width, page_height
     )
 
     identifier_hypotheses: list[dict] = []
@@ -2111,7 +2725,13 @@ def build_identity(
         return complete_value.startswith(value) or complete_value.endswith(value)
 
     label_candidates: list[dict] = []
+    label_rejected: list[dict] = []
     seen_label_candidates: set[tuple[str, float, float]] = set()
+    ocr_candidate_present = any(
+        origin == "ocr"
+        for _label_field, entries in prepared_label_fields
+        for _candidate, _member, origin in entries
+    )
     for label_field, entries in prepared_label_fields:
         for candidate, member, candidate_origin in entries:
             dedupe_key = (
@@ -2131,6 +2751,15 @@ def build_identity(
                 for complete_value in all_label_values
                 if complete_value != candidate.normalized
             )
+            # When the page's native text is demonstrably corrupt and OCR has
+            # produced a labelled candidate, a native candidate must not outrank
+            # or compete with the OCR reading. Keep it as rejected audit
+            # evidence. Fused (native+OCR agreement) evidence is never demoted.
+            native_corrupt_alternative = (
+                ocr_candidate_present
+                and not bool(native_reliability.get("reliable", True))
+                and candidate_origin == "native"
+            )
             evidence = {
                 "field_key": "drawing_number",
                 "label_text": label_field.label_text,
@@ -2138,6 +2767,18 @@ def build_identity(
                 "grammar": candidate.grammar,
                 "standalone": True,
                 "field_context": True,
+                "value_slot": label_field.evidence.get("value_slot"),
+                "label_text_reliable": bool(
+                    label_field.evidence.get("label_text_reliable", True)
+                ),
+                "label_text_quality": label_field.evidence.get("label_text_quality"),
+                "field_bbox": [
+                    round(label_field.x0, 2),
+                    round(label_field.y0, 2),
+                    round(label_field.x1, 2),
+                    round(label_field.y1, 2),
+                ],
+                "field_confidence": label_field.confidence,
             }
             hypothesis = _candidate_hypothesis(
                 TextRun(
@@ -2160,11 +2801,16 @@ def build_identity(
                 source="titleblock_label",
                 method="titleblock_label_candidate",
                 score=0.95 if not candidate.short else 0.92,
-                admitted=not suppressed,
+                admitted=not suppressed and not native_corrupt_alternative,
                 rejection_reason=(
                     "truncated fragment of a complete title-block drawing number"
                     if suppressed
-                    else None
+                    else (
+                        "native title-block text is unreliable; OCR alternative "
+                        "is preferred"
+                        if native_corrupt_alternative
+                        else None
+                    )
                 ),
                 evidence=evidence,
                 page_uid=page_uid,
@@ -2173,7 +2819,9 @@ def build_identity(
                 label_text=label_field.label_text,
             )
             identifier_hypotheses.append(hypothesis)
-            if not suppressed:
+            if native_corrupt_alternative:
+                label_rejected.append(hypothesis)
+            elif not suppressed:
                 label_candidates.append(hypothesis)
 
     spatial_candidates = [
@@ -2202,6 +2850,12 @@ def build_identity(
                     fn_id
                     and norm_identifier(fn_id) == h["normalized"]
                 ),
+                # A clean label field outranks one whose native label text was
+                # itself corrupt. This is still field evidence, not a value
+                # heuristic.
+                0
+                if bool((h.get("evidence") or {}).get("label_text_reliable", True))
+                else 1,
                 # Native-backed evidence outranks an OCR-only alternative when
                 # the two conflict. A filename match above still resolves the
                 # pool first.
@@ -2246,7 +2900,34 @@ def build_identity(
     if tb.ambiguity and ambiguity is None:
         ambiguity = tb.ambiguity
 
-    if fn_id and tb_id:
+    authority, authority_reason, ocr_qualification = _qualify_ocr_identity(
+        tb_best=tb_best,
+        label_candidates=label_candidates,
+        prepared_label_fields=prepared_label_fields,
+        ambiguity=ambiguity,
+        native_reliability=native_reliability,
+    )
+    selected_label_reliable = bool(
+        ((tb_best or {}).get("evidence") or {}).get(
+            "label_text_reliable", True
+        )
+    )
+    # An unqualified OCR reading and a native value whose own label is corrupt
+    # both fail closed: the candidate remains in evidence, but it is not exposed
+    # as an authoritative identity. Native ambiguous values retain their existing
+    # behaviour (selected identity plus explicit ambiguity) for compatibility.
+    fail_closed_primary = authority == IDENTITY_AUTHORITY_AMBIGUOUS and (
+        str((tb_best or {}).get("evidence_origin", "native")) == "ocr"
+        or not selected_label_reliable
+    )
+    if fail_closed_primary and not ambiguity:
+        ambiguity = authority_reason or "identity evidence is ambiguous"
+
+    if fail_closed_primary:
+        agreement = IDENT_NONE
+        primary = None
+        source = "none"
+    elif fn_id and tb_id:
         agreement = (
             IDENT_AGREE
             if norm_identifier(fn_id) == norm_identifier(tb_id)
@@ -2262,6 +2943,9 @@ def build_identity(
         agreement = IDENT_FILENAME_ONLY
         primary = fn_id
         source = "filename"
+        if authority == IDENTITY_AUTHORITY_UNRESOLVED:
+            authority = IDENTITY_AUTHORITY_FILENAME
+            authority_reason = "filename-only identity suggestion"
     else:
         agreement = IDENT_NONE
         primary = None
@@ -2293,14 +2977,25 @@ def build_identity(
         if (tb_best or tb_id)
         else "none"
     )
-    if agreement == IDENT_AGREE:
+    if authority == IDENTITY_AUTHORITY_OCR:
+        # OCR-supported printed identity is documentary evidence, not native or
+        # engineering geometry authority. It is deliberately capped below a
+        # clean native title-block reading and below the native/filename
+        # agreement confidence.
+        ocr_conf = float(
+            (ocr_qualification.get("checks") or {}).get("ocr_confidence") or 0.0
+        )
+        confidence = min(0.84, 0.55 + ocr_conf * 0.30)
+        if agreement == IDENT_DISAGREE:
+            confidence = min(confidence, 0.5)
+    elif agreement == IDENT_AGREE:
         confidence = 1.0
     elif agreement == IDENT_DISAGREE:
         confidence = 0.5
     elif agreement == IDENT_TITLEBLOCK_ONLY:
         if tb_origin == "ocr":
-            # OCR-only title-block evidence is reviewable evidence, not a
-            # native-equivalent fact.
+            # Unqualified OCR-only title-block evidence is reviewable evidence,
+            # never a native-equivalent fact.
             confidence = 0.65
         else:
             confidence = 0.85 if label_candidates else 0.70
@@ -2324,6 +3019,9 @@ def build_identity(
         for h in tb.rejected_candidates
         if h.get("normalized") not in admitted_norms
     ]
+    rejected.extend(
+        h for h in label_rejected if h.get("normalized") not in admitted_norms
+    )
     for hypothesis in identifier_hypotheses:
         if (
             hypothesis.get("source") == "titleblock_spatial"
@@ -2374,6 +3072,11 @@ def build_identity(
         "ambiguity": ambiguity,
         "titleblock_evidence_origin": tb_origin,
         "ocr_only_titleblock_identity": tb_origin == "ocr",
+        "identifier_authority": authority,
+        "identifier_authority_reason": authority_reason,
+        "identity_authority_contract_version": IDENTITY_AUTHORITY_CONTRACT_VERSION,
+        "native_text_reliability": native_reliability,
+        "ocr_identity_qualification": ocr_qualification,
         "profile": profile.name,
         "profile_selection": profile_selection,
         "page_index": page_index,
@@ -2411,17 +3114,23 @@ def build_identity(
         rejected_candidates=rejected,
         source_sha256=source_sha256,
         page_index=page_index,
+        identifier_authority=authority,
+        identifier_authority_reason=authority_reason,
     )
 
 
 def identity_match_keys(identity: DrawingIdentity) -> list[str]:
     """All normalized identifiers that should resolve a reference to this sheet."""
     keys = []
-    for value in (
-        identity.full_identifier,
-        identity.filename_identifier,
-        identity.titleblock_identifier,
+    values = [identity.full_identifier, identity.filename_identifier]
+    # An unqualified OCR/ambiguous title-block candidate is evidence, not an
+    # authoritative sheet identity; it must not resolve another page's reference.
+    if identity.identifier_authority in (
+        IDENTITY_AUTHORITY_NATIVE,
+        IDENTITY_AUTHORITY_OCR,
     ):
+        values.append(identity.titleblock_identifier)
+    for value in values:
         n = norm_identifier(value)
         if n and n not in keys:
             keys.append(n)
@@ -2430,11 +3139,13 @@ def identity_match_keys(identity: DrawingIdentity) -> list[str]:
 
 def identity_parts(identity: DrawingIdentity) -> list[tuple[str, ...]]:
     parts = []
-    for value in (
-        identity.full_identifier,
-        identity.filename_identifier,
-        identity.titleblock_identifier,
+    values = [identity.full_identifier, identity.filename_identifier]
+    if identity.identifier_authority in (
+        IDENTITY_AUTHORITY_NATIVE,
+        IDENTITY_AUTHORITY_OCR,
     ):
+        values.append(identity.titleblock_identifier)
+    for value in values:
         from .profiles import identifier_parts
 
         p = identifier_parts(value)

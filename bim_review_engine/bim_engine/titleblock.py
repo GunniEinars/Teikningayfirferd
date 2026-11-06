@@ -19,6 +19,7 @@ same code path.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -95,11 +96,56 @@ def _union(
     )
 
 
+def _ocr_label_pattern(text: str) -> str | None:
+    """Build a bounded wildcard pattern for an OCR-damaged label.
+
+    Local OCR commonly loses one accented character (``N�MER TEIKNINGAR``) or
+    replaces it with ``?``. The replacement character is not evidence about
+    *which* letter was lost, so it is treated as a one-character wildcard for
+    label lookup only. At least four label characters and at most three
+    wildcards are required; values are never matched this way.
+    """
+
+    if "\ufffd" not in text and "?" not in text:
+        return None
+    chars: list[str] = []
+    wildcards = 0
+    for character in text.strip():
+        if character in ("\ufffd", "?"):
+            wildcards += 1
+            chars.append(".")
+        elif character.isalnum():
+            chars.append(re.escape(character.upper()))
+    if len(chars) < 4 or wildcards == 0 or wildcards > 3:
+        return None
+    return "".join(chars)
+
+
 def label_key(text: str, lookup: dict[str, str]) -> str | None:
-    """Return the canonical field key when *all* of ``text`` is a known label."""
+    """Return the canonical field key when *all* of ``text`` is a known label.
+
+    Exact normalized lookup is tried first. A damaged OCR label containing
+    ``U+FFFD``/``?`` falls back to a length-preserving wildcard match against the
+    existing label lexicon; this cannot turn arbitrary text into a label because
+    every other character and the total length must agree.
+    """
+
     if not text or len(text) > 80:
         return None
-    return lookup.get(norm_label(text))
+    exact = lookup.get(norm_label(text))
+    if exact is not None:
+        return exact
+    pattern = _ocr_label_pattern(text)
+    if pattern is None:
+        return None
+    try:
+        regex = re.compile(f"^{pattern}$")
+    except re.error:
+        return None
+    for key, value in lookup.items():
+        if len(key) == len(pattern) and regex.match(key):
+            return value
+    return None
 
 
 def label_runs(
