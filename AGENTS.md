@@ -1709,6 +1709,47 @@ workstream. See `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`,
 `snapshots/generalization_4a/`. Do not begin a later generalization slice, add
 cross-view subject binding or weaken the value-blind admission automatically.
 
+**GENERALIZATION-4B (2026-11-07) is implemented in source, committed locally,
+unreleased and not independently reviewed.** It resolves the demonstrated
+merged-view blocker without a second comparator, evidence store, schema,
+provider, OCR/VLM, scheduler, bridge/installer or installed-data path. New
+`bim_engine/view_segmentation.py` (`VIEW_SEGMENTATION_VERSION` 1.0.0) clusters
+native vector geometry after a conservative page-border/title-block exclusion,
+maps printed view headings to their own drawing groups (with a reading-order
+penalty so a lower heading cannot absorb the drawing above it), and returns
+source-backed regions only when the mapping is unambiguous. `drawing_views.py`
+(`VIEW_DETECTION_VERSION` 1.3.0) attempts this only for a page with one shared
+denominator and at least two spatially distinct printed headings; a real closed
+frame remains `closed_frame` and CORE 3A is preserved. Open views use
+`region_basis=geometry_cluster`. Membership is `geometry_cluster_containment` or
+`geometry_cluster_proximity` (≤ 30 pt and ≥ 60 pt closer than the next view); a
+label in the printed gutter is `ambiguous_view_boundary`/`unknown` with no scale
+and is never awarded to the nearest view. Scale authority is the view's own
+printed declaration. On the real family `case-USK24030047`, page 5 (the
+demonstrated `SNIÐ I` / `SNIÐ J` merge) goes from 1 page-scope view to 4 native
+views; the whole case goes 29 → 36 views (11 → 21 view-scope, 15
+`geometry_cluster`), 248 annotations, 43 supported/186 ambiguous/17 observed
+unchanged, 0 comparisons and 0 findings. The other 18 preserved corpus families
+are view-count and status identical. Dimension-to-view membership is 30/30
+across four manually checked pages; two-page `false splits = 0`, `false merges
+= 0`. No new comparison is justified: the separated gables still lack a
+value-independent engineering subject (no explicit mark, grid node or admitted
+view reference), so `GENERALIZATION_4B_SUBJECT_EVIDENCE.json` records the exact
+missing stage as `engineering_subject_identity`. The G4A 1445 mm equality
+remains correctly admitted (1 equal, 0 different, 5 refusals, 0 findings). The
+actual isolated Tauri/WebView2 source app loaded the run (20/20 pages, 0
+findings/comparisons, truthful partial coverage) and the deterministic
+assistant agreed; both production report builders rendered. No native Save As,
+installed/frozen GUI, marked evidence (no findings) or reviewer persistence
+(not applicable) was verified. `INDEX_RULE_VERSION` 2.9.7 and
+`DIMENSION_ANNOTATION_VERSION` 2.10.0 are unchanged, so existing indexed runs
+are not silently reinterpreted; a new analysis applies the layer. See
+`GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`,
+`GENERALIZATION_4B_VIEW_GROUND_TRUTH.json`,
+`GENERALIZATION_4B_SUBJECT_EVIDENCE.json` and `snapshots/generalization_4b/`.
+Do not begin a later generalization slice, infer cross-view subject identity
+from equal values, or weaken comparison admission automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

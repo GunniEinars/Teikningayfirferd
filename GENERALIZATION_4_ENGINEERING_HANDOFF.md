@@ -3,6 +3,18 @@
 **Status:** planning handoff only. No GENERALIZATION-4 engine, comparator,
 provider, OCR-model or schema change was implemented in this slice.
 
+**Current successor status (2026-11-07).** GENERALIZATION-4A integrated the one
+proven duplicate-submission equality (`GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`).
+GENERALIZATION-4B then resolved the demonstrated merged-view blocker: a new
+native-geometry view segmentation layer (`bim_engine/view_segmentation.py`)
+separates independent views that share one printed scale, and view-local
+membership fails closed in the printed gutter
+(`GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`). The remaining
+comparison blocker is unchanged and is now the explicit next priority:
+**value-independent engineering subject identity** (explicit printed element
+marks, grid axes and admitted section/view references). G4B admitted no new
+comparison; see `GENERALIZATION_4B_SUBJECT_EVIDENCE.json`.
+
 **Purpose:** turn the measured GENERALIZATION-1/3 reality into a bounded
 implementation plan for the next milestone: reliable engineering subject
 binding, view-local scale qualification and useful comparisons on unfamiliar

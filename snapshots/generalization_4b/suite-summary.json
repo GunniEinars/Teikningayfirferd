@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "runner": "bim_review_engine.tools.run_suite_isolated 1.0.1",
+  "python": "3.12.10",
+  "scope": "fresh-process per-file coverage; not a single-process full-suite pass and not proof of long-lived native-process safety",
+  "files": 249,
+  "passed": 2977,
+  "skipped": 9,
+  "failed": 3,
+  "crashed": 0,
+  "timed_out": 0,
+  "files_with_no_tests": 6,
+  "files_with_no_tests_note": "Environment-gated OCR/real-root files report only skips: test_installer_phase1_frozen_ocr, test_installer_phase1s_frozen_authority, test_ocr_stage3_real, test_offline_core1_real, test_offline_core2_real, test_wp1_project_metadata_ocr_real.",
+  "failures": [
+    {
+      "file": "tests/test_detection.py",
+      "test": "test_package_has_no_network_or_ai_imports",
+      "classification": "pre-existing run_liveness.py: socket audit failure, documented in AGENTS; not caused by GENERALIZATION-4B"
+    },
+    {
+      "file": "tests/test_real_drawing_verkis_regression.py",
+      "tests": [
+        "test_merged_ocr_verkis_label_recovers_project_metadata",
+        "test_rotated_ocr_verkis_rows_use_mirrored_reading_frame"
+      ],
+      "classification": "OCR title-block identity authority policy; the test imports drawing_identity/ocr_fusion/textgroups and not drawing_views/view_segmentation, so GENERALIZATION-4B cannot affect it. Not independently re-baselined in this slice."
+    }
+  ],
+  "g4b_specific_tests": {
+    "file": "tests/test_generalization_4b_view_segmentation.py",
+    "passed": 9,
+    "failed": 0,
+    "includes_production_pdf_path": true
+  },
+  "focused_regression_batch": {
+    "passed": 359,
+    "failed": 0,
+    "note": "Includes drawing views, dimension annotations, G4A duplicate submission, CORE 3A/Q1-Q7, stage4b2, view references, grid Q8/Q10/Q12 and the new G4B tests."
+  }
+}

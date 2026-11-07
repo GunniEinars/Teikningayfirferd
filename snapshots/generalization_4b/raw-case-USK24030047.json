@@ -1,0 +1,272 @@
+{
+  "case": "case-USK24030047",
+  "run_id": "run-20261107-013145-5180f652",
+  "index_wall_s": 11.35,
+  "detect_wall_s": 0.03,
+  "pages": 20,
+  "views": 35,
+  "views_page_scope": 16,
+  "views_view_scope": 19,
+  "views_geometry_cluster": 13,
+  "annotations": 248,
+  "supported": 43,
+  "ambiguous": 186,
+  "observed": 17,
+  "comparisons": 0,
+  "equal": 0,
+  "findings": 0,
+  "detection_report": {
+    "cross_view_status": "completed",
+    "duplicate_submission_status": "not_applicable",
+    "duplicate_submission_pairs_admitted": 0,
+    "duplicate_submission_equal_comparisons": 0,
+    "duplicate_submission_different_comparisons": 0,
+    "engineering_complete": true
+  },
+  "page5": {
+    "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+    "views": [
+      {
+        "view_key": "4b0f54f8485271757577bcb1",
+        "heading": "SNI\u00d0",
+        "region_basis": "geometry_cluster",
+        "region": "[48.66, 346.44, 354.9, 1552.62]",
+        "applicable_scales": "[20]",
+        "evidence": {
+          "cluster_evidence": {
+            "anchor_distance_pt": 0.0,
+            "cluster_gap_pt": 8.0,
+            "component_count": 11,
+            "denominators": [
+              20
+            ],
+            "region_basis": "native_geometry_cluster",
+            "segment_count": 418
+          },
+          "cluster_id": "14f19908fad61f6bb14b1a28",
+          "cluster_major_segment_count": 2,
+          "cluster_segment_count": 418,
+          "declaration_count": 1,
+          "distinct_denominators": [
+            20
+          ],
+          "excluded_declarations": [
+            {
+              "bbox": [
+                1123.541,
+                137.577,
+                1134.589,
+                156.842
+              ],
+              "denominator": 20,
+              "evidence": {
+                "reason": "token lies in the title-block strips and is not a view declaration"
+              },
+              "heading": null,
+              "heading_bbox": null,
+              "kind": "title_block",
+              "references": [],
+              "scope_kind": "general",
+              "text": "1:20"
+            }
+          ],
+          "reason": "the page prints several spatially distinct view headings at one shared scale; each heading is matched to its own native vector geometry cluster. The printed scale remains view-local, not an invention of the geometry layer.",
+          "region_basis": "geometry_cluster",
+          "segmentation_parameters": {
+            "anchor_seed_distance_pt": 250.0,
+            "anchor_tie_pt": 24.0,
+            "cluster_gap_pt": 8.0,
+            "major_component_min_segments": 12,
+            "min_cluster_segments": 4,
+            "minor_assign_distance_pt": 120.0
+          },
+          "segmentation_reason": "each printed view heading is matched to its own native geometry cluster; the shared printed denominator is applied per view",
+          "segmentation_status": "supported",
+          "segmentation_version": "1.0.0"
+        }
+      },
+      {
+        "view_key": "33f027ffb45d3de905533a49",
+        "heading": "SNI\u00d0",
+        "region_basis": "geometry_cluster",
+        "region": "[383.64, 850.92, 517.02, 1077.84]",
+        "applicable_scales": "[20]",
+        "evidence": {
+          "cluster_evidence": {
+            "anchor_distance_pt": 0.0,
+            "cluster_gap_pt": 8.0,
+            "component_count": 5,
+            "denominators": [
+              20
+            ],
+            "region_basis": "native_geometry_cluster",
+            "segment_count": 29
+          },
+          "cluster_id": "91ccf89b622cff39269c7d0f",
+          "cluster_major_segment_count": 0,
+          "cluster_segment_count": 29,
+          "declaration_count": 1,
+          "distinct_denominators": [
+            20
+          ],
+          "excluded_declarations": [
+            {
+              "bbox": [
+                1123.541,
+                137.577,
+                1134.589,
+                156.842
+              ],
+              "denominator": 20,
+              "evidence": {
+                "reason": "token lies in the title-block strips and is not a view declaration"
+              },
+              "heading": null,
+              "heading_bbox": null,
+              "kind": "title_block",
+              "references": [],
+              "scope_kind": "general",
+              "text": "1:20"
+            }
+          ],
+          "reason": "the page prints several spatially distinct view headings at one shared scale; each heading is matched to its own native vector geometry cluster. The printed scale remains view-local, not an invention of the geometry layer.",
+          "region_basis": "geometry_cluster",
+          "segmentation_parameters": {
+            "anchor_seed_distance_pt": 250.0,
+            "anchor_tie_pt": 24.0,
+            "cluster_gap_pt": 8.0,
+            "major_component_min_segments": 12,
+            "min_cluster_segments": 4,
+            "minor_assign_distance_pt": 120.0
+          },
+          "segmentation_reason": "each printed view heading is matched to its own native geometry cluster; the shared printed denominator is applied per view",
+          "segmentation_status": "supported",
+          "segmentation_version": "1.0.0"
+        }
+      },
+      {
+        "view_key": "75d54176ef073338a01134c8",
+        "heading": "SNI\u00d0",
+        "region_basis": "geometry_cluster",
+        "region": "[529.32, 1066.62, 1138.68, 1583.52]",
+        "applicable_scales": "[20]",
+        "evidence": {
+          "cluster_evidence": {
+            "anchor_distance_pt": 0.0,
+            "cluster_gap_pt": 8.0,
+            "component_count": 32,
+            "denominators": [
+              20
+            ],
+            "region_basis": "native_geometry_cluster",
+            "segment_count": 564
+          },
+          "cluster_id": "c572c6635e66f32712aa149b",
+          "cluster_major_segment_count": 12,
+          "cluster_segment_count": 564,
+          "declaration_count": 1,
+          "distinct_denominators": [
+            20
+          ],
+          "excluded_declarations": [
+            {
+              "bbox": [
+                1123.541,
+                137.577,
+                1134.589,
+                156.842
+              ],
+              "denominator": 20,
+              "evidence": {
+                "reason": "token lies in the title-block strips and is not a view declaration"
+              },
+              "heading": null,
+              "heading_bbox": null,
+              "kind": "title_block",
+              "references": [],
+              "scope_kind": "general",
+              "text": "1:20"
+            }
+          ],
+          "reason": "the page prints several spatially distinct view headings at one shared scale; each heading is matched to its own native vector geometry cluster. The printed scale remains view-local, not an invention of the geometry layer.",
+          "region_basis": "geometry_cluster",
+          "segmentation_parameters": {
+            "anchor_seed_distance_pt": 250.0,
+            "anchor_tie_pt": 24.0,
+            "cluster_gap_pt": 8.0,
+            "major_component_min_segments": 12,
+            "min_cluster_segments": 4,
+            "minor_assign_distance_pt": 120.0
+          },
+          "segmentation_reason": "each printed view heading is matched to its own native geometry cluster; the shared printed denominator is applied per view",
+          "segmentation_status": "supported",
+          "segmentation_version": "1.0.0"
+        }
+      },
+      {
+        "view_key": "b2af774bc717ede1892758ba",
+        "heading": "SNI\u00d0",
+        "region_basis": "geometry_cluster",
+        "region": "[529.32, 367.86, 1143.96, 884.76]",
+        "applicable_scales": "[20]",
+        "evidence": {
+          "cluster_evidence": {
+            "anchor_distance_pt": 0.0,
+            "cluster_gap_pt": 8.0,
+            "component_count": 33,
+            "denominators": [
+              20
+            ],
+            "region_basis": "native_geometry_cluster",
+            "segment_count": 549
+          },
+          "cluster_id": "f7036f586aa0407fe741ade2",
+          "cluster_major_segment_count": 13,
+          "cluster_segment_count": 549,
+          "declaration_count": 1,
+          "distinct_denominators": [
+            20
+          ],
+          "excluded_declarations": [
+            {
+              "bbox": [
+                1123.541,
+                137.577,
+                1134.589,
+                156.842
+              ],
+              "denominator": 20,
+              "evidence": {
+                "reason": "token lies in the title-block strips and is not a view declaration"
+              },
+              "heading": null,
+              "heading_bbox": null,
+              "kind": "title_block",
+              "references": [],
+              "scope_kind": "general",
+              "text": "1:20"
+            }
+          ],
+          "reason": "the page prints several spatially distinct view headings at one shared scale; each heading is matched to its own native vector geometry cluster. The printed scale remains view-local, not an invention of the geometry layer.",
+          "region_basis": "geometry_cluster",
+          "segmentation_parameters": {
+            "anchor_seed_distance_pt": 250.0,
+            "anchor_tie_pt": 24.0,
+            "cluster_gap_pt": 8.0,
+            "major_component_min_segments": 12,
+            "min_cluster_segments": 4,
+            "minor_assign_distance_pt": 120.0
+          },
+          "segmentation_reason": "each printed view heading is matched to its own native geometry cluster; the shared printed denominator is applied per view",
+          "segmentation_status": "supported",
+          "segmentation_version": "1.0.0"
+        }
+      }
+    ],
+    "annotation_assignments": {
+      "geometry_cluster_containment|supported": 22,
+      "geometry_cluster_proximity|supported": 4
+    },
+    "supported": 26
+  }
+}

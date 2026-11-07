@@ -255,6 +255,42 @@ does not fabricate a finding or downgrade the run's execution status. A
 completed V2 pass does not repair the gap. See
 `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`.
 
+### 2d. GENERALIZATION-4B native view segmentation (2026-11-07)
+
+The view layer historically derived views only from printed scale declarations
+and closed drawing frames. On a sheet with several independently drawn sections
+that share one printed scale, identical declarations collapsed the whole page
+into one `page_scope_single_declaration` view and every dimension inherited the
+same view. The new bounded layer is:
+
+- `bim_engine/view_segmentation.py` (`VIEW_SEGMENTATION_VERSION` 1.0.0):
+  connected native vector components (8 pt endpoint tolerance) after a
+  conservative page-border/title-block/notes exclusion; major components
+  (≥ 24 primitives) seed views; a smaller component wholly inside a larger
+  drawing group inherits it; a component wholly above a heading receives a
+  400 pt reading-order penalty so a lower heading cannot absorb the drawing
+  above it; region = assigned components + printed anchor;
+- `bim_engine/drawing_views.py` (`VIEW_DETECTION_VERSION` 1.3.0): the layer is
+  attempted only when a page has one shared denominator and at least two
+  spatially distinct printed view headings. A real closed frame containing a
+  heading remains `closed_frame`; only open views become `geometry_cluster`.
+  Ambiguity, a missing heading match, or competing overlapping regions returns
+  `insufficient_evidence`/`ambiguous` and the page keeps its previous
+  representation;
+- membership authority: `geometry_cluster_containment` or
+  `geometry_cluster_proximity` (≤ 30 pt and ≥ 60 pt closer than the next view);
+  a label in the printed gutter is `ambiguous_view_boundary`/`unknown` with no
+  applicable scale — it is never awarded to the nearest view. Scale authority is
+  the view's own printed declaration (`view_declaration`);
+- provenance stays in the existing `drawing_views.evidence_json`: segmentation
+  version/status/reason/parameters, cluster id, component counts and region
+  basis. No schema or comparison path changed.
+
+`INDEX_RULE_VERSION` and `DIMENSION_ANNOTATION_VERSION` are unchanged, so
+existing indexed runs are not silently reinterpreted. CORE 3A still requires
+`region_basis=closed_frame`; the new open-view basis never enters that
+comparison path. See `GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

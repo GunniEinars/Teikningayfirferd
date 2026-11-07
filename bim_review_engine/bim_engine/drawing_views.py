@@ -32,11 +32,19 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .extraction import PageCoordinateFrame, try_page_frame
 from .spatial_geometry import SpatialIndex
+from .view_segmentation import (
+    STATUS_SUPPORTED as SEGMENTATION_SUPPORTED,
+    VIEW_SEGMENTATION_VERSION,
+    segment_view_regions,
+)
 
 # 1.1.0 (Phase 21): a distant dimension label is not joined into the heading.
 # 1.2.0: title-block/scale-bar/heading layout is evaluated on the displayed
 #        sheet for /Rotate pages, while declarations keep stored coordinates.
-VIEW_DETECTION_VERSION = "1.2.0"
+# 1.3.0 (GENERALIZATION-4B): multiple same-scale printed headings on one page
+#        are separated into source-backed native-geometry view regions instead
+#        of collapsing the whole sheet into one page-scope view.
+VIEW_DETECTION_VERSION = "1.3.0"
 
 _SCALE_RE = re.compile(r"^1\s*:\s*(\d+)$")
 _NUMERIC_RE = re.compile(r"^\d+$")
@@ -814,6 +822,108 @@ def _declaration_from_token(
     )
 
 
+def _segmented_detection(
+    *,
+    page_uid: str,
+    groups: Sequence[Sequence[ScaleDeclaration]],
+    segmentation: Any,
+    declarations: Sequence[ScaleDeclaration],
+    excluded: Sequence[ScaleDeclaration],
+    unit_authority: UnitAuthority,
+    page_width: float,
+    page_height: float,
+    geometry: Sequence[Any],
+) -> DrawingViewDetection:
+    """Build persisted views from a supported same-scale segmentation.
+
+    A real closed drawing frame remains the strongest region evidence.  When a
+    segmented heading is contained in a closed frame, that frame is reused and
+    the view keeps ``region_basis=closed_frame`` so the established cross-view
+    comparison path remains authoritative.  Only headings without a closed
+    frame use the native geometry cluster region.
+    """
+
+    frames = _closed_view_frames(SpatialIndex(geometry), page_width, page_height)
+    views: list[DrawingView] = []
+    for view_index, cluster in enumerate(segmentation.views):
+        group = list(groups[cluster.declaration_indices[0]])
+        heading = cluster.heading
+        denominators = tuple(cluster.denominators)
+        region = cluster.region
+        region_basis = "geometry_cluster"
+        containing = [
+            frame
+            for frame in frames
+            if frame[0][0] - 1.0 <= cluster.anchor_bbox[0]
+            and frame[0][1] - 1.0 <= cluster.anchor_bbox[1]
+            and frame[0][2] + 1.0 >= cluster.anchor_bbox[2]
+            and frame[0][3] + 1.0 >= cluster.anchor_bbox[3]
+        ]
+        if containing:
+            containing.sort(
+                key=lambda item: (item[0][2] - item[0][0]) * (item[0][3] - item[0][1])
+            )
+            region = containing[0][0]
+            region_basis = "closed_frame"
+        views.append(
+            DrawingView(
+                view_key=_stable_key(
+                    "drawing-view",
+                    page_uid,
+                    view_index,
+                    region_basis,
+                    cluster.cluster_id,
+                    region,
+                    denominators,
+                ),
+                page_uid=page_uid,
+                index=view_index,
+                heading=heading,
+                heading_bbox=cluster.heading_bbox,
+                anchor_bbox=cluster.anchor_bbox,
+                region=region,
+                region_basis=region_basis,
+                scope="view",
+                scope_kind=_scope_kind(heading),
+                scale_declarations=tuple(group),
+                applicable_scales=denominators,
+                scale_status="explicit",
+                confidence="supported",
+                references=tuple(
+                    reference for item in group for reference in item.references
+                ),
+                evidence={
+                    "declaration_count": len(group),
+                    "distinct_denominators": list(denominators),
+                    "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                    "segmentation_status": segmentation.status,
+                    "segmentation_reason": segmentation.reason,
+                    "segmentation_parameters": dict(segmentation.parameters),
+                    "cluster_id": cluster.cluster_id,
+                    "cluster_segment_count": cluster.segment_count,
+                    "cluster_major_segment_count": cluster.major_segment_count,
+                    "cluster_evidence": dict(cluster.evidence),
+                    "region_basis": region_basis,
+                    "reason": (
+                        "the page prints several spatially distinct view headings "
+                        "at one shared scale; each heading is matched to its own "
+                        "native vector geometry cluster. The printed scale remains "
+                        "view-local, not an invention of the geometry layer."
+                    ),
+                },
+            )
+        )
+    return DrawingViewDetection(
+        page_uid=page_uid,
+        views=_with_excluded(views, excluded),
+        declarations=tuple(declarations),
+        unit_authority=unit_authority,
+        page_width=page_width,
+        page_height=page_height,
+        excluded_declarations=tuple(excluded),
+    )
+
+
 def detect_drawing_views(
     *,
     page_uid: str,
@@ -825,6 +935,7 @@ def detect_drawing_views(
     rotation: int = 0,
 ) -> DrawingViewDetection:
     normalized = list(spans)
+    geometry = list(geometry)
     frame = try_page_frame(page_width, page_height, rotation)
     if frame is None:
         return DrawingViewDetection(
@@ -943,6 +1054,48 @@ def detect_drawing_views(
         )
 
     distinct = {declaration.denominator for declaration in declarations}
+    groups = _group_declarations(
+        declarations, normalized, page_width, page_height, frame
+    )
+    titled_groups = [
+        group
+        for group in groups
+        if any(str(item.heading or "").strip() for item in group)
+    ]
+    segmentation_evidence: dict[str, Any] | None = None
+    if (
+        len(declarations) > 1
+        and len(distinct) == 1
+        and len(titled_groups) >= 2
+    ):
+        segmentation = segment_view_regions(
+            page_uid=page_uid,
+            geometry=geometry,
+            groups=groups,
+            frame=frame,
+            page_width=page_width,
+            page_height=page_height,
+        )
+        if segmentation.status == SEGMENTATION_SUPPORTED:
+            return _segmented_detection(
+                page_uid=page_uid,
+                groups=groups,
+                segmentation=segmentation,
+                declarations=declarations,
+                excluded=excluded,
+                unit_authority=unit_authority,
+                page_width=page_width,
+                page_height=page_height,
+                geometry=geometry,
+            )
+        segmentation_evidence = {
+            "segmentation_version": VIEW_SEGMENTATION_VERSION,
+            "segmentation_status": segmentation.status,
+            "segmentation_reason": segmentation.reason,
+            "segmentation_rejected_components": segmentation.rejected_components,
+            "segmentation_parameters": dict(segmentation.parameters),
+        }
+
     if len(declarations) == 1 or (
         len(distinct) == 1
         and len({(item.heading or "").casefold() for item in declarations}) <= 1
@@ -980,6 +1133,7 @@ def detect_drawing_views(
                     "all standalone declarations on the page agree on one scale; "
                     "the declaration applies to the page"
                 ),
+                **dict(segmentation_evidence or {}),
             },
         )
         return DrawingViewDetection(
@@ -994,9 +1148,7 @@ def detect_drawing_views(
 
     index = SpatialIndex(geometry)
     frames = _closed_view_frames(index, page_width, page_height)
-    groups = _group_declarations(
-        declarations, normalized, page_width, page_height, frame
-    )
+
     views: list[DrawingView] = []
     for view_index, group in enumerate(groups):
         heading = next((item.heading for item in group if item.heading), None)
@@ -1115,6 +1267,200 @@ def _other_page_declarations(
     return tuple(others[:6])
 
 
+#: A dimension label touching a segmented view region is still that view's
+#: annotation; a gap larger than this is not resolved by proximity alone.
+SEGMENTED_REGION_PROXIMITY_PT = 30.0
+#: If the nearest and second-nearest segmented regions are within this distance
+#: of one another the label is between views and is not assigned to either.
+SEGMENTED_REGION_SEPARATION_PT = 60.0
+
+
+def _region_area(region: Sequence[float]) -> float:
+    return max(0.0, float(region[2]) - float(region[0])) * max(
+        0.0, float(region[3]) - float(region[1])
+    )
+
+
+def _assign_segmented(
+    detection: DrawingViewDetection,
+    views: Sequence[DrawingView],
+    box: Sequence[float],
+) -> ViewAssignment:
+    """Assign an annotation inside a source-backed segmented view region.
+
+    Unlike the legacy declaration-anchor path, a label that lies in the gutter
+    between two independently segmented views is *not* awarded to the nearest
+    heading.  It stays unresolved; that is the truthful result when the
+    dimension's own termination geometry is not used as evidence.
+    """
+
+    cx, cy = _center(box)
+    containing: list[DrawingView] = []
+    for view in views:
+        region = view.region
+        if region is None:
+            continue
+        if (
+            float(region[0]) - 0.5 <= cx <= float(region[2]) + 0.5
+            and float(region[1]) - 0.5 <= cy <= float(region[3]) + 0.5
+        ):
+            containing.append(view)
+    if containing:
+        containing.sort(key=lambda view: (_region_area(view.region or ()), view.view_key))
+        selected = containing[0]
+        if len(containing) > 1:
+            first_area = _region_area(containing[0].region or ())
+            second_area = _region_area(containing[1].region or ())
+            if second_area <= 0 or first_area > second_area * 0.75:
+                return ViewAssignment(
+                    view_key=None,
+                    assignment="ambiguous_view_region",
+                    status="ambiguous",
+                    applicable_scales=(),
+                    scale_authority="ambiguous",
+                    alternatives=tuple(
+                        {
+                            "view_key": view.view_key,
+                            "heading": view.heading,
+                            "region": [round(v, 3) for v in (view.region or ())],
+                            "reason": "the annotation lies in overlapping segmented view regions",
+                        }
+                        for view in containing
+                    ),
+                    evidence={
+                        "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                        "reason": "overlapping view regions do not provide one authoritative view",
+                    },
+                )
+        if selected.scale_status == "explicit" and selected.applicable_scales:
+            return ViewAssignment(
+                view_key=selected.view_key,
+                assignment="geometry_cluster_containment",
+                status="explicit",
+                applicable_scales=selected.applicable_scales,
+                scale_authority="view_declaration",
+                nearest_distance_pt=0.0,
+                evidence={
+                    "view_heading": selected.heading,
+                    "scope_kind": selected.scope_kind,
+                    "region_basis": selected.region_basis,
+                    "view_membership": "native_geometry_cluster_containment",
+                    "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                    "other_page_declarations": _other_page_declarations(
+                        detection, selected, box
+                    ),
+                },
+            )
+        return ViewAssignment(
+            view_key=selected.view_key,
+            assignment="geometry_cluster_containment",
+            status="ambiguous",
+            applicable_scales=(),
+            scale_authority="ambiguous",
+            nearest_distance_pt=0.0,
+            evidence={
+                "view_heading": selected.heading,
+                "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                "reason": "the containing view has conflicting scale declarations",
+            },
+        )
+
+    ranked = sorted(
+        ((_bbox_distance(box, view.region), view) for view in views if view.region),
+        key=lambda item: (item[0], item[1].view_key),
+    )
+    if not ranked:
+        return ViewAssignment(
+            view_key=None,
+            assignment="unknown",
+            status="unknown",
+            applicable_scales=(),
+            scale_authority="unresolved",
+            evidence={
+                "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                "reason": "no segmented view region is available",
+            },
+        )
+    best_distance, best = ranked[0]
+    second_distance = ranked[1][0] if len(ranked) > 1 else math.inf
+    if (
+        best_distance <= SEGMENTED_REGION_PROXIMITY_PT
+        and (
+            second_distance == math.inf
+            or second_distance - best_distance >= SEGMENTED_REGION_SEPARATION_PT
+        )
+    ):
+        if best.scale_status == "explicit" and best.applicable_scales:
+            return ViewAssignment(
+                view_key=best.view_key,
+                assignment="geometry_cluster_proximity",
+                status="explicit",
+                applicable_scales=best.applicable_scales,
+                scale_authority="view_declaration",
+                nearest_distance_pt=best_distance,
+                alternatives=tuple(
+                    {
+                        "view_key": view.view_key,
+                        "heading": view.heading,
+                        "distance_pt": round(distance, 3),
+                        "region": [round(v, 3) for v in (view.region or ())],
+                    }
+                    for distance, view in ranked[1:4]
+                ),
+                evidence={
+                    "view_heading": best.heading,
+                    "scope_kind": best.scope_kind,
+                    "region_basis": best.region_basis,
+                    "view_membership": "native_geometry_cluster_proximity",
+                    "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                    "other_page_declarations": _other_page_declarations(
+                        detection, best, box
+                    ),
+                },
+            )
+    if best_distance <= SEGMENTED_REGION_PROXIMITY_PT:
+        return ViewAssignment(
+            view_key=None,
+            assignment="ambiguous_view_boundary",
+            status="ambiguous",
+            applicable_scales=(),
+            scale_authority="ambiguous",
+            nearest_distance_pt=best_distance,
+            alternatives=tuple(
+                {
+                    "view_key": view.view_key,
+                    "heading": view.heading,
+                    "distance_pt": round(distance, 3),
+                    "region": [round(v, 3) for v in (view.region or ())],
+                    "reason": "the annotation is between adjacent segmented views",
+                }
+                for distance, view in ranked[:4]
+            ),
+            evidence={
+                "segmentation_version": VIEW_SEGMENTATION_VERSION,
+                "reason": (
+                    "the annotation lies between independently segmented views and "
+                    "is not awarded to the nearest one"
+                ),
+            },
+        )
+    return ViewAssignment(
+        view_key=None,
+        assignment="unknown",
+        status="unknown",
+        applicable_scales=(),
+        scale_authority="unresolved",
+        nearest_distance_pt=best_distance,
+        evidence={
+            "segmentation_version": VIEW_SEGMENTATION_VERSION,
+            "reason": (
+                "the annotation is outside every segmented view region; a page "
+                "scale is not substituted for an unresolved view"
+            ),
+        },
+    )
+
+
 def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssignment:
     page_scope = (
         detection.views[0]
@@ -1143,6 +1489,20 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
             scale_authority="unresolved",
             evidence={"view_heading": page_scope.heading},
         )
+
+    region_views = [
+        view
+        for view in detection.views
+        if view.region is not None
+        and view.region_basis in {"geometry_cluster", "closed_frame"}
+    ]
+    if (
+        len(region_views) >= 2
+        and any(
+            view.region_basis == "geometry_cluster" for view in region_views
+        )
+    ):
+        return _assign_segmented(detection, region_views, box)
 
     cx, cy = _center(box)
     framed: list[DrawingView] = []

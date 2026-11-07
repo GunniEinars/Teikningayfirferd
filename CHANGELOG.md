@@ -4,6 +4,48 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4B — VIEW SEGMENTATION AND SUBJECT EVIDENCE (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4B_VIEW_GROUND_TRUTH.json`,
+`GENERALIZATION_4B_SUBJECT_EVIDENCE.json`, `snapshots/generalization_4b/`.
+
+- Adds `bim_engine/view_segmentation.py` (`VIEW_SEGMENTATION_VERSION` 1.0.0)
+  and integrates it into `drawing_views.detect_drawing_views`
+  (`VIEW_DETECTION_VERSION` 1.3.0). A page with one shared denominator and
+  several spatially distinct printed view headings is separated into native
+  vector geometry clusters. A real closed frame remains `closed_frame`; open
+  views use `region_basis=geometry_cluster`. Ambiguous, missing or overlapping
+  evidence falls back instead of inventing a view.
+- Dimension membership is `geometry_cluster_containment` or
+  `geometry_cluster_proximity`; a label in the printed gutter is
+  `ambiguous_view_boundary`/`unknown` with no applicable scale and is not
+  awarded to the nearest view. Scale authority is the view's own printed
+  declaration.
+- `case-USK24030047` page index 4 (the demonstrated `SNIÐ I` / `SNIÐ J` merge)
+  moves from 1 page-scope view to 4 native views; the case moves 29 → 36 views
+  (11 → 21 view-scope, 15 `geometry_cluster`), 248 annotations, 43 supported /
+  186 ambiguous / 17 observed unchanged, 0 comparisons, 0 findings. The other
+  18 preserved families are view-count and status identical.
+- Four manually checked pages: 15/15 manual views represented, 15/15 correctly
+  separated, 0 false splits, 0 false merges, 30/30 dimension-to-view
+  assignments. The two gable sections still have no value-independent subject
+  identity, so 0 new comparisons are admitted; the missing stage is recorded as
+  `engineering_subject_identity`.
+- G4A duplicate-submission regression preserved: 1 admitted pair, 1 equal
+  comparison, 0 different, 5 refusals, 0 findings.
+- 9 new tests, including a real-PDF extract→index proof. The actual isolated
+  Tauri/WebView2 source app loaded the run (20/20 pages, 0 findings/comparisons,
+  truthful partial coverage) and the deterministic assistant agreed; both
+  production report builders rendered. Installed/frozen GUI, native Save As,
+  marked evidence (no findings) and reviewer persistence (not applicable) were
+  not verified. Runtime: 17–50 ms per segmented page on the real family.
+- Versions: `VIEW_SEGMENTATION_VERSION` 1.0.0,
+  `VIEW_DETECTION_VERSION` 1.3.0; `INDEX_RULE_VERSION` 2.9.7,
+  `DIMENSION_ANNOTATION_VERSION` 2.10.0, `CONTRACT_VERSION` 1.34.0 and schema
+  v18 unchanged. Existing indexed runs are not silently reinterpreted; a new
+  analysis applies the layer.
+
 ## GENERALIZATION-4A — DUPLICATE-SUBMISSION CORRESPONDENCE INTEGRATION (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`; evidence:

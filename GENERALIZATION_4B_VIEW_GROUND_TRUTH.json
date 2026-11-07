@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4B bounded, independently read view ground truth",
+  "case_id": "case-USK24030047",
+  "source_pdf_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+  "method": "The source PDF pages were rendered and visually inspected. Each printed view designation and the number of independent views was recorded from the sheet before comparing with the engine result. The approximate display extents are the author's visible drawing-body boundaries, checked against the persisted region with a 70 pt tolerance. This is a bounded author check, not an independent pixel measurement.",
+  "reviewer_requirement": "A qualified technical drafter should confirm the view labels and extents. The dev merged-view case is an unambiguous printed-section example; the other three pages are same-family transfer checks.",
+  "metrics": {
+    "manual_view_total": 15,
+    "engine_views_before": 8,
+    "engine_views_after": 15,
+    "pages_with_correct_separation_after": 4,
+    "pages_checked": 4,
+    "correct_view_separations_before": 5,
+    "correct_view_separations_after": 15,
+    "incorrect_splits_before": 0,
+    "incorrect_splits_after": 0,
+    "views_missing_by_count_before": 7,
+    "views_without_independent_identity_before": 10,
+    "incorrect_merges_before": 10,
+    "incorrect_merges_after": 0,
+    "dimension_to_view_assignments_after": "30/30",
+    "false_subject_bindings": 0,
+    "new_comparisons_admitted": 0,
+    "segmentation_runtime_ms_median_per_page": {
+      "0f576f111208f8680e21225e92cce0b3b2ba0717c455e47c87f8f0b138448a64": 58.85,
+      "0219d5ee429b91d0c5780713c7aec55595ae8c307d7f9b761ed26ec5a65cb56d": 16.93,
+      "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d": 30.15,
+      "517008c72e280b77e914302c326909637c4ca970233caab0df1728cfeefef65f": 32.16
+    },
+    "memory": "Component clustering is O(native primitives); no separate peak-memory harness was run. Extraction/rendering remains the dominant memory stage.",
+    "ambiguity_notes": [
+      {
+        "page_uid": "517008c72e280b77e914302c326909637c4ca970233caab0df1728cfeefef65f",
+        "annotation_key": "5e4841be829fe91ed134191b0f0599d3da6be20dba4d4f3df849be736a90dca9",
+        "printed_value": 20.0,
+        "view_assignment": "geometry_cluster_containment",
+        "note": "View membership resolved; the annotation remains ambiguous because its measured span does not agree with the printed value at the view's declared scale."
+      }
+    ]
+  },
+  "page_samples": [
+    {
+      "page_uid": "0f576f111208f8680e21225e92cce0b3b2ba0717c455e47c87f8f0b138448a64",
+      "page_index": 1,
+      "manual_labels": [
+        "DEILI 2",
+        "DEILI 1"
+      ],
+      "manual_view_count": 2,
+      "manual_review": "rendered source PDF inspected; printed view designations read from the sheet",
+      "author_confirmed_display_extents_pt": [
+        [
+          949.0,
+          760.0,
+          1326.0,
+          1087.0
+        ],
+        [
+          154.0,
+          821.0,
+          587.0,
+          1110.0
+        ]
+      ],
+      "engine_before": {
+        "view_count": 1,
+        "scopes": [
+          "page"
+        ],
+        "region_bases": [
+          "page_scope_single_declaration"
+        ]
+      },
+      "engine_after": {
+        "view_count": 2,
+        "region_bases": [
+          "geometry_cluster"
+        ],
+        "display_regions_pt": [
+          [
+            949.1,
+            760.5,
+            1326.2,
+            1086.7
+          ],
+          [
+            153.7,
+            820.9,
+            587.4,
+            1110.1
+          ]
+        ],
+        "extent_agreement_with_manual": [
+          true,
+          true
+        ]
+      },
+      "result": "correct_separation",
+      "note": "Two printed DEILI details. The main 1:50 plan's scale is embedded in its title and is not a standalone declaration, so it is outside the declared-view set (pre-existing declaration-detection limit)."
+    },
+    {
+      "page_uid": "0219d5ee429b91d0c5780713c7aec55595ae8c307d7f9b761ed26ec5a65cb56d",
+      "page_index": 2,
+      "manual_labels": [
+        "A",
+        "B",
+        "B.1",
+        "C",
+        "D"
+      ],
+      "manual_view_count": 5,
+      "manual_review": "rendered source PDF inspected; printed view designations read from the sheet",
+      "author_confirmed_display_extents_pt": [
+        [
+          92.0,
+          51.0,
+          688.0,
+          424.0
+        ],
+        [
+          711.0,
+          73.0,
+          1351.0,
+          462.0
+        ],
+        [
+          983.0,
+          514.0,
+          1339.0,
+          791.0
+        ],
+        [
+          133.0,
+          522.0,
+          940.0,
+          1124.0
+        ],
+        [
+          973.0,
+          882.0,
+          1339.0,
+          1120.0
+        ]
+      ],
+      "engine_before": {
+        "view_count": 5,
+        "scopes": [
+          "view"
+        ],
+        "region_bases": [
+          "declaration_anchor"
+        ]
+      },
+      "engine_after": {
+        "view_count": 5,
+        "region_bases": [
+          "geometry_cluster"
+        ],
+        "display_regions_pt": [
+          [
+            92.1,
+            51.4,
+            688.1,
+            423.7
+          ],
+          [
+            710.6,
+            73.1,
+            1351.1,
+            461.7
+          ],
+          [
+            982.9,
+            514.1,
+            1339.2,
+            790.8
+          ],
+          [
+            132.8,
+            521.6,
+            939.8,
+            1124.5
+          ],
+          [
+            973.3,
+            882.3,
+            1338.9,
+            1120.4
+          ]
+        ],
+        "extent_agreement_with_manual": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "result": "correct_separation",
+      "note": "Five section views; the existing multi-scale path already separated them, but only by declaration anchors."
+    },
+    {
+      "page_uid": "e6e6f011765d9ff492ad38549a40e92765d259b3378a0ebc221b5c3eb3bffd9d",
+      "page_index": 4,
+      "manual_labels": [
+        "H",
+        "H.1",
+        "I",
+        "J"
+      ],
+      "manual_view_count": 4,
+      "manual_review": "rendered source PDF inspected; printed view designations read from the sheet",
+      "author_confirmed_display_extents_pt": [
+        [
+          131.0,
+          49.0,
+          1338.0,
+          355.0
+        ],
+        [
+          606.0,
+          384.0,
+          833.0,
+          517.0
+        ],
+        [
+          100.0,
+          529.0,
+          617.0,
+          1139.0
+        ],
+        [
+          799.0,
+          529.0,
+          1316.0,
+          1144.0
+        ]
+      ],
+      "engine_before": {
+        "view_count": 1,
+        "scopes": [
+          "page"
+        ],
+        "region_bases": [
+          "page_scope_single_declaration"
+        ]
+      },
+      "engine_after": {
+        "view_count": 4,
+        "region_bases": [
+          "geometry_cluster"
+        ],
+        "display_regions_pt": [
+          [
+            131.4,
+            48.7,
+            1337.6,
+            354.9
+          ],
+          [
+            606.2,
+            383.6,
+            833.1,
+            517.0
+          ],
+          [
+            100.5,
+            529.3,
+            617.4,
+            1138.7
+          ],
+          [
+            799.2,
+            529.3,
+            1316.1,
+            1144.0
+          ]
+        ],
+        "extent_agreement_with_manual": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "result": "correct_separation",
+      "note": "The demonstrated merged-view defect. H/H.1 were already declared; the two gable sections I and J were previously one page-scope view."
+    },
+    {
+      "page_uid": "517008c72e280b77e914302c326909637c4ca970233caab0df1728cfeefef65f",
+      "page_index": 5,
+      "manual_labels": [
+        "K",
+        "L",
+        "M",
+        "N"
+      ],
+      "manual_view_count": 4,
+      "manual_review": "rendered source PDF inspected; printed view designations read from the sheet",
+      "author_confirmed_display_extents_pt": [
+        [
+          151.0,
+          79.0,
+          690.0,
+          646.0
+        ],
+        [
+          776.0,
+          293.0,
+          1275.0,
+          669.0
+        ],
+        [
+          155.0,
+          768.0,
+          686.0,
+          1031.0
+        ],
+        [
+          868.0,
+          811.0,
+          1255.0,
+          985.0
+        ]
+      ],
+      "engine_before": {
+        "view_count": 1,
+        "scopes": [
+          "page"
+        ],
+        "region_bases": [
+          "page_scope_single_declaration"
+        ]
+      },
+      "engine_after": {
+        "view_count": 4,
+        "region_bases": [
+          "geometry_cluster"
+        ],
+        "display_regions_pt": [
+          [
+            150.9,
+            78.6,
+            690.0,
+            645.5
+          ],
+          [
+            775.6,
+            293.0,
+            1274.6,
+            669.0
+          ],
+          [
+            155.4,
+            768.2,
+            685.5,
+            1031.2
+          ],
+          [
+            868.4,
+            810.7,
+            1254.8,
+            985.4
+          ]
+        ],
+        "extent_agreement_with_manual": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "result": "correct_separation",
+      "note": "Four section views; all were one page-scope view before."
+    }
+  ],
+  "limitations": [
+    "The main 1:50 plan on page index 1 has its scale embedded in the printed title, not as a standalone declaration, so it is not part of the declared-view set.",
+    "The four check pages come from one drawing family; they are transfer checks within that family, not blind cross-family generalization.",
+    "No new comparison is justified: the separated views still lack a value-independent engineering subject identity.",
+    "Geometry whose bbox centre lies in the right-hand title-block/notes column, the outer page-border band or the top/bottom sheet margin is excluded from view clustering. A genuine drawing occupying that column is not promoted by this layer; the existing page-scope path remains.",
+    "Membership uses the printed label location plus region containment/proximity. It does not yet re-derive membership from dimension termination geometry when a label is placed inside a neighbouring view's region."
+  ]
+}

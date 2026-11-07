@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4B native source-app (Tauri/WebView2 debug) isolated acceptance",
+  "date": "2026-11-07",
+  "isolation": {
+    "app_root": "%TEMP%\\kilo\\generalization_4b\\gui\\app",
+    "engine_data_root": "%TEMP%\\kilo\\generalization_4b\\gui\\engine",
+    "webview2_profile": "%TEMP%\\kilo\\generalization_4b\\gui\\webview2",
+    "verified_target_url": "http://127.0.0.1:1420/",
+    "cdp_endpoint": "http://127.0.0.1:9334/json",
+    "project_id": "prj-g4b000000000001",
+    "run_id": "run-20261107-014004-56af5349",
+    "production_root": "%LOCALAPPDATA%\\Teikningayfirferd",
+    "production_root_recent_write_before_session": "2026-11-06T09:21:49",
+    "production_root_written_during_session": false,
+    "installed_main_usb_modified": false
+  },
+  "incident": {
+    "description": "The first launch used an inline PowerShell -Command whose $env: assignments were stripped before execution. The app started without the isolated environment variables and was stopped immediately.",
+    "impact": "No production file was written. The newest production-root write remained 2026-11-06T09:21:49, before this session. The isolated run was relaunched from a script file with the environment variables verified by the loaded project path.",
+    "verified": true
+  },
+  "results_page": {
+    "loaded": true,
+    "status_label": "Lokið",
+    "pages": "20 af 20 síðum metnar",
+    "findings": 0,
+    "comparisons": 0,
+    "open_decisions": 0,
+    "coverage_label": "Hlutaþekja — verkfræðilegri yfirferð er ekki lokið",
+    "coverage_model": "1.7.0",
+    "read_from_vector_data": 10,
+    "ocr_pages": 0,
+    "limitation_events": 10,
+    "truthful_limits_present": true
+  },
+  "contract": {
+    "cross_view_status": "completed",
+    "cross_view_distinct_views": 21,
+    "cross_view_pages_considered": 5,
+    "cross_view_equal_comparisons": 0,
+    "cross_view_different_comparisons": 0,
+    "cross_view_findings": 0,
+    "comparisons_count": 0,
+    "engineering_coverage": "complete",
+    "duplicate_submission_status": "not_applicable",
+    "geometry_cluster_views_persisted": 15,
+    "views_persisted_total": 36,
+    "annotations_persisted": 248
+  },
+  "deterministic_assistant": {
+    "question": "Hversu margir samanburðir voru gerðir?",
+    "answer_excerpt": "Engir samanburðir eru skráðir í gildandi niðurstöðu. Það staðfestir ekki að teikningasafnið sé gallalaust.",
+    "counts": {
+      "current_comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "not_admitted": 0,
+      "unresolved": 0,
+      "insufficient": 0,
+      "undefined": 0,
+      "revision_changes": 0
+    },
+    "network_or_model_used": false
+  },
+  "reports": {
+    "management": {
+      "pages": 4,
+      "bytes": 117307,
+      "contains_actionable_finding": false,
+      "partial_coverage_stated": true
+    },
+    "detailed": {
+      "pages": 5,
+      "bytes": 146914,
+      "contains_actionable_finding": false
+    },
+    "built_by": "production bim_engine.report_pdf.build_review_report_pdf on the same isolated run",
+    "native_save_dialog_automated": false
+  },
+  "review_persistence": {
+    "applicable": false,
+    "reason": "This real family produces 0 findings and 0 comparisons; there is no review decision to persist. The review service was not modified."
+  },
+  "marked_pdf_evidence": {
+    "applicable": false,
+    "reason": "No finding or comparison exists on this family, so there is no marked-evidence target. The PDF viewer loaded the drawing list without error."
+  },
+  "not_verified": [
+    "installed/frozen GUI (the accepted 0.9.5 pilot was not modified)",
+    "native Save As dialog",
+    "installed MAIN data / USB",
+    "a mid-review V2 stop (V2 not applicable to this offline run)",
+    "marked finding evidence (no findings on this family)"
+  ]
+}
