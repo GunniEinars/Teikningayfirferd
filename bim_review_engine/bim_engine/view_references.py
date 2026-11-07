@@ -44,7 +44,7 @@ from .printed_callouts import LOCAL_CALLOUT_METHOD
 from .profiles import norm_identifier
 from .source_pointer import SOURCE_POINTER_VERSION
 
-VIEW_REFERENCE_VERSION = "view-reference/1.3.0"
+VIEW_REFERENCE_VERSION = "view-reference/1.4.0"
 #: Behavioural version of the additive, read-only native-subject evidence layer
 #: (CORE-Q6). The relationship admission vocabulary is intentionally unchanged,
 #: so this version stays local to the projection and is not embedded in
@@ -80,6 +80,15 @@ TARGET_VIEW_UNRESOLVED = "unresolved"
 
 SUBJECT_CONTEXT_AVAILABLE = "target_type_level_context_available"
 SUBJECT_NONE = "no_source_grounded_subject"
+
+# GENERALIZATION-4G: the title-block revision guard is a *same-drawing* guard.
+# Two independent printed drawings have independent revision histories; a printed
+# detail callout between them is an explicit navigation reference, not a claim
+# that either drawing is the other's revision. The distinction is persisted so a
+# reviewer can always see why a cross-drawing revision difference was accepted.
+REVISION_RELATION_DIFFERENT_DRAWINGS = "different_drawings"
+REVISION_RELATION_SAME_DRAWING = "same_drawing"
+REVISION_RELATION_UNKNOWN = "unknown"
 
 COMPARISON_NOT_ATTEMPTED = "not_attempted"
 COMPARISON_REFUSED = "refused"
@@ -446,6 +455,11 @@ class ViewReferenceLink:
     source_pointer_region_bbox: tuple[float, float, float, float] | None = None
     source_pointer_component_count: int | None = None
     source_pointer_reason: str | None = None
+    # GENERALIZATION-4G: whether the source and target printed identifiers are
+    # the same drawing (a revision relationship) or two independent drawings.
+    # A revision difference is only a refusal for a same-drawing pair.
+    revision_relationship: str = REVISION_RELATION_UNKNOWN
+    revision_difference_accepted: bool = False
 
     @property
     def admitted(self) -> bool:
@@ -476,6 +490,8 @@ class ViewReferenceLink:
             "relationship_status": self.relationship_status,
             "relationship_basis": self.relationship_basis,
             "relationship_refusal_reason": self.relationship_refusal_reason,
+            "revision_relationship": self.revision_relationship,
+            "revision_difference_accepted": self.revision_difference_accepted,
             "identity_scope": self.identity_scope,
             "subject_link_status": self.subject_link_status,
             "target_subjects": [s.to_dict() for s in self.target_subjects],
@@ -1801,6 +1817,34 @@ def build_view_reference_projection(
         revision_mismatch = bool(
             source_revision and target_revision and source_revision != target_revision
         )
+        # GENERALIZATION-4G: two different printed drawings have independent
+        # revision histories. A printed detail callout between them is explicit
+        # cross-drawing navigation evidence; it is not a revision relationship.
+        # Only a same-printed-base pair keeps the Phase 21 revision refusal (the
+        # CORE 3B revision proof owns that case). An unknown printed base fails
+        # closed exactly as before.
+        source_printed_base = norm_identifier(
+            _value(source_identity, "normalized_identifier")
+            or _value(source_identity, "full_identifier")
+            or ""
+        )
+        target_printed_base = norm_identifier(
+            _value(target_identity, "normalized_identifier")
+            or _value(target_identity, "full_identifier")
+            or ""
+        )
+        if source_printed_base and target_printed_base:
+            revision_relationship = (
+                REVISION_RELATION_SAME_DRAWING
+                if source_printed_base == target_printed_base
+                else REVISION_RELATION_DIFFERENT_DRAWINGS
+            )
+        else:
+            revision_relationship = REVISION_RELATION_UNKNOWN
+        cross_drawing_revision_difference = bool(
+            revision_mismatch
+            and revision_relationship == REVISION_RELATION_DIFFERENT_DRAWINGS
+        )
 
         # A pure printed marker bubble can be the label of a local detail (as in
         # ZZ-020 S4/S5/S1-2) or a cross-drawing callout balloon that happens to
@@ -1866,7 +1910,7 @@ def build_view_reference_projection(
                 "the target view has no printed heading bbox; "
                 "the navigation evidence is incomplete"
             )
-        elif revision_mismatch:
+        elif revision_mismatch and not cross_drawing_revision_difference:
             relationship_status = VIEW_LINK_REFUSED
             relationship_basis = "source_target_revision_mismatch"
             refusal_reason = (
@@ -1884,7 +1928,11 @@ def build_view_reference_projection(
             )
         else:
             relationship_status = VIEW_LINK_ADMITTED
-            relationship_basis = "printed_callout_and_unique_target_view_label"
+            relationship_basis = (
+                "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference"
+                if cross_drawing_revision_difference
+                else "printed_callout_and_unique_target_view_label"
+            )
             refusal_reason = None
 
         # GENERALIZATION-4F: surface the persisted stage-F evidence for a local
@@ -2027,6 +2075,11 @@ def build_view_reference_projection(
                 relationship_status=relationship_status,
                 relationship_basis=relationship_basis,
                 relationship_refusal_reason=refusal_reason,
+                revision_relationship=revision_relationship,
+                revision_difference_accepted=bool(
+                    cross_drawing_revision_difference
+                    and relationship_status == VIEW_LINK_ADMITTED
+                ),
                 identity_scope=IDENTITY_VIEW,
                 subject_link_status=subject_link_status,
                 target_subjects=target_subjects,

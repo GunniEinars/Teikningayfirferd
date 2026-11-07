@@ -3980,6 +3980,12 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       kv(t("results.reference.target"), `${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.revision ?? "\u2013"}`),
       kv(t("results.reference.targetView"), `${link.target.heading ?? "\u2013"} (${scopeKindLabel(link.target.scope_kind)})`),
       kv(t("results.reference.targetHeadingKind"), targetHeadingKindLabel(link.target_heading_kind)),
+      link.revision_difference_accepted
+        ? kv(
+            t("results.reference.revisionDifference"),
+            `${link.source.revision ?? "\u2013"} \u2192 ${link.target.revision ?? "\u2013"}`,
+          )
+        : null,
       kv(
         t("results.reference.calloutBox"),
         link.marker_bbox

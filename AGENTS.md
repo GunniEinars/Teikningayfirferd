@@ -1926,6 +1926,50 @@ relationship into subject identity, do not admit a comparison without a
 value-independent same-subject property pair, and do not begin a later
 generalization slice automatically.
 
+**GENERALIZATION-4G (2026-11-07) is implemented in source, uncommitted, unreleased
+and not independently reviewed.** It searches both authorized real corpora before
+changing production: the 19-family corpus has no cross-drawing printed callout and
+no same-subject cross-view case; the preserved 44-sheet reference collection has
+494 cross-drawing detail callouts, but no source balloon carries a native leader to
+a unique component and its details carry type-level components only. **No real
+same-component or same-property cross-view relationship is available at the
+required evidence level**, so the mandatory checkpoint applies: no F.3-only
+heuristic and no speculative open-geometry subject was added. The one bounded
+correction that the real data justified is a `view_references.py` distinction: the
+Phase 21 title-block revision guard was written for two revisions of the *same*
+printed drawing, but was applied to every view link. Two independent drawings have
+independent revision histories, so an explicit printed detail callout between them
+is now admitted as navigation evidence even when the revisions differ. A
+same-printed-base revision pair is still refused (CORE 3B owns it) and an unknown
+printed base fails closed. Both revisions and `revision_difference_accepted` are
+persisted and exposed in the bridge, Results view-reference inspector and desktop
+types. The link remains navigation evidence only: `comparison_admitted=false`, no
+subject identity, no property binding and no finding; the unique-target-view,
+bare-marker, source-view-grounding, scale, direction and comparison gates are
+unchanged. Real 44-sheet before/after: admitted view links 13 → 289, distinct view
+pairs 13 → 244, distinct target drawings 2 → 10, reciprocal printed page
+references 10 → 224, 276 new cross-drawing revision-difference links, 0 target
+engineering subjects, 0 native subject matches, 0 new comparisons, 0 findings; the
+13 pre-existing equal type-level comparisons are unchanged and the 19-family
+corpus is row-identical. `VIEW_REFERENCE_VERSION` `view-reference/1.4.0`,
+`CONTRACT_VERSION` 1.36.0; `INDEX_RULE_VERSION` 2.9.10 and schema v18 unchanged.
+The actual Tauri/WebView2 debug source app was exercised against isolated roots
+(289 supported links, cross-drawing detail modal with two PDF panes and two
+evidence boxes, revision-difference note, second-project isolation, restart
+persistence, 5-page management and 40-page detailed reports, assistant with 13
+equal comparisons); native Save As and console-error capture were not automated.
+The G4F worker-concurrency observation was investigated (12/12 isolated, 10/10
+repeated; load-dependent `max_active>=2` test timing, not a reproduced worker
+defect; no assertion weakened). Verdict: **IMPLEMENTATION BLOCKED** on the
+same-component/same-property cross-view milestone; the bounded cross-drawing
+printed-reference distinction is implemented and verified. See
+`GENERALIZATION_4G_CROSS_VIEW_ACCEPTANCE.md`,
+`GENERALIZATION_4G_GROUND_TRUTH.json`,
+`GENERALIZATION_4G_CORRESPONDENCE_EVIDENCE.json` and
+`snapshots/generalization_4g/`. Do not convert a view reference into subject
+identity, do not admit a comparison without a value-independent same-subject
+property pair, and do not begin a later generalization slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

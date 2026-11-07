@@ -798,6 +798,36 @@ comparison engine or store:
   target's admitted component is a flat steel plate. 0 new comparisons, 0
   findings; the G4A 1445 mm equality is preserved.
 
+### 4.1d GENERALIZATION-4G cross-drawing printed references (2026-11-07)
+
+A printed view reference is navigation/context evidence between views. The Phase
+21 title-block revision guard belongs to two revisions of the **same** printed
+drawing (the CORE 3B revision proof). Applying it to every view link refused real
+cross-drawing detail callouts (a plan at revision B referring to a detail sheet at
+revision A). `bim_engine/view_references.py` now classifies the pair by printed
+base before applying the guard:
+
+- same normalized printed drawing + different revisions → refused
+  (`source_target_revision_mismatch`); CORE 3B owns the revision proof;
+- different normalized printed drawings + different revisions → admitted as a
+  cross-drawing view reference, with both revisions and
+  `revision_difference_accepted=true` persisted;
+- unknown printed base + different revisions → refused (fail closed).
+
+The change admits no subject identity, property binding, comparison or finding.
+`comparison_admitted` and `comparison_record_written` remain false; the unique
+target-view, bare-marker, source-view-grounding, scale, direction and comparison
+gates are unchanged. The bridge link record, Results view-reference inspector and
+desktop types expose `revision_relationship` and `revision_difference_accepted`.
+On the preserved 44-sheet reference collection the read-only projection moves
+from 13 to 289 admitted links (276 new cross-drawing revision-difference links,
+224 with reciprocal printed page references), with 0 target engineering subjects,
+0 new comparisons and 0 findings; the 19-family corpus is row-identical.
+Versions: `VIEW_REFERENCE_VERSION` `view-reference/1.4.0`, `CONTRACT_VERSION`
+1.36.0; `INDEX_RULE_VERSION` 2.9.10 and schema v18 unchanged. This is **not** a
+same-component/same-property cross-view proof; no real example at that evidence
+level was available, so the milestone remains blocked.
+
 ### 4.2 Drawing-set reference coverage review (Phase 22)
 
 `bim_engine/drawing_set_review.py` is a deterministic, read-time projection over

@@ -1035,6 +1035,12 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "printed_marker_label": link.printed_marker_label,
                 "raw_identifier": link.raw_identifier,
                 "relationship_basis": link.relationship_basis,
+                # GENERALIZATION-4G: a cross-drawing printed reference may
+                # legitimately join two independent drawings whose title-block
+                # revisions differ. Both revisions and the accepted distinction
+                # are exposed; the link is still navigation evidence only.
+                "revision_relationship": link.revision_relationship,
+                "revision_difference_accepted": link.revision_difference_accepted,
                 "source": {
                     "drawing_identifier": link.source_drawing_identifier,
                     "revision": link.source_revision,

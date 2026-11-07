@@ -176,18 +176,23 @@ def test_source_callout_and_target_heading_evidence_are_explicit():
     assert payload["target_heading_marker_bbox"] == [100.0, 100.0, 150.0, 110.0]
 
 
-def test_revision_mismatch_refuses_the_view_link():
+def test_same_drawing_revision_mismatch_refuses_the_view_link():
+    # GENERALIZATION-4G: the revision guard is a same-printed-base guard. Two
+    # revisions of the same drawing are still refused here; CORE 3B owns that
+    # relationship. A cross-drawing pair is covered separately.
     proj = _projection(
         references=[_reference(1, "source", "target", "1")],
         views=_base_views(),
         identities=[
             _identity("source", "21031-TC-902-20000-1-00-B41", revision="T02"),
-            _identity("target", "21031-TC-902-20000-3-ZZ-020", revision="T01"),
+            _identity("target", "21031-TC-902-20000-1-00-B41", revision="T01"),
         ],
     )
     link = proj.links[0]
     assert link.relationship_status == VIEW_LINK_REFUSED
     assert link.relationship_basis == "source_target_revision_mismatch"
+    assert link.revision_relationship == "same_drawing"
+    assert link.revision_difference_accepted is False
     assert "T02" in (link.relationship_refusal_reason or "")
     assert "T01" in (link.relationship_refusal_reason or "")
     assert link.comparison_status != COMPARISON_ADMISSIBLE_TYPE_LEVEL
@@ -587,16 +592,19 @@ def test_property_gate_requires_independent_supported_source_property():
     assert link.to_dict()["comparison_record_written"] is False
 
 
-def test_revision_mismatch_refuses_property_comparison():
+def test_same_drawing_revision_mismatch_refuses_property_comparison():
+    # GENERALIZATION-4G: same-printed-base revisions stay refused; the
+    # cross-drawing case is exercised by the G4G test file.
     note = "Steypt súla 500x500mm"
     source_ann, source_ann_d = _note_bound_annotation("source", "source-view", "s", note, 500, 500)
     target_ann, target_ann_d = _note_bound_annotation("target", "t1", "t", note, 500, 500)
     proj = _projection(
         references=[_reference(1, "source", "target", "1")],
         views=_base_views(),
-        identities=[_identity("source", "A", "T01"), _identity("target", "B", "T02")],
+        identities=[_identity("source", "A", "T01"), _identity("target", "A", "T02")],
         annotations=[source_ann, source_ann_d, target_ann, target_ann_d],
     )
+    assert proj.links[0].relationship_status == VIEW_LINK_REFUSED
     assert proj.links[0].comparison_status == COMPARISON_REFUSED
     assert "revisions differ" in (proj.links[0].comparison_refusal_reason or "")
 

@@ -1,0 +1,279 @@
+{
+  "scope": "GENERALIZATION-4G cross-drawing printed-reference distinction and real-corpus qualification",
+  "sanitization": "Snapshot-local SHEET-NNN labels and counts only. No client drawing number, title, file name, path or drawing content is recorded.",
+  "implementation": {
+    "module": "bim_engine/view_references.py",
+    "change": "The Phase 21 title-block revision guard is now a same-printed-base guard. Two independent printed drawings have independent revision histories; an explicit printed detail callout between them is admitted as navigation evidence even when their revisions differ. A same-printed-base revision pair remains refused because CORE 3B owns that proof. An unknown printed base still fails closed.",
+    "persisted_fields": [
+      "revision_relationship (same_drawing | different_drawings | unknown)",
+      "revision_difference_accepted (boolean)"
+    ],
+    "authority": "No subject identity, no property binding and no comparison is created. comparison_admitted and comparison_record_written remain false. All existing subject, scale, direction and comparison gates are unchanged.",
+    "versions": {
+      "VIEW_REFERENCE_VERSION": "view-reference/1.4.0",
+      "CONTRACT_VERSION": "1.36.0",
+      "INDEX_RULE_VERSION": "2.9.10 (unchanged; no extraction/annotation evidence changed)",
+      "schema": 18
+    }
+  },
+  "real_44_sheet_projection": {
+    "before": {
+      "view_links_admitted": 13,
+      "view_links_refused": 321,
+      "view_links_unresolved": 408,
+      "view_links_self": 2,
+      "distinct_source_views": 3,
+      "distinct_target_views": 10,
+      "distinct_target_drawings": 2,
+      "distinct_view_pairs": 13,
+      "view_links_with_reciprocal_page_reference": 10,
+      "native_source_subject_candidates": 21,
+      "native_target_subject_candidates": 0,
+      "native_subject_candidate_matches": 0
+    },
+    "after": {
+      "view_links_admitted": 289,
+      "view_links_refused": 45,
+      "view_links_unresolved": 408,
+      "view_links_self": 2,
+      "distinct_source_views": 18,
+      "distinct_target_views": 104,
+      "distinct_target_drawings": 10,
+      "distinct_view_pairs": 244,
+      "view_links_with_reciprocal_page_reference": 224,
+      "native_source_subject_candidates": 1003,
+      "native_target_subject_candidates": 0,
+      "native_subject_candidate_matches": 0
+    },
+    "delta": {
+      "new_admitted_links": 276,
+      "new_admitted_distinct_view_pairs": 231,
+      "new_admitted_target_drawings": 8,
+      "new_admitted_reciprocal_page_references": 214,
+      "false_same_subject_links": 0,
+      "new_comparisons": 0,
+      "new_findings": 0
+    },
+    "admitted_by_basis": {
+      "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference": 276,
+      "printed_callout_and_unique_target_view_label": 13
+    },
+    "admitted_by_revision_relationship": {
+      "different_drawings": 288,
+      "same_drawing": 1
+    },
+    "reciprocal_page_reference": {
+      "true": 224,
+      "false": 65
+    },
+    "admitted_by_source_sheet": {
+      "SHEET-010": 22,
+      "SHEET-011": 11,
+      "SHEET-012": 15,
+      "SHEET-013": 14,
+      "SHEET-014": 30,
+      "SHEET-015": 16,
+      "SHEET-016": 30,
+      "SHEET-017": 19,
+      "SHEET-024": 1,
+      "SHEET-025": 1,
+      "SHEET-031": 14,
+      "SHEET-032": 8,
+      "SHEET-033": 15,
+      "SHEET-034": 15,
+      "SHEET-037": 26,
+      "SHEET-038": 11,
+      "SHEET-039": 19,
+      "SHEET-040": 22
+    },
+    "admitted_by_target_sheet": {
+      "SHEET-018": 56,
+      "SHEET-019": 8,
+      "SHEET-020": 55,
+      "SHEET-021": 26,
+      "SHEET-022": 2,
+      "SHEET-024": 12,
+      "SHEET-035": 2,
+      "SHEET-041": 90,
+      "SHEET-042": 28,
+      "SHEET-044": 10
+    },
+    "representative_links": [
+      {
+        "source_sheet": "SHEET-037",
+        "target_sheet": "SHEET-044",
+        "printed_marker_label": "4",
+        "target_heading": "4 SNIÐ",
+        "source_revision": "B",
+        "target_revision": "A",
+        "revision_difference_accepted": true,
+        "reciprocal_page_reference": true,
+        "subject_link_status": "no_source_grounded_subject",
+        "comparison_status": "not_attempted"
+      },
+      {
+        "source_sheet": "SHEET-032",
+        "target_sheet": "SHEET-041",
+        "printed_marker_label": "4",
+        "target_heading": "4 SNIÐ",
+        "source_revision": "B",
+        "target_revision": "A",
+        "revision_difference_accepted": true,
+        "reciprocal_page_reference": true,
+        "subject_link_status": "no_source_grounded_subject",
+        "comparison_status": "not_attempted"
+      },
+      {
+        "source_sheet": "SHEET-038",
+        "target_sheet": "SHEET-041",
+        "printed_marker_label": "3",
+        "target_heading": "3 SNIÐ",
+        "source_revision": "B",
+        "target_revision": "A",
+        "revision_difference_accepted": true,
+        "reciprocal_page_reference": false,
+        "subject_link_status": "no_source_grounded_subject",
+        "comparison_status": "not_attempted"
+      },
+      {
+        "source_sheet": "SHEET-016",
+        "target_sheet": "SHEET-021",
+        "printed_marker_label": "1",
+        "target_heading": "1 SNIÐ",
+        "source_revision": "F",
+        "target_revision": "F",
+        "revision_difference_accepted": false,
+        "reciprocal_page_reference": true,
+        "subject_link_status": "no_source_grounded_subject",
+        "comparison_status": "not_attempted"
+      }
+    ],
+    "remaining_refusals": {
+      "source_view_unresolved": 45,
+      "target_view_not_located_or_not_a_callout": 408,
+      "self_reference": 2,
+      "same_drawing_revision_mismatch": 0,
+      "ambiguous_target_view": 0
+    },
+    "target_engineering_outcome": {
+      "distinct_target_engineering_subjects": 0,
+      "distinct_target_engineering_properties": 0,
+      "property_comparisons_admissible": 0,
+      "property_comparisons_written": 0,
+      "native_subject_bindings_admitted": 0,
+      "native_comparisons_admitted": 0
+    }
+  },
+  "engineering_comparison_regression": {
+    "pages": 44,
+    "drawing_identities": 44,
+    "annotation_status": {
+      "supported": 1485,
+      "ambiguous": 1113,
+      "observed": 217,
+      "partial": 5,
+      "refused": 163
+    },
+    "subject_observations": 70,
+    "distinct_subject_identities": 10,
+    "native_comparison_status": "completed",
+    "pairs_considered": 25,
+    "pairs_admitted": 13,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 12,
+    "related_page_pairs": 108,
+    "related_page_pairs_without_subject": 108,
+    "equal_comparisons": 13,
+    "different_comparisons": 0,
+    "incompatible_comparisons": 0,
+    "findings_inserted": 0,
+    "cross_view_status": "completed",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "view_reference_status": "not_applicable",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "cross_revision_status": "not_applicable",
+    "engineering_complete": true,
+    "result": "The 13 pre-existing equal type-level comparisons are unchanged. The correction admits more view-reference navigation links but creates no new subject, comparison or finding."
+  },
+  "nineteen_family_regression": {
+    "families": 19,
+    "rows_identical": true,
+    "view_references": {
+      "the_19_family_callout_family": 5,
+      "all_other_families": 0
+    },
+    "cross_drawing_revision_difference_links": 0,
+    "result": "The 19-family corpus is row-identical: the five local same-page callouts are preserved and no cross-drawing revision-difference link exists there."
+  },
+  "performance": {
+    "full_44_sheet_run_seconds": {
+      "extract": 4.67,
+      "index": 13.85,
+      "detect": 0.76,
+      "total": 19.28
+    },
+    "view_reference_projection_seconds": 1.148,
+    "projection_peak_working_set_mb": 210.1,
+    "note": "The projection remains a read-time pass over the same 744 references; the extra work is evaluating the newly admitted links' native source subjects. No extraction, indexing or provider work was added."
+  },
+  "native_acceptance": {
+    "application": "actual Tauri/WebView2 debug source app",
+    "isolation": "BIM_APP_ROOT and BIM_ENGINE_DATA_ROOT under a disposable temp root; no installed data, MAIN database, DEMO21, USB, provider credential or production project was touched.",
+    "project_a": {
+      "pages": 44,
+      "results": "44/44 pages, 13 equal comparisons, 1 stored finding, 0 V2 work, 0 OCR pages",
+      "view_reference_section": "289 supported, 0 ambiguous, 45 refused, 408 unresolved, 104 target views, 0 engineering subjects, 0 eligible comparisons",
+      "detail_modal": "A real cross-drawing link showed the source and target PDF panes, one evidence box per pane, the target detail heading, the reciprocal page reference, the new revision-difference note (G to C in the inspected example) and 'comparison not attempted'.",
+      "assistant": "Answered 13 comparisons, 13 equal, 0 different, 0 refused, 0 unresolved, 0 incomplete; local/offline statement present.",
+      "reports": {
+        "management": "built, 5 pages, 1 finding included, 0 warnings",
+        "detailed": "built, 40 pages, 1 finding included, 0 warnings"
+      },
+      "restart": "After a full app stop and relaunch, the project and run persisted and the Results view-reference section again reported 289 supported links.",
+      "provider": "no provider call; the project had no cloud authorization and the analysis/assistant are local."
+    },
+    "project_b_isolation": {
+      "description": "A second project built from a different real corpus family (4 PDFs / 20 pages / 43 supported / 5 local callouts / 0 comparisons).",
+      "observed": "The Results page and the view-reference section showed the second project's own run, 5 supported local links and 0 drawing-set review groups; no project-A sheet, link or count appeared."
+    },
+    "console_error_capture": "not automated for this slice; no claim is made.",
+    "native_save_as": "not automated for this slice; report builders were exercised directly through the production builder."
+  },
+  "worker_concurrency_investigation": {
+    "test": "tests/test_stage4c2_worker_pilot.py",
+    "isolated_run": "12 passed in 8.08s",
+    "repeated_observation_test": "10/10 repeated isolated runs passed",
+    "conclusion": "The G4F load-dependent failure was the timing-sensitive max_active>=2 observation under heavy suite load. The engineering-equivalence, no-duplicate-work and provider-count assertions passed. No worker defect was reproduced and no assertion was weakened; production code was not changed."
+  },
+  "verification": {
+    "focused_python": "182 passed (view references, G4A-F, CORE-Q5/Q6/Q7, Stage 4B-P1)",
+    "g4g_new_tests": 8,
+    "isolated_python_suite": {
+      "files": 254,
+      "passed": 3047,
+      "skipped": 9,
+      "failed": 3,
+      "crashed_files": 0,
+      "timed_out_files": 0,
+      "known_baseline_failures_only": true,
+      "artefact": "snapshots/generalization_4g/suite-isolated.json"
+    },
+    "desktop_typecheck": "passed",
+    "desktop_layout": "146/146 passed",
+    "rust": "173 unit + 3 integration passed, 1 ignored",
+    "packaging": "workspace_paths, release_publish, qualification, toolchain all passed"
+  },
+  "limitations": [
+    "No real same-component physical-instance identity is proven.",
+    "No new same-property cross-view comparison is admitted.",
+    "The drawing-set review still flags the 276 cross-drawing revision differences as open revision-authority review questions; the view-reference projection admits them as navigation evidence only.",
+    "The evidence is confined to one 44-sheet native reference family; it does not demonstrate transfer across unrelated real families.",
+    "The source callouts are text balloons without a native leader to a unique source component; no proximity inference was used.",
+    "No independent human engineer/drafter certification exists.",
+    "Native Save As and console-error capture were not automated in this slice.",
+    "The installed/frozen GUI, release, installer, USB and production data were not touched or re-verified."
+  ],
+  "verdict": "IMPLEMENTATION BLOCKED on the requested same-component/same-property cross-view milestone; the bounded cross-drawing printed-reference distinction is implemented, verified and ready for adversarial review."
+}

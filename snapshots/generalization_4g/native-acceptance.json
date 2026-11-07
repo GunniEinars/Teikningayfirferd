@@ -1,0 +1,76 @@
+{
+  "scope": "GENERALIZATION-4G actual Tauri/WebView2 debug source-app acceptance (sanitized)",
+  "application": "actual source app, debug build, isolated roots",
+  "isolation": {
+    "app_root": "disposable temp root",
+    "engine_data_root": "disposable temp root",
+    "webview2_user_data": "disposable temp root",
+    "installed_data_touched": false,
+    "main_database_touched": false,
+    "demo21_touched": false,
+    "usb_touched": false,
+    "provider_credential_used": false
+  },
+  "project_a": {
+    "content": "preserved 44-sheet native reference collection",
+    "pages": 44,
+    "identities": 44,
+    "supported_annotations": 1485,
+    "subject_observations": 70,
+    "distinct_subject_identities": 10,
+    "comparisons_equal": 13,
+    "comparisons_different": 0,
+    "stored_findings": 1,
+    "v2_work": 0,
+    "ocr_pages": 0,
+    "view_reference_section": {
+      "supported": 289,
+      "ambiguous": 0,
+      "refused": 45,
+      "unresolved": 408,
+      "target_views": 104,
+      "target_engineering_subjects": 0,
+      "property_comparisons_eligible": 0
+    },
+    "detail_modal": {
+      "inspected_link": "SHEET-010 -> SHEET-018, printed label 1, target heading 1 SNIÐ",
+      "source_revision": "G",
+      "target_revision": "C",
+      "revision_difference_note": "G -> C rendered under the target-heading row",
+      "pdf_panes": 2,
+      "evidence_boxes": 2,
+      "target_heading_shown": true,
+      "reciprocal_page_reference_shown": true,
+      "comparison": "not attempted",
+      "same_component_claim": false
+    },
+    "assistant": {
+      "question": "Hversu margir samanburðir voru gerðir?",
+      "answer_summary": "13 comparisons: 13 equal, 0 different, 0 refused, 0 unresolved, 0 incomplete; local/offline",
+      "provider_or_network": false
+    },
+    "reports": {
+      "management": {"pages": 5, "findings_included": 1, "warnings": 0},
+      "detailed": {"pages": 40, "findings_included": 1, "warnings": 0}
+    },
+    "restart": {
+      "full_app_stop_and_relaunch": true,
+      "project_restored": true,
+      "run_restored": true,
+      "view_reference_supported_after_restart": 289
+    }
+  },
+  "project_b_isolation": {
+    "content": "a different real corpus family (4 PDFs / 20 pages)",
+    "supported_annotations": 43,
+    "local_view_links": 5,
+    "comparisons": 0,
+    "project_a_content_leaked": false,
+    "project_b_content_leaked_into_a": false
+  },
+  "not_automated": [
+    "native Save As through the report dialog",
+    "DevTools console/page/network error capture"
+  ],
+  "no_provider_claim": "The isolated projects had no cloud authorization; the analysis, reports and assistant are local. No provider request was made."
+}

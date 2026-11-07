@@ -779,6 +779,11 @@ export interface ViewReferenceLinkRecord {
   identity_scope: string;
   reciprocal_view_link: boolean;
   reciprocal_page_reference: boolean;
+  /** GENERALIZATION-4G: a cross-drawing printed reference may legitimately
+   * join two independent drawings whose title-block revisions differ. The
+   * revision difference is persisted rather than silently applied. */
+  revision_relationship?: string | null;
+  revision_difference_accepted?: boolean;
   /**
    * GENERALIZATION-4F read-only source-pointer / stage-F evidence. A region or
    * assembly relationship is not a same-instance subject and never a comparison.

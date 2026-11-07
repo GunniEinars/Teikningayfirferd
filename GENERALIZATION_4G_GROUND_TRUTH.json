@@ -1,0 +1,180 @@
+{
+  "scope": "GENERALIZATION-4G independent real-corpus ground truth for cross-view subject correspondence",
+  "discipline": {
+    "method": "The preserved 19-family corpus and the preserved 44-sheet native reference collection were searched first. Printed callouts, detail headings, revisions, reciprocal printed page references and local crops were inspected independently of the application's comparison output. All labels below are snapshot-local SHEET-NNN ranks; no client drawing number, title, file name, path or project identifier is recorded.",
+    "not_certification": "This is a developer visual and persisted-evidence review, not independent human engineering certification. Items marked PENDING_ENGINEER_REVIEW are candidate relationships, not proven same-component identities or admissible comparisons.",
+    "identity_scope": "A printed detail callout is navigation evidence. It links a source view to one printed target detail view. It does not by itself prove that the source and target depict the same physical component or the same engineering property.",
+    "rule": "Positive examples were not selected from equality of printed dimensions, and no positive example was fabricated from an engine prediction."
+  },
+  "corpora": [
+    {
+      "id": "CORPUS-19",
+      "description": "Preserved 19-family real drawing corpus (469 pages / 2,453 annotations / 82 supported / 80 stage D / 2 stage E / 496 views / 5 printed callouts).",
+      "cross_drawing_printed_callouts": 0,
+      "same_subject_cross_view_correspondences": 0,
+      "result": "No real same-subject cross-view case is available in this corpus. The single callout family is local/same-page; the G4F F.3 pointer is region/assembly scope with no target stage-E subject."
+    },
+    {
+      "id": "CORPUS-44",
+      "description": "Preserved 44-sheet native reference collection used by CORE-Q8/CORE-Q10/CORE-Q12 (44 pages / 44 identities / 2,983 annotations / 1,485 supported / 70 subject observations / 10 distinct subject identities / 13 equal type-level comparisons / 0 different / 0 findings).",
+      "cross_drawing_printed_callouts": 494,
+      "admitted_cross_drawing_view_references": 289,
+      "same_subject_cross_view_correspondences": 0,
+      "result": "Real explicit cross-drawing detail references exist, but no source callout has a native leader to a unique source component. The target details carry type-level components only; no value-independent same-instance identity or same-property pair is proven."
+    }
+  ],
+  "positive_view_reference_relationships": [
+    {
+      "id": "GT-01",
+      "source_sheet": "SHEET-037",
+      "target_sheet": "SHEET-044",
+      "printed_detail_label": "4",
+      "target_view_heading": "4 SNIÐ",
+      "source_revision": "B",
+      "target_revision": "A",
+      "revision_relationship": "different_drawings",
+      "reciprocal_page_reference": true,
+      "independent_reason": "The source sheet prints a balloon labelled '4' over the target drawing number. The target detail heading prints '4 SNIÐ' and, in the same heading block, the source drawing number and its scale. The relationship is therefore stated twice in printed content, independently of any numeric comparison.",
+      "evidence": "Rendered local crop: balloon '4' + target drawing number, a leader to the stair-plate group, and the target detail sheet showing '4 SNIÐ' with the reciprocal source drawing number. The target detail shows a steel connection, not a uniquely identified source member.",
+      "same_component_identity_proven": false,
+      "same_property_pair_proven": false,
+      "comparison_justified": false,
+      "status": "ENGINE_ADMITTED_VIEW_REFERENCE"
+    },
+    {
+      "id": "GT-02",
+      "source_sheet": "SHEET-032",
+      "target_sheet": "SHEET-041",
+      "printed_detail_label": "4",
+      "target_view_heading": "4 SNIÐ",
+      "source_revision": "B",
+      "target_revision": "A",
+      "revision_relationship": "different_drawings",
+      "reciprocal_page_reference": true,
+      "independent_reason": "The source sheet prints a detail balloon '4' over the target drawing number; the target sheet prints a matching '4 SNIÐ' detail heading with the reciprocal source drawing number.",
+      "same_component_identity_proven": false,
+      "same_property_pair_proven": false,
+      "comparison_justified": false,
+      "status": "ENGINE_ADMITTED_VIEW_REFERENCE"
+    },
+    {
+      "id": "GT-03",
+      "source_sheet": "SHEET-038",
+      "target_sheet": "SHEET-041",
+      "printed_detail_label": "3",
+      "target_view_heading": "3 SNIÐ",
+      "source_revision": "B",
+      "target_revision": "A",
+      "revision_relationship": "different_drawings",
+      "reciprocal_page_reference": false,
+      "independent_reason": "The source sheet prints a detail balloon '3' over the target drawing number; the target sheet has exactly one printed '3 SNIÐ' detail heading. No reciprocal printed source number was detected in the target heading block, so the relationship rests on the source callout and the unique target heading.",
+      "same_component_identity_proven": false,
+      "same_property_pair_proven": false,
+      "comparison_justified": false,
+      "status": "ENGINE_ADMITTED_VIEW_REFERENCE"
+    },
+    {
+      "id": "GT-04",
+      "source_sheet": "SHEET-016",
+      "target_sheet": "SHEET-021",
+      "printed_detail_label": "1",
+      "target_view_heading": "1 SNIÐ",
+      "source_revision": "F",
+      "target_revision": "F",
+      "revision_relationship": "different_drawings",
+      "reciprocal_page_reference": true,
+      "independent_reason": "A pre-existing same-revision cross-drawing detail reference, preserved unchanged by the G4G correction. The source prints the detail balloon; the target prints the matching detail heading and the reciprocal page reference.",
+      "same_component_identity_proven": false,
+      "same_property_pair_proven": false,
+      "comparison_justified": false,
+      "status": "ENGINE_ADMITTED_VIEW_REFERENCE_PRESERVED"
+    }
+  ],
+  "negative_and_refusal_cases": [
+    {
+      "id": "NEG-01",
+      "case": "Same printed drawing at two revisions",
+      "expected": "Refuse the view reference; CORE 3B owns revision proof.",
+      "observed": "relationship_status=refused, revision_relationship=same_drawing, revision_difference_accepted=false, basis=source_target_revision_mismatch."
+    },
+    {
+      "id": "NEG-02",
+      "case": "Two printed target views with the same detail label",
+      "expected": "Ambiguous; never select one by proximity.",
+      "observed": "relationship_status=ambiguous; no admission."
+    },
+    {
+      "id": "NEG-03",
+      "case": "Target heading is a bare marker bubble with no printed title/scale note",
+      "expected": "Ambiguous; a bubble may be a callout rather than a detail heading.",
+      "observed": "relationship_status=ambiguous, basis=bare_target_marker_bubble."
+    },
+    {
+      "id": "NEG-04",
+      "case": "Printed callout cannot be assigned to a grounded source view",
+      "expected": "Refuse rather than guess by distance.",
+      "observed": "45 real references refused with basis=source_view_unresolved; no distance-based fallback."
+    },
+    {
+      "id": "NEG-05",
+      "case": "Printed drawing identity is unknown and revisions differ",
+      "expected": "Fail closed.",
+      "observed": "relationship_status=refused, revision_relationship=unknown, revision_difference_accepted=false."
+    },
+    {
+      "id": "NEG-06",
+      "case": "Same profile type on different members with different property directions",
+      "expected": "No same-property comparison.",
+      "observed": "The real plan HEB220 extent and the detail HEB220 extent are different directions (horizontal vs vertical). No comparison was created; the 13 type-level comparisons are unchanged."
+    },
+    {
+      "id": "NEG-07",
+      "case": "Same material or profile designation on unrelated components",
+      "expected": "The designation is type identity, not global instance identity.",
+      "observed": "Type labels remain type-level; no same-instance link is created. G4E type-vs-instance refusal preserved."
+    },
+    {
+      "id": "NEG-08",
+      "case": "OCR-only or advisory dimension",
+      "expected": "Never comparison-admissible from OCR text alone.",
+      "observed": "OCR authority unchanged; the 44-sheet run used 0 OCR pages and produced no OCR comparison."
+    },
+    {
+      "id": "NEG-09",
+      "case": "Callout to an assembly or region rather than an individual part",
+      "expected": "Region/assembly scope only; no same-component claim.",
+      "observed": "The G4F F.3 region/assembly correspondence is preserved; no subject identity or comparison is claimed."
+    },
+    {
+      "id": "NEG-10",
+      "case": "Target drawing is present but no printed target view heading matches the callout label",
+      "expected": "Unresolved; preserved as an open review question.",
+      "observed": "408 real references remain unresolved; no view link is fabricated."
+    }
+  ],
+  "gap_analysis": [
+    {
+      "gap": "No source pointer for cross-drawing detail callouts",
+      "detail": "The 44-sheet cross-drawing callouts are text balloons with a printed target drawing number and detail label. They do not carry a leader to a unique source component. G4F source-pointer localization applies to local dotted callouts with a real leader; extending it to the numbered cross-drawing convention would require a new pointer detector, not a bounded extension. Distance to the nearest component is explicitly not admissible."
+    },
+    {
+      "gap": "No stage-D footprint for the plan pad dimensions",
+      "detail": "The real U1/U2 plan dimension spans were refused by the termination-anchor check (recorded terminations do not bound the recorded span). Without an admitted geometric span there is no stage-D footprint to bind to a grid node. The confirmed grid axes on the relevant sheets are vertical-only, so no grid intersection exists. No grid-node component identity is therefore provable."
+    },
+    {
+      "gap": "No value-independent same-instance identity in the target detail",
+      "detail": "The target details carry type-level component designations (for example a profile type and a measured extent), not a unique instance key. A shared profile label is not global instance identity (G4E). The source and target extents that exist are different property directions, so no same-property pair is available."
+    },
+    {
+      "gap": "No independent drafter/engineer sign-off",
+      "detail": "The review is a developer visual and persisted-evidence check. The project has no qualified technical drafter or engineer available in this session to certify a physical-instance identity. The positive view-reference examples are therefore marked PENDING_ENGINEER_REVIEW for any future same-subject claim."
+    }
+  ],
+  "not_proven": [
+    "No same-component physical-instance identity is proven on real drawings.",
+    "No new same-property cross-view comparison is admitted.",
+    "No transfer across unrelated real families is demonstrated for a same-subject relationship; the real cross-drawing evidence is confined to one 44-sheet reference family.",
+    "No independent human engineering certification exists.",
+    "A printed view reference is navigation/context evidence, not proof that two views depict the same physical component."
+  ]
+}

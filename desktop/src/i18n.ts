@@ -643,6 +643,7 @@ const is: Record<string, string> = {
   "results.reference.sourceEvidence": "Prentuð hringtenging á upprunateikningu",
   "results.reference.targetEvidence": "Prentuð sýn / efnistákning á markteikningu",
   "results.reference.targetHeadingKind": "Tegund markfyrirsagnar",
+  "results.reference.revisionDifference": "Útgáfumunur aðskilinna teikninga",
   "results.reference.headingKind.markerBubble": "Hringmerki (hluta-/deilimerki) með skala",
   "results.reference.headingKind.detailLabel": "Prentuð deili-/sniðsfyrirsögn",
   "results.reference.headingKind.viewLabel": "Prentuð sýnarfyrirsögn",
