@@ -1106,9 +1106,17 @@ def find_duplicate_submission_correspondences(
                 _example(reason, a, b, stage="screened", structural_jaccard=jaccard)
             )
 
-    def refused(reason: str, a: DuplicateSubmissionPage, b: DuplicateSubmissionPage, jaccard: float | None) -> None:
+    def refused(
+        reason: str,
+        a: DuplicateSubmissionPage,
+        b: DuplicateSubmissionPage,
+        jaccard: float | None,
+        *,
+        count_pair: bool = True,
+    ) -> None:
         nonlocal pairs_considered
-        pairs_considered += 1
+        if count_pair:
+            pairs_considered += 1
         refusal_counts[reason] = refusal_counts.get(reason, 0) + 1
         if len(refusal_examples) < 20:
             refusal_examples.append(
@@ -1309,6 +1317,7 @@ def find_duplicate_submission_correspondences(
                     )
                     for _source_dimension, target_dimension, _delta in matches
                 )
+                pairs_considered += 1
                 passing.append(
                     {
                         "correspondence": DuplicateSubmissionCorrespondence(
@@ -1345,7 +1354,7 @@ def find_duplicate_submission_correspondences(
             correspondence: DuplicateSubmissionCorrespondence = item["correspondence"]
             left = pages[correspondence.source_page_uid]
             right = pages[correspondence.target_page_uid]
-            refused(DUP_PAIR_COMPETING_CANDIDATE, left, right, None)
+            refused(DUP_PAIR_COMPETING_CANDIDATE, left, right, None, count_pair=False)
             continue
         admitted.append(item["correspondence"])
 
