@@ -334,13 +334,14 @@ Not verified: installed/frozen GUI, native Save As, any provider/OCR/VLM path.
 
 Full cold re-index and detection of the 19-family corpus:
 
-- **87.13 s** wall, **39.95 MB** peak tracemalloc.
-- Largest family (`case-USK23070155`, 1,713 annotations): 33.0 s index,
-  2.66 s detect.
-- The stage-E family (`case-USK24030047`, 248 annotations): 7.7 s index,
-  0.23 s detect.
-- The label-to-footprint 160 pt prefilter reduced the plumbing detect time from
-  3.35 s to 2.66 s in the measured runs.
+- **93.47 s** wall, **39.95 MB** peak tracemalloc.
+- Largest family (`case-USK23070155`, 1,713 annotations): 37.81 s index,
+  2.84 s detect.
+- The stage-E family (`case-USK24030047`, 248 annotations): 8.34 s index,
+  0.25 s detect.
+- The label-to-footprint 160 pt prefilter was added after the first measurement;
+  the plumbing detect time was 3.35 s before it and 2.66–2.84 s in the measured
+  runs after it.
 - The earlier G4C warm run was 21.91 s; the G4D run is a cold re-extraction
   after `INDEX_RULE_VERSION` 2.9.7 → 2.9.8, so the difference is dominated by
   forced re-indexing, not by per-annotation semantic work. A controlled

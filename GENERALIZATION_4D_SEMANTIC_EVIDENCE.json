@@ -41,7 +41,7 @@
       "view_assignment_dimension_line_geometry": 0,
       "views": 496
     },
-    "wall_s": 87.13,
+    "wall_s": 93.47,
     "peak_tracemalloc_mb": 39.95,
     "per_family": [
       {
@@ -57,8 +57,8 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 9.23,
-        "detect_wall_s": 0.2,
+        "index_wall_s": 7.69,
+        "detect_wall_s": 0.15,
         "stages": {
           "admission_admitted": 28,
           "admission_refused": 84,
@@ -89,7 +89,7 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 1.02,
+        "index_wall_s": 1.13,
         "detect_wall_s": 0.02,
         "stages": {
           "admission_refused": 3,
@@ -118,8 +118,8 @@
         "equal": 1,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 33.0,
-        "detect_wall_s": 2.66,
+        "index_wall_s": 37.81,
+        "detect_wall_s": 2.84,
         "stages": {
           "admission_admitted": 11,
           "admission_refused": 1702,
@@ -153,7 +153,7 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 9.32,
+        "index_wall_s": 10.05,
         "detect_wall_s": 0.27,
         "stages": {
           "admission_refused": 188,
@@ -186,8 +186,8 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 3.29,
-        "detect_wall_s": 0.09,
+        "index_wall_s": 3.44,
+        "detect_wall_s": 0.08,
         "stages": {
           "admission_refused": 26,
           "cross_view_not_applicable_no_semantic_subject": 26,
@@ -217,8 +217,8 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 8.64,
-        "detect_wall_s": 0.18,
+        "index_wall_s": 9.51,
+        "detect_wall_s": 0.2,
         "stages": {
           "admission_refused": 161,
           "cross_view_not_applicable_no_semantic_subject": 161,
@@ -251,8 +251,8 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 7.7,
-        "detect_wall_s": 0.23,
+        "index_wall_s": 8.34,
+        "detect_wall_s": 0.25,
         "stages": {
           "admission_admitted": 43,
           "admission_refused": 205,
@@ -293,8 +293,8 @@
         "equal": 0,
         "different": 0,
         "findings": 0,
-        "index_wall_s": 8.8,
-        "detect_wall_s": 0.09,
+        "index_wall_s": 9.29,
+        "detect_wall_s": 0.11,
         "stages": {
           "admission_refused": 2,
           "cross_view_not_applicable_no_semantic_subject": 2,

@@ -6,8 +6,8 @@
   "families": [
     {
       "case": "case-0-51",
-      "index_wall_s": 0.17,
-      "detect_wall_s": 0.04,
+      "index_wall_s": 0.18,
+      "detect_wall_s": 0.03,
       "pages": 21,
       "views": 21,
       "views_page_scope": 21,
@@ -123,8 +123,8 @@
     },
     {
       "case": "case-205-65",
-      "index_wall_s": 0.11,
-      "detect_wall_s": 0.03,
+      "index_wall_s": 0.08,
+      "detect_wall_s": 0.02,
       "pages": 12,
       "views": 12,
       "views_page_scope": 12,
@@ -162,7 +162,7 @@
     },
     {
       "case": "case-279-62",
-      "index_wall_s": 0.1,
+      "index_wall_s": 0.07,
       "detect_wall_s": 0.02,
       "pages": 10,
       "views": 10,
@@ -201,8 +201,8 @@
     },
     {
       "case": "case-332-67",
-      "index_wall_s": 0.11,
-      "detect_wall_s": 0.03,
+      "index_wall_s": 0.08,
+      "detect_wall_s": 0.02,
       "pages": 12,
       "views": 12,
       "views_page_scope": 12,
@@ -240,84 +240,6 @@
     },
     {
       "case": "case-440-83",
-      "index_wall_s": 0.13,
-      "detect_wall_s": 0.03,
-      "pages": 17,
-      "views": 17,
-      "views_page_scope": 17,
-      "views_view_scope": 0,
-      "views_geometry_cluster": 0,
-      "annotations": 0,
-      "supported": 0,
-      "ambiguous": 0,
-      "observed": 0,
-      "refused": 0,
-      "view_assignment_dimension_line_geometry": 0,
-      "comparisons": 0,
-      "equal": 0,
-      "different": 0,
-      "findings": 0,
-      "stages": {},
-      "stage_d_audit": {
-        "stage_d_rows": 0,
-        "stage_d_source_consistent": 0,
-        "stage_d_anchor_mismatch": 0,
-        "stage_d_reconstruction_failed": 0
-      },
-      "duplicate_submission": {
-        "duplicate_submission_status": "not_applicable",
-        "duplicate_submission_pairs_admitted": 0,
-        "duplicate_submission_equal_comparisons": 0,
-        "duplicate_submission_different_comparisons": 0
-      },
-      "cross_view": {
-        "cross_view_status": "not_applicable",
-        "cross_view_distinct_views": 0,
-        "cross_view_equal_comparisons": 0,
-        "cross_view_different_comparisons": 0
-      }
-    },
-    {
-      "case": "case-613-94",
-      "index_wall_s": 0.11,
-      "detect_wall_s": 0.03,
-      "pages": 14,
-      "views": 14,
-      "views_page_scope": 14,
-      "views_view_scope": 0,
-      "views_geometry_cluster": 0,
-      "annotations": 0,
-      "supported": 0,
-      "ambiguous": 0,
-      "observed": 0,
-      "refused": 0,
-      "view_assignment_dimension_line_geometry": 0,
-      "comparisons": 0,
-      "equal": 0,
-      "different": 0,
-      "findings": 0,
-      "stages": {},
-      "stage_d_audit": {
-        "stage_d_rows": 0,
-        "stage_d_source_consistent": 0,
-        "stage_d_anchor_mismatch": 0,
-        "stage_d_reconstruction_failed": 0
-      },
-      "duplicate_submission": {
-        "duplicate_submission_status": "not_applicable",
-        "duplicate_submission_pairs_admitted": 0,
-        "duplicate_submission_equal_comparisons": 0,
-        "duplicate_submission_different_comparisons": 0
-      },
-      "cross_view": {
-        "cross_view_status": "not_applicable",
-        "cross_view_distinct_views": 0,
-        "cross_view_equal_comparisons": 0,
-        "cross_view_different_comparisons": 0
-      }
-    },
-    {
-      "case": "case-732-91",
       "index_wall_s": 0.12,
       "detect_wall_s": 0.03,
       "pages": 17,
@@ -356,9 +278,87 @@
       }
     },
     {
-      "case": "case-747-95",
-      "index_wall_s": 0.09,
+      "case": "case-613-94",
+      "index_wall_s": 0.1,
       "detect_wall_s": 0.03,
+      "pages": 14,
+      "views": 14,
+      "views_page_scope": 14,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-732-91",
+      "index_wall_s": 0.11,
+      "detect_wall_s": 0.03,
+      "pages": 17,
+      "views": 17,
+      "views_page_scope": 17,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-747-95",
+      "index_wall_s": 0.08,
+      "detect_wall_s": 0.02,
       "pages": 12,
       "views": 12,
       "views_page_scope": 12,
@@ -396,7 +396,7 @@
     },
     {
       "case": "case-89-87",
-      "index_wall_s": 0.11,
+      "index_wall_s": 0.12,
       "detect_wall_s": 0.03,
       "pages": 15,
       "views": 15,
@@ -435,8 +435,8 @@
     },
     {
       "case": "case-USK23020107",
-      "index_wall_s": 9.23,
-      "detect_wall_s": 0.2,
+      "index_wall_s": 7.69,
+      "detect_wall_s": 0.15,
       "pages": 39,
       "views": 39,
       "views_page_scope": 39,
@@ -483,7 +483,7 @@
     },
     {
       "case": "case-USK23050295",
-      "index_wall_s": 1.02,
+      "index_wall_s": 1.13,
       "detect_wall_s": 0.02,
       "pages": 2,
       "views": 3,
@@ -528,8 +528,8 @@
     },
     {
       "case": "case-USK23070155",
-      "index_wall_s": 33.0,
-      "detect_wall_s": 2.66,
+      "index_wall_s": 37.81,
+      "detect_wall_s": 2.84,
       "pages": 75,
       "views": 75,
       "views_page_scope": 75,
@@ -579,7 +579,7 @@
     },
     {
       "case": "case-USK23080234",
-      "index_wall_s": 9.32,
+      "index_wall_s": 10.05,
       "detect_wall_s": 0.27,
       "pages": 35,
       "views": 42,
@@ -628,8 +628,8 @@
     },
     {
       "case": "case-USK23100364",
-      "index_wall_s": 3.29,
-      "detect_wall_s": 0.09,
+      "index_wall_s": 3.44,
+      "detect_wall_s": 0.08,
       "pages": 45,
       "views": 45,
       "views_page_scope": 45,
@@ -675,8 +675,8 @@
     },
     {
       "case": "case-USK24020089",
-      "index_wall_s": 8.64,
-      "detect_wall_s": 0.18,
+      "index_wall_s": 9.51,
+      "detect_wall_s": 0.2,
       "pages": 31,
       "views": 34,
       "views_page_scope": 29,
@@ -725,8 +725,8 @@
     },
     {
       "case": "case-USK24030047",
-      "index_wall_s": 7.7,
-      "detect_wall_s": 0.23,
+      "index_wall_s": 8.34,
+      "detect_wall_s": 0.25,
       "pages": 20,
       "views": 36,
       "views_page_scope": 15,
@@ -783,8 +783,8 @@
     },
     {
       "case": "case-USK24100226",
-      "index_wall_s": 8.8,
-      "detect_wall_s": 0.09,
+      "index_wall_s": 9.29,
+      "detect_wall_s": 0.11,
       "pages": 76,
       "views": 76,
       "views_page_scope": 76,
@@ -863,7 +863,7 @@
     "view_assignment_dimension_line_geometry": 0,
     "views": 496
   },
-  "wall_s": 87.13,
+  "wall_s": 93.47,
   "peak_tracemalloc_mb": 39.95,
   "notes": [
     "Original PDFs and baseline databases were read only via disposable copies.",
