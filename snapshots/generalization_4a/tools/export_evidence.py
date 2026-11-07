@@ -352,7 +352,7 @@ def main() -> None:
                 "by_state": comparisons.get("by_state"),
                 "by_outcome": comparisons.get("by_outcome"),
                 "scope": item.get("scope"),
-                "pipeline": item.get("pipeline"),
+                "pipeline": item.get("comparison_pipeline"),
                 "source_location_status": item["source_side"]["location"].get(
                     "status"
                 ),
@@ -400,11 +400,9 @@ def main() -> None:
                 ),
             },
             "regressions": {
-                "focused_python_tests": (
-                    "17 G4A + 39 CORE-Q5/Q6/Q7 + 17 CORE-REPORTS-1 = 73 passed"
-                ),
+                "focused_python_tests": "17 G4A tests passed",
                 "broader_python_tests": (
-                    "74 passed, 1 pre-existing run_liveness socket audit failure"
+                    "192 passed / 1 pre-existing run_liveness socket audit failure"
                 ),
                 "desktop_typecheck": "passed",
                 "desktop_analysis_contracts": "passed",
