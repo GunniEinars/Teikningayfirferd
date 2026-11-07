@@ -1,0 +1,57 @@
+{
+  "run_id": "run-20261107-192413-b4a6eff2",
+  "selectors": {
+    "stored_historical_findings": "SELECT * FROM findings WHERE run_id = ?",
+    "visual_findings": "SELECT * FROM visual_findings WHERE run_id = ?",
+    "comparisons": "SELECT * FROM visual_comparisons WHERE run_id = ?",
+    "active_review_items": "findings where review_status not in (accepted, rejected, deferred, resolved)"
+  },
+  "stored_historical_findings": 1,
+  "current_engine_findings": 1,
+  "active_review_items": 1,
+  "rejected_deferred_resolved_findings": 0,
+  "confirmed_discrepancies": 0,
+  "stored_visual_findings": 0,
+  "dimension_comparison_findings": 0,
+  "drawing_set_consistency_inquiries": 1,
+  "stored_finding_detail": {
+    "rule_id": "R-H1",
+    "category": "drawing_set_consistency",
+    "severity": "inquiry",
+    "review_status": "unreviewed",
+    "machine_status": "machine_detected",
+    "current": true
+  },
+  "comparison_records": 13,
+  "current_comparisons": 13,
+  "comparison_states": {
+    "comparable_equal": 13
+  },
+  "distinct_current_claims": 5,
+  "coverage": {
+    "pages_total": 44,
+    "pages_evaluated": 44,
+    "annotations_total": 2983,
+    "annotations_supported": 1485,
+    "annotations_ambiguous": 1113,
+    "annotations_observed": 217,
+    "annotations_refused": 163,
+    "annotations_partial": 5,
+    "qualified_geometric_spans": 886,
+    "pages_with_qualified_geometric_span": 39,
+    "qualified_semantic_subjects": 2,
+    "comparison_admitted_subjects": 0,
+    "cross_view_correspondences": 0,
+    "engineering_rules": "complete",
+    "overall_status": "analyzed_with_findings"
+  },
+  "difference_explanation": "Earlier G4C/D/E summaries reported 0 findings in the context of the dimension-comparison slice they added. They did not assert that the whole run contained zero stored findings. The single stored row is the pre-existing deterministic R-H1 drawing-set identifier inquiry (drawing_set_consistency, severity inquiry, review_status unreviewed), produced by the phase3 drawing-set detector, not by the dimension comparator. The dimension comparator produced 0 findings and 13 equal type-level comparisons. G4H/G5 correctly report 1 stored finding. No row was deleted or rewritten.",
+  "historical_data_rewritten": false,
+  "other_stored_findings": 0,
+  "dimension_finding_categories": [
+    "dimension_consistency",
+    "revision_dimension_change",
+    "duplicate_submission_change",
+    "dimension_mismatch"
+  ]
+}

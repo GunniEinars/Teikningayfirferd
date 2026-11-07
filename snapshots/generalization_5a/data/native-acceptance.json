@@ -1,0 +1,269 @@
+{
+  "date": "2026-11-07",
+  "scope": "GENERALIZATION-5A in-app technical-drafter qualification",
+  "application": "source Tauri/WebView2 development application (npm run tauri dev)",
+  "isolation": {
+    "app_root": "%TEMP%/kilo/generalization_5a/gui/app",
+    "engine_data_root": "%TEMP%/kilo/generalization_5a/gui/engine",
+    "webview2_user_data": "%TEMP%/kilo/generalization_5a/gui/webview2",
+    "cdp_port": 9339,
+    "verified_automation_target": "http://127.0.0.1:1420/ only",
+    "synthetic_marker": "BIM_QUALIFICATION_SYNTHETIC=1",
+    "main_installation_touched": false,
+    "g5_evidence_root_modified": false,
+    "existing_0_9_5_installation_touched": false
+  },
+  "run": {
+    "run_id": "run-20261107-192413-b4a6eff2",
+    "source_set_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45",
+    "package_sha256": "f19d72639658e179525c46db1b73a4362416e457349c198126b4e929d02cfade",
+    "pages": 44,
+    "engine_versions": {
+      "contract_version": "1.37.0",
+      "coverage_version": "1.8.0",
+      "view_reference_version": "view-reference/1.5.0",
+      "drawing_set_review_version": "drawing-set-review/1.1.0",
+      "report_version": "1.5.11",
+      "assistant_version": "1.3.0"
+    }
+  },
+  "cases": [
+    {
+      "task_id": "G5-Q1",
+      "title_is": "Grunnmynd og deiliteikning: hvað segja gögnin?",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-018",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-010",
+        "Mark: SHEET-018"
+      ],
+      "canvas_sizes": [
+        "8762x6190",
+        "309x218"
+      ],
+      "interpretation_revealed_before_decision": false
+    },
+    {
+      "task_id": "G5-Q2",
+      "title_is": "Prentað einingarmerki og mál innan sýnar",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-013",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-010",
+        "Mark: SHEET-013"
+      ],
+      "canvas_sizes": [
+        "9003x6360",
+        "8097x5719"
+      ],
+      "interpretation_revealed_after_evidence": true,
+      "interpretation_warning_is": "Þetta er túlkun greiningarvélarinnar, ekki rétt svar. Metið hana eftir að þú hefur svarað hlutlausu spurningunni."
+    },
+    {
+      "task_id": "G5-Q3",
+      "title_is": "HEB160 þverskurðarmál á tveimur teikningum",
+      "source_sheet": "SHEET-016",
+      "target_sheet": "SHEET-017",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-016",
+        "Mark: SHEET-017"
+      ],
+      "canvas_sizes": [
+        "2843x2008",
+        "9535x6735"
+      ],
+      "interpretation_revealed_before_decision": false
+    },
+    {
+      "task_id": "G5-Q4",
+      "title_is": "Upprunasýn og markvísun: hvaða samband er staðfest?",
+      "source_sheet": "SHEET-014",
+      "target_sheet": "SHEET-020",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-014",
+        "Mark: SHEET-020"
+      ],
+      "canvas_sizes": [
+        "8762x6190",
+        "309x218"
+      ],
+      "interpretation_revealed_before_decision": false
+    },
+    {
+      "task_id": "G5-Q5",
+      "title_is": "U2-mál á tveimur teikningum: hvaða fullyrðingu styðja gögnin?",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-013",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-010",
+        "Mark: SHEET-013"
+      ],
+      "canvas_sizes": [
+        "9535x6735",
+        "7485x5287"
+      ],
+      "interpretation_revealed_before_decision": false
+    },
+    {
+      "task_id": "G5-Q6",
+      "title_is": "Prentað kall og markteikning: hvað þarf til að staðfesta leiðsögn?",
+      "source_sheet": "SHEET-015",
+      "target_sheet": "SHEET-023",
+      "evidence_status": "available",
+      "evidence_opened": true,
+      "pane_titles": [
+        "Uppruni: SHEET-015",
+        "Mark: SHEET-023"
+      ],
+      "canvas_sizes": [
+        "9254x6537",
+        "309x218"
+      ],
+      "interpretation_revealed_before_decision": false
+    }
+  ],
+  "decisions": [
+    {
+      "task_id": "G5-Q1",
+      "decision": "cannot_determine",
+      "record_class": "synthetic_test",
+      "attribution": "self_declared",
+      "counts_as_human": false,
+      "record_id": "c7c9ffad61268e40ed7a"
+    },
+    {
+      "task_id": "G5-Q2",
+      "decision": "valid",
+      "record_class": "synthetic_test",
+      "attribution": "self_declared",
+      "counts_as_human": false,
+      "record_id": "f3e38a4af30a6391598a"
+    },
+    {
+      "task_id": "G5-Q2",
+      "decision": "invalid",
+      "record_class": "synthetic_test",
+      "attribution": "self_declared",
+      "counts_as_human": false,
+      "record_id": "9ccbce958209f69f931c",
+      "supersedes": "f3e38a4af30a6391598a",
+      "correction_reason_present": true
+    }
+  ],
+  "drafts": [
+    {
+      "task_id": "G5-Q3",
+      "record_class": "synthetic_test",
+      "rationale_present": true,
+      "resumed_after_restart": true
+    },
+    {
+      "task_id": "G5-Q4",
+      "record_class": "synthetic_test",
+      "rationale_present": true
+    }
+  ],
+  "trial": {
+    "task_id": "G5-T1",
+    "mode": "manual",
+    "record_class": "synthetic_test",
+    "attribution": "self_declared",
+    "counts_as_human": false,
+    "task_seconds": 1.3,
+    "timing_basis": "mixed",
+    "source_lookup_seconds": 2.0,
+    "navigation_steps": 2,
+    "started_at": "2026-11-07T23:20:12.657Z",
+    "completed_at": "2026-11-07T23:20:13.976Z",
+    "memory_reuse_warning_acknowledged": true,
+    "correction": {
+      "correctness_judgment": "incorrect",
+      "supersedes": "8aed8f3f10a8e53a146b",
+      "correction_reason_present": true,
+      "history_preserved": true
+    },
+    "original_correctness_judgment": "correct"
+  },
+  "progress": {
+    "tasks_total": 6,
+    "completed_human": 0,
+    "synthetic_completed": 2,
+    "drafts": 2,
+    "pending_no_record": 2,
+    "pending_human": 6,
+    "trials_total": 6,
+    "trials_human_completed": 0,
+    "trials_synthetic_completed": 1
+  },
+  "restart_persistence": {
+    "sidecar_survived": true,
+    "synthetic_decisions_survived": 2,
+    "drafts_survived": true,
+    "draft_text_reloaded": true,
+    "reviewer_settings_survived": true,
+    "active_q2_decision_after_correction": "invalid",
+    "original_q2_decision_preserved_in_history": true
+  },
+  "project_isolation": {
+    "control_project_has_no_run": true,
+    "pilot_showed_no_run_state": true,
+    "control_project_sidecar_absent": true,
+    "project_a_reloaded_after_switch": true
+  },
+  "rejection_probes": {
+    "run_mismatch": "beiðnin tilheyrir annarri greiningu en þeirri sem er opnuð",
+    "source_set_mismatch": "upprunasafn passar ekki við núverandi greiningu; ekki er hægt að vista",
+    "invalid_decision": "decision verður að vera eitt af: ambiguous, cannot_determine, invalid, valid"
+  },
+  "existing_workflows": {
+    "results_loaded": true,
+    "results_pages": 44,
+    "results_findings": 1,
+    "results_needs_review": 1,
+    "results_comparisons": 13,
+    "results_coverage": "complete",
+    "review_loaded": true,
+    "review_findings": 1,
+    "review_bulk_mode_control_present": true,
+    "review_decision_controls_present": true,
+    "note": "The stored finding has no recorded source drawing (pre-existing data limitation). No finding review was written in this slice; the existing commands and UI were verified present and the Rust suite passed.",
+    "rust_suite": "177 unit passed, 1 ignored; 3 integration passed"
+  },
+  "console_errors": [],
+  "not_verified": [
+    "No real human reviewer decision exists; all records are synthetic/test.",
+    "Installed 0.9.5 does not contain the G5A workflow.",
+    "Native Save As is not part of this slice.",
+    "Bulk review was not re-exercised end-to-end; its commands and UI were verified and the Rust tests passed."
+  ],
+  "questions": {
+    "G5-Q1": "Hvaða prentaða kallið er á SHEET-010, hvaða sýn á SHEET-018 á það við, og hvaða fullyrðingu um samband teikninganna styður það?",
+    "G5-Q2": "Hvaða einingu og hvaða mál merkja U1-merkið og málsmerkingin á SHEET-010 og SHEET-013, og hvaða fullyrðingu um eininguna styðja gögnin?",
+    "G5-Q3": "Hvaða forskrift og hvaða mál er sýnt á SHEET-016 og SHEET-017, og hvaða fullyrðingu um HEB160-eininguna styðja gögnin?",
+    "G5-Q4": "Hvaða eining er merkt í upprunasýn SHEET-014, hvað er í markvísun SHEET-020, og hvaða samband má staðfesta milli þeirra?",
+    "G5-Q5": "Hvaða einingu og mál sýna SHEET-010 og SHEET-013 fyrir U2, og hvaða fullyrðingu um líkamlega einingu eða gerð styðja gögnin?",
+    "G5-Q6": "Hvað sýnir prentaða kallið á SHEET-015, hvaða sýn á SHEET-023 á það við, og hvaða sönnun þarf til að staðfesta leiðsögnina?"
+  },
+  "release_guard": "The native qualification commands call qualification_available() first; the installed release distribution refuses them even if a caller reaches the IPC command directly. Portable and installed-dev are allowed.",
+  "regression": {
+    "new_g5a_tests": "7 passed",
+    "focused_python": "304 passed in 134.14 s",
+    "rust": "177 unit passed, 1 ignored; 3 integration passed",
+    "desktop_typecheck": "passed",
+    "desktop_layout": "146/146 passed",
+    "desktop_analysis_copy_assistant": "passed",
+    "packaging": "release, qualification and toolchain scenarios passed",
+    "full_isolated_python_suite": "per-file run recorded in python-suite-isolated.json; single long-lived process suite not run"
+  },
+  "pane_load_note": "Canvas sizes in the case table were sampled about 2.3 s after opening the modal; some target panes were still at the initial placeholder. A separate 7 s wait on G5-Q2 showed both panes fully rendered (source 8095x5718, target 9002x6359). The title, page and PDF panes were present for every case."
+}

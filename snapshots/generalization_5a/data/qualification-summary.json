@@ -1,0 +1,269 @@
+{
+  "scope": "GENERALIZATION-5A in-app drafter pilot summary",
+  "version": "1.0.0",
+  "generated_at": "2026-11-07T23:46:21Z",
+  "run_id": "run-20261107-192413-b4a6eff2",
+  "status": "pending_human_reviewer",
+  "attribution": {
+    "kind": "self_declared",
+    "independently_authenticated": false,
+    "note": "Human records are self-declared. The local OS identity is a process-derived account hint, not an authenticated reviewer."
+  },
+  "provenance": {
+    "qualification_version": "1.0.0",
+    "task_asset_version": "1.0.0",
+    "source_set_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45",
+    "package_sha256": "f19d72639658e179525c46db1b73a4362416e457349c198126b4e929d02cfade",
+    "engine_versions": {
+      "contract_version": "1.37.0",
+      "coverage_version": "1.8.0",
+      "view_reference_version": "view-reference/1.5.0",
+      "drawing_set_review_version": "drawing-set-review/1.1.0",
+      "report_version": "1.5.11",
+      "assistant_version": "1.3.0"
+    },
+    "engine_evidence_modified": false,
+    "human_judgement_prefilled": false
+  },
+  "coverage": {
+    "tasks_total": 6,
+    "completed_human_decisions": 0,
+    "drafts": 2,
+    "no_record": 2,
+    "pending_human_decisions": 6,
+    "synthetic_decisions_excluded": 2,
+    "synthetic_trials_excluded": 1,
+    "trials_completed_human": 0
+  },
+  "tasks": [
+    {
+      "state": "synthetic",
+      "completed": false,
+      "synthetic": true,
+      "decision": {
+        "record_id": "c7c9ffad61268e40ed7a",
+        "task_id": "G5-Q1",
+        "decision": "cannot_determine",
+        "recorded_at": "2026-11-07T23:15:45Z",
+        "run_id": "run-20261107-192413-b4a6eff2",
+        "reviewer": {
+          "role": "technical drafter",
+          "label": "SYNTH-DRAFTER",
+          "session": "SYNTH-SESSION-1"
+        },
+        "attribution": "self_declared",
+        "record_class": "synthetic_test",
+        "supersedes": null,
+        "observed": {
+          "decision_seconds": 14.7,
+          "source_lookup_seconds": 0.0,
+          "timing_basis": "mixed"
+        },
+        "assistance_quality": "not_observed",
+        "engineering_interpretation_sha256": "5fb773b5b14ab7ff37f1a5b91f4a0aa3ac28e17b3f459a194247932d35cc16d5",
+        "rationale_sha256": "20146e877e6b30f1c3bc69c43afadb2e6f833bd8e641b134eea4dde9c0016688",
+        "missing_evidence_present": true,
+        "feature_request_count": 0
+      },
+      "draft": null,
+      "carried_forward": false,
+      "task_id": "G5-Q1",
+      "origin_case_id": "G4H-Q1",
+      "title_is": "Grunnmynd og deiliteikning: hvað segja gögnin?",
+      "review_intent": "positive_navigation",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    },
+    {
+      "state": "synthetic",
+      "completed": false,
+      "synthetic": true,
+      "decision": {
+        "record_id": "9ccbce958209f69f931c",
+        "task_id": "G5-Q2",
+        "decision": "invalid",
+        "recorded_at": "2026-11-07T23:21:36Z",
+        "run_id": "run-20261107-192413-b4a6eff2",
+        "reviewer": {
+          "role": "technical drafter",
+          "label": "SYNTH-DRAFTER",
+          "session": "SYNTH-SESSION-1"
+        },
+        "attribution": "self_declared",
+        "record_class": "synthetic_test",
+        "supersedes": "f3e38a4af30a6391598a",
+        "observed": {
+          "decision_seconds": 144.0,
+          "source_lookup_seconds": 0.0,
+          "timing_basis": "mixed"
+        },
+        "assistance_quality": "not_observed",
+        "engineering_interpretation_sha256": "bb1fc64ed71836b32b2f8d7534abeb319abb661133b7c09bac1e89f2118c75af",
+        "rationale_sha256": "60658db44bce79533946878cec5b6bb991c8ddc9c79af65fff84069bfec17852",
+        "missing_evidence_present": false,
+        "feature_request_count": 0
+      },
+      "draft": null,
+      "carried_forward": false,
+      "task_id": "G5-Q2",
+      "origin_case_id": "G4H-Q2",
+      "title_is": "Prentað einingarmerki og mál innan sýnar",
+      "review_intent": "positive_type_level",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    },
+    {
+      "state": "draft",
+      "completed": false,
+      "synthetic": false,
+      "decision": null,
+      "draft": {
+        "record_id": "5439c89991f029ffc965",
+        "task_id": "G5-Q3",
+        "recorded_at": "2026-11-07T23:16:23Z",
+        "run_id": "run-20261107-192413-b4a6eff2",
+        "reviewer": {
+          "role": "technical drafter",
+          "label": "SYNTH-DRAFTER",
+          "session": "SYNTH-SESSION-1"
+        },
+        "attribution": "self_declared",
+        "record_class": "synthetic_test",
+        "decision": null,
+        "has_interpretation": false,
+        "has_rationale": true,
+        "has_missing_evidence": false,
+        "feature_request_count": 0
+      },
+      "carried_forward": false,
+      "task_id": "G5-Q3",
+      "origin_case_id": "G4H-Q3",
+      "title_is": "HEB160 þverskurðarmál á tveimur teikningum",
+      "review_intent": "positive_type_level",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    },
+    {
+      "state": "draft",
+      "completed": false,
+      "synthetic": false,
+      "decision": null,
+      "draft": {
+        "record_id": "458fa92e681a2d03eb87",
+        "task_id": "G5-Q4",
+        "recorded_at": "2026-11-07T23:22:12Z",
+        "run_id": "run-20261107-192413-b4a6eff2",
+        "reviewer": {
+          "role": "technical drafter",
+          "label": "SYNTH-DRAFTER",
+          "session": "SYNTH-SESSION-1"
+        },
+        "attribution": "self_declared",
+        "record_class": "synthetic_test",
+        "decision": null,
+        "has_interpretation": false,
+        "has_rationale": true,
+        "has_missing_evidence": false,
+        "feature_request_count": 0
+      },
+      "carried_forward": false,
+      "task_id": "G5-Q4",
+      "origin_case_id": "G4H-Q4",
+      "title_is": "Upprunasýn og markvísun: hvaða samband er staðfest?",
+      "review_intent": "uncertain_withheld",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    },
+    {
+      "state": "pending",
+      "completed": false,
+      "synthetic": false,
+      "decision": null,
+      "draft": null,
+      "carried_forward": false,
+      "task_id": "G5-Q5",
+      "origin_case_id": "G4H-Q5",
+      "title_is": "U2-mál á tveimur teikningum: hvaða fullyrðingu styðja gögnin?",
+      "review_intent": "caution_type_level_only",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    },
+    {
+      "state": "pending",
+      "completed": false,
+      "synthetic": false,
+      "decision": null,
+      "draft": null,
+      "carried_forward": false,
+      "task_id": "G5-Q6",
+      "origin_case_id": "G4H-Q6",
+      "title_is": "Prentað kall og markteikning: hvað þarf til að staðfesta leiðsögn?",
+      "review_intent": "negative_refusal",
+      "evidence_status": "available",
+      "evidence_reason_is": null
+    }
+  ],
+  "manual_vs_assisted": {
+    "time_saving_claimed": false,
+    "pairs_total": 3,
+    "pairs_completed": 0,
+    "task_pairs": [
+      {
+        "pair": "component_semantics",
+        "manual": null,
+        "assisted": null,
+        "observed_task_seconds_difference": null,
+        "observed_source_lookup_seconds_difference": null,
+        "note": "Pending: both sides of the pair must be observed."
+      },
+      {
+        "pair": "navigation",
+        "manual": null,
+        "assisted": null,
+        "observed_task_seconds_difference": null,
+        "observed_source_lookup_seconds_difference": null,
+        "note": "Pending: both sides of the pair must be observed."
+      },
+      {
+        "pair": "type_level_mark",
+        "manual": null,
+        "assisted": null,
+        "observed_task_seconds_difference": null,
+        "observed_source_lookup_seconds_difference": null,
+        "note": "Pending: both sides of the pair must be observed."
+      }
+    ],
+    "note": "Only paired observed values are reported. No estimate, extrapolation or general time saving is claimed."
+  },
+  "findings_reconciliation": {
+    "stored_findings_total": 1,
+    "stored_visual_findings_total": 0,
+    "stored_findings_by_category": {
+      "drawing_set_consistency": 1
+    },
+    "stored_findings_by_severity": {
+      "inquiry": 1
+    },
+    "stored_findings_by_review_status": {
+      "unreviewed": 1
+    },
+    "stored_visual_findings_by_review_status": {},
+    "dimension_findings": 0,
+    "drawing_set_consistency_inquiries": 1,
+    "other_stored_findings": 0,
+    "confirmed_or_resolved_findings": 0,
+    "comparison_records_by_state": {
+      "comparable_equal": 13
+    },
+    "note": "Stored findings include a pre-existing deterministic drawing-set identifier inquiry (R-H1) that is not produced by the dimension comparison pipeline. A zero dimension-comparison finding count is therefore not a clean engineering review."
+  },
+  "confidentiality": {
+    "free_text_exported": false,
+    "note": "Reviewer free text remains in the append-only local sidecar. This summary exposes presence, counts and hashes only."
+  },
+  "not_verified": [
+    "No human qualification decision is implied by this file.",
+    "No time saving is claimed without matched observed trial pairs.",
+    "The installed release does not contain this pilot workflow."
+  ]
+}

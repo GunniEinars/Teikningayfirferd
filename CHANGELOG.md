@@ -4,6 +4,51 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-5A - IN-APP DRAFTER QUALIFICATION AND PILOT EXECUTION READINESS (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_5A_IN_APP_PILOT_ACCEPTANCE.md`,
+`GENERALIZATION_5A_PILOT_EXECUTION_GUIDE.md`,
+`GENERALIZATION_5A_RELEASE_READINESS.md`; evidence:
+`snapshots/generalization_5a/`.
+
+- Adds the in-app **Þátttökumat** view and the five Tauri/bridge qualification
+  commands. Six neutral cases and six manual/assisted measurements can be
+  completed with source/target PDF evidence opened before any engine
+  suggestion. The engine interpretation is a separate explicit reveal with a
+  warning that it is not the correct answer.
+- Adds an append-only, project-scoped JSONL sidecar for decisions, drafts,
+  corrections and trials. Records are `attribution=self_declared`; no schema,
+  review-database write, comparator, finding, provider, OCR/VLM, scheduler,
+  installer or installed-data change is made.
+- Enforces source-set, package and engine-version binding; run/source
+  mismatches, invalid decisions and unreasoned corrections are refused. Drafts
+  survive restart; corrections retain complete supersession history.
+- Adds a test-only `BIM_QUALIFICATION_SYNTHETIC=1` channel that writes
+  `record_class=synthetic_test`, `human_qualification=false` and
+  `counts_as_human=false`; synthetic decisions/trials are excluded from human
+  counts and time-saving calculations.
+- Reconciles the G5/G4 finding count: **1 stored finding** is the pre-existing
+  R-H1 drawing-set consistency inquiry; the dimension comparator produced **0
+  findings** and **13 equal type-level comparisons** (5 distinct claims). The
+  earlier G4 “0 findings” statements referred to the dimension-comparison
+  slice; no historical row was rewritten.
+- Verified in the actual isolated Tauri/WebView2 source app: six correct
+  source/target evidence cases, synthetic decisions/drafts/corrections (task and trial),
+  application-observed trial timestamps, restart persistence, project
+  isolation, run/source/invalid-decision refusals, sanitized export, and intact
+  Results/Review surfaces. 7 new tests, 304 focused Python tests, 177 Rust unit
+  + 3 integration (1 ignored), 146/146 desktop layout, analysis/copy/assistant
+  contracts and packaging contracts passed. No human decision exists; no
+  installer was built or installed; no MAIN/USB data was touched.
+- Full isolated Python suite is recorded per file: 3062 passed / 9 skipped /
+  10 failed across 257 files. The 7 G5A failures were a mid-run module-rename
+  artifact and pass 7/7 on the final tree; 1 is the known `run_liveness.py:
+  socket` audit and 2 are the known OCR title-block identity cases. The single
+  long-lived process suite was not run. Bulk review was not re-exercised
+  end-to-end. Native Save As was not used in this slice.
+- Ready for a genuine technical-drafter pilot in a separate qualified
+  DEV/user-local build; not ready for general signed distribution.
+
 ## GENERALIZATION-5 - DRAFTER PILOT READINESS AND REVIEW-VALUE MEASUREMENT (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_5_PILOT_READINESS.md`,

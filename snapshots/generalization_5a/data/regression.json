@@ -1,0 +1,72 @@
+{
+  "new_g5a_tests": {
+    "passed": 7,
+    "failed": 0,
+    "command": "python -m pytest tests/test_generalization_5a_qualification.py -q"
+  },
+  "original_phase5d_5e_tests": {
+    "passed": 13,
+    "failed": 0,
+    "command": "python -m pytest tests/test_phase5d_qualification.py tests/test_phase5e_qualification.py -q"
+  },
+  "focused_python": {
+    "passed": 304,
+    "failed": 0,
+    "duration_s": 134.14,
+    "files": [
+      "test_core3af_failure_propagation.py",
+      "test_core3ar_correction.py",
+      "test_core3a_cross_view.py",
+      "test_core3a_v1_v2_materialization.py",
+      "test_core3bf_resume_phase.py",
+      "test_core3bp_pdf_truth.py",
+      "test_core3b_cross_revision.py",
+      "test_core_reports_1_consistency.py",
+      "test_generalization_4a_duplicate_submission.py",
+      "test_generalization_4b_view_segmentation.py",
+      "test_generalization_4c_subject_binding.py",
+      "test_generalization_4d_leader_component.py",
+      "test_generalization_4e_cross_view.py",
+      "test_generalization_4f_source_pointer.py",
+      "test_generalization_4g_cross_drawing_reference.py",
+      "test_generalization_4h_authority.py",
+      "test_generalization_5a_qualification.py",
+      "test_generalization_5_reviewer_workflow.py",
+      "test_report_export_honesty.py",
+      "test_report_performance.py",
+      "test_report_terminology.py",
+      "test_wp6_review_assistant.py"
+    ]
+  },
+  "rust": {
+    "unit_passed": 177,
+    "unit_ignored": 1,
+    "integration_passed": 3,
+    "failed": 0
+  },
+  "desktop": {
+    "typecheck": "passed",
+    "layout": "146/146 passed",
+    "analysis": "passed",
+    "analysis_copy": "passed",
+    "assistant_context": "passed"
+  },
+  "packaging": {
+    "release_publish": "passed",
+    "qualification": "passed",
+    "toolchain": "passed"
+  },
+  "native": {
+    "items_passed": 13,
+    "items_total": 13,
+    "console_errors": 0
+  },
+  "full_isolated_python_suite": {
+    "status": "per-file run recorded; single long-lived process suite not run",
+    "result_file": "python-suite-isolated.json"
+  },
+  "known_baseline_failures": [
+    "tests/test_real_drawing_verkis_regression.py: 2 known pre-existing OCR title-block identity authority failures (merged VERKFANG and rotated mirrored reading). These tests do not import or exercise G5A.",
+    "tests/run_liveness.py socket audit failure is a known pre-existing environment failure when it appears; it is not a G5A regression."
+  ]
+}

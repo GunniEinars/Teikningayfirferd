@@ -18,6 +18,11 @@ import type {
   OrphanScan,
   Project,
   ProjectDraft,
+  QualificationCapability,
+  QualificationExportResult,
+  QualificationInterpretation,
+  QualificationPackage,
+  QualificationSaveResult,
   ResolvedFile,
   ReviewContract,
   ReviewHistoryResponse,
@@ -182,6 +187,31 @@ export const api = {
     }),
   reviewHistory: (projectId: string, kind: string, findingId: number) =>
     call<ReviewHistoryResponse>("review_history", { projectId, kind, findingId }),
+  // G5A in-app technical-drafter qualification. These are deliberately
+  // separate from the Phase 5C finding review commands.
+  qualificationCapability: () =>
+    call<QualificationCapability>("qualification_capability"),
+  qualificationPackage: (projectId: string) =>
+    call<QualificationPackage>("qualification_package", { projectId }),
+  qualificationInterpretation: (projectId: string, taskId: string) =>
+    call<QualificationInterpretation>("qualification_interpretation", {
+      projectId,
+      taskId,
+    }),
+  qualificationSave: (
+    projectId: string,
+    taskId: string,
+    recordKind: "draft" | "decision" | "trial",
+    payload: Record<string, unknown>,
+  ) =>
+    call<QualificationSaveResult>("qualification_save", {
+      projectId,
+      taskId,
+      recordKind,
+      payload,
+    }),
+  qualificationExport: (projectId: string) =>
+    call<QualificationExportResult>("qualification_export", { projectId }),
   resolveSource: (projectId: string, relPath: string) =>
     call<ResolvedFile>("resolve_source", { projectId, relPath }),
   readSourcePdf: (projectId: string, relPath: string) =>

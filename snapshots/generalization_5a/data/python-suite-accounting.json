@@ -1,0 +1,47 @@
+{
+  "runner": "bim_review_engine.tools.run_suite_isolated",
+  "scope": {
+    "end": 256,
+    "order": "sorted test_*.py",
+    "start": 0
+  },
+  "totals": {
+    "crashed_files": [],
+    "errors": 0,
+    "failed": 10,
+    "files": 257,
+    "nonzero_files": [
+      "tests/test_detection.py",
+      "tests/test_generalization_5a_qualification.py",
+      "tests/test_real_drawing_verkis_regression.py"
+    ],
+    "passed": 3062,
+    "seconds": 1758.2,
+    "skipped": 9,
+    "timed_out_files": []
+  },
+  "claim": "Fresh-process per-file coverage only. This is not a single-process full-suite pass and does not prove long-lived native-process safety.",
+  "failure_accounting": {
+    "tests/test_generalization_5a_qualification.py": {
+      "runner_failed": 7,
+      "status": "mid-run artifact, not a final-tree failure",
+      "explanation": "The G5A module was originally named qualification.py, colliding with the pre-existing Phase 5D harness. It was renamed to drafter_pilot.py and the Phase 5D harness was restored while this per-file suite was already running. The file ran during that transition. On the final tree it passes 7/7 (rerun: python -m pytest tests/test_generalization_5a_qualification.py -q)."
+    },
+    "tests/test_detection.py::test_package_has_no_network_or_ai_imports": {
+      "runner_failed": 1,
+      "status": "known pre-existing baseline failure",
+      "explanation": "The only offender is run_liveness.py: socket, the known audit failure recorded in AGENTS.md. The G5A module has no network/AI import."
+    },
+    "tests/test_real_drawing_verkis_regression.py": {
+      "runner_failed": 2,
+      "status": "known pre-existing baseline failure",
+      "explanation": "The two OCR title-block identity authority cases (merged VERKFANG and rotated mirrored reading) are the known baseline failures recorded in AGENTS.md. They do not import G5A."
+    }
+  },
+  "final_tree_reruns": {
+    "tests/test_generalization_5a_qualification.py": "7 passed",
+    "tests/test_phase5d_qualification.py tests/test_phase5e_qualification.py": "13 passed"
+  },
+  "unknown_failures": [],
+  "note": "The isolated runner is fresh-process per-file coverage, not a single-process full-suite pass. The no-test exit_code=5 files are pytest skip/no-collect outcomes, not test failures."
+}

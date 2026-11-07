@@ -1989,4 +1989,173 @@ export interface V2LiveAuthorizationRecordView {
 export interface V2LiveAuthorizationInfo {
   state: "required" | "authorized" | "stale";
   authorization: V2LiveAuthorizationRecordView | null;
+}/** G5A in-app technical-drafter qualification (separate from finding review). */
+export interface QualificationCapability {
+  available: boolean;
+  distribution: string;
+  synthetic_test: boolean;
+  attribution: "self_declared";
+  reason_is: string | null;
+  note_is?: string;
+}
+
+export interface QualificationReviewer {
+  role: string;
+  label: string;
+  session: string | null;
+  /** Present only in the runtime package hint, not in exported summaries. */
+  os_identity?: string;
+}
+
+export interface QualificationObserved {
+  decision_seconds: number;
+  source_lookup_seconds: number;
+  timing_basis: "application_observed" | "self_reported" | "mixed";
+}
+
+export interface QualificationDecisionSummary {
+  record_id: string;
+  task_id: string;
+  decision: string;
+  recorded_at: string;
+  run_id: string;
+  reviewer: QualificationReviewer;
+  attribution: "self_declared";
+  record_class: "human_qualification" | "synthetic_test";
+  supersedes: string | null;
+  observed: QualificationObserved | null;
+  assistance_quality: string | null;
+  engineering_interpretation_sha256: string | null;
+  rationale_sha256: string | null;
+  missing_evidence_present: boolean | null;
+  feature_request_count: number | null;
+}
+
+export interface QualificationDraftSummary {
+  record_id: string;
+  task_id: string;
+  recorded_at: string;
+  run_id: string;
+  reviewer: QualificationReviewer;
+  attribution: "self_declared";
+  record_class: "human_qualification" | "synthetic_test";
+  draft_kind?: "decision" | "trial";
+  decision: string | null;
+  has_interpretation: boolean;
+  has_rationale: boolean;
+  has_missing_evidence: boolean;
+  feature_request_count: number;
+}
+
+export interface QualificationTaskStatus {
+  state: "pending" | "draft" | "completed" | "synthetic";
+  completed: boolean;
+  synthetic?: boolean;
+  decision: QualificationDecisionSummary | null;
+  draft: QualificationDraftSummary | null;
+  carried_forward: boolean;
+  draft_form?: Record<string, unknown> | null;
+}
+
+export interface QualificationEvidenceSide {
+  sheet: string | null;
+  page_index: number | null;
+  view_heading: string | null;
+  evidence_side: EvidenceSide | null;
+}
+
+export interface QualificationTask {
+  task_id: string;
+  origin_case_id: string;
+  kind: string;
+  title_is: string;
+  question_is: string;
+  review_intent: string;
+  run_id: string;
+  source: QualificationEvidenceSide;
+  target: QualificationEvidenceSide;
+  missing_evidence: string[];
+  evidence_status: "available" | "unavailable";
+  evidence_reason_is: string | null;
+  engine_provenance_sha256: string;
+  package_sha256: string;
+  source_set_sha256: string;
+  can_save: boolean;
+  status: QualificationTaskStatus;
+}
+
+export interface QualificationTrial {
+  task_id: string;
+  origin_case_id: string;
+  pair: string;
+  mode: "manual" | "assisted";
+  order: number;
+  manual_first: boolean;
+  question_is: string;
+  source: Record<string, unknown>;
+  target: Record<string, unknown>;
+  status: {
+    state: "pending" | "draft" | "completed" | "synthetic";
+    completed: boolean;
+    synthetic?: boolean;
+    measurement: Record<string, unknown> | null;
+    draft: QualificationDraftSummary | null;
+    draft_form?: Record<string, unknown> | null;
+  };
+}
+
+export interface QualificationProgress {
+  tasks_total: number;
+  completed: number;
+  synthetic_completed?: number;
+  drafts: number;
+  pending: number;
+  by_task: Record<string, QualificationTaskStatus>;
+}
+
+export interface QualificationPackage {
+  available: boolean;
+  run_id: string;
+  run_status: string | null;
+  source_set: { pages: number; combined_source_sha256: string };
+  package_sha256: string;
+  source_set_sha256: string;
+  engine_versions: Record<string, string>;
+  package_engine_versions: Record<string, string>;
+  version_mismatches: Record<string, { package: string | null; engine: string | null }>;
+  reasons: string[];
+  tasks: QualificationTask[];
+  trials: QualificationTrial[];
+  status: QualificationProgress;
+  trial_status: QualificationProgress;
+  reviewer_identity_hint: string;
+  attribution: "self_declared";
+  evidence_gate: string;
+}
+
+export interface QualificationInterpretation {
+  task_id: string;
+  title_is: string;
+  disclaimer_is: string;
+  engine_interpretation: Record<string, unknown>;
+}
+
+export interface QualificationSaveResult {
+  written: boolean;
+  unchanged?: boolean;
+  record_id: string;
+  task_id: string;
+  record_class: "human_qualification" | "synthetic_test";
+  attribution: "self_declared";
+  decision?: string;
+  mode?: string;
+  supersedes?: string | null;
+  draft_kind?: "decision" | "trial";
+  completed?: boolean;
+}
+
+export interface QualificationExportResult {
+  summary: Record<string, unknown>;
+  out_path: string;
+  out_dir: string;
 }

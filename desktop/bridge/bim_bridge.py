@@ -24,6 +24,11 @@ Usage:
     python bim_bridge.py review-finding --data-dir <dir> --run-id <id> --finding-id <n> --status <s> [--note <text>]
     python bim_bridge.py review-visual-finding --data-dir <dir> --run-id <id> --visual-finding-id <n> --status <s>
     python bim_bridge.py review-findings-bulk --data-dir <dir> --run-id <id> --status <s> --request-file <json>
+    python bim_bridge.py qualification-package --data-dir <dir> --run-id <id> --decisions <jsonl>
+    python bim_bridge.py qualification-interpretation --data-dir <dir> --run-id <id> --task <G5-Qn>
+    python bim_bridge.py qualification-draft|qualification-record|qualification-trial --data-dir <dir> --run-id <id> --task <id> --decisions <jsonl> --input-file <json> [--synthetic-test]
+    python bim_bridge.py qualification-status --data-dir <dir> --run-id <id> --decisions <jsonl>
+    python bim_bridge.py qualification-export --data-dir <dir> --run-id <id> --decisions <jsonl> [--out <json>]
     python bim_bridge.py review-assistant --data-dir <dir> --run-id <id> --question <text>
     python bim_bridge.py review-assistant-info
     python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
@@ -1590,6 +1595,282 @@ def cmd_review_history(args: argparse.Namespace) -> int:
         )
     finally:
         db.close()
+
+
+# ---------------------------------------------------------------------------
+# G5A in-app technical-drafter qualification (append-only sidecar only)
+# ---------------------------------------------------------------------------
+
+
+def _qualification_decisions_path(raw: str | None) -> Path:
+    if not raw:
+        raise ValueError("--decisions er nauðsynlegt")
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        raise ValueError("--decisions verður að vera alger slóð")
+    return path
+
+
+def _qualification_input(path: str | None) -> dict:
+    if not path:
+        raise ValueError("--input-file er nauðsynlegt")
+    request_path = Path(path).expanduser()
+    if not request_path.is_absolute() or not request_path.is_file():
+        raise ValueError("beiðniskrá qualification fannst ekki")
+    try:
+        payload = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"ógild qualification-beiðniskrá: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("qualification-beiðniskrá verður að vera JSON-hlutur")
+    return payload
+
+
+def _reviewer_identity() -> str:
+    try:
+        from bim_engine.review_mutation import local_reviewer_identity
+
+        return local_reviewer_identity()
+    except Exception:  # noqa: BLE001 - identity is an optional hint
+        return ""
+
+
+def cmd_qualification_package(args: argparse.Namespace) -> int:
+    """Neutral G5 tasks and evidence anchors for one verified run (read-only)."""
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    decisions = _qualification_decisions_path(getattr(args, "decisions", None))
+    try:
+        from bim_engine.drafter_pilot import QualificationError
+    except Exception as exc:  # noqa: BLE001 - report the real local reason
+        return _fail(f"qualification módúl vantar: {exc}", 5, "qualification_refused")
+    try:
+        from bim_engine.drafter_pilot import (
+            active_draft_record,
+            evaluate_run,
+            load_records,
+            task_status,
+            trial_status,
+        )
+
+        _, db = _open_ro(data_dir)
+        try:
+            evaluated = evaluate_run(db, args.run_id)
+            records = load_records(decisions) if decisions.exists() else []
+            status = task_status(
+                records, evaluated["tasks"], evaluated["source_set_sha256"]
+            )
+            trials = trial_status(
+                records, evaluated["trials"], evaluated["source_set_sha256"]
+            )
+            tasks = []
+            for task in evaluated["tasks"]:
+                task_status_payload = status["by_task"].get(task["task_id"])
+                draft = active_draft_record(
+                    records, task["task_id"], evaluated["source_set_sha256"]
+                )
+                if draft is not None:
+                    task_status_payload = {
+                        **(task_status_payload or {}),
+                        "draft_form": draft.get("form"),
+                    }
+                tasks.append({**task, "status": task_status_payload})
+            trial_payload = []
+            for trial in evaluated["trials"]:
+                trial_status_payload = trials["by_task"].get(trial["task_id"])
+                draft = active_draft_record(
+                    records, trial["task_id"], evaluated["source_set_sha256"]
+                )
+                if draft is not None:
+                    trial_status_payload = {
+                        **(trial_status_payload or {}),
+                        "draft_form": draft.get("form"),
+                    }
+                trial_payload.append({**trial, "status": trial_status_payload})
+            safe = {
+                key: evaluated[key]
+                for key in (
+                    "available",
+                    "run_id",
+                    "run_status",
+                    "source_set",
+                    "package_sha256",
+                    "source_set_sha256",
+                    "engine_versions",
+                    "package_engine_versions",
+                    "version_mismatches",
+                    "reasons",
+                )
+            }
+            safe["tasks"] = tasks
+            safe["trials"] = trial_payload
+            safe["status"] = status
+            safe["trial_status"] = trials
+            safe["reviewer_identity_hint"] = _reviewer_identity()
+            safe["attribution"] = "self_declared"
+            safe["evidence_gate"] = (
+                "The task package was re-verified against the persisted run. "
+                "No engine conclusion is included in this payload."
+            )
+            return _ok(safe)
+        finally:
+            db.close()
+    except QualificationError as exc:
+        return _fail(str(exc), 5, "qualification_refused")
+
+
+def cmd_qualification_interpretation(args: argparse.Namespace) -> int:
+    """Explicitly reveal the engine interpretation for one verified task."""
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        from bim_engine.drafter_pilot import QualificationError
+    except Exception as exc:  # noqa: BLE001 - report the real local reason
+        return _fail(f"qualification módúl vantar: {exc}", 5, "qualification_refused")
+    try:
+        from bim_engine.drafter_pilot import interpretation
+
+        _, db = _open_ro(data_dir)
+        try:
+            return _ok(interpretation(db, args.run_id, args.task))
+        finally:
+            db.close()
+    except QualificationError as exc:
+        return _fail(str(exc), 5, "qualification_refused")
+
+
+def _qualification_write(
+    args: argparse.Namespace, recorder: str
+) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    decisions = _qualification_decisions_path(getattr(args, "decisions", None))
+    payload = _qualification_input(getattr(args, "input_file", None))
+    synthetic = bool(getattr(args, "synthetic_test", False))
+    record_class = "synthetic_test" if synthetic else "human_qualification"
+    capture_channel = (
+        "synthetic_bridge_test" if synthetic else "in_app_qualification_ui"
+    )
+    try:
+        from bim_engine import drafter_pilot as q
+    except Exception as exc:  # noqa: BLE001 - report the real local reason
+        return _fail(f"qualification módúl vantar: {exc}", 5, "qualification_refused")
+    try:
+        cfg, db = _open_ro(data_dir)
+        try:
+            function = getattr(q, recorder)
+            result = function(
+                db,
+                args.run_id,
+                args.task,
+                payload,
+                decisions_path=decisions,
+                record_class=record_class,
+                capture_channel=capture_channel,
+                reviewer_identity=_reviewer_identity(),
+            )
+            return _ok(result)
+        finally:
+            db.close()
+    except q.QualificationError as exc:
+        return _fail(str(exc), 5, "qualification_refused")
+
+
+def cmd_qualification_draft(args: argparse.Namespace) -> int:
+    return _qualification_write(args, "record_draft")
+
+
+def cmd_qualification_record(args: argparse.Namespace) -> int:
+    return _qualification_write(args, "record_decision")
+
+
+def cmd_qualification_trial(args: argparse.Namespace) -> int:
+    return _qualification_write(args, "record_trial")
+
+
+def cmd_qualification_status(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    decisions = _qualification_decisions_path(getattr(args, "decisions", None))
+    try:
+        from bim_engine.drafter_pilot import QualificationError
+    except Exception as exc:  # noqa: BLE001 - report the real local reason
+        return _fail(f"qualification módúl vantar: {exc}", 5, "qualification_refused")
+    try:
+        from bim_engine.drafter_pilot import (
+            evaluate_run,
+            load_records,
+            task_status,
+            trial_status,
+        )
+
+        _, db = _open_ro(data_dir)
+        try:
+            evaluated = evaluate_run(db, args.run_id)
+            records = load_records(decisions) if decisions.exists() else []
+            return _ok(
+                {
+                    "run_id": args.run_id,
+                    "available": evaluated["available"],
+                    "source_set_sha256": evaluated["source_set_sha256"],
+                    "status": task_status(
+                        records,
+                        evaluated["tasks"],
+                        evaluated["source_set_sha256"],
+                    ),
+                    "trial_status": trial_status(
+                        records,
+                        evaluated["trials"],
+                        evaluated["source_set_sha256"],
+                    ),
+                }
+            )
+        finally:
+            db.close()
+    except QualificationError as exc:
+        return _fail(str(exc), 5, "qualification_refused")
+
+
+def cmd_qualification_export(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    decisions = _qualification_decisions_path(getattr(args, "decisions", None))
+    out_raw = getattr(args, "out", None)
+    try:
+        from bim_engine.drafter_pilot import QualificationError
+    except Exception as exc:  # noqa: BLE001 - report the real local reason
+        return _fail(f"qualification módúl vantar: {exc}", 5, "qualification_refused")
+    try:
+        from bim_engine.drafter_pilot import export_summary
+
+        _, db = _open_ro(data_dir)
+        try:
+            summary = export_summary(
+                db, args.run_id, decisions_path=decisions
+            )
+        finally:
+            db.close()
+        result: dict = {"summary": summary}
+        if out_raw:
+            out_path = Path(out_raw).expanduser()
+            if not out_path.is_absolute():
+                return _fail("--out verður að vera alger slóð", 2)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(
+                json.dumps(summary, indent=2, ensure_ascii=False, default=str) + "\n",
+                encoding="utf-8",
+            )
+            result["out_path"] = str(out_path)
+        return _ok(result)
+    except QualificationError as exc:
+        return _fail(str(exc), 5, "qualification_refused")
 
 
 def cmd_resolve_file(args: argparse.Namespace) -> int:
@@ -3877,6 +4158,96 @@ def build_parser() -> argparse.ArgumentParser:
     p_rh.add_argument("--kind", required=True, choices=sorted(_REVIEW_KIND_ALIASES))
     p_rh.add_argument("--finding-id", dest="finding_id", type=int, required=True)
     p_rh.set_defaults(func=cmd_review_history)
+
+    # G5A in-app technical-drafter qualification. `--decisions` is an
+    # append-only JSONL sidecar owned by the application, never the review DB.
+    p_qp = sub.add_parser(
+        "qualification-package",
+        help="Neutral G5 tasks and evidence anchors for one verified run (read-only).",
+    )
+    p_qp.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qp.add_argument("--run-id", dest="run_id", required=True)
+    p_qp.add_argument("--decisions", required=True)
+    p_qp.set_defaults(func=cmd_qualification_package)
+
+    p_qi = sub.add_parser(
+        "qualification-interpretation",
+        help="Explicitly reveal the engine interpretation for one G5 task.",
+    )
+    p_qi.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qi.add_argument("--run-id", dest="run_id", required=True)
+    p_qi.add_argument("--task", required=True)
+    p_qi.set_defaults(func=cmd_qualification_interpretation)
+
+    p_qd = sub.add_parser(
+        "qualification-draft",
+        help="Append partial reviewer progress to the qualification sidecar.",
+    )
+    p_qd.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qd.add_argument("--run-id", dest="run_id", required=True)
+    p_qd.add_argument("--task", required=True)
+    p_qd.add_argument("--decisions", required=True)
+    p_qd.add_argument("--input-file", dest="input_file", required=True)
+    p_qd.add_argument(
+        "--synthetic-test",
+        dest="synthetic_test",
+        action="store_true",
+        help="Mark the record as synthetic/test; never counted as a human case.",
+    )
+    p_qd.set_defaults(func=cmd_qualification_draft)
+
+    p_qr = sub.add_parser(
+        "qualification-record",
+        help="Append a human qualification decision to the sidecar.",
+    )
+    p_qr.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qr.add_argument("--run-id", dest="run_id", required=True)
+    p_qr.add_argument("--task", required=True)
+    p_qr.add_argument("--decisions", required=True)
+    p_qr.add_argument("--input-file", dest="input_file", required=True)
+    p_qr.add_argument(
+        "--synthetic-test",
+        dest="synthetic_test",
+        action="store_true",
+        help="Mark the record as synthetic/test; never counted as a human case.",
+    )
+    p_qr.set_defaults(func=cmd_qualification_record)
+
+    p_qt = sub.add_parser(
+        "qualification-trial",
+        help="Append a manual/assisted trial measurement to the sidecar.",
+    )
+    p_qt.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qt.add_argument("--run-id", dest="run_id", required=True)
+    p_qt.add_argument("--task", required=True)
+    p_qt.add_argument("--decisions", required=True)
+    p_qt.add_argument("--input-file", dest="input_file", required=True)
+    p_qt.add_argument(
+        "--synthetic-test",
+        dest="synthetic_test",
+        action="store_true",
+        help="Mark the record as synthetic/test; never counted as a human case.",
+    )
+    p_qt.set_defaults(func=cmd_qualification_trial)
+
+    p_qs = sub.add_parser(
+        "qualification-status",
+        help="Read the per-task qualification status for one run.",
+    )
+    p_qs.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qs.add_argument("--run-id", dest="run_id", required=True)
+    p_qs.add_argument("--decisions", required=True)
+    p_qs.set_defaults(func=cmd_qualification_status)
+
+    p_qe = sub.add_parser(
+        "qualification-export",
+        help="Build a sanitized completed/pending qualification summary.",
+    )
+    p_qe.add_argument("--data-dir", dest="data_dir", required=True)
+    p_qe.add_argument("--run-id", dest="run_id", required=True)
+    p_qe.add_argument("--decisions", required=True)
+    p_qe.add_argument("--out", default=None)
+    p_qe.set_defaults(func=cmd_qualification_export)
 
     p_ud = sub.add_parser(
         "upgrade-database",

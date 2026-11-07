@@ -41,6 +41,7 @@ import { mountVerkefni } from "./views/verkefni";
 import { mountNidurstodur } from "./views/nidurstodur";
 import { mountTeikningayfirferd } from "./views/teikningayfirferd";
 import { mountV2Dev } from "./views/v2dev";
+import { mountPilot } from "./views/pilot";
 
 const BASE_NAV: { view: View; icon: string; labelKey: string }[] = [
   { view: "verkefni", icon: "projects", labelKey: "nav.projects" },
@@ -153,22 +154,27 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
   const vResults = h("div");
   const vReview = h("div");
   const vV2Dev = h("div");
+  const vPilot = h("div");
   // Mount the DEV panel ONLY when the backend confirms the V2 development
   // runtime is enabled (BIM_V2_DEV=1). Otherwise it is never mounted and stays
   // hidden, so it can never appear in a normal or installed process.
   const v2DevOn = navItems.some((item) => item.view === "v2dev");
   if (!v2DevOn) vV2Dev.style.display = "none";
-  host.append(vProjects, vResults, vReview, vV2Dev);
+  const pilotOn = navItems.some((item) => item.view === "pilot");
+  if (!pilotOn) vPilot.style.display = "none";
+  host.append(vProjects, vResults, vReview, vV2Dev, vPilot);
   mountVerkefni(vProjects);
   mountNidurstodur(vResults);
   mountTeikningayfirferd(vReview);
   if (v2DevOn) mountV2Dev(vV2Dev);
+  if (pilotOn) mountPilot(vPilot);
 
   const views: Record<View, HTMLElement> = {
     verkefni: vProjects,
     nidurstodur: vResults,
     teikningayfirferd: vReview,
     v2dev: vV2Dev,
+    pilot: vPilot,
   };
 
   // The view roots are mounted once and the `.content` root of each page is the
@@ -330,6 +336,14 @@ async function bootstrap(): Promise<void> {
       }
     } catch {
       // A missing development tool must never break the normal shell.
+    }
+    try {
+      const qualification = await api.qualificationCapability();
+      if (qualification.available) {
+        navItems.push({ view: "pilot", icon: "review", labelKey: "nav.pilot" });
+      }
+    } catch {
+      // A missing qualification capability must never break the normal shell.
     }
   }
   const { sidebar, topbar, host } = buildShell(navItems);

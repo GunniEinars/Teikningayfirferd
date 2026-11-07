@@ -1293,3 +1293,69 @@ textarea.review-note {
 .folder-file-list .mono {
   overflow-wrap: anywhere;
 }
+
+/* G5A in-app technical-drafter qualification */
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px 0 0;
+  color: var(--text);
+}
+.pilot-card .card-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+.pilot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.pilot-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.pilot-metric {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--bg-surface-2);
+}
+.pilot-metric-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pilot-metric-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.pilot-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pilot-acknowledge {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.pilot-acknowledge input {
+  margin-top: 2px;
+}
+.pilot-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.pilot-details ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+}
+.pilot-list {
+  margin-top: 8px;
+}

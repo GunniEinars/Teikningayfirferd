@@ -1938,6 +1938,313 @@ pub fn review_history(
     ])
 }
 
+// ---------------------------------------------------------------------------
+// G5A in-app technical-drafter qualification
+//
+// This is deliberately separate from Phase 5C finding review. The frontend can
+// name a registered project, a G5 task and a record kind; it cannot name a run
+// id, a reviewer identity, a decision path or a database. The sidecar is an
+// append-only JSONL file owned by this application, never the review database.
+// ---------------------------------------------------------------------------
+
+const QUALIFICATION_SYNTHETIC_ENV: &str = "BIM_QUALIFICATION_SYNTHETIC";
+const MAX_QUALIFICATION_REQUEST_BYTES: usize = 64 * 1024;
+
+/// The pilot workflow is a development/qualification capability. The installed
+/// release build must refuse it even if a caller reaches the IPC command
+/// directly, not merely hide the nav item.
+fn qualification_available() -> AppResult<()> {
+    if paths::is_installed() {
+        return Err(AppError::Message(
+            "Þátttökumat er ekki virkt í uppsettu útgáfunni; notaðu einangraða þróunarútgáfu."
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+fn qualification_synthetic_test() -> bool {
+    std::env::var(QUALIFICATION_SYNTHETIC_ENV)
+        .map(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        })
+        .unwrap_or(false)
+}
+
+fn qualification_dir(state: &AppState) -> PathBuf {
+    state.app_data_dir.join("qualification")
+}
+
+fn qualification_project_token(project: &Project) -> String {
+    project
+        .id
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn qualification_decisions_path(state: &AppState, project: &Project) -> PathBuf {
+    qualification_dir(state).join(format!("{}.jsonl", qualification_project_token(project)))
+}
+
+/// Validate one G5 task id (`G5-Q1`..`G5-Q6` or `G5-T1`..`G5-T6`).
+pub fn validate_qualification_task(task_id: &str) -> AppResult<()> {
+    let Some(suffix) = task_id.strip_prefix("G5-") else {
+        return Err(AppError::Message(format!(
+            "óþekkt þátttökuverkefni: {task_id}"
+        )));
+    };
+    let bytes = suffix.as_bytes();
+    if bytes.len() != 2
+        || !matches!(bytes[0], b'Q' | b'T')
+        || !(b'1'..=b'6').contains(&bytes[1])
+    {
+        return Err(AppError::Message(format!(
+            "óþekkt þátttökuverkefni: {task_id}"
+        )));
+    }
+    Ok(())
+}
+
+fn qualification_command(record_kind: &str) -> AppResult<&'static str> {
+    match record_kind {
+        "draft" => Ok("qualification-draft"),
+        "decision" => Ok("qualification-record"),
+        "trial" => Ok("qualification-trial"),
+        other => Err(AppError::Message(format!(
+            "óþekkt tegund þátttökuskráningar: {other}"
+        ))),
+    }
+}
+
+fn qualification_task_kind_matches(task_id: &str, record_kind: &str) -> AppResult<()> {
+    let is_trial = task_id.as_bytes().get(3) == Some(&b'T');
+    match (record_kind, is_trial) {
+        ("trial", true) => Ok(()),
+        ("trial", false) => Err(AppError::Message(
+            "mæling verður að nota G5-T verkefni".into(),
+        )),
+        ("decision", true) => Err(AppError::Message(
+            "ákvörðun verður að nota G5-Q verkefni".into(),
+        )),
+        // A draft may describe either a pending decision (G5-Q) or a pending
+        // manual/assisted measurement (G5-T).
+        _ => Ok(()),
+    }
+}
+
+/// A unique qualification request file owned by this process.
+struct QualificationRequestFile {
+    path: PathBuf,
+}
+
+impl Drop for QualificationRequestFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+static QUALIFICATION_REQUEST_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn write_qualification_request(payload: &Value) -> AppResult<QualificationRequestFile> {
+    let text = serde_json::to_string(payload)
+        .map_err(|e| AppError::Message(format!("gat ekki útbúið þátttökubeiðni: {e}")))?;
+    if text.len() > MAX_QUALIFICATION_REQUEST_BYTES {
+        return Err(AppError::Message(format!(
+            "þátttökubeiðni er of stór (hámark {MAX_QUALIFICATION_REQUEST_BYTES} bæti)"
+        )));
+    }
+    let seq = QUALIFICATION_REQUEST_SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!(
+        "bim-qualification-{}-{}.json",
+        std::process::id(),
+        seq
+    ));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|e| AppError::Message(format!("gat ekki búið til beiðniskrá: {e}")))?;
+    file.write_all(text.as_bytes())
+        .map_err(|e| AppError::Message(format!("gat ekki skrifað beiðniskrá: {e}")))?;
+    file.flush()
+        .map_err(|e| AppError::Message(format!("gat ekki skrifað beiðniskrá: {e}")))?;
+    drop(file);
+    Ok(QualificationRequestFile { path })
+}
+
+/// Whether the in-app qualification workflow is available in this build.
+///
+/// The release installed distribution deliberately hides it until a later
+/// qualified pilot build is accepted. The portable source application and the
+/// isolated DEV qualification distribution expose it.
+#[tauri::command]
+pub fn qualification_capability() -> AppResult<Value> {
+    let available = !paths::is_installed();
+    Ok(json!({
+        "available": available,
+        "distribution": paths::current_distribution().as_str(),
+        "synthetic_test": qualification_synthetic_test(),
+        "attribution": "self_declared",
+        "reason_is": if available {
+            Value::Null
+        } else {
+            Value::String(
+                "Þátttökumat er ekki virkt í uppsettu útgáfunni; notaðu einangraða þróunarútgáfu.".into()
+            )
+        },
+        "note_is": (
+            "Þátttökumat er aðskilið frá venjulegri yfirferð athugasemda. \
+             Ákvarðanir eru vistaðar í viðbótarskrá, ekki í gagnagrunninum."
+        ),
+    }))
+}
+
+#[tauri::command]
+pub fn qualification_package(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    qualification_available()?;
+    let project = state.project(&project_id)?;
+    if project.run_id.trim().is_empty() {
+        return Err(AppError::Message(
+            "verkefnið hefur enga greiningu; keyrðu yfirferð fyrst".into(),
+        ));
+    }
+    let decisions = qualification_decisions_path(&state, &project);
+    let decisions = decisions.to_string_lossy().into_owned();
+    state.bridge()?.call(&[
+        "qualification-package",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--decisions",
+        &decisions,
+    ])
+}
+
+#[tauri::command]
+pub fn qualification_interpretation(
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+) -> AppResult<Value> {
+    qualification_available()?;
+    validate_qualification_task(&task_id)?;
+    if task_id.as_bytes().get(3) != Some(&b'Q') {
+        return Err(AppError::Message(
+            "túlkun á aðeins við G5-Q verkefni".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "qualification-interpretation",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--task",
+        &task_id,
+    ])
+}
+
+#[tauri::command]
+pub fn qualification_save(
+    state: State<'_, AppState>,
+    project_id: String,
+    task_id: String,
+    record_kind: String,
+    payload: Value,
+) -> AppResult<Value> {
+    qualification_available()?;
+    validate_qualification_task(&task_id)?;
+    qualification_task_kind_matches(&task_id, &record_kind)?;
+    let command = qualification_command(&record_kind)?;
+    let project = state.project(&project_id)?;
+    if project.run_id.trim().is_empty() {
+        return Err(AppError::Message(
+            "verkefnið hefur enga greiningu; keyrðið yfirferð fyrst".into(),
+        ));
+    }
+
+    // The frontend can only describe a record for the project's authoritative
+    // run. A stale Results page cannot write into a newly started run.
+    let mut object = payload
+        .as_object()
+        .cloned()
+        .ok_or_else(|| AppError::Message("ógild þátttökubeiðni".into()))?;
+    if let Some(claimed_run) = object.get("run_id").and_then(Value::as_str) {
+        if claimed_run != project.run_id {
+            return Err(AppError::Message(
+                "beiðnin tilheyrir annarri greiningu en þeirri sem er opnuð".into(),
+            ));
+        }
+    }
+    object.insert("run_id".into(), Value::String(project.run_id.clone()));
+    let request = write_qualification_request(&Value::Object(object))?;
+    let request_path = request.path.to_string_lossy().into_owned();
+    let decisions = qualification_decisions_path(&state, &project);
+    let decisions = decisions.to_string_lossy().into_owned();
+
+    let mut args: Vec<String> = vec![
+        command.to_string(),
+        "--data-dir".to_string(),
+        project.engine_data_dir.clone(),
+        "--run-id".to_string(),
+        project.run_id.clone(),
+        "--task".to_string(),
+        task_id,
+        "--decisions".to_string(),
+        decisions,
+        "--input-file".to_string(),
+        request_path,
+    ];
+    if qualification_synthetic_test() {
+        args.push("--synthetic-test".to_string());
+    }
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    state.bridge()?.call(&refs)
+}
+
+#[tauri::command]
+pub fn qualification_export(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    qualification_available()?;
+    let project = state.project(&project_id)?;
+    let decisions = qualification_decisions_path(&state, &project);
+    let decisions = decisions.to_string_lossy().into_owned();
+    let out = qualification_dir(&state)
+        .join(format!("{}-summary.json", qualification_project_token(&project)));
+    let out = out.to_string_lossy().into_owned();
+    let mut result = state.bridge()?.call(&[
+        "qualification-export",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--decisions",
+        &decisions,
+        "--out",
+        &out,
+    ])?;
+    if let Some(object) = result.as_object_mut() {
+        object.insert("out_dir".into(), Value::String(
+            qualification_dir(&state).to_string_lossy().into_owned(),
+        ));
+    }
+    Ok(result)
+}
+
 fn resolve_file_args(project: &Project, rel_path: &str) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "resolve-file".into(),
@@ -3864,5 +4171,60 @@ mod offline_review_request_tests {
     fn ocr_requires_the_explicit_full_review() {
         assert!(validate_offline_review_request("heild", true, false, true).is_err());
         assert!(validate_offline_review_request("heild", true, true, false).is_ok());
+    }
+}
+#[cfg(test)]
+mod qualification_tests {
+    use super::{
+        qualification_available, qualification_command, qualification_task_kind_matches,
+        validate_qualification_task,
+    };
+
+    #[test]
+    fn qualification_is_available_in_the_portable_test_distribution() {
+        // The test build is the portable distribution. The installed release
+        // branch is compile-time and refuses the capability.
+        assert!(qualification_available().is_ok());
+    }
+
+    #[test]
+    fn g5_task_ids_are_strictly_bounded() {
+        for task in ["G5-Q1", "G5-Q6", "G5-T1", "G5-T6"] {
+            assert!(validate_qualification_task(task).is_ok(), "{task}");
+        }
+        for task in [
+            "G5-Q0",
+            "G5-Q7",
+            "G5-X1",
+            "G5-Q",
+            "G5-Q10",
+            "Q1",
+            "G5-Q1 ",
+            "../G5-Q1",
+        ] {
+            assert!(validate_qualification_task(task).is_err(), "{task}");
+        }
+    }
+
+    #[test]
+    fn record_kind_selects_an_explicit_bridge_command() {
+        assert_eq!(qualification_command("draft").unwrap(), "qualification-draft");
+        assert_eq!(
+            qualification_command("decision").unwrap(),
+            "qualification-record"
+        );
+        assert_eq!(qualification_command("trial").unwrap(), "qualification-trial");
+        assert!(qualification_command("record").is_err());
+        assert!(qualification_command("").is_err());
+    }
+
+    #[test]
+    fn decision_and_trial_task_families_do_not_mix() {
+        assert!(qualification_task_kind_matches("G5-Q1", "decision").is_ok());
+        assert!(qualification_task_kind_matches("G5-Q1", "draft").is_ok());
+        assert!(qualification_task_kind_matches("G5-T1", "trial").is_ok());
+        assert!(qualification_task_kind_matches("G5-T1", "draft").is_ok());
+        assert!(qualification_task_kind_matches("G5-Q1", "trial").is_err());
+        assert!(qualification_task_kind_matches("G5-T1", "decision").is_err());
     }
 }

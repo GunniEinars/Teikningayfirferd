@@ -1,0 +1,29 @@
+{
+  "results": {
+    "loaded": true,
+    "pages": 44,
+    "findings_total": 1,
+    "current_findings": 1,
+    "needs_review": 1,
+    "comparisons": 13,
+    "current_comparisons": 13,
+    "coverage": "complete",
+    "overall_status": "analyzed_with_findings"
+  },
+  "review": {
+    "loaded": true,
+    "findings": 1,
+    "finding_row": "#1 Ósamræmi í auðkennavenju innan safns",
+    "bulk_mode_control_present": true,
+    "decision_controls_present": true,
+    "left_pane": "Engin teikning tiltæk fyrir þessa athugasemd.",
+    "right_pane": "Engin tengd teikning skráð."
+  },
+  "note": "The finding is the pre-existing R-H1 drawing-set inquiry and has no recorded source drawing in this isolated run. The existing review UI and commands load; no finding review was written in this slice.",
+  "commands_verified_by_rust_suite": [
+    "review_finding",
+    "review_findings_bulk",
+    "review_history",
+    "read_review_contract"
+  ]
+}

@@ -2047,6 +2047,54 @@ and pending; see `GENERALIZATION_5_PILOT_READINESS.md`,
 treat the readiness package as a completed pilot, do not manufacture reviewer
 data or time savings, and do not begin a later slice automatically.
 
+**GENERALIZATION-5A (2026-11-07) is implemented in source, committed locally,
+unreleased, not pushed and not independently reviewed.** It adds the smallest
+in-app workflow that lets a qualified technical drafter complete the six G5
+cases and the six manual/assisted measurements. The source Tauri/WebView2
+application gains a separate **Þátttökumat** view (nav item gated by
+`qualification_capability`): six neutral question cards, neutral source/target
+PDF evidence opened before any suggestion, an explicit delayed engine-
+interpretation reveal, decision/draft/correction forms, manual/assisted trial
+forms with application-observed timers, and a sanitized completed/pending
+export. The workflow re-verifies the sanitized G5 task asset against the
+persisted run's source-set digest and the engine versions; a mismatch refuses
+all saves. Human decisions, drafts and trials are written to a project-scoped,
+append-only JSONL sidecar (`<app_data_dir>/qualification/<project-id>.jsonl`),
+not to the review database; no schema, comparator, finding, provider, OCR/VLM,
+scheduler, installer or installed-data change was made. Every record describes
+attribution as `self_declared`; a test-only `BIM_QUALIFICATION_SYNTHETIC=1`
+marker writes `record_class=synthetic_test`/`counts_as_human=false`, and
+synthetic records are excluded from human counts and from all time-saving
+calculations. The isolated source application was exercised through its own
+WebView2 CDP target on a fresh copy of the preserved 44-sheet run: all six cases
+opened the correct source/target PDFs; synthetic decisions and an
+insufficient-evidence decision were saved; Q3/Q4 drafts survived an application
+restart; Q2 and the synthetic manual trial were corrected with complete supersession
+history; the trial recorded explicit start/completion timestamps; a control project without a run
+was refused; run/source mismatches and an invalid decision were refused; and
+Results/Review still load. The G5/G4 finding count is reconciled exactly: **1
+stored finding** is the pre-existing deterministic R-H1 drawing-set identifier
+inquiry (`drawing_set_consistency`, severity `inquiry`, `unreviewed`), while
+the dimension comparator produced **0 findings** and **13 equal type-level
+comparisons** (5 distinct claims); earlier G4 “0 findings” statements referred
+to the dimension-comparison slice, not to the whole stored run, and no historical
+row was rewritten. Evidence: 7 new G5A tests, 304 focused Python tests, Rust
+177 unit + 3 integration (1 ignored), desktop typecheck and 146/146 layout plus
+analysis/copy/assistant-context contracts, packaging contracts, and the native
+13-item acceptance. The isolated per-file full suite recorded 3062 passed /
+9 skipped / 10 failed; 7 G5A failures were a mid-run module-rename artifact and
+pass 7/7 on the final tree, 1 is the known `run_liveness.py: socket` audit and
+2 are the known OCR title-block identity cases. No unknown failure. No installer was built or installed, no MAIN/USB data was
+touched, and no human decision exists. The next event is a genuine
+technical-drafter pilot in a separate DEV/user-local build, not another
+speculative engineering slice. See
+`GENERALIZATION_5A_IN_APP_PILOT_ACCEPTANCE.md`,
+`GENERALIZATION_5A_PILOT_EXECUTION_GUIDE.md`,
+`GENERALIZATION_5A_RELEASE_READINESS.md` and
+`snapshots/generalization_5a/`. Do not treat synthetic acceptance records as
+human evidence, do not release/install over MAIN, and do not begin a later
+slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

@@ -33,6 +33,9 @@ NOTICE_FILE = os.path.join(REPO_ROOT, "THIRD_PARTY_NOTICES.md")
 LOGO_FILE = os.path.join(
     ENGINE_PATH, "bim_engine", "assets", "verkis-logo.png"
 )
+QUALIFICATION_FILE = os.path.join(
+    ENGINE_PATH, "bim_engine", "assets", "generalization_5_qualification.json"
+)
 PRESENTATION_FILE = os.path.join(
     REPO_ROOT, "desktop", "src", "presentation_is.json"
 )
@@ -65,7 +68,7 @@ OCR_RUNTIME_PACKAGES = [
     "idna",
     "six",
 ]
-for _required in (LOGO_FILE, PRESENTATION_FILE):
+for _required in (LOGO_FILE, PRESENTATION_FILE, QUALIFICATION_FILE):
     if not os.path.isfile(_required):
         raise SystemExit(
             "Required branded release resource is missing: %s" % _required
@@ -193,6 +196,9 @@ datas = [(NOTICE_FILE, ".")] if os.path.isfile(NOTICE_FILE) else []
 # Authentic Verkís branding and the shared Icelandic presentation contract.
 datas.append((LOGO_FILE, "bim_engine/assets"))
 datas.append((PRESENTATION_FILE, "bim_engine"))
+# The sanitized G5 in-app qualification task package (neutral questions,
+# evidence anchors and provenance only; never a drawing payload).
+datas.append((QUALIFICATION_FILE, "bim_engine/assets"))
 datas += datas_ocr
 
 _excludes = [
