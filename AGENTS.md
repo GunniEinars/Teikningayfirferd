@@ -1835,6 +1835,49 @@ timeouts. See `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md`,
 Do not convert a stage-E subject into a comparison, do not infer stage F from a
 shared label or equal value, and do not begin a later slice automatically.
 
+**GENERALIZATION-4E (2026-11-07) is implemented in source, uncommitted, unreleased
+and not independently reviewed.** It adds exactly one bounded same-page printed
+cross-view correspondence class: a native detail/section callout balloon whose
+label equals exactly one printed view heading, whose source view is the unique
+printed parent label (`F` for `F.3`), and whose target view contains at most one
+admitted stage-E component instance. It reuses the existing
+`references`/`markers`, `dimension_annotations.evidence_json`, `view_references`
+projection and `relationship_edges` graph; it adds no schema, comparator, finding
+route, provider, OCR/VLM, scheduler, installer or desktop command. Printed values
+are never used. A view relationship may be admitted without a subject property
+pair; a same-subject pair additionally requires one source stage-E instance at the
+callout pointer, the same type/property/direction and native printed title-block
+identity authority. `Flatstál t=6mm` is a local material designation, not a global
+component key; stage-E now records a view-scoped `component_instance_key` from the
+type label and measured footprint, so two plates with the same note do not merge,
+while the two extents of one footprint share the instance and keep distinct H/V
+axis identities. The comparator value adapter now refuses leader-bound component
+designations entirely, closing a real type-label comparison defect found during
+the G4D authority review. Real corpus: 2,453 annotations / 82 supported / 80 stage
+D / 2 stage E / 496 views unchanged; **5** printed callouts and view relationships
+admitted (`B.1`, `F.1`, `F.2`, `F.3`, `H.1`); `F.3` localizes one target component
+(`90`/`200` mm) but the source view has no independent engineering subject at the
+callout pointer, so **0** subject-property pairs and **0** comparisons are
+admitted; the G4A `1445 mm` equality is preserved. `INDEX_RULE_VERSION` 2.9.8 →
+2.9.9, `DIMENSION_ANNOTATION_VERSION` 2.12.0 → 2.13.0, `VIEW_DETECTION_VERSION`
+1.3.0 → 1.4.0, `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION` 1.1.0 → 1.2.0,
+`PRINTED_CALLOUT_VERSION` 1.0.0, `VIEW_REFERENCE_VERSION` 1.2.0, contract 1.35.0;
+schema v18 unchanged. The mutable Phase 5H `constants.py` and Phase 5I manifest
+hashes were re-baselined through the logged mechanism. Isolated per-file Python
+suite 2,962 passed / 9 skipped / 3 known baseline failures (`run_liveness.py:
+socket` and the two OCR title-block identity tests); Rust 173 + 3 passed (1
+ignored); desktop typecheck and 146/146 layout checks; both PDFs built. The actual
+Tauri/WebView2 GUI, native Save As and the deterministic assistant were not
+exercised for this slice. Only one real family supplies dotted printed detail
+labels; cross-family transfer is proven by a second synthetic production-pipeline
+layout, not by a second real family. See
+`GENERALIZATION_4E_CROSS_VIEW_ACCEPTANCE.md`,
+`GENERALIZATION_4E_GROUND_TRUTH.json`,
+`GENERALIZATION_4E_RELATIONSHIP_EVIDENCE.json` and
+`snapshots/generalization_4e/`. Do not infer a source subject from a target value,
+do not merge type labels into instance identity, and do not begin a later
+generalization slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

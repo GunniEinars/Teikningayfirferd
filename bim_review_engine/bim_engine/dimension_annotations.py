@@ -58,7 +58,14 @@ from .extraction import (
     PageCoordinateFrame,
     try_page_frame,
 )
-from .dimension_subject_binding import build_subject_evidence
+from .dimension_subject_binding import (
+    STAGE_E,
+    STAGE_F,
+    STAGE_NAMES,
+    build_subject_evidence,
+    cross_view_correspondence_payload,
+)
+from .printed_callouts import detect_printed_callouts
 from .drawing_views import (
     DrawingView,
     DrawingViewDetection,
@@ -142,7 +149,7 @@ __all__ = [
 #: unambiguously to that view; the previous proximity refusal is retained when
 #: the geometry competes between views. Generic geometry stays a
 #: ``generic_geometric_span`` and never becomes a wall/beam/column/opening label.
-DIMENSION_ANNOTATION_VERSION = "2.12.0"
+DIMENSION_ANNOTATION_VERSION = "2.13.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -567,6 +574,15 @@ class DimensionAnnotationDetection:
     values_without_line: int
     views: tuple[DrawingView, ...] = ()
     unit_authority: UnitAuthority | None = None
+    #: GENERALIZATION-4E: admitted printed callout -> view relationships on this
+    #: page, with their stage-F subject evidence. This is read-only evidence; it
+    #: never writes a comparison.
+    cross_view_relationships: tuple[dict[str, Any], ...] = ()
+    #: Raw admitted/refused printed callouts on this page (evidence, not a
+    #: comparison). The indexer persists the admitted ones as explicit
+    #: self-resolved references so the existing view-reference projection can
+    #: display them.
+    printed_callouts: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -2831,6 +2847,225 @@ def _subject_evidence_for(annotation: DimensionAnnotation) -> dict[str, Any]:
     )
 
 
+def _stage_subject_record(
+    annotation: DimensionAnnotation, view_key: str
+) -> dict[str, Any] | None:
+    """Extract the admitted stage-E subject record used for correspondence."""
+
+    evidence = annotation.evidence if isinstance(annotation.evidence, Mapping) else {}
+    subject = evidence.get("geometric_subject") or {}
+    if str(subject.get("highest_stage") or "") not in {STAGE_E, STAGE_F}:
+        return None
+    semantic = subject.get("semantic_subject")
+    if not isinstance(semantic, Mapping) or not semantic.get("value_independent"):
+        return None
+    return {
+        "annotation_key": annotation.annotation_key,
+        "page_uid": annotation.page_uid,
+        "view_key": view_key,
+        "category": semantic.get("category"),
+        "identifier": semantic.get("identifier"),
+        "type_label": semantic.get("type_label") or semantic.get("identifier"),
+        "property": semantic.get("property"),
+        "direction": semantic.get("direction"),
+        "value": annotation.printed_value,
+        "unit": (
+            annotation.printed_unit
+            or (
+                "mm"
+                if str(annotation.unit_status or "")
+                == "inferred_construction_mm_convention"
+                else None
+            )
+        ),
+        "identity_key": semantic.get("identity_key"),
+        "component_instance_key": semantic.get("component_instance_key"),
+        "evidence_bbox": list(annotation.text_bbox) if annotation.text_bbox else None,
+        "footprint": (subject.get("geometric_subject") or {}).get("association", {}).get("footprint")
+        if isinstance(subject.get("geometric_subject"), Mapping)
+        else None,
+    }
+
+
+def _record_near_callout_pointer(
+    record: Mapping[str, Any], pointer_tip: Sequence[float] | None
+) -> bool:
+    if not pointer_tip:
+        return False
+    try:
+        x, y = float(pointer_tip[0]), float(pointer_tip[1])
+    except (TypeError, ValueError, IndexError):
+        return False
+    for box in (record.get("evidence_bbox"), record.get("footprint")):
+        if not box or len(box) != 4:
+            continue
+        try:
+            x0, y0, x1, y1 = (float(value) for value in box)
+        except (TypeError, ValueError):
+            continue
+        if x0 - 90.0 <= x <= x1 + 90.0 and y0 - 90.0 <= y <= y1 + 90.0:
+            return True
+    return False
+
+
+def _bind_cross_view_relationships(
+    annotations: Sequence[DimensionAnnotation],
+    callouts: Sequence[Any],
+    *,
+    page_identity: Mapping[str, Any] | None = None,
+) -> tuple[list[DimensionAnnotation], list[dict[str, Any]]]:
+    """Attach admitted printed-callout evidence to stage-E annotations.
+
+    The callout admits a view relationship. The target view must reduce to one
+    component instance. A source-view subject is admitted only when it is a
+    stage-E record in the source view and its evidence is localized at the
+    callout pointer. Without it, the view/component relationship is still
+    recorded truthfully and the property pair is explicitly withheld.
+
+    A same-subject correspondence additionally requires native printed sheet
+    identity. A filename-only, OCR-only, conflicting or missing page identity
+    can admit the printed view relationship but never a subject property pair.
+    """
+
+    if not callouts:
+        return list(annotations), []
+    by_view: dict[str, list[dict[str, Any]]] = {}
+    for annotation in annotations:
+        if not annotation.view_key:
+            continue
+        record = _stage_subject_record(annotation, str(annotation.view_key))
+        if record is not None:
+            by_view.setdefault(str(annotation.view_key), []).append(record)
+
+    updates: dict[str, dict[str, Any]] = {}
+    relationships: list[dict[str, Any]] = []
+    for callout in callouts:
+        if not getattr(callout, "admitted", False):
+            continue
+        target_key = str(getattr(callout, "target_view_key", "") or "")
+        source_key = str(getattr(callout, "source_view_key", "") or "")
+        target_subjects = by_view.get(target_key, [])
+        if not target_subjects:
+            relationships.append(
+                {
+                    "callout": callout.to_dict(),
+                    "stage_f": {
+                        "stage": STAGE_F,
+                        "qualified": False,
+                        "status": "withheld_target_has_no_admitted_component_instance",
+                        "reason": (
+                            "the printed callout admits the view relationship, but "
+                            "the target view has no admitted stage-E subject"
+                        ),
+                        "comparison_admitted": False,
+                    },
+                    "target_annotation_keys": [],
+                }
+            )
+            continue
+        source_subjects = [
+            record
+            for record in by_view.get(source_key, [])
+            if _record_near_callout_pointer(
+                record, getattr(callout, "pointer_tip", None)
+            )
+        ]
+        payload = cross_view_correspondence_payload(
+            callout={
+                **callout.to_dict(),
+                "basis": "printed_native_callout_balloon_and_unique_view_label",
+                "page_identity": dict(page_identity or {}),
+            },
+            target_subjects=target_subjects,
+            source_subjects=source_subjects,
+        )
+        identity_authority = str(
+            (page_identity or {}).get("authority") or ""
+        )
+        if identity_authority != "native_printed":
+            # A printed view relationship does not require the sheet number, but
+            # a *same-subject* property correspondence does. A filename-only,
+            # OCR-supported, ambiguous or missing sheet identity is recorded as
+            # an explicit blocker instead of being silently promoted.
+            payload["qualified"] = False
+            payload["status"] = "withheld_page_identity_authority_unproven"
+            payload["reason"] = (
+                "the printed callout admits the view relationship, but the page "
+                "has no native printed title-block sheet identity; a subject "
+                "property correspondence requires native identity authority"
+            )
+            payload["subject_correspondence"]["admitted"] = False
+            payload["required_evidence"] = [
+                "native printed title-block sheet identity",
+                *list(payload.get("required_evidence") or []),
+            ]
+        payload["view_relationship"]["page_identity"] = {
+            "drawing_identifier": (page_identity or {}).get("drawing_identifier"),
+            "identifier_source": (page_identity or {}).get("identifier_source"),
+            "agreement": (page_identity or {}).get("agreement"),
+            "authority": identity_authority or "unresolved",
+        }
+        target_instance_keys = {
+            str(record.get("component_instance_key") or record.get("identity_key") or "")
+            for record in target_subjects
+        }
+        target_annotation_keys: list[str] = []
+        if len(target_instance_keys) == 1:
+            instance_key = next(iter(target_instance_keys))
+            for record in target_subjects:
+                if (
+                    str(record.get("component_instance_key") or record.get("identity_key") or "")
+                    != instance_key
+                ):
+                    continue
+                annotation_key = str(record.get("annotation_key") or "")
+                if annotation_key:
+                    updates[annotation_key] = payload
+                    target_annotation_keys.append(annotation_key)
+        relationships.append(
+            {
+                "callout": callout.to_dict(),
+                "stage_f": payload,
+                "target_annotation_keys": sorted(target_annotation_keys),
+            }
+        )
+
+    if not updates:
+        return list(annotations), relationships
+    out: list[DimensionAnnotation] = []
+    for annotation in annotations:
+        payload = updates.get(annotation.annotation_key)
+        if payload is None:
+            out.append(annotation)
+            continue
+        evidence = dict(annotation.evidence or {})
+        subject = dict(evidence.get("geometric_subject") or {})
+        stages = dict(subject.get("stages") or {})
+        stages["F_cross_view_subject_correspondence_qualified"] = {
+            "stage": STAGE_F,
+            "qualified": bool(payload.get("qualified")),
+            "status": payload.get("status"),
+            "reason": payload.get("reason"),
+            "view_relationship_admitted": bool(
+                (payload.get("view_relationship") or {}).get("admitted")
+            ),
+            "subject_correspondence_admitted": bool(
+                (payload.get("subject_correspondence") or {}).get("admitted")
+            ),
+            "comparison_admitted": False,
+        }
+        subject["cross_view_correspondence"] = payload
+        subject["stages"] = stages
+        if payload.get("qualified"):
+            subject["highest_stage"] = STAGE_F
+            subject["stage"] = STAGE_F
+            subject["stage_name"] = STAGE_NAMES.get(STAGE_F)
+        # Stage G remains false: a callout is not a comparison.
+        evidence["geometric_subject"] = subject
+        out.append(replace(annotation, evidence=evidence))
+    return out, relationships
+
+
 def detect_dimension_annotations(
     *,
     page_uid: str,
@@ -2842,6 +3077,10 @@ def detect_dimension_annotations(
     geometry_version: str | None = None,
     admitted_chains: Sequence[Any] = (),
     drawing_title: str | None = None,
+    drawing_identifier: str | None = None,
+    drawing_identity_authority: str | None = None,
+    drawing_identity_source: str | None = None,
+    drawing_identity_agreement: str | None = None,
     rotation: int = 0,
 ) -> DimensionAnnotationDetection:
     """Reconstruct general printed-dimension annotations on one page.
@@ -3909,6 +4148,29 @@ def detect_dimension_annotations(
         )
         for annotation in annotations
     ]
+
+    # GENERALIZATION-4E: an explicit printed detail/section callout is a
+    # view-to-view relationship. It is value-blind and is attached only to an
+    # already admitted stage-E subject in the target view. A callout with no
+    # single target component instance or no source-side property records the
+    # exact blocker instead of inventing a correspondence.
+    callout_detection = detect_printed_callouts(
+        page_uid=page_uid,
+        spans=normalised,
+        geometry=geometry_items,
+        views=view_detection.views,
+    )
+    annotations, cross_view_relationships = _bind_cross_view_relationships(
+        annotations,
+        callout_detection.callouts,
+        page_identity={
+            "drawing_identifier": drawing_identifier,
+            "authority": drawing_identity_authority or "unresolved",
+            "identifier_source": drawing_identity_source,
+            "agreement": drawing_identity_agreement,
+        },
+    )
+
     unique_annotations = {item.annotation_key: item for item in annotations}
     return DimensionAnnotationDetection(
         annotations=tuple(
@@ -3927,6 +4189,8 @@ def detect_dimension_annotations(
         values_without_line=without_line,
         views=view_detection.views,
         unit_authority=view_detection.unit_authority,
+        cross_view_relationships=tuple(cross_view_relationships),
+        printed_callouts=tuple(callout_detection.callouts),
     )
 
 

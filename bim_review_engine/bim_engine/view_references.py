@@ -40,9 +40,10 @@ from .constants import (
 )
 from .dimension_annotations import DIMENSION_ANNOTATION_VERSION
 from .drawing_views import VIEW_DETECTION_VERSION
+from .printed_callouts import LOCAL_CALLOUT_METHOD
 from .profiles import norm_identifier
 
-VIEW_REFERENCE_VERSION = "view-reference/1.1.0"
+VIEW_REFERENCE_VERSION = "view-reference/1.2.0"
 #: Behavioural version of the additive, read-only native-subject evidence layer
 #: (CORE-Q6). The relationship admission vocabulary is intentionally unchanged,
 #: so this version stays local to the projection and is not embedded in
@@ -122,6 +123,8 @@ _SOURCE_ANCHOR_MARGIN_PT = 120.0
 # enough to resolve a view.
 _GENERIC_VIEW_WORDS = frozenset(
     {
+        "SNI",
+        "SNI\ufffd",
         "SNID",
         "SNIÐ",
         "SNIT",
@@ -571,6 +574,35 @@ def view_identities(
     return out
 
 
+def _local_callout_source_view(
+    views: Sequence[ViewIdentity],
+    marker_label: Any,
+    target_view: ViewIdentity | None,
+) -> tuple[ViewIdentity | None, str]:
+    """Resolve a local detail callout's source view from printed labels.
+
+    A detail label ``F.3`` names a detail inside the ``F`` view. The parent
+    label is printed evidence, not layout proximity. If the parent label is not
+    uniquely printed, the source view stays unresolved; the caller then falls
+    back to the existing region/declaration-anchor rule.
+    """
+
+    parent = re.split(r"[.\-]", normalize_label(marker_label).strip())[0]
+    if not parent or not parent.isalnum():
+        return None, "printed_callout_parent_view_label_unavailable"
+    matches = [
+        view
+        for view in views
+        if parent in _heading_label_tokens(view)
+        and (target_view is None or view.namespaced_key != target_view.namespaced_key)
+    ]
+    if len(matches) == 1:
+        return matches[0], "printed_callout_parent_view_label"
+    if len(matches) > 1:
+        return None, "printed_callout_parent_view_label_ambiguous"
+    return None, "printed_callout_parent_view_label_absent"
+
+
 def assign_source_view(
     views: Sequence[ViewIdentity], box: Sequence[float] | None
 ) -> tuple[ViewIdentity | None, str, tuple[ViewIdentity, ...]]:
@@ -718,7 +750,9 @@ def resolve_target_view(
 
 
 def _annotation_bbox(row: Any) -> tuple[float, float, float, float] | None:
-    box = _json_value(row, "text_bbox_json")
+    box = _value(row, "text_bbox")
+    if not box:
+        box = _json_value(row, "text_bbox_json")
     if not box:
         return None
     try:
@@ -803,6 +837,164 @@ def subject_observations_from_annotations(
                 uncertainty=(),
             )
         )
+    return out
+
+
+def subject_observations_from_stage_e(
+    views_by_page: Mapping[str, Sequence[ViewIdentity]],
+    annotations: Sequence[Any],
+) -> list[SubjectObservation]:
+    """Read-only projection of admitted stage-E component instances.
+
+    This is the same evidence the stage-F binder consumes. It is grouped by the
+    view-scoped component-instance key, so two unrelated components that share a
+    material designation such as ``Flatstál t=6mm`` never collapse into one
+    subject. It never admits a comparison by itself.
+    """
+
+    view_lookup = {
+        (view.page_uid, view.view_key): view
+        for values in views_by_page.values()
+        for view in values
+    }
+    grouped: dict[tuple[str, str, str], list[Any]] = {}
+    for row in annotations:
+        view_key = _value(row, "view_key")
+        if not view_key:
+            continue
+        raw_evidence = _value(row, "evidence")
+        if isinstance(raw_evidence, str):
+            try:
+                evidence = json.loads(raw_evidence or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
+        elif isinstance(raw_evidence, Mapping):
+            evidence = dict(raw_evidence)
+        else:
+            raw_json = _value(row, "evidence_json")
+            try:
+                evidence = json.loads(raw_json or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
+        if not isinstance(evidence, dict):
+            continue
+        subject = evidence.get("geometric_subject") or {}
+        if str(subject.get("highest_stage") or "") not in {"E", "F"}:
+            continue
+        semantic = subject.get("semantic_subject") or {}
+        if not isinstance(semantic, dict) or not semantic.get("value_independent"):
+            continue
+        if str(semantic.get("category") or "") != "leader_bound_component_extent":
+            continue
+        instance_key = str(
+            semantic.get("component_instance_key")
+            or semantic.get("identity_key")
+            or _value(row, "annotation_key")
+            or ""
+        )
+        if not instance_key:
+            continue
+        page_uid = str(_value(row, "page_uid"))
+        grouped.setdefault((page_uid, str(view_key), instance_key), []).append(row)
+
+    out: list[SubjectObservation] = []
+    for (page_uid, view_key, instance_key), rows in sorted(grouped.items()):
+        view = view_lookup.get((page_uid, view_key))
+        if view is None:
+            continue
+        first_evidence = _value(rows[0], "evidence")
+        if isinstance(first_evidence, str):
+            evidence = json.loads(first_evidence or "{}")
+        elif isinstance(first_evidence, Mapping):
+            evidence = dict(first_evidence)
+        else:
+            evidence = json.loads(_value(rows[0], "evidence_json") or "{}")
+        subject = evidence.get("geometric_subject") or {}
+        semantic = subject.get("semantic_subject") or {}
+        association = (
+            (subject.get("geometric_subject") or {}).get("association") or {}
+            if isinstance(subject.get("geometric_subject"), dict)
+            else {}
+        )
+        properties: list[SubjectProperty] = []
+        boxes: list[Sequence[float]] = []
+        for row in rows:
+            name = str(_value(row, "property_name") or "")
+            if not name:
+                continue
+            box = _annotation_bbox(row)
+            if box:
+                boxes.append(box)
+            printed_unit = _value(row, "printed_unit")
+            unit_status = str(_value(row, "unit_status") or "unresolved")
+            unit = (
+                str(printed_unit).strip()
+                if printed_unit
+                else (
+                    "mm"
+                    if unit_status == "inferred_construction_mm_convention"
+                    else None
+                )
+            )
+            properties.append(
+                SubjectProperty(
+                    name=name,
+                    value=float(_value(row, "printed_value") or 0.0),
+                    unit=unit,
+                    unit_status=unit_status,
+                    value_source="stage_e_leader_component_extent",
+                    identity_scope="view_component_instance",
+                    evidence_bbox=box,
+                    annotation_key=_value(row, "annotation_key"),
+                    note_binding_supported=False,
+                )
+            )
+        if not properties:
+            continue
+        footprint = association.get("footprint")
+        bbox = (
+            tuple(float(value) for value in footprint)
+            if isinstance(footprint, Sequence) and len(footprint) == 4
+            else (
+                (
+                    min(box[0] for box in boxes),
+                    min(box[1] for box in boxes),
+                    max(box[2] for box in boxes),
+                    max(box[3] for box in boxes),
+                )
+                if boxes
+                else None
+            )
+        )
+        out.append(
+            SubjectObservation(
+                subject_key=stable_key(
+                    "stage-e-subject", view.namespaced_key, instance_key
+                ),
+                page_uid=page_uid,
+                view_key=view_key,
+                view_namespaced_key=view.namespaced_key,
+                element_type="component_designation",
+                note_text=str(semantic.get("type_label") or semantic.get("identifier") or ""),
+                discipline=None,
+                specialization="leader_connected_component",
+                identity_scope="view_component_instance",
+                properties=tuple(properties),
+                basis=(
+                    "printed_leader_connected_component_designation",
+                    "closed_footprint",
+                    "stage_e",
+                ),
+                bbox=bbox,
+                uncertainty=(
+                    "local type-level component designation; not a physical-instance claim",
+                ),
+                identity_basis="leader_bound_component_designation+footprint",
+                subject_identifier=str(semantic.get("identifier") or "") or None,
+                direction=str(semantic.get("direction") or "") or None,
+            )
+        )
+    out.sort(key=lambda item: (item.page_uid, item.view_key, item.subject_key))
     return out
 
 
@@ -1380,6 +1572,8 @@ def build_view_reference_projection(
     identity_by_page = _identity_map(identities)
     annotation_subjects = subject_observations_from_annotations(views_by_page, annotations)
     note_subjects = subject_observations_from_notes(views_by_page, note_observations)
+    stage_e_subjects = subject_observations_from_stage_e(views_by_page, annotations)
+    evidence_versions["stage_e_component_subjects_projected"] = len(stage_e_subjects)
     native_subject_pool = subject_observations_from_native(
         views_by_page, native_observations
     )
@@ -1391,7 +1585,7 @@ def build_view_reference_projection(
     )
 
     subjects_by_view: dict[tuple[str, str], list[SubjectObservation]] = {}
-    for subject in list(annotation_subjects) + list(note_subjects):
+    for subject in list(annotation_subjects) + list(note_subjects) + list(stage_e_subjects):
         subjects_by_view.setdefault((subject.page_uid, subject.view_key), []).append(subject)
 
     # A note-only observation is retained when it adds evidence not already
@@ -1453,7 +1647,34 @@ def build_view_reference_projection(
             ]
         box = [float(v) for v in box] if all(v is not None for v in box) else None
 
-        source_view, source_basis, source_alternatives = assign_source_view(source_views, box)
+        is_local_callout = str(_value(row, "method") or "") == LOCAL_CALLOUT_METHOD
+        if is_local_callout:
+            # GENERALIZATION-4E: a local printed detail callout resolves its
+            # target view on the same page. The parent printed view label (``F``
+            # for ``F.3``) identifies the source view; proximity is not used to
+            # choose it. If the parent label is not uniquely printed, the
+            # existing anchor rule is attempted and then refused.
+            target_page_uid = source_page_uid
+            page_status = RESOLVED_SELF
+            target_views = source_views
+            target_resolution = resolve_target_view(source_views, marker_label)
+            parent_source, parent_basis = _local_callout_source_view(
+                source_views,
+                marker_label,
+                target_resolution.target_view,
+            )
+            if parent_source is not None:
+                source_view = parent_source
+                source_basis = parent_basis
+                source_alternatives = ()
+            else:
+                source_view, source_basis, source_alternatives = assign_source_view(
+                    source_views, box
+                )
+        else:
+            source_view, source_basis, source_alternatives = assign_source_view(
+                source_views, box
+            )
         if reference_type != REF_CALLOUT:
             target_resolution = TargetViewResolution(
                 TARGET_VIEW_NOT_APPLICABLE,
@@ -1461,6 +1682,9 @@ def build_view_reference_projection(
                 "only printed callouts carry a callout label for view-level resolution",
                 None,
             )
+        elif is_local_callout:
+            # ``target_resolution`` was resolved on the same page above.
+            pass
         elif page_status == AMBIGUOUS:
             target_resolution = TargetViewResolution(
                 AMBIGUOUS,

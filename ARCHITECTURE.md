@@ -355,6 +355,8 @@ stage-E rule, without a new parser, semantic database or comparator:
   `cross_view_correspondence.status=withheld_no_validated_view_relationship`
   with the missing independent evidence. A shared label or equal value is never
   correspondence. The G4A duplicate-submission comparison path is unchanged.
+  (GENERALIZATION-4E later adds the printed local callout view relationship; see
+  §4.1b. The G4D stage-E subject itself remains comparison-ineligible.)
 - `DIMENSION_ANNOTATION_VERSION` 2.12.0, `SUBJECT_BINDING_VERSION` 1.1.0,
   `EVIDENCE_STAGE_VERSION` 1.1.0, `INDEX_RULE_VERSION` 2.9.8; schema v18 and
   contract 1.34.0 unchanged. The mutable Phase 5H/5I registry was re-baselined.
@@ -714,6 +716,43 @@ substituted. All 43 Phase 19 demotions remain ambiguous under this rule. A
 narrow printed-text placement tie-break may select between two parallel
 candidates only when they share identical boundaries, both already agree with
 the assigned scale, and the printed value is unambiguously beside one line.
+
+### 4.1b GENERALIZATION-4E printed local detail callouts (2026-11-07)
+
+A same-page printed detail/section callout is a second, bounded source of
+`drawing_view` → `drawing_view` evidence. It is not a second relationship graph:
+the admitted callout is written into the existing `references`/`markers` tables
+and the existing `view_references_view` edge type.
+
+- A label is eligible only when it is native printed text matching
+  `^[A-Z]{1,3}[.\-]\d{1,3}$` (``F.3``, ``B.1``, ``AH-01``). Dotted labels are
+  never element marks (the element-mark grammar remains ``U1``).
+- The label must have at least two thin native solid balloon/pointer strokes
+  within 25 pt. A bare text label is refused. OCR-only labels are refused as
+  geometry authority.
+- The label must equal exactly one printed view heading on the page and must not
+  be printed inside that heading's bbox. Two competing headings are refused; a
+  callout that resolves to its own view is refused.
+- The source view is the view region containing the balloon, or the unique
+  printed parent view label (``F`` for ``F.3``). Nearest-heading proximity alone
+  is never used. A rotated view label immediately beside the view-kind word is
+  part of the heading (`VIEW_DETECTION_VERSION` 1.4.0).
+- The stage-F evidence is attached to the target view's admitted stage-E subject
+  only when the target reduces to one component instance. A source stage-E
+  subject at the callout pointer and a matching category/type/property/direction
+  are required for a subject property pair; native printed title-block identity
+  authority is also required. Otherwise the view relationship is admitted and
+  the exact subject/property blocker is recorded.
+- Stage-E identity now carries `component_instance_key` (view + type label +
+  measured footprint). Two different footprints with the same material note do
+  not merge; the two extents of one footprint share the instance but keep
+  distinct H/V axis identities. Leader-bound component designations are refused
+  by the comparison value adapter, so a type label alone can never create a
+  comparison.
+- `PRINTED_CALLOUT_VERSION` 1.0.0, `VIEW_REFERENCE_VERSION` 1.2.0,
+  `INDEX_RULE_VERSION` 2.9.9, `DIMENSION_ANNOTATION_VERSION` 2.13.0,
+  `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION` 1.2.0, contract 1.35.0;
+  schema v18 unchanged.
 
 ### 4.2 Drawing-set reference coverage review (Phase 22)
 

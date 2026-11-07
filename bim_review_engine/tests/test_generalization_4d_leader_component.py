@@ -329,5 +329,5 @@ def test_stage_d_requires_terminations_to_bound_the_recorded_span():
 
 
 def test_versions_mark_the_new_layer():
-    assert DIMENSION_ANNOTATION_VERSION == "2.12.0"
-    assert INDEX_RULE_VERSION == "2.9.8"
+    assert DIMENSION_ANNOTATION_VERSION == "2.13.0"
+    assert INDEX_RULE_VERSION == "2.9.9"

@@ -97,7 +97,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: ``source_observation_view_key`` / ``target_observation_view_key``. Legacy
 #: rows that stored the observation view under the relationship names are
 #: normalized on read, never rewritten.
-CONTRACT_VERSION = "1.34.0"
+CONTRACT_VERSION = "1.35.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

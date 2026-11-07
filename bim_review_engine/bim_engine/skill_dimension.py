@@ -1792,6 +1792,17 @@ def general_annotation_dimensions(
             mark_association.get("property_name") or "marked_element_extent"
         )
         association_kind = str(mark_association.get("kind") or "")
+        if association_kind == "leader_bound_component_designation":
+            # GENERALIZATION-4E correctness guard. A leader-bound material or
+            # profile designation is a *local type-level* identity, not a
+            # component instance key: ``Flatstál t=6mm`` and ``RHS 70x70x4``
+            # may name many unrelated components in different views. Matching
+            # that label alone must never create a comparison. The stage-E
+            # evidence remains available to the stage-F correspondence layer,
+            # which requires an explicit printed callout and one target
+            # component instance. This adapter therefore does not emit a
+            # comparison observation for it.
+            continue
         member_profile = association_kind == "member_profile_designation"
         mark_bbox = mark_association.get("mark_bbox")
         out.append(

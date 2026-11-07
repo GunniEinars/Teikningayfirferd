@@ -44,30 +44,30 @@ from .view_segmentation import (
 # 1.3.0 (GENERALIZATION-4B): multiple same-scale printed headings on one page
 #        are separated into source-backed native-geometry view regions instead
 #        of collapsing the whole sheet into one page-scope view.
-VIEW_DETECTION_VERSION = "1.3.0"
+VIEW_DETECTION_VERSION = "1.4.0"
 
 _SCALE_RE = re.compile(r"^1\s*:\s*(\d+)$")
 _NUMERIC_RE = re.compile(r"^\d+$")
 _VIEW_KEYWORD_RE = re.compile(
-    r"(sni[\u00f0d]|deili|detail|section|grunnmynd|plan|undirsta[\u00f0d]a|"
-    r"sv\u00e6[\u00f0d]i|elevation|sk[e\u00e6]ma)",
+    r"(sni[\u00f0d\ufffd]|deili|detail|section|grunnmynd|plan|undirsta[\u00f0d\ufffd]a|"
+    r"sv\u00e6[\u00f0d\ufffd]i|elevation|sk[e\u00e6]ma)",
     re.IGNORECASE,
 )
 _DETAIL_KEYWORD_RE = re.compile(
-    r"(sni[\u00f0d]|deili|detail|section)", re.IGNORECASE
+    r"(sni[\u00f0d\ufffd]|deili|detail|section)", re.IGNORECASE
 )
 _PLAN_KEYWORD_RE = re.compile(
-    r"(grunnmynd|plan|undirsta[\u00f0d]a|sv\u00e6[\u00f0d]i|elevation)",
+    r"(grunnmynd|plan|undirsta[\u00f0d\ufffd]a|sv\u00e6[\u00f0d\ufffd]i|elevation)",
     re.IGNORECASE,
 )
 
 _REFERENCE_PATTERNS = (
     re.compile(
-        r"(sni[\u00f0d]|deili|detail|section)\s*([A-Z0-9]{1,3})\b",
+        r"(sni[\u00f0d\ufffd]|deili|detail|section)\s*([A-Z0-9]{1,3})\b",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b([A-Z0-9]{1,3})\s*(sni[\u00f0d]|deili|detail|section)\b",
+        r"\b([A-Z0-9]{1,3})\s*(sni[\u00f0d\ufffd]|deili|detail|section)\b",
         re.IGNORECASE,
     ),
 )
@@ -656,10 +656,24 @@ def _heading_for(
             sibling_box = _display_box(span)
             if sibling_box is None or chosen_box is None:
                 continue
+            # GENERALIZATION-4E: a short marker label may sit immediately on
+            # either side of the view-kind word. On a rotated sheet the label
+            # that precedes the heading in reading order appears to the right
+            # of the keyword in the display frame, so a left-only rule silently
+            # dropped printed view labels such as ``E``, ``F``, ``G`` and the
+            # detail bubble labels ``F.1``/``F.2``/``F.3``. The bound is the
+            # same 32 pt adjacency window and the same short-label grammar.
+            left_side = (
+                sibling_box[2] <= chosen_box[0] + 2.0
+                and 0.0 <= chosen_box[0] - sibling_box[2] <= 32.0
+            )
+            right_side = (
+                sibling_box[0] >= chosen_box[2] - 2.0
+                and 0.0 <= sibling_box[0] - chosen_box[2] <= 32.0
+            )
             if (
                 abs(sibling_box[1] - chosen_box[1]) <= 4.0
-                and sibling_box[2] <= chosen_box[0] + 2.0
-                and 0.0 <= chosen_box[0] - sibling_box[2] <= 32.0
+                and (left_side or right_side)
                 and _is_short_marker_label(span)
             ):
                 siblings.append(span)

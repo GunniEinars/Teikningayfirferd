@@ -630,6 +630,12 @@ class IndexingController:
             geometry_version=geometry_version,
             admitted_chains=detection.chains,
             drawing_title=getattr(identity, "drawing_title", None),
+            drawing_identifier=getattr(identity, "full_identifier", None),
+            drawing_identity_authority=getattr(
+                identity, "identifier_authority", None
+            ),
+            drawing_identity_source=getattr(identity, "identifier_source", None),
+            drawing_identity_agreement=getattr(identity, "agreement", None),
             rotation=page_rotation,
         )
         if ocr_span_rows:
@@ -655,6 +661,19 @@ class IndexingController:
         counts["drawing_views"] = store_drawing_views(
             self.db, run_id, page_uid, annotation_detection.views
         )
+        # GENERALIZATION-4E: an admitted printed local detail callout is stored
+        # as an explicit self-resolved reference (and its balloon as a marker) so
+        # the existing view-reference projection and UI can display the
+        # relationship. It is not a cross-sheet drawing number and it never
+        # creates a comparison.
+        local_callouts = self.store.write_local_callout_references(
+            run_id,
+            page_uid,
+            annotation_detection.printed_callouts,
+            profile.rule_version,
+        )
+        counts["local_callout_markers"] = local_callouts["markers"]
+        counts["local_callout_references"] = local_callouts["references"]
         return counts
 
     # ------------------------------------------------------------------

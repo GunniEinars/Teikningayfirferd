@@ -745,7 +745,7 @@ def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
     # The relationship/admission vocabulary is unchanged in this slice, so the
     # embedded link identity version is not bumped.
-    assert VIEW_REFERENCE_VERSION == "view-reference/1.1.0"
+    assert VIEW_REFERENCE_VERSION == "view-reference/1.2.0"
     assert NATIVE_SUBJECT_EVIDENCE_VERSION == "1.0.0"
     assert VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION == "1.0.0"
     assert VIEW_REFERENCE_SCOPE == "cross_drawing_view_reference"

@@ -224,4 +224,4 @@ def test_view_reference_binding_version_is_recorded():
     # native comparison contract advances.
     assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.15.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
-    assert VIEW_REFERENCE_VERSION == "view-reference/1.1.0"
+    assert VIEW_REFERENCE_VERSION == "view-reference/1.2.0"

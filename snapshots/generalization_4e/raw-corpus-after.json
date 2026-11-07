@@ -1,0 +1,874 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4D real-corpus re-index on disposable copies",
+  "baseline_root": "C:\\Users\\goe\\Build\\drawing-corpus\\generalization-1\\analysis\\baseline-final\\data",
+  "originals_root": "C:\\Users\\goe\\Build\\drawing-corpus\\generalization-1\\originals",
+  "families": [
+    {
+      "case": "case-0-51",
+      "index_wall_s": 0.19,
+      "detect_wall_s": 0.03,
+      "pages": 21,
+      "views": 21,
+      "views_page_scope": 21,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-123-64",
+      "index_wall_s": 0.07,
+      "detect_wall_s": 0.02,
+      "pages": 10,
+      "views": 10,
+      "views_page_scope": 10,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-157-85",
+      "index_wall_s": 0.04,
+      "detect_wall_s": 0.02,
+      "pages": 6,
+      "views": 6,
+      "views_page_scope": 6,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-205-65",
+      "index_wall_s": 0.09,
+      "detect_wall_s": 0.02,
+      "pages": 12,
+      "views": 12,
+      "views_page_scope": 12,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-279-62",
+      "index_wall_s": 0.08,
+      "detect_wall_s": 0.02,
+      "pages": 10,
+      "views": 10,
+      "views_page_scope": 10,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-332-67",
+      "index_wall_s": 0.09,
+      "detect_wall_s": 0.02,
+      "pages": 12,
+      "views": 12,
+      "views_page_scope": 12,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-440-83",
+      "index_wall_s": 0.13,
+      "detect_wall_s": 0.03,
+      "pages": 17,
+      "views": 17,
+      "views_page_scope": 17,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-613-94",
+      "index_wall_s": 0.1,
+      "detect_wall_s": 0.02,
+      "pages": 14,
+      "views": 14,
+      "views_page_scope": 14,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-732-91",
+      "index_wall_s": 0.11,
+      "detect_wall_s": 0.03,
+      "pages": 17,
+      "views": 17,
+      "views_page_scope": 17,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-747-95",
+      "index_wall_s": 0.08,
+      "detect_wall_s": 0.02,
+      "pages": 12,
+      "views": 12,
+      "views_page_scope": 12,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-89-87",
+      "index_wall_s": 0.1,
+      "detect_wall_s": 0.02,
+      "pages": 15,
+      "views": 15,
+      "views_page_scope": 15,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 0,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {},
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK23020107",
+      "index_wall_s": 12.46,
+      "detect_wall_s": 0.18,
+      "pages": 39,
+      "views": 39,
+      "views_page_scope": 39,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 112,
+      "supported": 28,
+      "ambiguous": 0,
+      "observed": 79,
+      "refused": 5,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_admitted": 28,
+        "admission_refused": 84,
+        "cross_view_not_applicable_no_semantic_subject": 112,
+        "physical_scale_qualified_view_local": 28,
+        "physical_withheld_no_valid_scale": 84,
+        "refusal_dimension_line_or_termination_not_qualified": 84,
+        "stage_A": 84,
+        "stage_D": 28
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 28,
+        "stage_d_source_consistent": 28,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK23050295",
+      "index_wall_s": 1.16,
+      "detect_wall_s": 0.02,
+      "pages": 2,
+      "views": 3,
+      "views_page_scope": 1,
+      "views_view_scope": 2,
+      "views_geometry_cluster": 2,
+      "annotations": 3,
+      "supported": 0,
+      "ambiguous": 0,
+      "observed": 2,
+      "refused": 1,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_refused": 3,
+        "cross_view_not_applicable_no_semantic_subject": 3,
+        "physical_withheld_no_valid_scale": 3,
+        "refusal_dimension_line_or_termination_not_qualified": 3,
+        "stage_A": 3
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "completed",
+        "cross_view_distinct_views": 2,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK23070155",
+      "index_wall_s": 83.92,
+      "detect_wall_s": 10.53,
+      "pages": 75,
+      "views": 75,
+      "views_page_scope": 75,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 1713,
+      "supported": 11,
+      "ambiguous": 34,
+      "observed": 1458,
+      "refused": 205,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 1,
+      "equal": 1,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_admitted": 11,
+        "admission_refused": 1702,
+        "cross_view_not_applicable_no_semantic_subject": 1713,
+        "physical_scale_qualified_view_local": 11,
+        "physical_withheld_no_valid_scale": 1702,
+        "refusal_annotation_status_not_unambiguously_supported": 27,
+        "refusal_dimension_line_or_termination_not_qualified": 1668,
+        "refusal_recorded_terminations_do_not_bound_the_recorded_span": 7,
+        "stage_A": 1668,
+        "stage_C": 34,
+        "stage_D": 11
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 11,
+        "stage_d_source_consistent": 11,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "completed",
+        "duplicate_submission_pairs_admitted": 1,
+        "duplicate_submission_equal_comparisons": 1,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK23080234",
+      "index_wall_s": 36.92,
+      "detect_wall_s": 0.32,
+      "pages": 35,
+      "views": 42,
+      "views_page_scope": 34,
+      "views_view_scope": 8,
+      "views_geometry_cluster": 0,
+      "annotations": 188,
+      "supported": 0,
+      "ambiguous": 176,
+      "observed": 5,
+      "refused": 7,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_refused": 188,
+        "cross_view_not_applicable_no_semantic_subject": 188,
+        "physical_withheld_no_valid_scale": 188,
+        "refusal_dimension_line_or_termination_not_qualified": 12,
+        "refusal_recorded_terminations_do_not_bound_the_recorded_span": 130,
+        "refusal_view_membership_or_view_scale_not_qualified": 46,
+        "stage_A": 12,
+        "stage_B": 46,
+        "stage_C": 130
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "completed",
+        "cross_view_distinct_views": 8,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK23100364",
+      "index_wall_s": 4.86,
+      "detect_wall_s": 0.09,
+      "pages": 45,
+      "views": 45,
+      "views_page_scope": 45,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 26,
+      "supported": 0,
+      "ambiguous": 12,
+      "observed": 14,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_refused": 26,
+        "cross_view_not_applicable_no_semantic_subject": 26,
+        "physical_withheld_no_valid_scale": 26,
+        "refusal_dimension_line_or_termination_not_qualified": 14,
+        "refusal_view_membership_or_view_scale_not_qualified": 12,
+        "stage_A": 14,
+        "stage_B": 12
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK24020089",
+      "index_wall_s": 13.82,
+      "detect_wall_s": 0.21,
+      "pages": 31,
+      "views": 34,
+      "views_page_scope": 29,
+      "views_view_scope": 5,
+      "views_geometry_cluster": 0,
+      "annotations": 161,
+      "supported": 0,
+      "ambiguous": 126,
+      "observed": 35,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_refused": 161,
+        "cross_view_not_applicable_no_semantic_subject": 161,
+        "physical_withheld_no_valid_scale": 161,
+        "refusal_annotation_status_not_unambiguously_supported": 7,
+        "refusal_dimension_line_or_termination_not_qualified": 35,
+        "refusal_recorded_terminations_do_not_bound_the_recorded_span": 2,
+        "refusal_view_membership_or_view_scale_not_qualified": 117,
+        "stage_A": 35,
+        "stage_B": 117,
+        "stage_C": 9
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "completed",
+        "cross_view_distinct_views": 5,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK24030047",
+      "index_wall_s": 10.23,
+      "detect_wall_s": 0.31,
+      "pages": 20,
+      "views": 36,
+      "views_page_scope": 15,
+      "views_view_scope": 21,
+      "views_geometry_cluster": 15,
+      "annotations": 248,
+      "supported": 43,
+      "ambiguous": 186,
+      "observed": 17,
+      "refused": 2,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_admitted": 43,
+        "admission_refused": 205,
+        "cross_view_not_applicable_no_semantic_subject": 246,
+        "cross_view_view_correspondence_admitted_subject_property_withheld": 2,
+        "leader_component_associated": 2,
+        "leader_component_refused_or_ambiguous": 2,
+        "physical_scale_qualified_view_local": 43,
+        "physical_withheld_no_valid_scale": 205,
+        "refusal_annotation_status_not_unambiguously_supported": 1,
+        "refusal_dimension_line_or_termination_not_qualified": 19,
+        "refusal_recorded_terminations_do_not_bound_the_recorded_span": 1,
+        "refusal_view_membership_or_view_scale_not_qualified": 184,
+        "semantic_leader_bound_component_extent": 2,
+        "stage_A": 19,
+        "stage_B": 184,
+        "stage_C": 2,
+        "stage_D": 41,
+        "stage_E": 2
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 43,
+        "stage_d_source_consistent": 43,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "completed",
+        "cross_view_distinct_views": 21,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    },
+    {
+      "case": "case-USK24100226",
+      "index_wall_s": 38.89,
+      "detect_wall_s": 0.35,
+      "pages": 76,
+      "views": 76,
+      "views_page_scope": 76,
+      "views_view_scope": 0,
+      "views_geometry_cluster": 0,
+      "annotations": 2,
+      "supported": 0,
+      "ambiguous": 2,
+      "observed": 0,
+      "refused": 0,
+      "view_assignment_dimension_line_geometry": 0,
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "stages": {
+        "admission_refused": 2,
+        "cross_view_not_applicable_no_semantic_subject": 2,
+        "physical_withheld_no_valid_scale": 2,
+        "refusal_view_membership_or_view_scale_not_qualified": 2,
+        "stage_B": 2
+      },
+      "stage_d_audit": {
+        "stage_d_rows": 0,
+        "stage_d_source_consistent": 0,
+        "stage_d_anchor_mismatch": 0,
+        "stage_d_reconstruction_failed": 0
+      },
+      "duplicate_submission": {
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_pairs_admitted": 0,
+        "duplicate_submission_equal_comparisons": 0,
+        "duplicate_submission_different_comparisons": 0
+      },
+      "cross_view": {
+        "cross_view_status": "not_applicable",
+        "cross_view_distinct_views": 0,
+        "cross_view_equal_comparisons": 0,
+        "cross_view_different_comparisons": 0
+      }
+    }
+  ],
+  "totals": {
+    "admission_admitted": 82,
+    "admission_refused": 2371,
+    "ambiguous": 536,
+    "annotations": 2453,
+    "comparisons": 1,
+    "cross_view_not_applicable_no_semantic_subject": 2451,
+    "cross_view_view_correspondence_admitted_subject_property_withheld": 2,
+    "different": 0,
+    "equal": 1,
+    "findings": 0,
+    "leader_component_associated": 2,
+    "leader_component_refused_or_ambiguous": 2,
+    "observed": 1610,
+    "pages": 469,
+    "physical_scale_qualified_view_local": 82,
+    "physical_withheld_no_valid_scale": 2371,
+    "refusal_annotation_status_not_unambiguously_supported": 35,
+    "refusal_dimension_line_or_termination_not_qualified": 1835,
+    "refusal_recorded_terminations_do_not_bound_the_recorded_span": 140,
+    "refusal_view_membership_or_view_scale_not_qualified": 361,
+    "refused": 220,
+    "semantic_leader_bound_component_extent": 2,
+    "stage_A": 1835,
+    "stage_B": 361,
+    "stage_C": 175,
+    "stage_D": 80,
+    "stage_E": 2,
+    "stage_d_anchor_mismatch": 0,
+    "stage_d_reconstruction_failed": 0,
+    "stage_d_rows": 82,
+    "stage_d_source_consistent": 82,
+    "supported": 82,
+    "view_assignment_dimension_line_geometry": 0,
+    "views": 496
+  },
+  "wall_s": 217.88,
+  "peak_tracemalloc_mb": 39.98,
+  "notes": [
+    "Original PDFs and baseline databases were read only via disposable copies.",
+    "Counts are produced by the current production extract/index/detect path.",
+    "No drawing text, client identifier or exact coordinate is stored here.",
+    "The stage-D audit recomputes the printed millimetres and checks both termination anchors against the recorded boundaries."
+  ]
+}

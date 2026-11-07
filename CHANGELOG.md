@@ -4,6 +4,46 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4E - PRINTED CROSS-VIEW CORRESPONDENCE (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4E_CROSS_VIEW_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4E_GROUND_TRUTH.json`,
+`GENERALIZATION_4E_RELATIONSHIP_EVIDENCE.json`, `snapshots/generalization_4e/`.
+
+- Adds exactly one bounded same-page printed cross-view correspondence class: a
+  native detail/section callout balloon whose label equals exactly one printed
+  view heading, whose source view is the unique printed parent view label
+  (`F` for `F.3`), and whose target view contains at most one admitted stage-E
+  component instance. It reuses the existing `references`/`markers`,
+  `dimension_annotations.evidence_json`, `view_references` projection and
+  `relationship_edges` graph. No new schema, comparator, finding route, provider,
+  OCR/VLM, scheduler, installer or desktop command is added. Printed values are
+  never used; a bare label without a native balloon is refused, as are OCR-only
+  labels, competing target headings and self-references.
+- Corrects the G4D authority defect found during review: a leader-bound material
+  designation such as `Flatstál t=6mm` is a local type-level label, not a global
+  component key. Stage-E now records a view-scoped `component_instance_key` from
+  the type label and measured footprint, so two identical notes on different
+  plates do not merge, while the two extents of one plate share the instance and
+  keep distinct H/V axis identities. The comparison value adapter now refuses
+  leader-bound component designations, so a type label alone can never create a
+  comparison.
+- Real corpus (19 families / 469 pages / 2,453 annotations / 496 views): 5 printed
+  callouts and view relationships admitted (`B.1`, `F.1`, `F.2`, `F.3`, `H.1`);
+  `F.3` localizes one target component (`90`/`200` mm); the source view has no
+  independent engineering subject at the callout pointer, so 0 subject-property
+  pairs and 0 comparisons are admitted. The G4A `1445 mm` equality is preserved;
+  no new finding. The actual Tauri/WebView2 GUI, native Save As and the
+  deterministic assistant were not exercised; the bridge, view-reference
+  projection, review contract and both PDF builders were.
+- `INDEX_RULE_VERSION` 2.9.8 -> 2.9.9, `DIMENSION_ANNOTATION_VERSION` 2.12.0 ->
+  2.13.0, `VIEW_DETECTION_VERSION` 1.3.0 -> 1.4.0, `SUBJECT_BINDING_VERSION` /
+  `EVIDENCE_STAGE_VERSION` 1.1.0 -> 1.2.0, `PRINTED_CALLOUT_VERSION` 1.0.0,
+  `VIEW_REFERENCE_VERSION` view-reference/1.2.0, contract 1.35.0; schema v18
+  unchanged. The mutable Phase 5H/5I registry was re-baselined. Isolated Python
+  suite 2,962 passed / 9 skipped / 3 known baseline failures; Rust 173 + 3
+  passed (1 ignored); desktop typecheck and 146/146 layout checks.
+
 ## GENERALIZATION-4D - LEADER-CONNECTED COMPONENT SEMANTICS (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md`; evidence:

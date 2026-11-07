@@ -19,9 +19,11 @@ from .constants import (
     INDEX_INDEXED,
     INDEX_PENDING,
     INDEX_PROCESSING,
+    REF_CALLOUT,
     VALID_QUARANTINED,
 )
 from .drawing_identity import DrawingIdentity
+from .printed_callouts import LOCAL_CALLOUT_METHOD
 from .references import Marker, Reference
 from .storage import Database, utcnow
 from .textgroups import TextRun
@@ -962,6 +964,127 @@ class IndexStore:
             "markers": len(markers),
             "references": reference_count,
         }
+
+    def write_local_callout_references(
+        self,
+        run_id: str,
+        page_uid: str,
+        callouts: Sequence[Any],
+        rule_version: str,
+    ) -> dict[str, int]:
+        """Persist admitted local detail callouts as explicit references.
+
+        A local callout is not a cross-sheet drawing number. It is a printed
+        balloon whose label equals exactly one printed view heading on the same
+        page. The row is therefore stored as a self-resolved callout reference
+        with the exact balloon geometry, so the existing view-reference
+        projection and UI can display it without a parallel relationship store.
+        """
+
+        admitted = [
+            callout
+            for callout in callouts
+            if bool(getattr(callout, "admitted", False))
+        ]
+        if not admitted:
+            return {"markers": 0, "references": 0}
+        now = utcnow()
+        marker_count = 0
+        reference_count = 0
+        with self.db.transaction() as cur:
+            cur.execute(
+                'DELETE FROM "references" WHERE run_id = ? AND page_uid = ? AND method = ?',
+                (run_id, page_uid, LOCAL_CALLOUT_METHOD),
+            )
+            cur.execute(
+                "DELETE FROM markers WHERE run_id = ? AND page_uid = ? AND method = ?",
+                (run_id, page_uid, LOCAL_CALLOUT_METHOD),
+            )
+            for callout in admitted:
+                label = str(getattr(callout, "label", "") or "")
+                normalized = str(getattr(callout, "normalized_label", "") or label)
+                if not label:
+                    continue
+                callout_bbox = tuple(
+                    float(value) for value in getattr(callout, "callout_bbox", ())
+                )
+                label_bbox = tuple(
+                    float(value) for value in getattr(callout, "label_bbox", ())
+                )
+                if len(callout_bbox) != 4 or len(label_bbox) != 4:
+                    continue
+                marker_key = stable_hash(
+                    "local-callout-marker",
+                    page_uid,
+                    normalized,
+                    *(round(value, 1) for value in callout_bbox),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO markers (run_id, page_uid, marker_key, marker_kind,
+                        marker_label, raw_text, x0, y0, x1, y1, method, confidence, rule_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id,
+                        page_uid,
+                        marker_key,
+                        "detail_callout",
+                        label,
+                        label,
+                        callout_bbox[0],
+                        callout_bbox[1],
+                        callout_bbox[2],
+                        callout_bbox[3],
+                        LOCAL_CALLOUT_METHOD,
+                        float(getattr(callout, "confidence", 0.85) or 0.85),
+                        rule_version,
+                    ),
+                )
+                marker_id = int(cur.lastrowid)
+                marker_count += 1
+                reference_key = stable_hash(
+                    "local-callout-reference",
+                    page_uid,
+                    normalized,
+                    *(round(value, 1) for value in label_bbox),
+                )
+                drawing_number = getattr(callout, "drawing_number", None)
+                context_text = " ".join(
+                    part for part in (label, str(drawing_number or "")) if part
+                )[:200]
+                cur.execute(
+                    """
+                    INSERT INTO "references" (run_id, page_uid, reference_key,
+                        source_identity_id, marker_id, reference_type, raw_identifier,
+                        normalized_identifier, x0, y0, x1, y1, context_text, method,
+                        confidence, is_self_reference, resolution_status,
+                        resolved_target_page_uid, candidate_count, rule_version, created_at)
+                    VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1,
+                        'resolved_self', ?, 1, ?, ?)
+                    """,
+                    (
+                        run_id,
+                        page_uid,
+                        reference_key,
+                        marker_id,
+                        REF_CALLOUT,
+                        label,
+                        normalized,
+                        label_bbox[0],
+                        label_bbox[1],
+                        label_bbox[2],
+                        label_bbox[3],
+                        context_text,
+                        LOCAL_CALLOUT_METHOD,
+                        float(getattr(callout, "confidence", 0.85) or 0.85),
+                        page_uid,
+                        rule_version,
+                        now,
+                    ),
+                )
+                reference_count += 1
+        return {"markers": marker_count, "references": reference_count}
 
     def _insert_anchors(self, cur, run_id, page_uid, owner_type, owner_key, anchors) -> None:
         for item in anchors:

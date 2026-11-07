@@ -53,8 +53,10 @@ import hashlib
 import math
 from typing import Any, Mapping, Sequence
 
-SUBJECT_BINDING_VERSION = "1.1.0"
-EVIDENCE_STAGE_VERSION = "1.1.0"
+SUBJECT_BINDING_VERSION = "1.2.0"
+#: Evidence-stage schema version. 1.2.0 adds the explicit printed-callout
+#: view relationship and the component-instance key; A-D never imply E/F.
+EVIDENCE_STAGE_VERSION = "1.2.0"
 
 #: Points-to-millimetres conversion for a printed 1:N drawing scale.
 MM_PER_PT_PER_SCALE = 25.4 / 72.0
@@ -292,23 +294,66 @@ def _semantic_subject(
         prop = str(mark_association.get("property_name") or property_name or "").strip()
         scope = str(mark_association.get("identity_scope") or identity_scope or "").strip()
         if category and identifier and prop and scope:
+            # GENERALIZATION-4E: a printed designation is a *type* label, not a
+            # unique component instance. ``Flatstál t=6mm`` or ``RHS 70x70x4``
+            # may describe many objects. When the existing leader rule supplies
+            # the exact closed footprint it measured, that geometry is the
+            # instance evidence. Two different footprints with the same label
+            # therefore never share an identity, while the two principal
+            # extents of the same footprint still do (direction remains part of
+            # the identity key).
+            footprint = mark_association.get("footprint")
+            footprint_key = None
+            if isinstance(footprint, Sequence) and len(footprint) == 4:
+                try:
+                    footprint_key = [
+                        round(float(value), 1) for value in footprint
+                    ]
+                except (TypeError, ValueError):
+                    footprint_key = None
+            component_instance_key = (
+                _stable_key(
+                    "component-instance",
+                    SUBJECT_BINDING_VERSION,
+                    scope,
+                    identifier,
+                    *footprint_key,
+                )
+                if footprint_key is not None
+                else None
+            )
+            identity_key = _stable_key(
+                "semantic-subject",
+                SUBJECT_BINDING_VERSION,
+                identifier,
+                prop,
+                scope,
+                str(mark_association.get("direction") or ""),
+                *(
+                    footprint_key
+                    if kind == "leader_bound_component_designation"
+                    and footprint_key is not None
+                    else ()
+                ),
+            )
             return {
                 "category": category,
                 "identifier": identifier,
+                "type_label": str(mark_association.get("mark") or identifier),
                 "property": prop,
                 "direction": mark_association.get("direction"),
                 "identity_scope": scope,
+                "instance_scope": (
+                    "view_component_instance"
+                    if kind == "leader_bound_component_designation"
+                    and component_instance_key
+                    else scope
+                ),
+                "component_instance_key": component_instance_key,
                 "source": kind,
                 "element_type": element_type,
                 "value_independent": True,
-                "identity_key": _stable_key(
-                    "semantic-subject",
-                    SUBJECT_BINDING_VERSION,
-                    identifier,
-                    prop,
-                    scope,
-                    str(mark_association.get("direction") or ""),
-                ),
+                "identity_key": identity_key,
             }
     if isinstance(note_binding, Mapping) and note_binding.get("status") == "bound_local_type":
         prop = str(property_name or "").strip()
@@ -374,6 +419,181 @@ def _competing_spans(
             }
         )
     return competing
+
+
+def cross_view_correspondence_payload(
+    *,
+    callout: Mapping[str, Any],
+    target_subjects: Sequence[Mapping[str, Any]],
+    source_subjects: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    """Build the explicit stage-F cross-view evidence for one printed callout.
+
+    The function separates three facts that must never be conflated:
+
+    * the printed view relationship itself (source view -> target view);
+    * the target component instance localized by the target view;
+    * a same-property subject pair across the two views.
+
+    A callout can admit the first without the third. A type label alone is not
+    instance identity: the target must reduce to exactly one component instance
+    (or there is no subject correspondence). No comparison is admitted here.
+    """
+
+    target_instances: dict[str, dict[str, Any]] = {}
+    for subject in target_subjects:
+        key = str(
+            subject.get("component_instance_key")
+            or subject.get("identity_key")
+            or subject.get("annotation_key")
+            or ""
+        )
+        entry = target_instances.setdefault(key, {**dict(subject), "properties": []})
+        entry["properties"].append(
+            {
+                "annotation_key": subject.get("annotation_key"),
+                "property": subject.get("property"),
+                "direction": subject.get("direction"),
+                "value": subject.get("value"),
+                "unit": subject.get("unit"),
+            }
+        )
+    target_ambiguous = len(target_instances) > 1
+
+    source_instances: dict[str, dict[str, Any]] = {}
+    for subject in source_subjects:
+        key = str(
+            subject.get("component_instance_key")
+            or subject.get("identity_key")
+            or subject.get("annotation_key")
+            or ""
+        )
+        entry = source_instances.setdefault(key, {**dict(subject), "properties": []})
+        entry["properties"].append(
+            {
+                "annotation_key": subject.get("annotation_key"),
+                "property": subject.get("property"),
+                "direction": subject.get("direction"),
+                "value": subject.get("value"),
+                "unit": subject.get("unit"),
+            }
+        )
+
+    property_pairs: list[dict[str, Any]] = []
+    if len(target_instances) == 1 and len(source_instances) == 1:
+        target = next(iter(target_instances.values()))
+        source = next(iter(source_instances.values()))
+        if (
+            str(source.get("category") or "") == str(target.get("category") or "")
+            and str(source.get("type_label") or "").strip()
+            and str(source.get("type_label") or "").strip()
+            == str(target.get("type_label") or "").strip()
+        ):
+            property_pairs.append(
+                {
+                    "category": target.get("category"),
+                    "type_label": target.get("type_label"),
+                    "source_property": source.get("property"),
+                    "source_direction": source.get("direction"),
+                    "source_value": source.get("value"),
+                    "source_unit": source.get("unit"),
+                    "target_property": target.get("property"),
+                    "target_direction": target.get("direction"),
+                    "target_value": target.get("value"),
+                    "target_unit": target.get("unit"),
+                    "same_property_and_direction": (
+                        str(source.get("property") or "")
+                        == str(target.get("property") or "")
+                        and str(source.get("direction") or "")
+                        == str(target.get("direction") or "")
+                    ),
+                }
+            )
+
+    if target_ambiguous:
+        status = "withheld_target_has_competing_component_instances"
+        reason = (
+            "the target view contains more than one distinct component instance "
+            "for the printed callout; the callout names the view, not one of the "
+            "competing components"
+        )
+        qualified = False
+    elif not target_instances:
+        status = "withheld_target_has_no_admitted_component_instance"
+        reason = (
+            "the target view has no admitted stage-E component instance; a view "
+            "relationship alone does not identify an engineering subject"
+        )
+        qualified = False
+    elif len(source_instances) != 1:
+        status = "view_correspondence_admitted_subject_property_withheld"
+        reason = (
+            "the printed callout admits the view relationship, but the source "
+            "view has no single admitted engineering subject at the callout "
+            "pointer; the detail's component is localized, not the source "
+            "property"
+        )
+        qualified = False
+    elif not property_pairs or not property_pairs[0].get("same_property_and_direction"):
+        status = "view_and_component_correspondence_admitted_property_pair_withheld"
+        reason = (
+            "the callout localizes one source and one target component instance "
+            "of the same type, but no compatible property/direction pair exists; "
+            "the correspondence is not a comparison"
+        )
+        qualified = False
+    else:
+        status = "cross_view_subject_correspondence_admitted"
+        reason = (
+            "the printed callout, the source view's localized component instance "
+            "and the target view's single component instance agree on type, "
+            "property and direction without using the dimension value"
+        )
+        qualified = True
+
+    return {
+        "stage": STAGE_F,
+        "qualified": qualified,
+        "status": status,
+        "reason": reason,
+        "view_relationship": {
+            "admitted": True,
+            "basis": str(callout.get("basis") or "printed_detail_callout"),
+            "page_uid": callout.get("page_uid"),
+            "label": callout.get("label"),
+            "drawing_number": callout.get("drawing_number"),
+            "source_view_key": callout.get("source_view_key"),
+            "source_view_heading": callout.get("source_view_heading"),
+            "target_view_key": callout.get("target_view_key"),
+            "target_view_heading": callout.get("target_view_heading"),
+            "callout_bbox": callout.get("callout_bbox"),
+            "pointer_tip": callout.get("pointer_tip"),
+            "evidence_origin": callout.get("evidence_origin") or "native",
+            "printed_value_used_for_correspondence": False,
+        },
+        "subject_correspondence": {
+            "admitted": qualified,
+            "target_component_instances": [
+                dict(item) for item in target_instances.values()
+            ],
+            "source_component_instances": [
+                dict(item) for item in source_instances.values()
+            ],
+            "property_pairs": property_pairs,
+            "target_ambiguous": target_ambiguous,
+        },
+        "comparison_admitted": False,
+        "printed_value_used_for_correspondence": False,
+        "required_evidence": (
+            []
+            if qualified
+            else [
+                "one admitted source-view component instance at the callout pointer",
+                "a compatible property and direction on both sides",
+            ]
+        ),
+    }
+
 
 
 def build_subject_evidence(

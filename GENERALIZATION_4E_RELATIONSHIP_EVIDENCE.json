@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4E printed cross-view correspondence evidence on disposable copies of the preserved generalization-1 corpus",
+  "recorded_at": "2026-11-07",
+  "corpus": {
+    "families": 19,
+    "pages": 469,
+    "views": 496,
+    "annotations": 2453,
+    "supported": 82,
+    "stage_d": 80,
+    "stage_e": 2,
+    "comparisons": 1,
+    "equal": 1,
+    "different": 0,
+    "findings": 0,
+    "local_callout_references": 5,
+    "local_callout_markers": 5,
+    "admitted_view_relationships": 5,
+    "stage_f_view_correspondence_withheld": 2,
+    "stage_f_subject_property_correspondence_admitted": 0,
+    "comparison_ready_property_pairs": 0,
+    "false_stage_f_admissions": 0,
+    "families_with_admitted_local_callouts": 1
+  },
+  "version_contract": {
+    "index_rule_version": "2.9.9",
+    "dimension_annotation_version": "2.13.0",
+    "view_detection_version": "1.4.0",
+    "subject_binding_version": "1.2.0",
+    "evidence_stage_version": "1.2.0",
+    "printed_callout_version": "1.0.0",
+    "view_reference_version": "view-reference/1.2.0",
+    "contract_version": "1.35.0",
+    "schema_version": 18
+  },
+  "relationship_evidence": [
+    {
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "label": "B.1",
+      "source_view_heading": "B SNIÐ",
+      "target_view_heading": "SNIÐ B.1",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_status": "admitted",
+      "target_stage_e_subject": false,
+      "stage_f_status": "not_applicable_no_semantic_subject",
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+    },
+    {
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "label": "F.1",
+      "source_view_heading": "SNIÐ F",
+      "target_view_heading": "SNIÐ F.1",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_status": "admitted",
+      "target_stage_e_subject": false,
+      "stage_f_status": "not_applicable_no_semantic_subject",
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+    },
+    {
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "label": "F.2",
+      "source_view_heading": "SNIÐ F",
+      "target_view_heading": "SNIÐ F.2",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_status": "admitted",
+      "target_stage_e_subject": false,
+      "stage_f_status": "not_applicable_no_semantic_subject",
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+    },
+    {
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "label": "F.3",
+      "source_view_heading": "SNIÐ F",
+      "target_view_heading": "SNIÐ F.3",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_status": "admitted",
+      "target_stage_e_subject": true,
+      "target_component_type_label": "FLATSTÁL T=6MM",
+      "target_component_instance_count": 1,
+      "target_component_properties_mm": [90, 200],
+      "target_component_axes": ["H", "V"],
+      "stage_f_status": "view_correspondence_admitted_subject_property_withheld",
+      "stage_f_qualified": false,
+      "subject_property_correspondence_admitted": false,
+      "comparison_status": "refused",
+      "comparison_refusal_reason": "the callout is only a view reference; the source view does not independently identify an engineering subject/property, so no property comparison is admitted",
+      "comparison_admitted": false,
+      "page_identity_authority": "native_printed",
+      "printed_value_used_for_correspondence": false,
+      "callout_bbox_stored_frame_rounded": [579.2, 756.4, 616.9, 814.1],
+      "pointer_tip_stored_frame_rounded": [592.9, 756.4]
+    },
+    {
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "label": "H.1",
+      "source_view_heading": "SNIÐ H",
+      "target_view_heading": "SNIÐ H.1",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_status": "admitted",
+      "target_stage_e_subject": false,
+      "stage_f_status": "not_applicable_no_semantic_subject",
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+    }
+  ],
+  "stage_f_payload": {
+    "printed_value_used_for_correspondence": false,
+    "view_relationship_admitted": true,
+    "subject_correspondence_admitted": false,
+    "target_ambiguous": false,
+    "target_component_instances": [
+      {
+        "type_label": "FLATSTÁL T=6MM",
+        "identity_scope": "view_component_instance",
+        "properties": [
+          {"property": "component_extent_along_annotation_axis", "value_mm": 90, "direction": "H"},
+          {"property": "component_extent_along_annotation_axis", "value_mm": 200, "direction": "V"}
+        ]
+      }
+    ],
+    "source_component_instances": [],
+    "property_pairs": [],
+    "comparison_admitted": false,
+    "required_evidence": [
+      "one admitted source-view component instance at the callout pointer",
+      "a compatible property and direction on both sides"
+    ]
+  },
+  "regression_evidence": {
+    "g4a_duplicate_submission_equality_preserved": true,
+    "g4a_equality_state": "comparable_equal",
+    "g4a_equality_value_mm": 1445,
+    "g4b_view_count_case_USK24030047": 36,
+    "g4c_stage_d_case_USK24030047": 41,
+    "g4d_stage_e_case_USK24030047": 2,
+    "full_corpus_stage_counts_unchanged_from_g4d": true,
+    "new_comparisons": 0,
+    "new_findings": 0
+  },
+  "runtime": {
+    "full_corpus_reindex_wall_s": 217.88,
+    "peak_tracemalloc_mb": 39.98,
+    "f3_detection_total_ms": 77.1,
+    "f3_printed_callout_detection_ms": 10.0,
+    "note": "The callout pass is 10 ms on the only real page with dotted callout labels; extraction/indexing dominates. The full reindex wall is measured on this run and is not a direct code-to-code benchmark against the earlier G4D run."
+  },
+  "limitations": [
+    "Only one real corpus family supplies dotted detail labels and native callout balloons; cross-family transfer is proven by synthetic production-pipeline scenes, not by a second real family.",
+    "Cross-sheet dotted callouts are not admitted; the implemented class is same-page printed plan/detail/section view correspondence.",
+    "The stage-E leader component properties are deliberately not comparison-ready; no comparison is created.",
+    "The F.3 source view has no independent engineering subject at the callout pointer, so the property pair remains withheld.",
+    "The actual Tauri/WebView2 GUI and deterministic assistant were not exercised for this slice; the bridge, view-reference projection, review contract and both PDF builders were.",
+    "The local callout relationship is visible in the Results view-reference projection but the PDF drawing-set review classifies it as a self-reference and does not list it as a package issue."
+  ]
+}

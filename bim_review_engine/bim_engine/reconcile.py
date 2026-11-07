@@ -30,6 +30,7 @@ from .constants import (
     TARGET_ABSENT,
 )
 from .index_store import IndexStore
+from .printed_callouts import LOCAL_CALLOUT_METHOD, view_printed_labels
 from .profiles import identifier_parts
 from .storage import Database
 from .structural_notes import collect_view_size_notes
@@ -83,9 +84,38 @@ def _compatible_parts(ref_parts: tuple, ident_parts: tuple) -> bool:
     return _is_subsequence(ref_parts, ident_parts) or _is_subsequence(ident_parts, ref_parts)
 
 
-def resolve_reference(ref, by_norm: dict[str, list], identities) -> Resolution:
+def resolve_reference(
+    ref,
+    by_norm: dict[str, list],
+    identities,
+    *,
+    local_view_labels: dict[str, set[str]] | None = None,
+) -> Resolution:
     ref_norm = ref["normalized_identifier"]
     ref_parts = identifier_parts(ref_norm)
+
+    # GENERALIZATION-4E: a local detail callout is a printed balloon whose label
+    # equals a view heading on the same page. It is not a drawing number. The
+    # indexer verified the view label when it wrote the self-resolved row; this
+    # re-checks that the same printed label is still present, so a stale row can
+    # never remain resolved after the view evidence changes.
+    if str(ref["method"] or "") == LOCAL_CALLOUT_METHOD:
+        labels = (local_view_labels or {}).get(str(ref["page_uid"]), set())
+        if ref_norm in labels:
+            return Resolution(
+                status=RESOLVED_SELF,
+                target_page_uid=ref["page_uid"],
+                candidates=[
+                    Candidate(
+                        ref["page_uid"],
+                        None,
+                        "local_printed_view_label",
+                        1.0,
+                        f"label={ref_norm}",
+                    )
+                ],
+            )
+        return Resolution(status=TARGET_ABSENT, target_page_uid=None)
 
     if ref["reference_type"] == REF_TITLE_BLOCK:
         # The sheet's own number resolves to itself by construction.
@@ -167,6 +197,15 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
         by_norm[key] = uniq
 
     identity_by_page = {i["page_uid"]: i for i in identities}
+    local_view_labels: dict[str, set[str]] = {}
+    try:
+        for row in db.conn.execute(
+            "SELECT page_uid, heading FROM drawing_views WHERE run_id = ?", (run_id,)
+        ):
+            labels = local_view_labels.setdefault(str(row["page_uid"]), set())
+            labels.update(view_printed_labels(row["heading"]))
+    except Exception:  # noqa: BLE001 - older schema has no view evidence
+        local_view_labels = {}
 
     # Node ids.
     page_node: dict[str, int] = {}
@@ -208,7 +247,12 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
     refs = store.iter_references(run_id)
     status_counts: dict[str, int] = {}
     for ref in sorted(refs, key=lambda r: (r["page_uid"], r["reference_key"])):
-        resolution = resolve_reference(ref, by_norm, identities)
+        resolution = resolve_reference(
+            ref,
+            by_norm,
+            identities,
+            local_view_labels=local_view_labels,
+        )
         status_counts[resolution.status] = status_counts.get(resolution.status, 0) + 1
         store.set_resolution(
             ref["reference_id"], resolution.status, resolution.target_page_uid, len(resolution.candidates)
