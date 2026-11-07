@@ -78,13 +78,13 @@ def _sanitize_answer(answer: object, printed_identifier: object) -> str | None:
 
 
 def _sanitize_side(side: dict, submission: dict) -> dict:
+    geometry = side.get("evidence_geometry") or {}
+    page_index = side.get("page_index")
+    if page_index is None:
+        page_index = submission.get("page_index")
     return {
         "page_uid": side.get("page_uid") or submission.get("page_uid"),
-        "page_index": (
-            int(side.get("page_index"))
-            if side.get("page_index") is not None
-            else None
-        ),
+        "page_index": int(page_index) if page_index is not None else None,
         "file": submission.get("rel_path"),
         "file_sha256": submission.get("source_sha256"),
         "submission_date_sha256": submission.get("submission_date_sha256"),
@@ -105,10 +105,20 @@ def _sanitize_side(side: dict, submission: dict) -> dict:
         "submission_order_known": submission.get("submission_order_known"),
         "value": side.get("value"),
         "unit": side.get("unit"),
-        "dimension_line_pt": side.get("dimension_line"),
-        "boundaries_pt": side.get("boundaries"),
-        "evidence_bbox": side.get("evidence_bbox"),
-        "annotation_key": side.get("annotation_key"),
+        "dimension_line_pt": geometry.get("dimension_line")
+        if geometry.get("dimension_line") is not None
+        else side.get("dimension_line"),
+        "boundaries_pt": geometry.get("boundaries")
+        if geometry.get("boundaries") is not None
+        else side.get("boundaries"),
+        "evidence_bbox": geometry.get("evidence_bbox")
+        if geometry.get("evidence_bbox") is not None
+        else side.get("evidence_bbox"),
+        "annotation_key": geometry.get("annotation_key")
+        if geometry.get("annotation_key") is not None
+        else side.get("annotation_key"),
+        "text_bbox": geometry.get("text_bbox"),
+        "declared_scale": geometry.get("declared_scale"),
     }
 
 
@@ -279,7 +289,7 @@ def main() -> None:
                     "case_id": "case-USK23070155",
                     "outcome": "equal",
                     "comparison_state": row["comparison_state"],
-                    "comparison_key": persisted.get("key"),
+                    "comparison_key": persisted.get("comparison_key") or persisted.get("key"),
                     "subject_identity": persisted.get("element_identifier"),
                     "property_name": persisted.get("property_name"),
                     "direction": persisted.get("direction"),
