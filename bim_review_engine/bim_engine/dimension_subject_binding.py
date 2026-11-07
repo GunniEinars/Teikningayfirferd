@@ -53,10 +53,19 @@ import hashlib
 import math
 from typing import Any, Mapping, Sequence
 
-SUBJECT_BINDING_VERSION = "1.2.0"
-#: Evidence-stage schema version. 1.2.0 adds the explicit printed-callout
-#: view relationship and the component-instance key; A-D never imply E/F.
-EVIDENCE_STAGE_VERSION = "1.2.0"
+from .source_pointer import (
+    STATUS_AMBIGUOUS as SOURCE_POINTER_AMBIGUOUS,
+    STATUS_NO_CONTACT as SOURCE_POINTER_NO_CONTACT,
+    STATUS_NO_POINTER as SOURCE_POINTER_NO_POINTER,
+)
+
+#: 1.3.0 adds GENERALIZATION-4F source-pointer localization and the explicit
+#: region/assembly stage-F outcome.
+SUBJECT_BINDING_VERSION = "1.3.0"
+#: Evidence-stage schema version. 1.2.0 added the explicit printed-callout view
+#: relationship and the component-instance key; 1.3.0 adds the source-pointer
+#: localization and the region/assembly outcome. A-D never imply E/F.
+EVIDENCE_STAGE_VERSION = "1.3.0"
 
 #: Points-to-millimetres conversion for a printed 1:N drawing scale.
 MM_PER_PT_PER_SCALE = 25.4 / 72.0
@@ -426,6 +435,7 @@ def cross_view_correspondence_payload(
     callout: Mapping[str, Any],
     target_subjects: Sequence[Mapping[str, Any]],
     source_subjects: Sequence[Mapping[str, Any]] = (),
+    source_pointer: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the explicit stage-F cross-view evidence for one printed callout.
 
@@ -480,15 +490,17 @@ def cross_view_correspondence_payload(
         )
 
     property_pairs: list[dict[str, Any]] = []
+    type_match = False
     if len(target_instances) == 1 and len(source_instances) == 1:
         target = next(iter(target_instances.values()))
         source = next(iter(source_instances.values()))
-        if (
+        type_match = (
             str(source.get("category") or "") == str(target.get("category") or "")
-            and str(source.get("type_label") or "").strip()
+            and bool(str(source.get("type_label") or "").strip())
             and str(source.get("type_label") or "").strip()
             == str(target.get("type_label") or "").strip()
-        ):
+        )
+        if type_match:
             property_pairs.append(
                 {
                     "category": target.get("category"),
@@ -510,6 +522,14 @@ def cross_view_correspondence_payload(
                 }
             )
 
+    pointer_status = (
+        str(source_pointer.get("status") or "")
+        if isinstance(source_pointer, Mapping)
+        else ""
+    )
+    region_correspondence_admitted = False
+    correspondence_scope = "view_only"
+
     if target_ambiguous:
         status = "withheld_target_has_competing_component_instances"
         reason = (
@@ -525,37 +545,127 @@ def cross_view_correspondence_payload(
             "relationship alone does not identify an engineering subject"
         )
         qualified = False
-    elif len(source_instances) != 1:
-        status = "view_correspondence_admitted_subject_property_withheld"
+    elif source_pointer is None:
+        # GENERALIZATION-4E behaviour, preserved for callers that do not supply
+        # source-pointer geometry. The source subject was already selected by the
+        # caller's proximity rule.
+        if len(source_instances) != 1:
+            status = "view_correspondence_admitted_subject_property_withheld"
+            reason = (
+                "the printed callout admits the view relationship, but the source "
+                "view has no single admitted engineering subject at the callout "
+                "pointer; the detail's component is localized, not the source "
+                "property"
+            )
+            qualified = False
+        elif not type_match:
+            status = "withheld_source_and_target_components_differ"
+            reason = (
+                "the callout localizes one source and one target component, but "
+                "their value-independent type identities differ; the shared view "
+                "is not evidence that they are the same component"
+            )
+            qualified = False
+        elif not property_pairs or not property_pairs[0].get("same_property_and_direction"):
+            status = "view_and_component_correspondence_admitted_property_pair_withheld"
+            reason = (
+                "the callout localizes one source and one target component instance "
+                "of the same type, but no compatible property/direction pair exists; "
+                "the correspondence is not a comparison"
+            )
+            qualified = False
+        else:
+            status = "cross_view_subject_correspondence_admitted"
+            reason = (
+                "the printed callout, the source view's localized component instance "
+                "and the target view's single component instance agree on type, "
+                "property and direction without using the dimension value"
+            )
+            qualified = True
+            region_correspondence_admitted = True
+            correspondence_scope = "component_property"
+    elif pointer_status in (SOURCE_POINTER_NO_POINTER, SOURCE_POINTER_NO_CONTACT):
+        status = "view_correspondence_admitted_source_pointer_unlocalized"
         reason = (
-            "the printed callout admits the view relationship, but the source "
-            "view has no single admitted engineering subject at the callout "
-            "pointer; the detail's component is localized, not the source "
-            "property"
+            "the printed callout admits the view relationship, but its pointer tip "
+            "does not reach native source drawing geometry; no source subject can "
+            "be localized"
         )
         qualified = False
-    elif not property_pairs or not property_pairs[0].get("same_property_and_direction"):
-        status = "view_and_component_correspondence_admitted_property_pair_withheld"
+    elif pointer_status == SOURCE_POINTER_AMBIGUOUS:
+        status = "withheld_source_pointer_has_competing_components"
         reason = (
-            "the callout localizes one source and one target component instance "
-            "of the same type, but no compatible property/direction pair exists; "
-            "the correspondence is not a comparison"
+            "the callout pointer reaches more than one competing closed source "
+            "component; the view reference names the detail, not one of the "
+            "competing components"
         )
         qualified = False
     else:
-        status = "cross_view_subject_correspondence_admitted"
-        reason = (
-            "the printed callout, the source view's localized component instance "
-            "and the target view's single component instance agree on type, "
-            "property and direction without using the dimension value"
-        )
-        qualified = True
+        # The pointer reaches native drawing geometry (one closed component or a
+        # region). That admits region/assembly correspondence at most. A
+        # same-instance subject still requires one source stage-E subject bound to
+        # the same localized component, an equal value-independent type identity
+        # and a compatible property/direction pair.
+        region_correspondence_admitted = True
+        if len(source_instances) == 0:
+            status = "region_or_assembly_correspondence_admitted"
+            correspondence_scope = "region_or_assembly"
+            reason = (
+                "the printed callout and its source pointer reach real source "
+                "geometry, so the detail describes that source region or assembly; "
+                "no single source component instance of the target's type is "
+                "localized, so subject identity is withheld"
+            )
+            qualified = False
+        elif len(source_instances) > 1:
+            status = "withheld_source_has_competing_component_instances"
+            correspondence_scope = "region_or_assembly"
+            reason = (
+                "more than one source component instance is bound to the localized "
+                "region; the callout does not select one of them"
+            )
+            qualified = False
+        elif not type_match:
+            status = "withheld_source_and_target_components_differ"
+            correspondence_scope = "region_or_assembly"
+            reason = (
+                "the pointer localizes a source component and the target view "
+                "localizes a component, but their value-independent type identities "
+                "differ; the shared view is not evidence that they are the same "
+                "component"
+            )
+            qualified = False
+        elif not property_pairs or not property_pairs[0].get("same_property_and_direction"):
+            status = "view_and_component_correspondence_admitted_property_pair_withheld"
+            correspondence_scope = "component"
+            reason = (
+                "the callout localizes one source and one target component instance "
+                "of the same type, but no compatible property/direction pair exists; "
+                "the correspondence is not a comparison"
+            )
+            qualified = False
+        else:
+            status = "cross_view_subject_correspondence_admitted"
+            correspondence_scope = "component_property"
+            reason = (
+                "the printed callout, the source pointer's localized component "
+                "instance and the target view's single component instance agree on "
+                "type, property and direction without using the dimension value"
+            )
+            qualified = True
 
     return {
         "stage": STAGE_F,
         "qualified": qualified,
         "status": status,
         "reason": reason,
+        "correspondence_scope": correspondence_scope,
+        "correspondence_admitted": bool(qualified),
+        "region_correspondence_admitted": bool(region_correspondence_admitted),
+        "type_match": bool(type_match),
+        "source_pointer_localization": (
+            dict(source_pointer) if isinstance(source_pointer, Mapping) else None
+        ),
         "view_relationship": {
             "admitted": True,
             "basis": str(callout.get("basis") or "printed_detail_callout"),
@@ -573,6 +683,9 @@ def cross_view_correspondence_payload(
         },
         "subject_correspondence": {
             "admitted": qualified,
+            "correspondence_scope": correspondence_scope,
+            "source_pointer_status": pointer_status or None,
+            "type_match": bool(type_match),
             "target_component_instances": [
                 dict(item) for item in target_instances.values()
             ],
@@ -587,10 +700,14 @@ def cross_view_correspondence_payload(
         "required_evidence": (
             []
             if qualified
-            else [
-                "one admitted source-view component instance at the callout pointer",
-                "a compatible property and direction on both sides",
-            ]
+            else (
+                ["a source component of the same value-independent type"]
+                if pointer_status in (SOURCE_POINTER_NO_POINTER, SOURCE_POINTER_NO_CONTACT, SOURCE_POINTER_AMBIGUOUS)
+                else [
+                    "one source component instance of the target's type bound to the localized component",
+                    "a compatible property and direction on both sides",
+                ]
+            )
         ),
     }
 

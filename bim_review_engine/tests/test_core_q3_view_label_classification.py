@@ -119,8 +119,10 @@ def test_scene_matches_its_evidenced_role_ground_truth(tmp_path, scene):
 
 
 def test_versions_record_the_core_q3_rule_set():
-    assert DIMENSION_ANNOTATION_VERSION == "2.13.0"
-    assert INDEX_RULE_VERSION == "2.9.9"
+    # GENERALIZATION-4F advanced the annotation evidence layer and re-queued
+    # indexes (2.14.0 / 2.9.10); the CORE-Q3 view-label rule is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
+    assert INDEX_RULE_VERSION == "2.9.10"
 
 
 # ---------------------------------------------------------------------------

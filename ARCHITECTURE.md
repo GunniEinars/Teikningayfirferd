@@ -754,6 +754,50 @@ and the existing `view_references_view` edge type.
   `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION` 1.2.0, contract 1.35.0;
   schema v18 unchanged.
 
+### 4.1c GENERALIZATION-4F source-pointer localization (2026-11-07)
+
+An admitted printed callout relates two views; it does not prove that every
+object in the referenced detail is the object at the pointer. `bim_engine/source_pointer.py`
+(`SOURCE_POINTER_VERSION` 1.0.0) localizes the callout's native pointer to
+source-side **drawing geometry** without creating a second relationship graph,
+comparison engine or store:
+
+- The callout's own balloon/leader strokes are excluded by exact and
+  collinear-contiguous endpoint identity before any contact is measured.
+- Native strokes within a bounded 240 pt context window are grouped by shared
+  endpoints, T-junctions and a small drafting gap. The existing
+  `SpatialIndex.closed_rectangles` supplies component candidates.
+- A pointer inside one closed footprint (or within 12 pt of its edge) is
+  `localized_component`; more than one candidate is
+  `ambiguous_source_components`; native geometry without a single closed
+  footprint is `localized_region` (region/assembly context); a pointer with no
+  native contact within 6 pt is `pointer_not_on_native_geometry` with the nearest
+  non-contact distance preserved. A nearest element is never chosen by proximity
+  alone. Nested double-line drafting collapses to one component; a larger nested
+  footprint remains a competing component.
+- Stage-F authority is value-blind. A source stage-E subject is considered only
+  when its persisted footprint is the pointer-localized component (IoU ≥ 0.5 or
+  coverage ≥ 0.7; a text bbox is never used). A same-instance property pair still
+  requires one target instance, an equal value-independent type identity and a
+  compatible property/direction. A region/assembly localization admits only
+  `region_or_assembly_correspondence_admitted`; subject identity and comparison
+  stay false. The native page-identity gate now applies only to a claimed
+  subject-level correspondence.
+- The read-only projection (`view-reference/1.3.0`) and the bridge's custom link
+  record carry `stage_f` (status, scope, region/subject admission, reason) and
+  `source_pointer` (status, region bbox, component count, reason). Results shows
+  the distinction in the view-reference inspector and the DEV dimension
+  inspector; a region relationship is never labelled same-instance.
+- Versions: `SOURCE_POINTER_VERSION` 1.0.0, `SUBJECT_BINDING_VERSION` /
+  `EVIDENCE_STAGE_VERSION` 1.3.0, `VIEW_REFERENCE_VERSION` 1.3.0,
+  `DIMENSION_ANNOTATION_VERSION` 2.14.0, `INDEX_RULE_VERSION` 2.9.10;
+  `PRINTED_CALLOUT_VERSION` 1.0.0, contract 1.35.0 and schema v18 unchanged.
+- Real corpus: the one target-bearing callout (F.3) now records a region/assembly
+  relationship with a real source-pointer localization; subject identity remains
+  withheld because the source region is a gable post/base connection while the
+  target's admitted component is a flat steel plate. 0 new comparisons, 0
+  findings; the G4A 1445 mm equality is preserved.
+
 ### 4.2 Drawing-set reference coverage review (Phase 22)
 
 `bim_engine/drawing_set_review.py` is a deterministic, read-time projection over

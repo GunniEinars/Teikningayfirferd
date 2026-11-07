@@ -2965,9 +2965,13 @@ function dimensionCrossViewStatus(item: DimensionAnnotationRecord): string | nul
       ? (payload["cross_view_correspondence"] as Record<string, unknown>)
       : null;
   if (!cross) return null;
-  return cross["correspondence_admitted"] === true
-    ? t("results.dimension.crossViewAdmitted")
-    : t("results.dimension.crossViewWithheld");
+  if (cross["correspondence_admitted"] === true) {
+    return t("results.dimension.crossViewAdmitted");
+  }
+  if (cross["region_correspondence_admitted"] === true) {
+    return t("results.dimension.crossViewRegion");
+  }
+  return t("results.dimension.crossViewWithheld");
 }
 
 function dimensionGroupKey(item: DimensionAnnotationRecord): string {
@@ -3873,6 +3877,55 @@ function viewReferenceSide(link: ViewReferenceLinkRecord, role: "source" | "targ
   };
 }
 
+function stageFStatusLabel(link: ViewReferenceLinkRecord): string | null {
+  const stageF = link.stage_f;
+  if (!stageF) return null;
+  if (stageF.correspondence_admitted) return t("results.reference.stageF.status.subject");
+  switch (stageF.status) {
+    case "view_and_component_correspondence_admitted_property_pair_withheld":
+      return t("results.reference.stageF.status.component");
+    case "region_or_assembly_correspondence_admitted":
+    case "withheld_source_and_target_components_differ":
+      return t("results.reference.stageF.status.region");
+    default:
+      return t("results.reference.stageF.status.withheld");
+  }
+}
+
+function sourcePointerStatusLabel(link: ViewReferenceLinkRecord): string | null {
+  const pointer = link.stage_f?.source_pointer;
+  if (!pointer) return null;
+  switch (pointer.status) {
+    case "localized_component":
+      return t("results.reference.sourcePointer.component");
+    case "localized_region":
+      return t("results.reference.sourcePointer.region");
+    case "ambiguous_source_components":
+      return t("results.reference.sourcePointer.ambiguous");
+    case "pointer_not_on_native_geometry":
+      return t("results.reference.sourcePointer.unlocalized");
+    case "pointer_missing":
+      return t("results.reference.sourcePointer.none");
+    default:
+      return null;
+  }
+}
+
+function sourcePointerDetail(link: ViewReferenceLinkRecord): string {
+  const pointer = link.stage_f?.source_pointer;
+  if (!pointer) return "";
+  const parts: string[] = [];
+  if (typeof pointer.component_count === "number") {
+    parts.push(`${t("results.reference.sourcePointer.componentCount")}: ${pointer.component_count}`);
+  }
+  if (pointer.region_bbox) {
+    parts.push(
+      pointer.region_bbox.map((value) => value.toFixed(1)).join(", "),
+    );
+  }
+  return parts.length ? ` · ${parts.join(" · ")}` : "";
+}
+
 function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecord): void {
   const sourcePane = comparisonPane(
     projectId,
@@ -3979,6 +4032,16 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
             ? ` \u00b7 ${localizeReason(link.comparison_refusal_reason)}`
             : ""
         }`,
+      ),
+      // GENERALIZATION-4F: keep the view relationship, the source-pointer
+      // localization and the subject correspondence visibly separate. A region
+      // or assembly relationship is never shown as same-instance identity.
+      kv(t("results.reference.stageF"), stageFStatusLabel(link)),
+      kv(
+        t("results.reference.sourcePointer"),
+        sourcePointerStatusLabel(link)
+          ? `${sourcePointerStatusLabel(link)}${sourcePointerDetail(link)}`
+          : null,
       ),
     ),
     h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
@@ -4229,7 +4292,16 @@ function viewReferenceSection(
         const subjectLabel = link.target_subjects[0]
           ? `${elementTypeLabel(link.target_subjects[0].element_type)} \u00b7 ${link.target_subjects[0].note_text}`
           : "\u2013";
-        row.appendChild(h("td", {}, h("b", { text: link.printed_marker_label ?? "\u2013" }), h("div", { class: "hint", text: link.raw_identifier })));
+        const stageFLabel = stageFStatusLabel(link);
+        row.appendChild(
+          h(
+            "td",
+            {},
+            h("b", { text: link.printed_marker_label ?? "\u2013" }),
+            h("div", { class: "hint", text: link.raw_identifier }),
+            stageFLabel ? h("div", { class: "hint", text: stageFLabel }) : null,
+          ),
+        );
         row.appendChild(h("td", { text: `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}` }));
         row.appendChild(h("td", { text: link.target.drawing_identifier ?? "\u2013" }));
         row.appendChild(h("td", { text: link.target.heading ?? "\u2013" }));

@@ -66,6 +66,11 @@ from .dimension_subject_binding import (
     cross_view_correspondence_payload,
 )
 from .printed_callouts import detect_printed_callouts
+from .source_pointer import (
+    STATUS_COMPONENT as SOURCE_POINTER_COMPONENT,
+    STATUS_REGION as SOURCE_POINTER_REGION,
+    localize_source_pointer,
+)
 from .drawing_views import (
     DrawingView,
     DrawingViewDetection,
@@ -149,7 +154,10 @@ __all__ = [
 #: unambiguously to that view; the previous proximity refusal is retained when
 #: the geometry competes between views. Generic geometry stays a
 #: ``generic_geometric_span`` and never becomes a wall/beam/column/opening label.
-DIMENSION_ANNOTATION_VERSION = "2.13.0"
+#: 2.14.0 adds GENERALIZATION-4F source-pointer localization and the explicit
+#: region/assembly stage-F outcome. The evidence is additive; it never admits a
+#: comparison.
+DIMENSION_ANNOTATION_VERSION = "2.14.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -2908,19 +2916,104 @@ def _record_near_callout_pointer(
     return False
 
 
+def _box_area(box: Sequence[float]) -> float:
+    x0, y0, x1, y1 = (float(value) for value in box)
+    return max(0.0, x1 - x0) * max(0.0, y1 - y0)
+
+
+def _footprint_matches_component(
+    record: Mapping[str, Any], component: Sequence[float]
+) -> bool:
+    """True when a stage-E footprint is the pointer-localized component.
+
+    Only a persisted *footprint* is compared. A text bbox is not a component
+    boundary and is deliberately never used here, so a dimension label printed
+    near the pointer cannot be mistaken for the component the pointer reaches.
+    """
+
+    footprint = record.get("footprint")
+    if not footprint or len(footprint) != 4:
+        return False
+    try:
+        fx0, fy0, fx1, fy1 = (float(value) for value in footprint)
+        cx0, cy0, cx1, cy1 = (float(value) for value in component)
+    except (TypeError, ValueError):
+        return False
+    inter_x0 = max(fx0, cx0)
+    inter_y0 = max(fy0, cy0)
+    inter_x1 = min(fx1, cx1)
+    inter_y1 = min(fy1, cy1)
+    inter = max(0.0, inter_x1 - inter_x0) * max(0.0, inter_y1 - inter_y0)
+    if inter <= 0.0:
+        return False
+    union = (
+        _box_area((fx0, fy0, fx1, fy1))
+        + _box_area((cx0, cy0, cx1, cy1))
+        - inter
+    )
+    if union <= 0.0:
+        return False
+    iou = inter / union
+    footprint_area = _box_area((fx0, fy0, fx1, fy1))
+    coverage = inter / footprint_area if footprint_area > 0.0 else 0.0
+    return iou >= 0.5 or coverage >= 0.7
+
+
+def _source_subjects_for_localization(
+    records: Sequence[Mapping[str, Any]],
+    localization: Mapping[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Source stage-E records bound to the pointer-localized component.
+
+    A region/assembly localization selects no component subject. A component
+    localization accepts only a stage-E record whose persisted footprint is the
+    same closed component. This prevents an unrelated nearby subject from being
+    promoted merely because it is close to the pointer.
+    """
+
+    if not isinstance(localization, Mapping):
+        return []
+    status = str(localization.get("status") or "")
+    if status != SOURCE_POINTER_COMPONENT:
+        return []
+    components = localization.get("components") or []
+    if len(components) != 1:
+        return []
+    component = components[0].get("bbox") if isinstance(components[0], Mapping) else None
+    if not component or len(component) != 4:
+        return []
+    return [
+        dict(record)
+        for record in records
+        if _footprint_matches_component(record, component)
+    ]
+
+
 def _bind_cross_view_relationships(
     annotations: Sequence[DimensionAnnotation],
     callouts: Sequence[Any],
     *,
     page_identity: Mapping[str, Any] | None = None,
+    geometry: Sequence[Any] | None = None,
+    spatial_index: Any = None,
+    views: Sequence[Any] = (),
+    page_width: float | None = None,
+    page_height: float | None = None,
 ) -> tuple[list[DimensionAnnotation], list[dict[str, Any]]]:
     """Attach admitted printed-callout evidence to stage-E annotations.
 
-    The callout admits a view relationship. The target view must reduce to one
-    component instance. A source-view subject is admitted only when it is a
-    stage-E record in the source view and its evidence is localized at the
-    callout pointer. Without it, the view/component relationship is still
-    recorded truthfully and the property pair is explicitly withheld.
+    GENERALIZATION-4F first localizes the callout's native pointer to source
+    drawing geometry. The result separates four facts that must never be
+    conflated:
+
+    * the printed view relationship (source view -> target view);
+    * what the source pointer actually reaches (component or region);
+    * the single target component instance localized by the target view;
+    * a same-instance property correspondence across the two views.
+
+    A view reference alone never proves that every object in the referenced
+    detail is the object at the pointer. A region/assembly relationship is
+    recorded truthfully; it never admits a subject property pair.
 
     A same-subject correspondence additionally requires native printed sheet
     identity. A filename-only, OCR-only, conflicting or missing page identity
@@ -2929,6 +3022,9 @@ def _bind_cross_view_relationships(
 
     if not callouts:
         return list(annotations), []
+    views_by_key = {
+        str(getattr(view, "view_key", "") or ""): view for view in (views or ())
+    }
     by_view: dict[str, list[dict[str, Any]]] = {}
     for annotation in annotations:
         if not annotation.view_key:
@@ -2944,7 +3040,42 @@ def _bind_cross_view_relationships(
             continue
         target_key = str(getattr(callout, "target_view_key", "") or "")
         source_key = str(getattr(callout, "source_view_key", "") or "")
+        # GENERALIZATION-4F: localize the pointer to real source drawing
+        # geometry before any subject claim. The callout's own balloon strokes
+        # are excluded inside the localizer.
+        localization: dict[str, Any] | None = None
+        if spatial_index is not None or geometry:
+            source_view = views_by_key.get(source_key)
+            localization = localize_source_pointer(
+                pointer_tip=getattr(callout, "pointer_tip", None),
+                pointer_segments=getattr(callout, "pointer_segments", ()) or (),
+                label_bbox=getattr(callout, "label_bbox", None),
+                source_view_key=source_key or None,
+                source_view_basis=getattr(callout, "source_view_basis", None),
+                source_view_region=(
+                    getattr(source_view, "region", None)
+                    if source_view is not None
+                    else None
+                ),
+                geometry=geometry,
+                index=spatial_index,
+                page_width=page_width,
+                page_height=page_height,
+            )
         target_subjects = by_view.get(target_key, [])
+        source_pool = by_view.get(source_key, [])
+        if localization is not None:
+            source_subjects = _source_subjects_for_localization(
+                source_pool, localization
+            )
+        else:
+            source_subjects = [
+                record
+                for record in source_pool
+                if _record_near_callout_pointer(
+                    record, getattr(callout, "pointer_tip", None)
+                )
+            ]
         if not target_subjects:
             relationships.append(
                 {
@@ -2957,19 +3088,13 @@ def _bind_cross_view_relationships(
                             "the printed callout admits the view relationship, but "
                             "the target view has no admitted stage-E subject"
                         ),
+                        "source_pointer_localization": localization,
                         "comparison_admitted": False,
                     },
                     "target_annotation_keys": [],
                 }
             )
             continue
-        source_subjects = [
-            record
-            for record in by_view.get(source_key, [])
-            if _record_near_callout_pointer(
-                record, getattr(callout, "pointer_tip", None)
-            )
-        ]
         payload = cross_view_correspondence_payload(
             callout={
                 **callout.to_dict(),
@@ -2978,16 +3103,20 @@ def _bind_cross_view_relationships(
             },
             target_subjects=target_subjects,
             source_subjects=source_subjects,
+            source_pointer=localization,
         )
         identity_authority = str(
             (page_identity or {}).get("authority") or ""
         )
-        if identity_authority != "native_printed":
+        if identity_authority != "native_printed" and payload.get("qualified"):
             # A printed view relationship does not require the sheet number, but
             # a *same-subject* property correspondence does. A filename-only,
             # OCR-supported, ambiguous or missing sheet identity is recorded as
-            # an explicit blocker instead of being silently promoted.
+            # an explicit blocker instead of being silently promoted. A
+            # region/assembly relationship does not claim a subject and is not
+            # downgraded by this gate.
             payload["qualified"] = False
+            payload["correspondence_admitted"] = False
             payload["status"] = "withheld_page_identity_authority_unproven"
             payload["reason"] = (
                 "the printed callout admits the view relationship, but the page "
@@ -3051,6 +3180,13 @@ def _bind_cross_view_relationships(
             ),
             "subject_correspondence_admitted": bool(
                 (payload.get("subject_correspondence") or {}).get("admitted")
+            ),
+            "region_correspondence_admitted": bool(
+                payload.get("region_correspondence_admitted")
+            ),
+            "correspondence_scope": payload.get("correspondence_scope"),
+            "source_pointer_status": (
+                (payload.get("source_pointer_localization") or {}).get("status")
             ),
             "comparison_admitted": False,
         }
@@ -4169,6 +4305,11 @@ def detect_dimension_annotations(
             "identifier_source": drawing_identity_source,
             "agreement": drawing_identity_agreement,
         },
+        geometry=geometry_items,
+        spatial_index=index,
+        views=view_detection.views,
+        page_width=page_width,
+        page_height=page_height,
     )
 
     unique_annotations = {item.annotation_key: item for item in annotations}

@@ -329,5 +329,7 @@ def test_stage_d_requires_terminations_to_bound_the_recorded_span():
 
 
 def test_versions_mark_the_new_layer():
-    assert DIMENSION_ANNOTATION_VERSION == "2.13.0"
-    assert INDEX_RULE_VERSION == "2.9.9"
+    # GENERALIZATION-4F advanced the annotation evidence layer and re-queued
+    # indexes for source-pointer localization; the G4D leader rule is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
+    assert INDEX_RULE_VERSION == "2.9.10"

@@ -384,7 +384,9 @@ def test_dimension_connecting_two_views_is_not_recovered():
 
 
 def test_annotation_version_marks_the_new_evidence_layer():
-    assert DIMENSION_ANNOTATION_VERSION == "2.13.0"
+    # GENERALIZATION-4F advanced the additive evidence layer with source-pointer
+    # localization; the G4C stage-D subject evidence is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
 
 
 # ---------------------------------------------------------------------------

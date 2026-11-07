@@ -1,0 +1,200 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4F source-pointer localization and cross-view engineering correspondence on the preserved generalization-1 real corpus",
+  "recorded_at": "2026-11-07",
+  "baseline": {
+    "name": "GENERALIZATION-4E documented real-corpus baseline",
+    "annotations": 2453,
+    "supported": 82,
+    "views": 496,
+    "local_callout_references": 5,
+    "stage_f_view_relationships_admitted": 5,
+    "stage_f_target_annotations_withheld": 2,
+    "stage_f_region_or_assembly": 0,
+    "stage_f_same_subject": 0,
+    "comparisons": 1,
+    "equal": 1,
+    "different": 0,
+    "findings": 0,
+    "note": "The two withheld target annotations are the two F.3 plate extents; the other three callouts have no admitted target stage-E subject."
+  },
+  "after": {
+    "annotations": 2453,
+    "supported": 82,
+    "ambiguous": 536,
+    "observed": 1610,
+    "refused": 220,
+    "views": 496,
+    "local_callout_references": 5,
+    "local_callout_markers": 5,
+    "comparisons": 1,
+    "equal": 1,
+    "different": 0,
+    "findings": 0,
+    "stage_A": 1835,
+    "stage_B": 361,
+    "stage_C": 175,
+    "stage_D": 80,
+    "stage_E": 2,
+    "stage_f_not_applicable_no_semantic_subject": 2451,
+    "stage_f_region_or_assembly_correspondence_admitted": 2,
+    "stage_f_same_subject_correspondence_admitted": 0,
+    "stage_f_scope_region_or_assembly": 2,
+    "stage_f_scope_none": 2451,
+    "source_pointer_localized": 2,
+    "source_pointer_localized_region": 2,
+    "source_pointer_localized_component": 0,
+    "source_pointer_ambiguous": 0,
+    "source_pointer_unlocalized": 0,
+    "source_pointer_components_0": 2,
+    "g4a_duplicate_equality_preserved": true,
+    "g4a_equality_value_mm": 1445,
+    "delta_from_baseline": {
+      "withheld_target_annotations_resolved_to_region_level": 2,
+      "new_same_subject_admissions": 0,
+      "new_comparisons": 0,
+      "new_findings": 0,
+      "annotations_changed": 0,
+      "supported_changed": 0,
+      "views_changed": 0
+    }
+  },
+  "source_pointer_outcomes": {
+    "explicit_printed_view_references": 5,
+    "target_bearing_callouts": 1,
+    "target_bearing_callouts_with_persisted_localization": 1,
+    "correct_source_pointer_localizations": 2,
+    "incorrect_source_pointer_localizations": 0,
+    "region_level_localizations": 2,
+    "component_level_localizations": 0,
+    "ambiguous_localizations": 0,
+    "unlocalized_callouts": 0,
+    "callouts_without_a_target_subject": 3,
+    "callouts_without_a_target_subject_note": "B.1, F.1, F.2 and H.1 each have an admitted target view but no target stage-E component instance. Their source-pointer localization is computed for the view-relationship decision but is not attached to a target annotation, because no target annotation exists. They are not counted as subject correspondences."
+  },
+  "correctness_and_abstention": {
+    "qualified_target_correspondences": 1,
+    "qualified_component_level_relationships": 0,
+    "qualified_region_or_assembly_relationships": 1,
+    "stage_f_admissions": 2,
+    "false_stage_f_admissions": 0,
+    "false_same_instance_relationships": 0,
+    "correct_abstentions": 1,
+    "correct_abstention_reason": "the pointer localizes a gable post/base connection; the target detail's admitted component is a different flat-steel-plate type, and no source component designation or property exists at the pointer",
+    "missed_independently_labelled_opportunities": 0,
+    "missed_opportunity_note": "the preserved corpus contains no real callout whose pointer targets a component that is also independently labelled and dimensioned in the target detail",
+    "competing_candidates_preserved": true,
+    "printed_value_used_for_any_localization_or_correspondence": false
+  },
+  "comparison_ready_pairs": {
+    "pairs_with_a_compatible_property_on_both_sides": 0,
+    "correctly_admitted_comparisons": 0,
+    "false_comparisons": 0,
+    "comparison_note": "G4F does not create a new comparison. The existing V1 comparison path, the G4A duplicate equality and the human-review state are unchanged."
+  },
+  "transfer": {
+    "real_families_with_printed_dotted_detail_labels": 1,
+    "real_families_with_admitted_local_callouts": 1,
+    "real_families_with_a_same_subject_callout": 0,
+    "synthetic_production_pipeline_cases": 24,
+    "synthetic_test_file": "bim_review_engine/tests/test_generalization_4f_source_pointer.py",
+    "negative_cases_covered": [
+      "pointer inside one closed component",
+      "pointer on an open drawing line (region)",
+      "pointer in empty space (refused)",
+      "pointer between competing components (ambiguous)",
+      "callout's own leader excluded",
+      "contiguous collinear leader strokes excluded",
+      "double-line drafting collapsed to one component",
+      "nested but distinct footprints stay competing",
+      "missing pointer refused",
+      "value-blind and frame-stable localization",
+      "region localization admits region not subject",
+      "unlocalized pointer withholds the region relationship",
+      "competing source components withheld",
+      "same-type component admitted without a comparison",
+      "different component types are not the same instance",
+      "same type but different direction withholds the property pair",
+      "nearby unrelated source subject not promoted",
+      "no native contact records an explicit refusal"
+    ],
+    "statement": "Cross-family transfer of the localization rule is proven by the synthetic production-pipeline scenes and by the source rule. It is not claimed from a second real family."
+  },
+  "runtime_and_memory": {
+    "measurement": "re-index + detect of all 19 preserved families on disposable copies",
+    "wall_seconds": 123.41,
+    "peak_tracemalloc_mb": 39.97,
+    "target_family": {
+      "case": "case-USK24030047",
+      "index_wall_s": 10.46,
+      "detect_wall_s": 0.32
+    },
+    "callout_localization_cost": "one bounded local SpatialIndex and connected-component pass per admitted callout, within the existing per-page annotation detection; no additional page render, provider call or OCR inference"
+  },
+  "regression_verification": {
+    "isolated_python_suite": {
+      "files": 253,
+      "passed": 3027,
+      "skipped": 9,
+      "failed": 4,
+      "crashed_files": 0,
+      "timed_out_files": 0,
+      "known_baseline_failures": [
+        "tests/test_detection.py::test_package_has_no_network_or_ai_imports (run_liveness.py: socket)",
+        "tests/test_real_drawing_verkis_regression.py::test_merged_ocr_verkis_label_recovers_project_metadata",
+        "tests/test_real_drawing_verkis_regression.py::test_rotated_ocr_verkis_rows_use_mirrored_reading_frame"
+      ],
+      "load_dependent_failure": "tests/test_stage4c2_worker_pilot.py::test_worker_counts_are_engineering_equivalent_and_provider_work_is_not_duplicated (max_active >= 2 observation); correctness assertions passed and the file passes 12/12 in isolation",
+      "skipped_exit5_files_note": "the five real/OCR qualification files that exit 5 report '1 skipped' and are not failures"
+    },
+    "desktop": "typecheck passed; layout 146/146; analysis, analysis-copy and assistant-context contracts passed",
+    "rust": "173 unit + 3 integration passed (1 ignored)",
+    "packaging": "installer-hook, release-publish and qualification contracts passed",
+    "focused_python": "185 passed (G4A-G4F, dimension, spatial, view-reference, CORE-Q1/Q2/Q3/Q6/Q7); 78 passed after the version-pin updates"
+  },
+  "native_ui_verification": {
+    "application": "actual source Tauri/WebView2 debug app (`npm run tauri dev`)",
+    "isolation": {
+      "BIM_APP_ROOT": "%TEMP%\\kilo\\generalization_4f\\gui\\app",
+      "BIM_ENGINE_DATA_ROOT": "%TEMP%\\kilo\\generalization_4f\\gui\\engine",
+      "WEBVIEW2_USER_DATA_FOLDER": "%TEMP%\\kilo\\generalization_4f\\gui\\webview2",
+      "webview2_debugging_port": 9336,
+      "verified_target_url": "http://127.0.0.1:1420/",
+      "main_user_data_untouched": true
+    },
+    "journeys": {
+      "production_pipeline_built_the_real_family": true,
+      "results_and_view_reference_inspector_opened": true,
+      "printed_F3_callout_selected": true,
+      "target_view_resolved_to_detail_F3": true,
+      "source_and_target_pdf_panes_rendered": true,
+      "evidence_markers_present_on_both_panes": true,
+      "source_pointer_status_shown": "Svæði / samsetning · Fjöldi eininga: 0",
+      "stage_f_status_shown": "Svæðis-/samsetningartengsl",
+      "truthful_refusal_shown": "Samanburður: Hafnað",
+      "deterministic_assistant_comparison_answer": "Engir samanburðir eru skráðir í gildandi niðurstöðu. Samanburðir í gildi: 0",
+      "project_switch_isolation": "G4F Isolation Control showed 0 view links and no F.3 evidence",
+      "restart_persistence": "the F.3 region/assembly evidence remained after an app restart",
+      "both_production_reports_built": true
+    },
+    "report_builders": {
+      "management_pages": 4,
+      "management_bytes": 117094,
+      "detailed_pages": 5,
+      "detailed_bytes": 143252,
+      "native_save_as_dialog_automated": false
+    },
+    "provider_requests": 0,
+    "console_error_capture": "the CDP evaluations returned no exceptionDetails; a separate full console/page/resource error capture was not performed"
+  },
+  "limitations": [
+    "The preserved corpus supplies only one real family with dotted detail labels; no real family supplies a callout whose pointer targets a component independently labelled in the target detail, so no real same-subject stage-F relationship is admitted.",
+    "The F.3 pointer reaches a drawn member band that the existing closed-rectangle detector does not qualify as a closed component; the result is region/assembly context, not a component identity.",
+    "The source view region for F.3 is a title/scale declaration anchor, not a drawing-area frame; the pointer-localized geometric region is the evidence that bridges the gap.",
+    "Callouts without a target stage-E subject (B.1, F.1, F.2, H.1) do not persist their source-pointer localization on an annotation because no target annotation exists; their view relationship remains persisted and truthful.",
+    "G4F does not wire a stage-F relationship into a new comparison. No new comparison is justified by the real evidence.",
+    "The native Save As dialog was not automated; both reports were rendered by the production builders on a disposable copy of the isolated run.",
+    "The actual installed/frozen 0.9.5 application, MAIN data, the USB copy and the release channel were not touched."
+  ],
+  "next_highest_value_engineering_improvement": "Close the remaining value-independent subject gap in the local repair family: a pointer that reaches a drawn member band should be able to bind that member as a component when the band is bounded by two long parallel native strokes and closed by real transverse strokes, without using the printed value. That would turn the F.3 region-level result into an explicit different-component refusal (post vs plate) and would let a future same-subject callout be proven rather than withheld. It must remain value-blind, must preserve competing-candidate refusals and must never admit a comparison by proximity alone."
+}

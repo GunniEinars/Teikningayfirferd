@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "64dc3a8e2c1d99e76a4e519a3e809df2fde7bed1ce75865304b21d9171c169d1",
+    "bim_engine/constants.py": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -583,6 +583,17 @@
       "old_sha256": "eecc26751708ee1b2121b60f31d42990f73220ff82c4522d5e238b072f5ff3b7",
       "new_sha256": "8334687a77b881276195183601ad970e3fb42f5c6969f567e562d6397c8b2692",
       "reason": "Termination-anchor ranking and the leader-connected component designation subject rule change persisted dimension annotations, so existing indexes must re-queue. Only the mutable Phase 5H constants.py registry hash was refreshed; frozen Phase 5F/5G artifacts and the 11/16 result are unchanged."
+    },
+    {
+      "date": "2026-11-07",
+      "slice": "GENERALIZATION-4F",
+      "file": "bim_engine/constants.py",
+      "field": "INDEX_RULE_VERSION",
+      "old_value": "2.9.9",
+      "new_value": "2.9.10",
+      "old_sha256": "64dc3a8e2c1d99e76a4e519a3e809df2fde7bed1ce75865304b21d9171c169d1",
+      "new_sha256": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
+      "reason": "GENERALIZATION-4F localizes a printed callout's native pointer to source drawing geometry and persists region/assembly versus same-instance stage-F evidence. Existing indexes must re-queue so the new source-pointer evidence is rebuilt. Only the mutable Phase 5H constants.py registry hash changed; frozen Phase 5F/5G artifacts and the 11/16 result are unchanged."
     }
   ],
   "code_registry_rebaselined_generalization_4d_leader_component": {

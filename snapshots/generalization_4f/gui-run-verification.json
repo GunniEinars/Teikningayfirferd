@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "production review contract, view-reference projection and both report builders on the isolated G4F GUI run",
+  "run_id": "run-20261107-174018-e5dca35b",
+  "findings_total": null,
+  "comparisons_total": null,
+  "comparisons_current": 0,
+  "engineering_rules": "complete",
+  "coverage_status": "partially_analyzed",
+  "view_reference_version": "view-reference/1.3.0",
+  "f3": {
+    "relationship_status": "admitted",
+    "comparison_status": "refused",
+    "stage_f_status": "region_or_assembly_correspondence_admitted",
+    "stage_f_qualified": false,
+    "stage_f_scope": "region_or_assembly",
+    "stage_f_region_admitted": true,
+    "stage_f_correspondence_admitted": false,
+    "source_pointer_status": "localized_region",
+    "source_pointer_component_count": 0
+  },
+  "provider_accounting": {
+    "available": true,
+    "scope": "v1_visual_runs",
+    "provider_rows": [],
+    "provider_names": [],
+    "configured": false,
+    "attempted_external": false,
+    "used_external": false,
+    "external_provider_responses": 0,
+    "external_ok_responses": 0,
+    "external_parsed_ok_responses": 0,
+    "http_status_counts": {},
+    "local_refused_provider_responses": 0,
+    "scripted_provider_responses": 0,
+    "unclassified_provider_responses": 0,
+    "total_provider_responses": 0
+  },
+  "management_report": {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4f\\report-check\\management.pdf",
+    "pages": 4,
+    "bytes": 117094
+  },
+  "detailed_report": {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4f\\report-check\\detailed.pdf",
+    "pages": 5,
+    "bytes": 143252
+  },
+  "stage_f_evidence_surfaced_as_finding_or_comparison": false,
+  "native_report_save_dialog_automated": false
+}

@@ -743,9 +743,10 @@ def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
     # view-reference binding and embedded link identity versions are unchanged.
     assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.15.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
-    # The relationship/admission vocabulary is unchanged in this slice, so the
-    # embedded link identity version is not bumped.
-    assert VIEW_REFERENCE_VERSION == "view-reference/1.2.0"
+    # GENERALIZATION-4F adds the read-only stage-F/source-pointer projection
+    # fields to the embedded link identity, so the view-reference version is
+    # bumped; the CORE-Q6 binding and subject-evidence versions are unchanged.
+    assert VIEW_REFERENCE_VERSION == "view-reference/1.3.0"
     assert NATIVE_SUBJECT_EVIDENCE_VERSION == "1.0.0"
     assert VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION == "1.0.0"
     assert VIEW_REFERENCE_SCOPE == "cross_drawing_view_reference"

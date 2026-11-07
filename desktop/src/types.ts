@@ -779,6 +779,24 @@ export interface ViewReferenceLinkRecord {
   identity_scope: string;
   reciprocal_view_link: boolean;
   reciprocal_page_reference: boolean;
+  /**
+   * GENERALIZATION-4F read-only source-pointer / stage-F evidence. A region or
+   * assembly relationship is not a same-instance subject and never a comparison.
+   */
+  stage_f?: {
+    status: string;
+    qualified: boolean;
+    correspondence_scope: string | null;
+    region_correspondence_admitted: boolean;
+    correspondence_admitted: boolean;
+    reason: string | null;
+    source_pointer: {
+      status: string;
+      region_bbox: [number, number, number, number] | null;
+      component_count: number | null;
+      reason: string | null;
+    } | null;
+  } | null;
 }
 
 export interface ViewReferenceGroup {

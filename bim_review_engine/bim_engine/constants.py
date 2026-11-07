@@ -143,7 +143,12 @@ SCHEMA_VERSION = 18
 # bounded leader-connected component-designation rule. Existing indexes must
 # re-queue so persisted termination evidence and stage-E subjects are rebuilt
 # under the corrected rule. No schema, comparator, provider or OCR-model change.
-INDEX_RULE_VERSION = "2.9.9"
+# 2.9.10 re-queues pages for GENERALIZATION-4F: an admitted printed callout's
+# native pointer is localized to source drawing geometry, and persisted stage-F
+# evidence distinguishes region/assembly context from a same-instance subject.
+# Existing indexes must re-queue so the source-pointer evidence is rebuilt; no
+# schema, comparator, provider, OCR-model or installed-data change.
+INDEX_RULE_VERSION = "2.9.10"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

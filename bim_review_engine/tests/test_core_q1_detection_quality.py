@@ -235,7 +235,9 @@ def test_annotation_version_records_the_rule_change():
     # the printed-mark ambiguity rule; CORE-Q3 keeps both and adds the
     # contextual view-label role; CORE-Q4 keeps all of them and adds the
     # geometric footprint-candidate rule, so the version only moves forward.
-    assert DIMENSION_ANNOTATION_VERSION == "2.13.0"
+    # GENERALIZATION-4F advanced the additive evidence layer (2.14.0) with
+    # source-pointer localization; the CORE-Q1 span correction is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
 
 
 # ---------------------------------------------------------------------------

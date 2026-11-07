@@ -42,8 +42,9 @@ from .dimension_annotations import DIMENSION_ANNOTATION_VERSION
 from .drawing_views import VIEW_DETECTION_VERSION
 from .printed_callouts import LOCAL_CALLOUT_METHOD
 from .profiles import norm_identifier
+from .source_pointer import SOURCE_POINTER_VERSION
 
-VIEW_REFERENCE_VERSION = "view-reference/1.2.0"
+VIEW_REFERENCE_VERSION = "view-reference/1.3.0"
 #: Behavioural version of the additive, read-only native-subject evidence layer
 #: (CORE-Q6). The relationship admission vocabulary is intentionally unchanged,
 #: so this version stays local to the projection and is not embedded in
@@ -431,6 +432,20 @@ class ViewReferenceLink:
     native_subject_status: str = INSUFFICIENT_EVIDENCE
     native_subject_reason: str | None = None
     native_subject_authority: str = NATIVE_SUBJECT_AUTHORITY
+    # GENERALIZATION-4F additive read-only source-pointer / stage-F evidence.
+    # These describe what the callout's native pointer reaches in the source
+    # view and whether the stage-F correspondence is region-level or a full
+    # same-instance property correspondence. They are never a comparison.
+    stage_f_status: str | None = None
+    stage_f_qualified: bool = False
+    stage_f_scope: str | None = None
+    stage_f_region_admitted: bool = False
+    stage_f_correspondence_admitted: bool = False
+    stage_f_reason: str | None = None
+    source_pointer_status: str | None = None
+    source_pointer_region_bbox: tuple[float, float, float, float] | None = None
+    source_pointer_component_count: int | None = None
+    source_pointer_reason: str | None = None
 
     @property
     def admitted(self) -> bool:
@@ -496,6 +511,34 @@ class ViewReferenceLink:
             "native_source_subjects": list(self.native_source_subjects),
             "native_target_subjects": list(self.native_target_subjects),
             "native_subject_matches": list(self.native_subject_matches),
+            # GENERALIZATION-4F: source-pointer localization and stage-F scope.
+            # A region/assembly relationship is not a same-instance subject.
+            "stage_f": (
+                {
+                    "status": self.stage_f_status,
+                    "qualified": self.stage_f_qualified,
+                    "correspondence_scope": self.stage_f_scope,
+                    "region_correspondence_admitted": self.stage_f_region_admitted,
+                    "correspondence_admitted": self.stage_f_correspondence_admitted,
+                    "reason": self.stage_f_reason,
+                    "source_pointer": (
+                        {
+                            "status": self.source_pointer_status,
+                            "region_bbox": (
+                                list(self.source_pointer_region_bbox)
+                                if self.source_pointer_region_bbox
+                                else None
+                            ),
+                            "component_count": self.source_pointer_component_count,
+                            "reason": self.source_pointer_reason,
+                        }
+                        if self.source_pointer_status
+                        else None
+                    ),
+                }
+                if self.stage_f_status
+                else None
+            ),
         }
 
 
@@ -1467,6 +1510,44 @@ def _target_candidates_for(
     return tuple(out)
 
 
+def _stage_f_index(
+    annotations: Sequence[Any],
+) -> dict[tuple[str, str, str, str], dict[str, Any]]:
+    """Index persisted stage-F callout evidence by page/source/target/label.
+
+    The stage-F payload is persisted inside each target annotation's
+    ``geometric_subject`` evidence by the annotation detector. This read-only
+    index lets the view-reference projection surface what the callout pointer
+    actually localized without re-running detection or guessing.
+    """
+
+    index: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    for annotation in annotations or ():
+        # ``Database.get_dimension_annotations`` returns the decoded ``evidence``
+        # object; a raw SQL row exposes ``evidence_json`` instead. Accept both.
+        evidence = _value(annotation, "evidence")
+        if evidence is None:
+            evidence = _json_value(annotation, "evidence_json")
+        if not isinstance(evidence, Mapping):
+            continue
+        subject = evidence.get("geometric_subject")
+        if not isinstance(subject, Mapping):
+            continue
+        payload = subject.get("cross_view_correspondence")
+        if not isinstance(payload, Mapping):
+            continue
+        relationship = payload.get("view_relationship")
+        if not isinstance(relationship, Mapping):
+            continue
+        source = str(relationship.get("source_view_key") or "")
+        target = str(relationship.get("target_view_key") or "")
+        label = normalize_label(relationship.get("label") or "")
+        page_uid = str(_value(annotation, "page_uid") or "")
+        if source and target and label:
+            index[(page_uid, source, target, label)] = dict(payload)
+    return index
+
+
 def build_view_reference_projection(
     *,
     run_id: str,
@@ -1482,6 +1563,7 @@ def build_view_reference_projection(
     require_current_versions: bool = False,
 ) -> ViewReferenceProjection:
     views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
+    stage_f_index = _stage_f_index(annotations)
     markers_by_page: dict[str, list[Any]] = {}
     for marker in markers:
         markers_by_page.setdefault(str(marker["page_uid"]), []).append(marker)
@@ -1568,6 +1650,8 @@ def build_view_reference_projection(
         "value_independent_subject_identity": (
             VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION
         ),
+        "source_pointer": SOURCE_POINTER_VERSION,
+        "stage_f_annotations_indexed": len(stage_f_index),
     }
     identity_by_page = _identity_map(identities)
     annotation_subjects = subject_observations_from_annotations(views_by_page, annotations)
@@ -1803,6 +1887,35 @@ def build_view_reference_projection(
             relationship_basis = "printed_callout_and_unique_target_view_label"
             refusal_reason = None
 
+        # GENERALIZATION-4F: surface the persisted stage-F evidence for a local
+        # callout. The payload already separates the printed view relationship,
+        # the source-pointer localization and any subject correspondence; the
+        # projection only reads it and never upgrades it.
+        stage_f_payload: dict[str, Any] | None = None
+        if is_local_callout and source_view is not None and target_view is not None:
+            stage_f_payload = stage_f_index.get(
+                (
+                    str(source_page_uid or ""),
+                    str(source_view.view_key or ""),
+                    str(target_view.view_key or ""),
+                    normalize_label(marker_label or ""),
+                )
+            )
+        source_pointer_payload = (
+            stage_f_payload.get("source_pointer_localization")
+            if isinstance(stage_f_payload, Mapping)
+            and isinstance(stage_f_payload.get("source_pointer_localization"), Mapping)
+            else {}
+        )
+        source_pointer_region = source_pointer_payload.get("region_bbox")
+        source_pointer_region_bbox = (
+            tuple(float(value) for value in source_pointer_region)
+            if isinstance(source_pointer_region, Sequence)
+            and not isinstance(source_pointer_region, (str, bytes))
+            and len(source_pointer_region) == 4
+            else None
+        )
+
         native_source_pool = (
             tuple(native_by_view.get((source_page_uid, source_view.view_key), ()))
             if source_view
@@ -1951,6 +2064,58 @@ def build_view_reference_projection(
                 native_subject_matches=tuple(native_matches),
                 native_subject_status=native_subject_status,
                 native_subject_reason=native_subject_reason,
+                stage_f_status=(
+                    str(stage_f_payload.get("status"))
+                    if isinstance(stage_f_payload, Mapping)
+                    and stage_f_payload.get("status")
+                    else None
+                ),
+                stage_f_qualified=(
+                    bool(stage_f_payload.get("qualified"))
+                    if isinstance(stage_f_payload, Mapping)
+                    else False
+                ),
+                stage_f_scope=(
+                    str(stage_f_payload.get("correspondence_scope"))
+                    if isinstance(stage_f_payload, Mapping)
+                    and stage_f_payload.get("correspondence_scope")
+                    else None
+                ),
+                stage_f_region_admitted=(
+                    bool(stage_f_payload.get("region_correspondence_admitted"))
+                    if isinstance(stage_f_payload, Mapping)
+                    else False
+                ),
+                stage_f_correspondence_admitted=(
+                    bool(stage_f_payload.get("correspondence_admitted"))
+                    if isinstance(stage_f_payload, Mapping)
+                    else False
+                ),
+                stage_f_reason=(
+                    str(stage_f_payload.get("reason"))
+                    if isinstance(stage_f_payload, Mapping)
+                    and stage_f_payload.get("reason")
+                    else None
+                ),
+                source_pointer_status=(
+                    str(source_pointer_payload.get("status"))
+                    if isinstance(source_pointer_payload, Mapping)
+                    and source_pointer_payload.get("status")
+                    else None
+                ),
+                source_pointer_region_bbox=source_pointer_region_bbox,
+                source_pointer_component_count=(
+                    int(source_pointer_payload.get("component_count"))
+                    if isinstance(source_pointer_payload, Mapping)
+                    and source_pointer_payload.get("component_count") is not None
+                    else None
+                ),
+                source_pointer_reason=(
+                    str(source_pointer_payload.get("reason"))
+                    if isinstance(source_pointer_payload, Mapping)
+                    and source_pointer_payload.get("reason")
+                    else None
+                ),
             )
         )
 

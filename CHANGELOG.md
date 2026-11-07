@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4F - SOURCE-POINTER SUBJECT LOCALIZATION (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4F_SOURCE_TARGET_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4F_GROUND_TRUTH.json`,
+`GENERALIZATION_4F_CORRESPONDENCE_EVIDENCE.json`, `snapshots/generalization_4f/`.
+
+- Adds a value-blind source-pointer localizer (`bim_engine/source_pointer.py`,
+  `SOURCE_POINTER_VERSION` 1.0.0) for admitted printed callouts. The callout's own
+  leader is excluded by exact and collinear-contiguous identity; a pointer inside
+  one closed native component is `localized_component`, more than one is
+  `ambiguous_source_components`, native geometry without a single closed
+  footprint is `localized_region` (region/assembly context), and no contact
+  within 6 pt is `pointer_not_on_native_geometry`. A nearest element is never
+  chosen by proximity alone.
+- Separates four facts in the existing stage-F payload: the printed view
+  relationship, the source-pointer localization, the target view's single
+  component instance, and a same-instance property correspondence. A source
+  stage-E subject is considered only when its persisted footprint is the
+  pointer-localized component (IoU >= 0.5 or coverage >= 0.7; a text bbox is
+  never used). A region/assembly localization admits only
+  `region_or_assembly_correspondence_admitted`; subject identity and comparison
+  stay false, and the native page-identity gate applies only to a claimed
+  subject-level correspondence.
+- The read-only projection (`view-reference/1.3.0`), the bridge custom link
+  record, the Results view-reference inspector and the DEV dimension inspector
+  expose the stage-F scope and source-pointer status. A region relationship is
+  never displayed as same-instance identity.
+- Real corpus (19 families / 469 pages / 2,453 annotations / 496 views / 5
+  callouts): the two F.3 target annotations move from withheld to
+  **region/assembly correspondence** with a real source-pointer localization
+  (pointer 2.98 pt from the nearest native drawing stroke; 0.045 pt from its own
+  excluded leader; no closed component in the local group). 0 same-subject
+  admissions, 0 new comparisons, 0 findings; the G4A `1445 mm` equality is
+  preserved. The other four callouts have no target stage-E subject and remain
+  view relationships only.
+- `INDEX_RULE_VERSION` 2.9.9 -> 2.9.10, `DIMENSION_ANNOTATION_VERSION` 2.13.0 ->
+  2.14.0, `SUBJECT_BINDING_VERSION` / `EVIDENCE_STAGE_VERSION` 1.2.0 -> 1.3.0,
+  `VIEW_REFERENCE_VERSION` view-reference/1.2.0 -> 1.3.0; `PRINTED_CALLOUT_VERSION`
+  1.0.0, contract 1.35.0 and schema v18 unchanged. The mutable Phase 5H/5I
+  registry was re-baselined through the logged mechanism.
+- 24 synthetic production-pipeline tests; focused Python 185 + 78 passed; desktop
+  typecheck and 146/146 layout; Rust 173 + 3 (1 ignored); packaging contracts;
+  isolated full Python suite with the three known baseline failures only. The
+  actual source Tauri/WebView2 app showed the F.3 source-pointer/region status, a
+  truthful comparison refusal, a 0-comparison assistant answer, project
+  isolation, restart persistence and both report builders; native Save As was
+  not automated. No real family supplies a value-independent same-subject
+  callout, so region/assembly is the highest defensible real stage.
+
 ## GENERALIZATION-4E - PRINTED CROSS-VIEW CORRESPONDENCE (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4E_CROSS_VIEW_ACCEPTANCE.md`; evidence:

@@ -1089,6 +1089,41 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "identity_scope": link.identity_scope,
                 "reciprocal_view_link": link.reciprocal_view_link,
                 "reciprocal_page_reference": link.reciprocal_page_reference,
+                # GENERALIZATION-4F: source-pointer localization and the
+                # stage-F correspondence scope. A region/assembly relationship
+                # is never presented as a same-instance subject or comparison.
+                "stage_f": (
+                    {
+                        "status": link.stage_f_status,
+                        "qualified": link.stage_f_qualified,
+                        "correspondence_scope": link.stage_f_scope,
+                        "region_correspondence_admitted": (
+                            link.stage_f_region_admitted
+                        ),
+                        "correspondence_admitted": (
+                            link.stage_f_correspondence_admitted
+                        ),
+                        "reason": link.stage_f_reason,
+                        "source_pointer": (
+                            {
+                                "status": link.source_pointer_status,
+                                "region_bbox": (
+                                    list(link.source_pointer_region_bbox)
+                                    if link.source_pointer_region_bbox
+                                    else None
+                                ),
+                                "component_count": (
+                                    link.source_pointer_component_count
+                                ),
+                                "reason": link.source_pointer_reason,
+                            }
+                            if link.source_pointer_status
+                            else None
+                        ),
+                    }
+                    if link.stage_f_status
+                    else None
+                ),
             }
             links.append(record)
             group["links"].append(record)

@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4F source-pointer localization and stage-F correspondence ground truth on the preserved generalization-1 real corpus",
+  "recorded_at": "2026-11-07",
+  "review_method": {
+    "implementer": "source audit, bridge/contract replay, disposable-copy re-index and visual inspection by the implementing agent",
+    "independent_human_review": false,
+    "statement": "The interpretation below is grounded in the real persisted native text/vector evidence and display-oriented rendered source-page crops. It is a development-level classification, NOT an independent human or organizational certification.",
+    "visual_review": [
+      "the F.3 callout bubble, native leader and gable-base region at 6x display-oriented rendering",
+      "the F.3 detail (SNIÐ F.3, 1:10) base-plate assembly at 6x rendering",
+      "the complete rotated sheet at 2x rendering"
+    ],
+    "source_audit": "The five printed callouts, their source/target view headings, native balloon strokes, pointer endpoints and the two stage-E component extents were replayed from the persisted DB on a disposable copy. The other four callout targets were checked to have no admitted stage-E subject; they remain view relationships only.",
+    "not_visually_reviewed": "The B.1, F.1, F.2 and H.1 pages were source-audited through persisted text/vector evidence but were not each visually inspected. They are reported as view relationships only."
+  },
+  "source_identity": {
+    "corpus": "generalization-1 preserved baseline",
+    "case": "case-USK24030047",
+    "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+    "source_file_size_bytes": 1622303,
+    "page_index": 3,
+    "page_uid_prefix": "b287f28d",
+    "page_rotation_degrees": 90,
+    "coordinate_frame": "stored CropBox frame (unrotated); the page is rotated 90 degrees for display",
+    "project_name_retained": false,
+    "client_name_retained": false,
+    "page_identity_authority": "native_printed",
+    "page_identity_source": "titleblock",
+    "page_identity_agreement": "titleblock_only"
+  },
+  "independent_denominators": {
+    "families": 19,
+    "pdf_files": 201,
+    "pages": 469,
+    "views": 496,
+    "annotations": 2453,
+    "supported": 82,
+    "stage_d": 80,
+    "stage_e": 2,
+    "local_callout_references": 5,
+    "local_callout_markers": 5,
+    "comparisons": 1,
+    "equal": 1,
+    "different": 0,
+    "findings": 0,
+    "g4a_duplicate_equality_preserved": true,
+    "g4a_equality_value_mm": 1445,
+    "note": "The family/file/page denominators are independently counted from the immutable originals. The view, annotation, stage and comparison denominators are engine-derived and reproduced on disposable copies, not independently hand-counted."
+  },
+  "source_pointer_ground_truth": [
+    {
+      "label": "F.3",
+      "page_index": 3,
+      "source_view_heading": "SNIÐ F",
+      "source_view_basis": "printed_callout_parent_view_label",
+      "source_view_region_basis": "declaration_anchor",
+      "callout_bbox_stored_pt": [579.2, 756.4, 616.9, 814.1],
+      "label_bbox_stored_pt": [579.2, 781.4, 592.4, 798.6],
+      "pointer_tip_stored_pt": [592.86, 756.42],
+      "pointer_leader_contact": {
+        "nearest_native_drawing_distance_pt": 2.98,
+        "contact_kind": "drawn member edge",
+        "contact_geometry": "the pointer tip lies inside a drawn narrow member band bounded by long parallel native strokes; the nearest non-callout stroke is the member edge",
+        "callout_ink_excluded": true,
+        "nearest_callout_ink_distance_pt": 0.045,
+        "note": "the callout's own leader is excluded by exact and collinear-contiguous stroke identity; without that exclusion the pointer would localize to its own balloon ink"
+      },
+      "targeted_source_region": {
+        "human_description": "the vertical gable post and its base connection immediately above the printed concrete-slab note in the SNIÐ F plan/section",
+        "candidate_components": [
+          "the drawn vertical gable post (narrow member band)",
+          "the concrete slab band at its foot",
+          "the base connection between them"
+        ],
+        "printed_component_designation_at_pointer": false,
+        "unique_component_identity_established": false,
+        "region_evidence_bbox_stored_pt": [290.94, 544.86, 832.56, 1003.74],
+        "region_segment_count": 53,
+        "closed_component_footprints_found": 0
+      }
+    }
+  ],
+  "target_ground_truth": {
+    "label": "F.3",
+    "target_view_heading": "SNIÐ F.3",
+    "target_view_scope_kind": "detail",
+    "target_local_scale": "1:10",
+    "target_component_type_label": "FLATSTÁL T=6MM",
+    "target_component_instance_properties_mm": [90, 200],
+    "target_component_instance_count": 1,
+    "target_component_footprint_stored_pt": [650.28, 459.66, 706.98, 485.22],
+    "target_heading_bbox_stored_pt": [567.29, 422.44, 581.1, 484.5],
+    "human_review": "the F.3 detail is a base-plate connection: a flat steel plate with an RHS post and anchor bolts. The printed 90 mm and 200 mm dimensions describe plate/connection extents."
+  },
+  "independent_same_subject_evidence": {
+    "same_physical_component_proven": false,
+    "same_engineering_property_proven": false,
+    "region_or_assembly_relationship_proven": true,
+    "statement": "The callout unambiguously applies the F.3 detail to the drawn gable-base region. The source pointer localizes the gable post/base connection, but no value-independent source component designation or type identity is printed at the pointer, and the target detail's admitted component is a different component type (flat steel plate). The shared view is therefore not evidence that the source post is the target plate.",
+    "comparable_property_exists_on_both_sides": false,
+    "comparable_property_reason": "the source pointer region carries no admitted stage-E dimension property; the target has 90 mm and 200 mm component extents but no matching source-side subject",
+    "printed_value_used_for_correspondence": false
+  },
+  "stage_f_outcome": {
+    "status": "region_or_assembly_correspondence_admitted",
+    "qualified": false,
+    "correspondence_scope": "region_or_assembly",
+    "region_correspondence_admitted": true,
+    "correspondence_admitted": false,
+    "source_pointer_status": "localized_region",
+    "comparison_admitted": false,
+    "exact_remaining_blocker": "no single value-independent source component instance of the target's type is bound to the pointer-localized component; the source region is a post/base connection, while the target detail's admitted instance is a flat steel plate"
+  },
+  "known_ambiguities": [
+    "the pointer tip is about 3 pt from the drawn member edge and about 56 pt above the concrete slab band in display orientation",
+    "the drawn member band is not recognized as a closed component by the existing closed-rectangle detector; it is recorded as region/assembly context",
+    "the declared source view region is a title/scale declaration anchor, not a drawing-area frame; the pointer-localized region is the actual geometric evidence",
+    "the F.3 target detail reduces to exactly one stage-E component instance; a second component type (RHS 70x70x4) is printed but is not an admitted stage-E instance",
+    "B.1, F.1, F.2 and H.1 have no admitted target stage-E subject, so they remain view relationships only"
+  ],
+  "negative_and_adversarial_evidence": {
+    "false_stage_f_subject_admissions": 0,
+    "false_same_instance_relationships": 0,
+    "false_comparisons": 0,
+    "false_findings": 0,
+    "real_callouts_refused": 0,
+    "synthetic_cases": {
+      "pointer_inside_closed_component_localizes_component": true,
+      "pointer_on_open_drawing_line_is_region": true,
+      "pointer_in_empty_space_is_refused": true,
+      "pointer_between_competing_components_is_ambiguous": true,
+      "callout_leader_excluded_from_localization": true,
+      "contiguous_collinear_leader_strokes_excluded": true,
+      "double_line_drafting_collapses_to_one_component": true,
+      "nested_distinct_footprints_are_competing": true,
+      "missing_pointer_is_explicit_refusal": true,
+      "localization_is_value_blind_and_frame_stable": true,
+      "region_localization_admits_region_not_subject": true,
+      "unlocalized_pointer_withholds_region": true,
+      "competing_source_components_withheld": true,
+      "same_type_component_admitted_without_comparison": true,
+      "different_component_types_not_same_instance": true,
+      "same_type_different_direction_withholds_pair": true,
+      "nearby_unrelated_source_subject_not_promoted": true,
+      "no_native_contact_records_refusal": true
+    }
+  },
+  "corpus_limitation": {
+    "families_with_printed_dotted_detail_labels": 1,
+    "families_with_admitted_local_callouts": 1,
+    "families_with_a_real_same_subject_callout": 0,
+    "unrelated_real_positive_family_found": false,
+    "statement": "The preserved 19-family corpus supplies one real family with dotted printed detail labels and native callout balloons. No real callout in that family supplies a value-independent same-subject source component. Cross-family transfer of the localization rule is proven by synthetic production-pipeline scenes and the source rule, not by a second real family."
+  }
+}
