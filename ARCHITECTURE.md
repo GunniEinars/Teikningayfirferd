@@ -3280,7 +3280,7 @@ that box as an exact location only for
 comparison anchor keeps its existing point/sheet-only contract.
 
 Real `case-USK23070155` (two archive submissions, identical 1445 mm geometry,
-Jaccard 0.9563, native printed `VK-04`) is admitted through the production
+Jaccard 0.9563, a native printed drawing number on both documents) is admitted through the production
 extract/index/detect path, persisted, displayed in the Tauri/WebView2 Results
 modal with exact evidence rectangles, reflected in both report kinds and
 answered by the deterministic assistant. The run reports 1 admitted pair, 5

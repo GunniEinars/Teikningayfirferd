@@ -91,7 +91,7 @@ def _seed_evidence(
     run_id: str,
     mapping: dict[str, str],
     *,
-    dates: tuple[str, ...] = ("08.03.2024", "15.09.2023"),
+    dates: tuple[str, ...] = ("01.01.2024", "02.01.2024"),
     project: tuple[str, ...] | None = None,
     title: tuple[str, ...] | None = None,
     value: tuple[float, ...] | None = None,
@@ -105,9 +105,9 @@ def _seed_evidence(
 ) -> None:
     rels = sorted(mapping)
     pages = [mapping[rel] for rel in rels]
-    project_values = project or tuple("23022 VK-04" for _ in pages)
+    project_values = project or tuple("SYNTH-PROJ" for _ in pages)
     title_values = title or tuple(
-        "SKJALAHEITI TEIKNINGAR | 23022 - SAME DRAWING" for _ in pages
+        "SKJALAHEITI TEIKNINGAR | SYNTH - SAME DRAWING" for _ in pages
     )
     values = value or tuple(1445.0 for _ in pages)
     offsets = geometry_offsets or tuple(0.0 for _ in pages)

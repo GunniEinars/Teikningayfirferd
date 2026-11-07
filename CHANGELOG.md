@@ -25,7 +25,7 @@ Record: `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`; evidence:
   Another submission date never establishes a formal revision or chronology.
 - Real archive `case-USK23070155` re-indexed and detected through production:
   two submissions of the same sheet, identical 1445 mm dimension geometry,
-  page-structure Jaccard 0.9563, equal native printed `VK-04`. One
+  page-structure Jaccard 0.9563, a native printed drawing number on both documents. One
   `comparable_equal` row persisted; Results shows both PDFs with exact native
   evidence rectangles; both report kinds and the deterministic assistant agree.
   The run reports 1 admitted pair, 5 truthful candidate refusals and 7 screened

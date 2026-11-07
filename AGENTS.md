@@ -1692,7 +1692,7 @@ and the existing finding lifecycle. Equal comparisons create no finding;
 different values create one advisory `duplicate_submission_change` inquiry, not
 a confirmed defect. Contract 1.34.0, V1 native comparison 1.15.0, PDF 1.5.10;
 `INDEX_RULE_VERSION` 2.9.7 and schema v18 unchanged. The real archive pair
-(`case-USK23070155`, 1445 mm = 1445 mm, printed `VK-04`, Jaccard 0.9563) was
+(`case-USK23070155`, 1445 mm = 1445 mm, a native printed drawing number on both documents, Jaccard 0.9563) was
 re-indexed and detected through the production path, persisted, displayed in the
 actual source Tauri/WebView2 app with exact evidence rectangles, reflected in
 both reports and answered by the deterministic assistant. The real run has 1

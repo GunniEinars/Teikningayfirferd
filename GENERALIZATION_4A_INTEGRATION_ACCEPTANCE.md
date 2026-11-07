@@ -170,8 +170,8 @@ the actual production `extract → index → detect` path with the current sourc
 | Pages | `c589cd76…` page 5 and `ca4b65e2…` page 4 |
 | Source files | `32578b3d….pdf` and `27db150d….pdf` (distinct SHA-256) |
 | Printed project / title / scale | same native values; 1:50 |
-| Submission dates | 08.03.2024 and 15.09.2023 (distinct) |
-| Printed drawing number | `VK-04`, native and equal on both documents |
+| Submission dates | two distinct printed dates (values withheld; SHA-256 in evidence) |
+| Printed drawing number | same native printed number on both documents (value withheld; SHA-256 in evidence) |
 | Page-structure Jaccard | 0.9563 (floor 0.90) |
 | Matched dimension geometry | 1 unique exact match; delta 0.0 pt |
 | Printed values | 1445 mm and 1445 mm |
@@ -208,22 +208,23 @@ Verified in the actual app:
   file names, page 5/4 and the two submission dates.
 - The comparison modal shows both values (1445 mm), both sides' native evidence
   text, the dimension-line/boundary coordinates, `Nákvæm staðsetning`, the
-  structural Jaccard (0.9563, floor 0.90) and the printed number `VK-04`.
+  structural Jaccard (0.9563, floor 0.90) and the native printed-number
+  classification.
 - Both PDF panes render the correct pages (5 of 6 and 4 of 5) and show
   `Staðsetning 1 af 1`. The contract exposes an **exact** rectangle derived from
   the native text bbox and dimension-line/termination coordinates, so the viewer
   marks the dimension line and subject boundary rather than a generic point.
 - The deterministic assistant answered the factual question
   “Hversu margir samanburðir voru gerðir í þessari greiningu?” with
-  “Samanburður #1 … VK-04: 1445.0 mm á móti VK-04: 1445.0 mm … gildi samsvara,”
+  “Samanburður #1 … 1445.0 mm á móti 1445.0 mm … gildi samsvara,”
   with the existing comparison navigation target. No model, provider or network
   was used.
 - The production report builder generated both kinds from the same persisted
   run:
   - management: 5 pages, subject row `Tvítekin innsending — sama teikning
     (lárétt)`, 1 comparison, 1 equal, 0 different, 0 not comparable;
-  - detailed: 9 pages, `Tvítekin innsending` label, value 1445, printed number
-    `VK-04` and the “ekki staðfest hönnunarvilla” wording.
+  - detailed: 9 pages, `Tvítekin innsending` label, value 1445, the native printed-number
+    classification and the “ekki staðfest hönnunarvilla” wording.
 - The native Save As dialog was **not automated**; the reports were rendered
   through the production builder and inspected. Installed/frozen GUI report
   export remains NOT VERIFIED.

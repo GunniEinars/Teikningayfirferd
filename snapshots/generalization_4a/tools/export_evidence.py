@@ -69,6 +69,14 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _sanitize_answer(answer: object, printed_identifier: object) -> str | None:
+    text = "" if answer is None else str(answer)
+    printed = "" if printed_identifier is None else str(printed_identifier)
+    if printed:
+        text = text.replace(printed, "<prenta\u00f0 teikningan\u00famer>")
+    return text or None
+
+
 def _sanitize_side(side: dict, submission: dict) -> dict:
     return {
         "page_uid": side.get("page_uid") or submission.get("page_uid"),
@@ -79,10 +87,15 @@ def _sanitize_side(side: dict, submission: dict) -> dict:
         ),
         "file": submission.get("rel_path"),
         "file_sha256": submission.get("source_sha256"),
-        "submission_date": submission.get("submission_date"),
         "submission_date_sha256": submission.get("submission_date_sha256"),
         "scale": submission.get("scale"),
-        "printed_sheet_identifier": submission.get("printed_sheet_identifier"),
+        "printed_sheet_identifier_sha256": (
+            hashlib.sha256(
+                str(submission.get("printed_sheet_identifier")).encode("utf-8")
+            ).hexdigest()
+            if submission.get("printed_sheet_identifier")
+            else None
+        ),
         "authoritative_drawing_number": submission.get(
             "authoritative_drawing_number"
         ),
@@ -192,7 +205,10 @@ def main() -> None:
                 "bytes": path.stat().st_size,
                 "duplicate_submission_label_present": "Tvítekin innsending" in text,
                 "values_present": "1445" in text,
-                "drawing_number_present": "VK-04" in text,
+                "printed_identifier_present": bool(
+                    (identity.get("printed_sheet_identifier") or "")
+                    and str(identity.get("printed_sheet_identifier")) in text
+                ),
                 "not_a_defect_wording_present": "ekki staðfest hönnunarvilla" in text.casefold(),
             }
             doc.close()
@@ -293,8 +309,14 @@ def main() -> None:
                         "authoritative_drawing_number": identity.get(
                             "authoritative_drawing_number"
                         ),
-                        "printed_sheet_identifier": identity.get(
-                            "printed_sheet_identifier"
+                        "printed_sheet_identifier_sha256": (
+                            hashlib.sha256(
+                                str(identity.get("printed_sheet_identifier")).encode(
+                                    "utf-8"
+                                )
+                            ).hexdigest()
+                            if identity.get("printed_sheet_identifier")
+                            else None
                         ),
                     },
                     "correspondence": {
@@ -343,7 +365,10 @@ def main() -> None:
             "reports": report_checks,
             "assistant": {
                 "question": answer_question_text,
-                "answer": assistant.get("answer_is"),
+                "answer": _sanitize_answer(
+                    assistant.get("answer_is"),
+                    identity.get("printed_sheet_identifier"),
+                ),
                 "evidence_links": assistant.get("evidence_links"),
                 "status": assistant.get("status"),
                 "model_or_network_used": False,
