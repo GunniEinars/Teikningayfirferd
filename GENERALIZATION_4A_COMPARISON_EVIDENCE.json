@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
-  "generated_at_utc": "2026-11-07T00:56:23Z",
-  "source_implementation_commit": "1eea7e0359e889c168825815081951bf55278713",
+  "generated_at_utc": "2026-11-07T00:56:57Z",
+  "source_implementation_commit": "e24a7fdf5c1004d8b986b5f21dd52338f3e906bf",
   "source_worktree_dirty_before_evidence": false,
   "summary": {
     "integrated_in_production": true,
@@ -62,13 +62,13 @@
       "case_id": "case-USK23070155",
       "outcome": "equal",
       "comparison_state": "comparable_equal",
-      "comparison_key": null,
+      "comparison_key": "a27b7eb5d2dc9bb824dfa8d9f85446cd9c3da0bfa7a541f5d90644e8e3f43442",
       "subject_identity": "TYPELEVEL:DUPLICATE_SUBMISSION:9e1846a22dc36019:H:1245.66:2387.92:2469.82",
       "property_name": "layout_corresponding_extent",
       "direction": "horizontal",
       "source": {
         "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
-        "page_index": null,
+        "page_index": 4,
         "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
         "file_sha256": "e17575ce64934b35a56db6ae847e8d48ecb95515df963100ea9787b0981334f8",
         "submission_date_sha256": "cd3503ddd9b724227edeb321f51f0d34bbcc884357dd837a1de313715313b57e",
@@ -79,14 +79,29 @@
         "submission_order_known": false,
         "value": 1445.0,
         "unit": "mm",
-        "dimension_line_pt": null,
-        "boundaries_pt": null,
-        "evidence_bbox": null,
-        "annotation_key": null
+        "dimension_line_pt": 1245.659912109375,
+        "boundaries_pt": [
+          2387.919921875,
+          2469.81982421875
+        ],
+        "evidence_bbox": [
+          1245.659912109375,
+          2387.919921875,
+          1267.1214599609375,
+          2469.81982421875
+        ],
+        "annotation_key": "8219471a996542f6b61bce67251a72493e7c8ff0ec074ef6e7eda81b8ae70d77",
+        "text_bbox": [
+          1258.409423828125,
+          2418.880126953125,
+          1267.1214599609375,
+          2438.255859375
+        ],
+        "declared_scale": 50
       },
       "target": {
         "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
-        "page_index": null,
+        "page_index": 3,
         "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
         "file_sha256": "16a545672ab1ce142f9efaf503f7406eca46173de1d7a030c34269e3f9c601c8",
         "submission_date_sha256": "29765843d25cb662792ab0bcba560a85995d3ab7808796f6c75d61513850cc68",
@@ -97,10 +112,25 @@
         "submission_order_known": false,
         "value": 1445.0,
         "unit": "mm",
-        "dimension_line_pt": null,
-        "boundaries_pt": null,
-        "evidence_bbox": null,
-        "annotation_key": null
+        "dimension_line_pt": 1245.659912109375,
+        "boundaries_pt": [
+          2387.919921875,
+          2469.81982421875
+        ],
+        "evidence_bbox": [
+          1245.659912109375,
+          2387.919921875,
+          1267.1214599609375,
+          2469.81982421875
+        ],
+        "annotation_key": "ef370d09d7b641d615fd4cc22a872dcce8f9fe5d192b6067ddb93ff003e2232a",
+        "text_bbox": [
+          1258.409423828125,
+          2418.880126953125,
+          1267.1214599609375,
+          2438.255859375
+        ],
+        "declared_scale": 50
       },
       "identity": {
         "project_identity_sha256": "f592dc7249a2ff6273ad3102f537da25dc1c76d56e76916ec77bd724b6ec431f",
@@ -160,7 +190,7 @@
   "reports": {
     "management": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
-      "sha256": "6dcf69d5f0dd8938d03eaaa77c7d64d1d75d709e751fe55663798a1f9da67249",
+      "sha256": "57a470098bcdbd78e76693ed8b08e95a6f778c347c9dce1d7e6179f633ec4dff",
       "pages": 5,
       "bytes": 214666,
       "duplicate_submission_label_present": true,
@@ -170,7 +200,7 @@
     },
     "detailed": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
-      "sha256": "e7b091ca6aba5ab16da87c1ed6a4d28b5b18a1095950a495e749db2888867dd5",
+      "sha256": "65718ece4878cf339fb6f01e81255d7eb6e91a4a5dcb56318852de6b3b8b790f",
       "pages": 9,
       "bytes": 239961,
       "duplicate_submission_label_present": true,
@@ -217,7 +247,7 @@
     "installed_0_9_5_preserved": true
   },
   "performance": {
-    "duplicate_submission_pass_ms_on_real_run": 409.055,
+    "duplicate_submission_pass_ms_on_real_run": 314.61,
     "structural_signature_scope": "only pages in a shared native project/title/scale group",
     "unbounded_scan": false,
     "cloud_or_model_cost": 0
