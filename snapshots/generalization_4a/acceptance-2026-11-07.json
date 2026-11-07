@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
-  "generated_at_utc": "2026-11-07T00:56:57Z",
-  "source_implementation_commit": "e24a7fdf5c1004d8b986b5f21dd52338f3e906bf",
+  "generated_at_utc": "2026-11-07T00:58:57Z",
+  "source_implementation_commit": "1126e2d870a5fa0e7fbf354a8e65d21ecc97dcb6",
   "source_worktree_dirty_before_evidence": false,
   "summary": {
     "integrated_in_production": true,
@@ -163,7 +163,7 @@
       "equal_comparable": 1
     },
     "scope": "duplicate_submission_type_level",
-    "pipeline": null,
+    "pipeline": "v1_duplicate_submission",
     "source_location_status": "exact",
     "target_location_status": "exact",
     "source_exact_rect": {
@@ -190,9 +190,9 @@
   "reports": {
     "management": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
-      "sha256": "57a470098bcdbd78e76693ed8b08e95a6f778c347c9dce1d7e6179f633ec4dff",
+      "sha256": "a12c8b45f2e4cecaf4216a574b4f1d413b423244abae33a83da0b2371674ce88",
       "pages": 5,
-      "bytes": 214666,
+      "bytes": 214667,
       "duplicate_submission_label_present": true,
       "values_present": false,
       "printed_identifier_present": false,
@@ -200,9 +200,9 @@
     },
     "detailed": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
-      "sha256": "65718ece4878cf339fb6f01e81255d7eb6e91a4a5dcb56318852de6b3b8b790f",
+      "sha256": "71a58f89baeab787da8608d15abc6a36b6fdbcee04753089cacfb72e53927a6c",
       "pages": 9,
-      "bytes": 239961,
+      "bytes": 239963,
       "duplicate_submission_label_present": true,
       "values_present": true,
       "printed_identifier_present": true,
@@ -238,8 +238,8 @@
     "notes": "The synthetic PDFs exercise the production detect/persist/contract/report path with seeded native evidence for exact negative labelling. The real case runs the production extract/index/detect path on the actual archive pair."
   },
   "regressions": {
-    "focused_python_tests": "17 G4A + 39 CORE-Q5/Q6/Q7 + 17 CORE-REPORTS-1 = 73 passed",
-    "broader_python_tests": "74 passed, 1 pre-existing run_liveness socket audit failure",
+    "focused_python_tests": "17 G4A tests passed",
+    "broader_python_tests": "192 passed / 1 pre-existing run_liveness socket audit failure",
     "desktop_typecheck": "passed",
     "desktop_analysis_contracts": "passed",
     "full_single_process_python_suite": "not run",
@@ -247,7 +247,7 @@
     "installed_0_9_5_preserved": true
   },
   "performance": {
-    "duplicate_submission_pass_ms_on_real_run": 314.61,
+    "duplicate_submission_pass_ms_on_real_run": 297.035,
     "structural_signature_scope": "only pages in a shared native project/title/scale group",
     "unbounded_scan": false,
     "cloud_or_model_cost": 0
