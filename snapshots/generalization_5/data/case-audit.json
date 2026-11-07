@@ -1,0 +1,499 @@
+{
+  "scope": "GENERALIZATION-5 read-only audit of the six G4H reviewer cases",
+  "version": "1.0.0",
+  "source_set": {
+    "pages": 44,
+    "combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45"
+  },
+  "package_sha256": "f19d72639658e179525c46db1b73a4362416e457349c198126b4e929d02cfade",
+  "sanitization": "SHEET-NNN labels, view headings, printed marks, values, units, scales, booleans, counts and short hashes only. No drawing number, title, file name, path, project identifier or drawing image.",
+  "summary": {
+    "cases": 6,
+    "verified": 6,
+    "failed": 0,
+    "all_verified": true
+  },
+  "case_mix": {
+    "positive": 3,
+    "caution": 1,
+    "uncertain": 1,
+    "negative": 1
+  },
+  "question_neutrality": {
+    "method": "Conservative pattern audit for wording that presupposes a verdict. It is a review aid, not a linguistic proof.",
+    "cases": [
+      {
+        "case_id": "G4H-Q1",
+        "original_question_is": "Vísar prentaða kallið á upprunateikningunni í þá deilisýn sem kerfið fann, og er hún rétt frátekin sem leiðsögn (ekki sem staðfest einingatengsl)?",
+        "original_leading_patterns": [
+          "ekki\\s+sem",
+          "rétt\\s+frátekin"
+        ],
+        "original_neutral": false,
+        "neutral_question_is": "Hvaða prentaða kallið er á SHEET-010, hvaða sýn á SHEET-018 á það við, og hvaða fullyrðingu um samband teikninganna styður það?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      },
+      {
+        "case_id": "G4H-Q2",
+        "original_question_is": "Er mál sem kerfið tengdi prentuðu merkingu í raun mál þeirrar einingar sem merkið tilgreinir, og er umferð merkisins einsýn?",
+        "original_leading_patterns": [],
+        "original_neutral": true,
+        "neutral_question_is": "Hvaða einingu og hvaða mál merkja U1-merkið og málsmerkingin á SHEET-010 og SHEET-013, og hvaða fullyrðingu um eininguna styðja gögnin?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      },
+      {
+        "case_id": "G4H-Q3",
+        "original_question_is": "Er HEB160 þverskurðarmálið 190 mm á báðum teikningum mælt á sama hátt og með sama forskrift, og er það aðeins gerðarstigsjafnað en ekki fullyrðing um sama steypta/byggða einstakling?",
+        "original_leading_patterns": [
+          "ekki\\s+fullyr",
+          "aðeins\\s+gerðarstigs"
+        ],
+        "original_neutral": false,
+        "neutral_question_is": "Hvaða forskrift og hvaða mál er sýnt á SHEET-016 og SHEET-017, og hvaða fullyrðingu um HEB160-eininguna styðja gögnin?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      },
+      {
+        "case_id": "G4H-Q4",
+        "original_question_is": "Er hægt að sýna fram á að einingin í upprunasýninni (UPN-forskrift með leiddri vídd) sé sama eining og í markvísun, eða á að halda tengingunni óstaðfestri?",
+        "original_leading_patterns": [
+          "á\\s+að\\s+halda",
+          "eða\\s+á\\s+að"
+        ],
+        "original_neutral": false,
+        "neutral_question_is": "Hvaða eining er merkt í upprunasýn SHEET-014, hvað er í markvísun SHEET-020, og hvaða samband má staðfesta milli þeirra?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      },
+      {
+        "case_id": "G4H-Q5",
+        "original_question_is": "Styðja gögnin aðeins að sami skilgreindi púðagerð (U2) hafi sama mál 1500 mm á báðum teikningum, en ekki að um sama líkamlega púða sé að ræða?",
+        "original_leading_patterns": [],
+        "original_neutral": true,
+        "neutral_question_is": "Hvaða einingu og mál sýna SHEET-010 og SHEET-013 fyrir U2, og hvaða fullyrðingu um líkamlega einingu eða gerð styðja gögnin?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      },
+      {
+        "case_id": "G4H-Q6",
+        "original_question_is": "Er prentaða kallið í raun tilvísun í markteikninguna þótt kerfið hafi ekki getað tengt það einræðri sýn, og hvaða sjálfstæða sönnun þyrfti til að leyfa hana?",
+        "original_leading_patterns": [
+          "þótt"
+        ],
+        "original_neutral": false,
+        "neutral_question_is": "Hvað sýnir prentaða kallið á SHEET-015, hvaða sýn á SHEET-023 á það við, og hvaða sönnun þarf til að staðfesta leiðsögnina?",
+        "neutral_leading_patterns": [],
+        "neutral": true
+      }
+    ],
+    "original_package_neutral_cases": [
+      "G4H-Q2",
+      "G4H-Q5"
+    ],
+    "g5_neutral_cases": [
+      "G4H-Q1",
+      "G4H-Q2",
+      "G4H-Q3",
+      "G4H-Q4",
+      "G4H-Q5",
+      "G4H-Q6"
+    ],
+    "finding": "The G4H questions for several cases presuppose the intended verdict. The G5 task prompts are neutral rewrites; the originals are retained only as provenance."
+  },
+  "cases": [
+    {
+      "case_id": "G4H-Q1",
+      "kind": "plan_detail_navigation",
+      "review_intent": "positive_navigation",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-018",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": false,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": true,
+        "target_view_unresolved_as_expected": null,
+        "reference_record_found": true,
+        "reference_target_page_matches": true,
+        "reference_marker_matches": true,
+        "reference_bbox_matches": true,
+        "navigation_admitted_as_expected": true,
+        "no_comparison_written": true
+      },
+      "engine_conclusion": {
+        "printed_marker_label": "1",
+        "page_resolution_status": "resolved_unique",
+        "target_view_status": "resolved_unique",
+        "relationship_status": "admitted",
+        "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": true,
+        "source_revision": "G",
+        "target_revision": "C",
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "source_subjects": [],
+        "target_subjects": []
+      },
+      "missing_evidence": [
+        "staðfesting þess að kallið vísi í þessa tilteknu deilisýn",
+        "staðfesting á því að sama eining eða eiginleiki sé í báðum sýnum"
+      ],
+      "evidence_authority": {
+        "scope": "navigation",
+        "relationship_status": "admitted",
+        "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": true,
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "comparison_record_written": false,
+        "subject_link_status": "no_source_grounded_subject",
+        "native_subject_status": "insufficient_evidence",
+        "stage_f_status": null
+      }
+    },
+    {
+      "case_id": "G4H-Q2",
+      "kind": "unique_component_mark",
+      "review_intent": "positive_type_level",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-013",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": true,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": true,
+        "target_view_unresolved_as_expected": null,
+        "comparison_record_found": true,
+        "source_annotation_found": true,
+        "target_annotation_found": true,
+        "source_annotation_bbox_matches": true,
+        "target_annotation_bbox_matches": true,
+        "source_mark_bbox_matches": true,
+        "target_mark_bbox_matches": true,
+        "comparison_scope_type_level": true,
+        "comparison_state_matches": true,
+        "comparison_authority_matches": true,
+        "comparison_scale_matches": true
+      },
+      "engine_conclusion": {
+        "comparison_id": 2,
+        "element_identifier": "TYPELEVEL:U1",
+        "property_name": "marked_element_extent",
+        "direction": "horizontal",
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "source_value": "2000.0",
+        "target_value": "2000.0",
+        "source_scale": 50,
+        "target_scale": 50,
+        "source_annotation_key_short": "34a906c3544e",
+        "target_annotation_key_short": "5173032c4d88"
+      },
+      "missing_evidence": [
+        "staðfesting á að merki og mál tilheyri sömu einingu",
+        "staðfesting á að ekkert annað merki eða mál eig i hlut"
+      ],
+      "evidence_authority": {
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "correspondence_basis": "printed_element_mark+dimension_line_association",
+        "type_level_not_physical_instance": true,
+        "comparison_record_written": true,
+        "finding_written": false
+      }
+    },
+    {
+      "case_id": "G4H-Q3",
+      "kind": "grid_qualified_structural_member",
+      "review_intent": "positive_type_level",
+      "source_sheet": "SHEET-016",
+      "target_sheet": "SHEET-017",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": false,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": true,
+        "target_view_unresolved_as_expected": null,
+        "comparison_record_found": true,
+        "source_annotation_found": true,
+        "target_annotation_found": true,
+        "source_annotation_bbox_matches": true,
+        "target_annotation_bbox_matches": true,
+        "source_mark_bbox_matches": true,
+        "target_mark_bbox_matches": true,
+        "comparison_scope_type_level": true,
+        "comparison_state_matches": true,
+        "comparison_authority_matches": true,
+        "comparison_scale_matches": true
+      },
+      "engine_conclusion": {
+        "comparison_id": 1,
+        "element_identifier": "TYPELEVEL:HEB160",
+        "property_name": "member_transverse_extent",
+        "direction": "horizontal",
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "source_value": "190.0",
+        "target_value": "190.0",
+        "source_scale": 50,
+        "target_scale": 50,
+        "source_annotation_key_short": "ac6818a673d5",
+        "target_annotation_key_short": "1ac3ea2d8e75"
+      },
+      "missing_evidence": [
+        "staðfesting á að sama forskrift (HEB160) eigi við báðar mælingar",
+        "staðfesting á að mælingin sé þverskurðarmál en ekki önnur vídd",
+        "staðfesting á að jafna megi án þess að fullyrða sama einstakling"
+      ],
+      "evidence_authority": {
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "correspondence_basis": "member_profile_designation+dimension_line_association",
+        "type_level_not_physical_instance": true,
+        "comparison_record_written": true,
+        "finding_written": false
+      }
+    },
+    {
+      "case_id": "G4H-Q4",
+      "kind": "region_assembly_callout",
+      "review_intent": "uncertain_withheld",
+      "source_sheet": "SHEET-014",
+      "target_sheet": "SHEET-020",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": false,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": true,
+        "target_view_unresolved_as_expected": null,
+        "reference_record_found": true,
+        "reference_target_page_matches": true,
+        "reference_marker_matches": true,
+        "reference_bbox_matches": true,
+        "navigation_admitted_as_expected": true,
+        "no_comparison_written": true,
+        "stage_e_annotation_found": true,
+        "stage_e_stage_recorded": true,
+        "stage_e_bbox_matches": true,
+        "stage_e_cross_view_withheld": true
+      },
+      "engine_conclusion": {
+        "printed_marker_label": "4",
+        "page_resolution_status": "resolved_unique",
+        "target_view_status": "resolved_unique",
+        "relationship_status": "admitted",
+        "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": true,
+        "source_revision": "F",
+        "target_revision": "B",
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "source_subjects": [
+          {
+            "element_identifier": null,
+            "property_name": null,
+            "direction": "H",
+            "value": null,
+            "unit": null,
+            "evidence_bbox": null,
+            "annotation_key": null
+          }
+        ],
+        "target_subjects": []
+      },
+      "missing_evidence": [
+        "staðfest, prentuð millisýnar-tilvísun sem tengir sýnirnar",
+        "annað sjálfstætt, gildisóháð sama-einingar-viðfang í markvísun",
+        "samræmd eiginleika- og stefnugögn og staðbundin mælikvarðaheimild"
+      ],
+      "evidence_authority": {
+        "scope": "navigation",
+        "relationship_status": "admitted",
+        "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": true,
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "comparison_record_written": false,
+        "subject_link_status": "no_source_grounded_subject",
+        "native_subject_status": "insufficient_evidence",
+        "stage_f_status": null,
+        "stage_e_subject": {
+          "identity_scope": "view_component_designation",
+          "property_name": "component_extent_along_annotation_axis",
+          "type_label": "UPN180",
+          "value_independent": true,
+          "cross_view_status": "withheld_no_validated_view_relationship",
+          "cross_view_comparison_admitted": false
+        }
+      }
+    },
+    {
+      "case_id": "G4H-Q5",
+      "kind": "type_level_not_physical_instance",
+      "review_intent": "caution_type_level_only",
+      "source_sheet": "SHEET-010",
+      "target_sheet": "SHEET-013",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": true,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": true,
+        "target_view_unresolved_as_expected": null,
+        "comparison_record_found": true,
+        "source_annotation_found": true,
+        "target_annotation_found": true,
+        "source_annotation_bbox_matches": true,
+        "target_annotation_bbox_matches": true,
+        "source_mark_bbox_matches": true,
+        "target_mark_bbox_matches": true,
+        "comparison_scope_type_level": true,
+        "comparison_state_matches": true,
+        "comparison_authority_matches": true,
+        "comparison_scale_matches": true
+      },
+      "engine_conclusion": {
+        "comparison_id": 8,
+        "element_identifier": "TYPELEVEL:U2",
+        "property_name": "marked_element_extent",
+        "direction": "horizontal",
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "source_value": "1500.0",
+        "target_value": "1500.0",
+        "source_scale": 50,
+        "target_scale": 50,
+        "source_annotation_key_short": "cc35c99f3355",
+        "target_annotation_key_short": "7af59f4eda90"
+      },
+      "missing_evidence": [
+        "staðfesting á að um sama líkamlega einingu sé að ræða (kerfið fullyrðir það ekki)",
+        "staðfesting á staðsetningu og auðkenni einstaklings"
+      ],
+      "evidence_authority": {
+        "scope": "type_level",
+        "comparison_state": "comparable_equal",
+        "provenance_class": "deterministic_native_advisory",
+        "evidence_authority": "native_mark_association_candidate",
+        "correspondence_basis": "printed_element_mark+dimension_line_association",
+        "type_level_not_physical_instance": true,
+        "comparison_record_written": true,
+        "finding_written": false
+      }
+    },
+    {
+      "case_id": "G4H-Q6",
+      "kind": "rejected_or_ambiguous_candidate",
+      "review_intent": "negative_refusal",
+      "source_sheet": "SHEET-015",
+      "target_sheet": "SHEET-023",
+      "verified": true,
+      "checks": {
+        "reviewer_fields_blank": true,
+        "g4h_question_neutral": false,
+        "g5_question_neutral": true,
+        "source_page_registered": true,
+        "source_pdf_present": true,
+        "source_bbox_inside_page": true,
+        "source_marker_inside_page": true,
+        "source_view_resolved": true,
+        "target_page_registered": true,
+        "target_pdf_present": true,
+        "target_view_resolved": null,
+        "target_view_unresolved_as_expected": true,
+        "reference_record_found": true,
+        "reference_target_page_matches": true,
+        "reference_marker_matches": true,
+        "reference_bbox_matches": true,
+        "navigation_unresolved_as_expected": true
+      },
+      "engine_conclusion": {
+        "printed_marker_label": "5",
+        "page_resolution_status": "resolved_unique",
+        "target_view_status": "unresolved",
+        "relationship_status": "unresolved",
+        "relationship_basis": "no_printed_view_label_match",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": false,
+        "source_revision": "G",
+        "target_revision": "A",
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "source_subjects": [],
+        "target_subjects": []
+      },
+      "missing_evidence": [
+        "einsýn prentuð sýnarmerking á markteikningu",
+        "staðfesting á að kallið tilheyri skýrri upprunasýn"
+      ],
+      "evidence_authority": {
+        "scope": "navigation",
+        "relationship_status": "unresolved",
+        "relationship_basis": "no_printed_view_label_match",
+        "revision_relationship": "different_drawings",
+        "revision_difference_accepted": false,
+        "comparison_status": "not_attempted",
+        "comparison_admitted": false,
+        "comparison_record_written": false,
+        "subject_link_status": "no_source_grounded_subject",
+        "native_subject_status": "insufficient_evidence",
+        "stage_f_status": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "scope": "GENERALIZATION-5 focused regression and native source acceptance",
+  "date": "2026-11-07",
+  "python": {
+    "focused_command": "pytest generalization_4a..4h, generalization_5, core3a/3b, core_q1..q12, view_references, drawing_set_review, reporting, review_assistant",
+    "focused_passed": 494,
+    "focused_failed": 0,
+    "g5_workflow_tests": {"passed": 8, "failed": 0},
+    "single_process_full_suite": "not run",
+    "isolated_per_file_full_suite": "not run",
+    "known_baseline_failures_not_rerun": [
+      "tests/test_detection.py::test_package_has_no_network_or_ai_imports (run_liveness.py: socket)",
+      "OCR title-block identity tests (two known baseline failures)"
+    ]
+  },
+  "rust": {
+    "command": "cargo test",
+    "unit_passed": 173,
+    "integration_passed": 3,
+    "ignored": 1,
+    "failed": 0
+  },
+  "desktop": {
+    "typecheck": "passed",
+    "layout_contract": "146/146 passed"
+  },
+  "report_builder": {
+    "command": "bim_engine.report_pdf.build_review_report_pdf via prove_usefulness.py",
+    "management_pages": 5,
+    "detailed_pages": 27,
+    "management_sha256": "4d1a3b5caf5d345a17dabb244090720a2ad019c8d892683a89f95f900c8caea2",
+    "detailed_sha256": "2609051bd70cdcd8e5b4e918560613cd0b03230e2bea49c9018ef26d0117c5d5",
+    "both_report_kinds_text_checked": true,
+    "native_save_as_dialog": "not automated"
+  },
+  "native_source_application": {
+    "kind": "source Tauri/WebView2 development app (npm run tauri dev)",
+    "automation_target": "http://127.0.0.1:1420/ via application-only CDP port 9338",
+    "isolation": "BIM_APP_ROOT, BIM_ENGINE_DATA_ROOT and WEBVIEW2_USER_DATA_FOLDER under %TEMP%\\kilo\\generalization_5\\gui",
+    "installed_data_touched": false,
+    "main_database_touched": false,
+    "provider_request_made": false,
+    "ocr_or_vlm_inference": false,
+    "verified": {
+      "project_loads": true,
+      "results_counts_44_pages_1_finding": true,
+      "coverage_zero_not_clean_note": true,
+      "comparison_card_13_records_5_distinct_claims": true,
+      "comparison_card_type_level_not_physical_instance": true,
+      "comparison_detail_opens_with_two_pdf_panes": true,
+      "comparison_detail_identity_scope_type_level": true,
+      "view_reference_card_289_admitted_244_pairs_10_drawings_104_views": true,
+      "view_reference_navigation_not_same_entity_note": true,
+      "view_reference_detail_opens": true,
+      "view_reference_detail_shows_revision_difference_G_to_C": true,
+      "view_reference_detail_shows_two_pdf_panes": true,
+      "drawing_set_package_191_items_26_groups_158_33": true,
+      "assistant_comparison_answer_13_5_distinct_type_level": true,
+      "restart_persistence": true,
+      "project_isolation_control_project_has_no_primary_run": true
+    },
+    "assistant_observed_answer": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13. Þær byggja á 5 ólíkum gildisviðföngum. Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama líkamlega einingu sé að ræða.",
+    "control_project_observation": "Gat ekki hlaðið greiningargögnum: 'run not found:' — the empty control project has no primary run/comparison data.",
+    "runtime_observation": "On each bridge child spawn the development parent logged: could not assign bridge child to the crash-cleanup job object: Access is denied (os error 5). All UI journeys completed; this matches the G4H runtime observation and was not investigated in G5.",
+    "not_verified": [
+      "native Save As dialog",
+      "installed/frozen 0.9.5 GUI",
+      "dedicated console/exception capture",
+      "a real human reviewer decision"
+    ]
+  },
+  "workflow_self_test": {
+    "note": "A synthetic append-only record was written only to a disposable %TEMP% sidecar to exercise validation and replacement; it is not a human decision and is not included in the pilot results.",
+    "validation_and_provenance": true,
+    "duplicate_refused": true,
+    "replacement_supersedes_previous": true,
+    "engine_evidence_modified": false
+  },
+  "safety": {
+    "external_provider": false,
+    "cloud_call": false,
+    "ocr_inference": false,
+    "vlm_inference": false,
+    "main_data_modified": false,
+    "installed_0_9_5_modified": false,
+    "usb_modified": false,
+    "installer_built": false,
+    "push_or_tag": false
+  }
+}

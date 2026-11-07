@@ -2011,6 +2011,42 @@ VLM, installer, release, push, MAIN/USB change. See
 same-component heuristic, do not convert navigation or type-level equality into
 engineering correspondence, and do not begin a later slice automatically.
 
+**GENERALIZATION-5 (2026-11-07) is a ready-for-pilot package; the human pilot is
+PENDING and no reviewer decision or timing is recorded.** It establishes that
+installed 0.9.5 (source `541caf1`) does not contain the unreleased G4A-G4H
+features and that current-source figures are not 0.9.5 figures. All six G4H
+reviewer cases are verified read-only against the persisted 44-sheet run and
+authorized PDFs; the original G4H questions were leading in Q1/Q3/Q4/Q5/Q6, so
+neutral G5 prompts were added while the G4H package remains as provenance. A
+new append-only reviewer workflow
+(`snapshots/generalization_5/tools/reviewer_workflow.py`) provides read-only
+case verification, neutral task build, optional `%TEMP%` red-bbox crops,
+provenance-bound human decision recording, manual/assisted trial recording and
+observed-only aggregation; it never writes the review database or engine
+evidence, enforces `engine_evidence_modified=false` and a confidentiality guard,
+and adds no schema or second review platform. The 191 review occurrences group
+into 26 groups and two persisted reason families (158 `no_printed_view_label_match`
+in 20 groups; 33 `source_view_unresolved` in 6 groups), all with the target
+drawing present; missing/ambiguous targets, ambiguous views and revision
+conflicts are zero. Results, both report builders and the assistant were
+re-verified (zero-not-clean, type-level scope, 13 records / 5 distinct claims,
+navigation-only, 191/26 and 158/33); the management report omits the 289/244
+admitted-link counts, the detailed report contains them. Native source
+Tauri/WebView2 acceptance on isolated roots covered Results, comparison detail,
+view-reference detail with the `G → C` revision difference, assistant,
+restart and project isolation; native Save As, installed/frozen 0.9.5 and a G5
+installer are NOT VERIFIED. Verification: focused Python 494 passed, G5
+workflow 8 passed, Rust 173 unit + 3 integration (1 ignored), desktop typecheck
+and 146/146 layout; the single-process and isolated full Python suites were not
+run. No provider, cloud, OCR/VLM, schema, comparator, installer, release, push,
+tag, MAIN or USB change. The next implementation decision is evidence-dependent
+and pending; see `GENERALIZATION_5_PILOT_READINESS.md`,
+`GENERALIZATION_5_DEVELOPMENT_PRIORITIES.md`,
+`GENERALIZATION_5_REVIEWER_TASKS.json`,
+`GENERALIZATION_5_PILOT_RESULTS.json` and `snapshots/generalization_5/`. Do not
+treat the readiness package as a completed pilot, do not manufacture reviewer
+data or time savings, and do not begin a later slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

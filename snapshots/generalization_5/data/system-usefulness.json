@@ -1,0 +1,241 @@
+{
+  "scope": "GENERALIZATION-5 Results/report/assistant usefulness proof",
+  "version": "1.0.0",
+  "sanitization": "Counts, version strings, report page counts/hashes and check booleans only. Rendered PDFs stay under %TEMP% and are not committed. No drawing number, title, path, project identifier or drawing content.",
+  "engine_facts": {
+    "scope": "GENERALIZATION-5 verified engine facts (read-only)",
+    "versions": {
+      "contract_version": "1.37.0",
+      "coverage_version": "1.8.0",
+      "view_reference_version": "view-reference/1.5.0",
+      "drawing_set_review_version": "drawing-set-review/1.1.0",
+      "report_version": "1.5.11",
+      "assistant_version": "1.3.0"
+    },
+    "comparisons": {
+      "count": 13,
+      "current_count": 13,
+      "stale_count": 0,
+      "distinct_current_claims": 5,
+      "by_current_state": {
+        "comparable_equal": 13
+      },
+      "by_current_scope": {
+        "type_level": 13
+      },
+      "by_current_authority": {
+        "deterministic_native_advisory": 13
+      },
+      "pair_coverage": {
+        "candidate_pairs_total": 108,
+        "planned_pair_requirements": 4,
+        "planned_pairs": 4,
+        "pairs_compared": 4,
+        "pairs_refused": 0,
+        "pairs_unexamined": 0,
+        "pairs_not_eligible": 104
+      }
+    },
+    "engineering_evidence": {
+      "annotations_total": 2983,
+      "annotations_native": 2983,
+      "annotations_ocr": 0,
+      "annotations_supported": 1485,
+      "annotations_ambiguous": 1113,
+      "annotations_observed": 217,
+      "annotations_refused": 163,
+      "annotations_partial": 5,
+      "annotations_with_subject_scope": 70,
+      "qualified_geometric_spans": 886,
+      "qualified_semantic_subjects": 2,
+      "cross_view_correspondences": 0,
+      "comparison_admitted_subjects": 0,
+      "pages_with_annotations": 44,
+      "pages_with_qualified_geometric_span": 39
+    },
+    "analysis_coverage": {
+      "coverage_version": "1.8.0",
+      "pages_total": 44,
+      "pages_evaluated": 44,
+      "status": "analyzed_with_findings",
+      "engineering_rules": "complete",
+      "engineering_analysis_status": "complete",
+      "limitations": [
+        "experimental OCR fusion is disabled for this run",
+        "native evidence is complete; OCR not required"
+      ]
+    },
+    "view_references": {
+      "references_total": 744,
+      "callout_references": 494,
+      "view_links_admitted": 289,
+      "view_links_ambiguous": 0,
+      "view_links_refused": 45,
+      "view_links_unresolved": 408,
+      "view_links_self": 2,
+      "distinct_view_pairs": 244,
+      "distinct_target_views": 104,
+      "distinct_target_drawings": 10,
+      "view_links_with_reciprocal_page_reference": 224,
+      "view_links_with_reciprocal_view": 0,
+      "distinct_target_engineering_subjects": 0,
+      "property_comparisons_admissible": 0,
+      "property_comparisons_written": 0,
+      "native_comparisons_admitted": 0
+    },
+    "drawing_set_review": {
+      "references_needing_review": 191,
+      "review_groups": 26,
+      "target_view_not_located_records": 158,
+      "source_view_unresolved_records": 33,
+      "revision_conflict_records": 0,
+      "view_references_resolved": 288,
+      "cross_drawing_view_links_admitted": 288,
+      "same_drawing_view_links_admitted": 1,
+      "view_links_admitted": 289,
+      "view_links_refused": 45,
+      "view_links_unresolved": 408
+    },
+    "findings": {
+      "total": 1,
+      "current": 1,
+      "by_review_status": {
+        "unreviewed": 1
+      },
+      "by_severity": {
+        "inquiry": 1
+      }
+    },
+    "view_reference_status": {
+      "admitted": 289,
+      "refused": 45,
+      "self_reference": 2,
+      "unresolved": 408
+    },
+    "report_meta": {
+      "management": {
+        "page_count": 5,
+        "sha256": "4d1a3b5caf5d345a17dabb244090720a2ad019c8d892683a89f95f900c8caea2",
+        "size_bytes": 135517,
+        "findings_included": 1,
+        "evidence_images": 0,
+        "warnings": []
+      },
+      "detailed": {
+        "page_count": 27,
+        "sha256": "2609051bd70cdcd8e5b4e918560613cd0b03230e2bea49c9018ef26d0117c5d5",
+        "size_bytes": 796220,
+        "findings_included": 1,
+        "evidence_images": 0,
+        "warnings": []
+      }
+    }
+  },
+  "checks": {
+    "reports": {
+      "management": {
+        "zero_not_clean": true,
+        "type_level_scope": true,
+        "reference_review_counts": true,
+        "reference_review_split": true,
+        "navigation_counts": false,
+        "distinct_claim_note": true,
+        "coverage_breakdown": true,
+        "no_clean_review_claim": true
+      },
+      "detailed": {
+        "zero_not_clean": true,
+        "type_level_scope": true,
+        "reference_review_counts": true,
+        "reference_review_split": true,
+        "navigation_counts": true,
+        "distinct_claim_note": true,
+        "coverage_breakdown": true,
+        "no_clean_review_claim": true
+      }
+    },
+    "report_required": {
+      "management": [
+        "zero_not_clean",
+        "type_level_scope",
+        "reference_review_counts",
+        "reference_review_split",
+        "distinct_claim_note",
+        "coverage_breakdown",
+        "no_clean_review_claim"
+      ],
+      "detailed": [
+        "zero_not_clean",
+        "type_level_scope",
+        "reference_review_counts",
+        "reference_review_split",
+        "navigation_counts",
+        "distinct_claim_note",
+        "coverage_breakdown",
+        "no_clean_review_claim"
+      ]
+    },
+    "assistant": {
+      "comparison_count": {
+        "question": "Hversu margir samanburðir voru gerðir?",
+        "intent": "comparisons.count",
+        "supported": true,
+        "passed": true,
+        "contains_all": true,
+        "contains_none": true
+      },
+      "coverage_limitations": {
+        "question": "Hvað gat kerfið ekki yfirfarið?",
+        "intent": "coverage.limitations",
+        "supported": true,
+        "passed": true,
+        "contains_all": true,
+        "contains_none": true
+      },
+      "why_not_compared": {
+        "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
+        "intent": "coverage.why_not_compared",
+        "supported": true,
+        "passed": true,
+        "contains_all": true,
+        "contains_none": true
+      },
+      "overview": {
+        "question": "Hvað fannst í yfirferðinni?",
+        "intent": "overview.summary",
+        "supported": true,
+        "passed": true,
+        "contains_all": true,
+        "contains_none": true
+      }
+    },
+    "comparison_qualifier": {
+      "mentions_five_distinct_claims": true,
+      "mentions_type_level": true,
+      "denies_physical_instance": true
+    },
+    "engine_fact_consistency": {
+      "comparison_count_is_13": true,
+      "distinct_claims_is_5": true,
+      "all_current_comparisons_type_level": true,
+      "navigation_targets_zero": true,
+      "navigation_comparisons_zero": true,
+      "review_items_191": true,
+      "review_groups_26": true,
+      "revision_conflicts_zero": true,
+      "zero_findings_is_not_clean_note_present": true
+    }
+  },
+  "assistant_answers": {
+    "comparison_count": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13. Þær byggja á 5 ólíkum gildisviðföngum. Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama líkamlega einingu sé að ræða.",
+    "coverage_limitations": "Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Staðbundið VLM var ekki notað. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild.",
+    "why_not_compared": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 25 möguleg pör og hafnaði 0. 104 pör voru ekki gjaldgeng í samanburð.",
+    "overview": "Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Skráðir eru 13 samanburðir: jafnir: 13. Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+  },
+  "passed": true,
+  "not_verified": [
+    "The native Save As dialog was not automated.",
+    "The installed/frozen 0.9.5 application was not used.",
+    "No human reviewer validated the six cases."
+  ]
+}

@@ -1,0 +1,3858 @@
+{
+  "scope": "GENERALIZATION-5 remaining navigation review",
+  "version": "1.0.0",
+  "source_set": {
+    "pages": 44,
+    "run_id_short": "4af0da276f9b"
+  },
+  "sanitization": "SHEET-NNN labels, view headings, printed marker labels, reason codes, counts and short hashes only. No drawing number, title, file name, path, project identifier or drawing content.",
+  "persisted_review": {
+    "references_needing_review": 191,
+    "review_groups": 26,
+    "by_category": {
+      "source_view_not_grounded": 33,
+      "target_view_not_located": 158
+    },
+    "by_target_availability": {
+      "supplied_exact": 191
+    },
+    "by_persisted_priority": {
+      "7": 158,
+      "8": 33
+    },
+    "note": "Priority is the persisted category order, not a new severity score. Occurrence counts are a triage aid only."
+  },
+  "reason_families": [
+    {
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "target_availability": "supplied_exact",
+      "groups": 20,
+      "occurrences": 158,
+      "source_drawings": 53,
+      "group_hashes": [
+        "24e04ae836f1",
+        "91596e04a9c9",
+        "a4b085e3882a",
+        "ab20d0507b17",
+        "2eaedd6c04f8",
+        "ba1e5f263e9b",
+        "c48d634e13a2",
+        "dac2d18b9430",
+        "274d81f571ea",
+        "2f5633de7bee",
+        "f65685779758",
+        "0e245a49746d",
+        "b3f86b2086a7",
+        "236815f7f2a5",
+        "b46410f35d0e",
+        "2876afe6f120",
+        "c0d192ab8bd2",
+        "6b110d851cea",
+        "dd27954dea2f",
+        "26fcbe11afa6"
+      ],
+      "raw_reason_examples": [
+        "no printed target view heading equals callout label '1'",
+        "no printed target view heading equals callout label '5'",
+        "no printed target view heading equals callout label '3'",
+        "no printed target view heading equals callout label '9'",
+        "no printed target view heading equals callout label '8'",
+        "no printed target view heading equals callout label '4'",
+        "no printed target view heading equals callout label '11'",
+        "no printed target view heading equals callout label '22'",
+        "no printed target view heading equals callout label '6'",
+        "no printed target view heading equals callout label '7'"
+      ]
+    },
+    {
+      "category": "source_view_not_grounded",
+      "reason_code": "source_view_unresolved",
+      "target_availability": "supplied_exact",
+      "groups": 6,
+      "occurrences": 33,
+      "source_drawings": 6,
+      "group_hashes": [
+        "6b2b0884a6ea",
+        "004454c95c85",
+        "193bdebc1c3d",
+        "8d2aeb8bdeec",
+        "f913d46104f0",
+        "8b277faf7e6a"
+      ],
+      "raw_reason_examples": [
+        "the source callout could not be assigned to a grounded source view without guessing"
+      ]
+    }
+  ],
+  "common_gap_analysis": {
+    "total_occurrences": 191,
+    "distinct_groups": 26,
+    "distinct_reason_families": 2,
+    "all_targets_supplied_exact": true,
+    "missing_target_drawing_occurrences": 0,
+    "ambiguous_target_occurrences": 0,
+    "revision_conflict_occurrences": 0,
+    "ambiguous_view_occurrences": 0,
+    "target_view_not_located_occurrences": 158,
+    "source_view_not_grounded_occurrences": 33,
+    "finding": "The 191 items are not 191 independent questions. They are 26 groups in two persisted reason families: a target drawing is present but no unique printed target view heading matches the callout label, or the callout cannot be assigned to a grounded source view. Missing target drawings, ambiguous targets, ambiguous views and revision conflicts are zero in this run."
+  },
+  "top_opportunities": [
+    {
+      "rank": 1,
+      "group_hash": "24e04ae836f1",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "occurrence_count": 24,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "16",
+        "17",
+        "18",
+        "2",
+        "21",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021",
+        "SHEET-024"
+      ],
+      "target_sheets": [
+        "SHEET-014"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 2,
+      "group_hash": "91596e04a9c9",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '5'",
+      "occurrence_count": 20,
+      "source_drawing_count": 7,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-014",
+        "SHEET-015",
+        "SHEET-016",
+        "SHEET-017",
+        "SHEET-031",
+        "SHEET-032",
+        "SHEET-033"
+      ],
+      "target_sheets": [
+        "SHEET-023"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 3,
+      "group_hash": "a4b085e3882a",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "occurrence_count": 19,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "source_sheets": [
+        "SHEET-031",
+        "SHEET-032",
+        "SHEET-033",
+        "SHEET-034"
+      ],
+      "target_sheets": [
+        "SHEET-035"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 4,
+      "group_hash": "ab20d0507b17",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "occurrence_count": 16,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "12",
+        "15",
+        "2",
+        "3",
+        "4",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-035",
+        "SHEET-041",
+        "SHEET-042"
+      ],
+      "target_sheets": [
+        "SHEET-031"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 5,
+      "group_hash": "6b2b0884a6ea",
+      "category": "source_view_not_grounded",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "occurrence_count": 16,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "U1",
+        "U2"
+      ],
+      "source_sheets": [
+        "SHEET-018"
+      ],
+      "target_sheets": [
+        "SHEET-010",
+        "SHEET-011",
+        "SHEET-013",
+        "SHEET-025"
+      ],
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 6,
+      "group_hash": "2eaedd6c04f8",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '3'",
+      "occurrence_count": 12,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-037",
+        "SHEET-038",
+        "SHEET-039",
+        "SHEET-040"
+      ],
+      "target_sheets": [
+        "SHEET-043"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 7,
+      "group_hash": "ba1e5f263e9b",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '9'",
+      "occurrence_count": 9,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "14",
+        "15",
+        "3",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-024",
+        "SHEET-025",
+        "SHEET-035"
+      ],
+      "target_sheets": [
+        "SHEET-016"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 8,
+      "group_hash": "c48d634e13a2",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "occurrence_count": 9,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "13",
+        "2",
+        "3",
+        "4",
+        "5",
+        "8"
+      ],
+      "source_sheets": [
+        "SHEET-041",
+        "SHEET-042",
+        "SHEET-044"
+      ],
+      "target_sheets": [
+        "SHEET-037"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 9,
+      "group_hash": "dac2d18b9430",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '8'",
+      "occurrence_count": 7,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "10",
+        "20",
+        "4",
+        "5",
+        "6",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021",
+        "SHEET-025"
+      ],
+      "target_sheets": [
+        "SHEET-017"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 10,
+      "group_hash": "004454c95c85",
+      "category": "source_view_not_grounded",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "occurrence_count": 6,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-043"
+      ],
+      "target_sheets": [
+        "SHEET-037",
+        "SHEET-038",
+        "SHEET-039",
+        "SHEET-040"
+      ],
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 11,
+      "group_hash": "274d81f571ea",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '4'",
+      "occurrence_count": 5,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "19",
+        "20",
+        "21",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-041",
+        "SHEET-042"
+      ],
+      "target_sheets": [
+        "SHEET-034"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    },
+    {
+      "rank": 12,
+      "group_hash": "2f5633de7bee",
+      "category": "target_view_not_located",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '11'",
+      "occurrence_count": 5,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "11",
+        "12",
+        "19",
+        "6",
+        "7"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021"
+      ],
+      "target_sheets": [
+        "SHEET-015"
+      ],
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "triage_note": "Ranked by persisted occurrence count, then source drawing breadth. This is not an engineering severity ranking."
+    }
+  ],
+  "groups": [
+    {
+      "group_hash": "24e04ae836f1",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 24,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "16",
+        "17",
+        "18",
+        "2",
+        "21",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021",
+        "SHEET-024"
+      ],
+      "target_sheets": [
+        "SHEET-014"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "5 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "6 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "10 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "10",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '10'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '10'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "16 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "16",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '16'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '16'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "13 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "13",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '13'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '13'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "21 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "21",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '21'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '21'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "18 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "18",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '18'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '18'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "17 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "17",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '17'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '17'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "12 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "12",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '12'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '12'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "13 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "13",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '13'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '13'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "11 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "11",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '11'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '11'",
+          "revision_status": "explicit_match"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "91596e04a9c9",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '5'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 20,
+      "source_drawing_count": 7,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-014",
+        "SHEET-015",
+        "SHEET-016",
+        "SHEET-017",
+        "SHEET-031",
+        "SHEET-032",
+        "SHEET-033"
+      ],
+      "target_sheets": [
+        "SHEET-023"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-014",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-014",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-014",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-014",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-015",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-017",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-023",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "a4b085e3882a",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 19,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "source_sheets": [
+        "SHEET-031",
+        "SHEET-032",
+        "SHEET-033",
+        "SHEET-034"
+      ],
+      "target_sheets": [
+        "SHEET-035"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-031",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-033",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-035",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "ab20d0507b17",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 16,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "12",
+        "15",
+        "2",
+        "3",
+        "4",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-035",
+        "SHEET-041",
+        "SHEET-042"
+      ],
+      "target_sheets": [
+        "SHEET-031"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "1 DEILI",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "2 DEILI",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "3 DEILI",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "4 DEILI",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "8 DEILI",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "10 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "10",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '10'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '10'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "12 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "12",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '12'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '12'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "15 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "15",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '15'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '15'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "6b2b0884a6ea",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 16,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "U1",
+        "U2"
+      ],
+      "source_sheets": [
+        "SHEET-018"
+      ],
+      "target_sheets": [
+        "SHEET-010",
+        "SHEET-011",
+        "SHEET-013",
+        "SHEET-025"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-025",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "resolved_unique",
+          "target_view_reason": "printed callout label '4' equals exactly one printed target view heading",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-013",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-011",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-011",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "10",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '10'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "11",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '11'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "12",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '12'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "13",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '13'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "U1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label 'U1'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-018",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "U2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label 'U2'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "2eaedd6c04f8",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '3'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 12,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-037",
+        "SHEET-038",
+        "SHEET-039",
+        "SHEET-040"
+      ],
+      "target_sheets": [
+        "SHEET-043"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-037",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-037",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-037",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-037",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-037",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-038",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-039",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-039",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-039",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-039",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-040",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-040",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-043",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "ba1e5f263e9b",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '9'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 9,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "14",
+        "15",
+        "3",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-024",
+        "SHEET-025",
+        "SHEET-035"
+      ],
+      "target_sheets": [
+        "SHEET-016"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "15 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "15",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '15'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '15'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "14 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "14",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '14'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '14'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "5 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "6 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-024",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-025",
+          "source_view_heading": "5 DEILI",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-016",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "c48d634e13a2",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 9,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "1",
+        "13",
+        "2",
+        "3",
+        "4",
+        "5",
+        "8"
+      ],
+      "source_sheets": [
+        "SHEET-041",
+        "SHEET-042",
+        "SHEET-044"
+      ],
+      "target_sheets": [
+        "SHEET-037"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "13 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "13",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '13'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '13'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-044",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-044",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-044",
+          "source_view_heading": "3 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-044",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-044",
+          "source_view_heading": "5 SNIÐ",
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "dac2d18b9430",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '8'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 7,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "10",
+        "20",
+        "4",
+        "5",
+        "6",
+        "8",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021",
+        "SHEET-025"
+      ],
+      "target_sheets": [
+        "SHEET-017"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "20 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "20",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '20'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '20'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "5 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "10 SNIÐ",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "10",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '10'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '10'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-025",
+          "source_view_heading": "6 DEILI",
+          "target_sheet": "SHEET-017",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "004454c95c85",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 6,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-043"
+      ],
+      "target_sheets": [
+        "SHEET-037",
+        "SHEET-038",
+        "SHEET-039",
+        "SHEET-040"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-037",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-038",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-039",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-039",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-043",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-040",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "274d81f571ea",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '4'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 5,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "19",
+        "20",
+        "21",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-041",
+        "SHEET-042"
+      ],
+      "target_sheets": [
+        "SHEET-034"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "19 SNIÐ",
+          "target_sheet": "SHEET-034",
+          "printed_marker_label": "19",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '19'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '19'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "20 SNIÐ",
+          "target_sheet": "SHEET-034",
+          "printed_marker_label": "20",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '20'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '20'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "21 SNIÐ",
+          "target_sheet": "SHEET-034",
+          "printed_marker_label": "21",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '21'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '21'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "4 SNIÐ",
+          "target_sheet": "SHEET-034",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "5 SNIÐ",
+          "target_sheet": "SHEET-034",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "2f5633de7bee",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '11'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 5,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "11",
+        "12",
+        "19",
+        "6",
+        "7"
+      ],
+      "source_sheets": [
+        "SHEET-020",
+        "SHEET-021"
+      ],
+      "target_sheets": [
+        "SHEET-015"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "11 SNIÐ",
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "11",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '11'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '11'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "12 SNIÐ",
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "12",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '12'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '12'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-020",
+          "source_view_heading": "19 SNIÐ",
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "19",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '19'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '19'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "6 SNIÐ",
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "f65685779758",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '5'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 5,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "11",
+        "17",
+        "18",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-035",
+        "SHEET-041"
+      ],
+      "target_sheets": [
+        "SHEET-033"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "5 DEILI",
+          "target_sheet": "SHEET-033",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "6 DEILI",
+          "target_sheet": "SHEET-033",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "11 SNIÐ",
+          "target_sheet": "SHEET-033",
+          "printed_marker_label": "11",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '11'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '11'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "17 SNIÐ",
+          "target_sheet": "SHEET-033",
+          "printed_marker_label": "17",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '17'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '17'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "18 SNIÐ",
+          "target_sheet": "SHEET-033",
+          "printed_marker_label": "18",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '18'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '18'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "193bdebc1c3d",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 5,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-023"
+      ],
+      "target_sheets": [
+        "SHEET-014",
+        "SHEET-015"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-023",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-023",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-023",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-023",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-023",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-015",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "0e245a49746d",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '22'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 4,
+      "source_drawing_count": 4,
+      "distinct_marker_labels": [
+        "22"
+      ],
+      "source_sheets": [
+        "SHEET-032",
+        "SHEET-034",
+        "SHEET-038",
+        "SHEET-040"
+      ],
+      "target_sheets": [
+        "SHEET-041"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-032",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-041",
+          "printed_marker_label": "22",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '22'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '22'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-034",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-041",
+          "printed_marker_label": "22",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '22'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '22'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-038",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-041",
+          "printed_marker_label": "22",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '22'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '22'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-040",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-041",
+          "printed_marker_label": "22",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '22'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '22'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "b3f86b2086a7",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '4'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 4,
+      "source_drawing_count": 3,
+      "distinct_marker_labels": [
+        "3",
+        "4",
+        "5"
+      ],
+      "source_sheets": [
+        "SHEET-011",
+        "SHEET-012",
+        "SHEET-013"
+      ],
+      "target_sheets": [
+        "SHEET-019"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-011",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-019",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-011",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-019",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-012",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-019",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-013",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-019",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "236815f7f2a5",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '6'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 4,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "10",
+        "6",
+        "7",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-042"
+      ],
+      "target_sheets": [
+        "SHEET-040"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "6 SNIÐ",
+          "target_sheet": "SHEET-040",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-040",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-040",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-042",
+          "source_view_heading": "10 SNIÐ",
+          "target_sheet": "SHEET-040",
+          "printed_marker_label": "10",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '10'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '10'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "b46410f35d0e",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '1'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 4,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "2",
+        "6",
+        "7"
+      ],
+      "source_sheets": [
+        "SHEET-019"
+      ],
+      "target_sheets": [
+        "SHEET-010"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "1 SNIÐ",
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '1'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "2 SNIÐ",
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '2'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "6 SNIÐ",
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "7 SNIÐ",
+          "target_sheet": "SHEET-010",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "2876afe6f120",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '7'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 3,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "16",
+        "22",
+        "7"
+      ],
+      "source_sheets": [
+        "SHEET-035",
+        "SHEET-041"
+      ],
+      "target_sheets": [
+        "SHEET-032"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-035",
+          "source_view_heading": "7 DEILI",
+          "target_sheet": "SHEET-032",
+          "printed_marker_label": "7",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '7'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '7'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "16 SNIÐ",
+          "target_sheet": "SHEET-032",
+          "printed_marker_label": "16",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '16'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '16'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-032",
+          "printed_marker_label": "22",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '22'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '22'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "c0d192ab8bd2",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '5'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 3,
+      "source_drawing_count": 2,
+      "distinct_marker_labels": [
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-016",
+        "SHEET-017"
+      ],
+      "target_sheets": [
+        "SHEET-025"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-016",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-025",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-017",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-025",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '6'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-017",
+          "source_view_heading": "0",
+          "target_sheet": "SHEET-025",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "8d2aeb8bdeec",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 3,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "14",
+        "5",
+        "6"
+      ],
+      "source_sheets": [
+        "SHEET-041"
+      ],
+      "target_sheets": [
+        "SHEET-031"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "6",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '6'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-041",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-031",
+          "printed_marker_label": "14",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '14'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "f913d46104f0",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 2,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "1",
+        "2"
+      ],
+      "source_sheets": [
+        "SHEET-022"
+      ],
+      "target_sheets": [
+        "SHEET-014"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-022",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "1",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '1'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-022",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "2",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '2'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "6b110d851cea",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '3'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 2,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "3",
+        "4"
+      ],
+      "source_sheets": [
+        "SHEET-019"
+      ],
+      "target_sheets": [
+        "SHEET-011"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "3 DEILI",
+          "target_sheet": "SHEET-011",
+          "printed_marker_label": "3",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '3'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '3'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "4 DEILI",
+          "target_sheet": "SHEET-011",
+          "printed_marker_label": "4",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '4'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '4'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "dd27954dea2f",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '5'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 2,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "5",
+        "9"
+      ],
+      "source_sheets": [
+        "SHEET-019"
+      ],
+      "target_sheets": [
+        "SHEET-012"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "5 DEILI",
+          "target_sheet": "SHEET-012",
+          "printed_marker_label": "5",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '5'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+          "revision_status": "conflict"
+        },
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "9 SNIÐ",
+          "target_sheet": "SHEET-012",
+          "printed_marker_label": "9",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '9'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '9'",
+          "revision_status": "conflict"
+        }
+      ]
+    },
+    {
+      "group_hash": "8b277faf7e6a",
+      "category": "source_view_not_grounded",
+      "category_title_is": "Upprunasýn óstaðfest",
+      "reason_code": "source_view_unresolved",
+      "technical_reason_raw": "the source callout could not be assigned to a grounded source view without guessing",
+      "target_availability": "supplied_exact",
+      "priority": 8,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 1,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "14"
+      ],
+      "source_sheets": [
+        "SHEET-021"
+      ],
+      "target_sheets": [
+        "SHEET-014"
+      ],
+      "checked_is": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+      "why_is": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+      "resolve_with_is": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-021",
+          "source_view_heading": null,
+          "target_sheet": "SHEET-014",
+          "printed_marker_label": "14",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '14'",
+          "relationship_status": "refused",
+          "relationship_basis": "source_view_unresolved",
+          "relationship_refusal_reason": "the source callout could not be assigned to a grounded source view without guessing",
+          "revision_status": "explicit_match"
+        }
+      ]
+    },
+    {
+      "group_hash": "26fcbe11afa6",
+      "category": "target_view_not_located",
+      "category_title_is": "Markteikning til, marksýn fannst ekki",
+      "reason_code": "no_printed_view_label_match",
+      "technical_reason_raw": "no printed target view heading equals callout label '8'",
+      "target_availability": "supplied_exact",
+      "priority": 7,
+      "evidence_state": "open_review_question",
+      "review_status": "unreviewed",
+      "occurrence_count": 1,
+      "source_drawing_count": 1,
+      "distinct_marker_labels": [
+        "8"
+      ],
+      "source_sheets": [
+        "SHEET-019"
+      ],
+      "target_sheets": [
+        "SHEET-013"
+      ],
+      "checked_is": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+      "why_is": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+      "resolve_with_is": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+      "occurrences": [
+        {
+          "source_sheet": "SHEET-019",
+          "source_view_heading": "8 SNIÐ",
+          "target_sheet": "SHEET-013",
+          "printed_marker_label": "8",
+          "target_availability": "supplied_exact",
+          "target_view_status": "unresolved",
+          "target_view_reason": "no printed target view heading equals callout label '8'",
+          "relationship_status": "unresolved",
+          "relationship_basis": "no_printed_view_label_match",
+          "relationship_refusal_reason": "no printed target view heading equals callout label '8'",
+          "revision_status": "conflict"
+        }
+      ]
+    }
+  ],
+  "projection_context": {
+    "by_status": {
+      "admitted": 289,
+      "refused": 45,
+      "self_reference": 2,
+      "unresolved": 408
+    },
+    "refused": {
+      "count": 45,
+      "reasons": {
+        "the source callout could not be assigned to a grounded source view without guessing": 45
+      }
+    },
+    "unresolved": {
+      "count": 408,
+      "target_view_status": {
+        "not_applicable": 250,
+        "unresolved": 158
+      },
+      "reasons": {
+        "no printed target view heading equals callout label '1'": 21,
+        "no printed target view heading equals callout label '10'": 4,
+        "no printed target view heading equals callout label '11'": 3,
+        "no printed target view heading equals callout label '12'": 3,
+        "no printed target view heading equals callout label '13'": 3,
+        "no printed target view heading equals callout label '14'": 1,
+        "no printed target view heading equals callout label '15'": 2,
+        "no printed target view heading equals callout label '16'": 2,
+        "no printed target view heading equals callout label '17'": 2,
+        "no printed target view heading equals callout label '18'": 2,
+        "no printed target view heading equals callout label '19'": 2,
+        "no printed target view heading equals callout label '2'": 16,
+        "no printed target view heading equals callout label '20'": 2,
+        "no printed target view heading equals callout label '21'": 2,
+        "no printed target view heading equals callout label '22'": 5,
+        "no printed target view heading equals callout label '3'": 17,
+        "no printed target view heading equals callout label '4'": 22,
+        "no printed target view heading equals callout label '5'": 16,
+        "no printed target view heading equals callout label '6'": 10,
+        "no printed target view heading equals callout label '7'": 9,
+        "no printed target view heading equals callout label '8'": 8,
+        "no printed target view heading equals callout label '9'": 6,
+        "only a printed callout can establish a view-to-view reference": 250
+      }
+    },
+    "note": "The projection evaluates all 744 references; the drawing-set review classifies printed callouts. The 45 projection refusals and the 33 drawing-set source-view items are different populations."
+  }
+}

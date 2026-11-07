@@ -4,6 +4,63 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-5 - DRAFTER PILOT READINESS AND REVIEW-VALUE MEASUREMENT (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_5_PILOT_READINESS.md`,
+`GENERALIZATION_5_DEVELOPMENT_PRIORITIES.md`; reviewer tasks:
+`GENERALIZATION_5_REVIEWER_TASKS.json`; pending results:
+`GENERALIZATION_5_PILOT_RESULTS.json`; evidence:
+`snapshots/generalization_5/`.
+
+- Establishes the pilot baseline: installed 0.9.5 (source `541caf1`) does not
+  contain the unreleased G4A-G4H features. The current-source 44-sheet figures
+  (289 admitted view occurrences, 244 view pairs, 13 comparisons / 5 distinct
+  type-level claims, 886 stage-D/E spans, 191 review occurrences) are not
+  0.9.5 figures.
+- Verifies all six G4H reviewer cases read-only against the persisted run and
+  authorized PDFs: source/target PDFs and pages, evidence and marker boxes,
+  views, comparison/annotation authority, stage-E withheld correspondence and
+  reference records. Reviewer fields remain blank. The original G4H questions
+  were leading in Q1/Q3/Q4/Q5/Q6; the G5 task prompts are neutral rewrites and
+  the G4H package is preserved as provenance.
+- Adds a durable, append-only reviewer workflow
+  (`snapshots/generalization_5/tools/reviewer_workflow.py`): read-only case
+  verification, neutral task build, optional `%TEMP%` evidence crops,
+  provenance-bound human decision recording, manual/assisted trial recording
+  and observed-only aggregation. It never writes the review database or engine
+  evidence; `engine_evidence_modified=false` and a confidentiality guard are
+  enforced. No second review platform or schema change.
+- Groups the 191 review occurrences into 26 groups and two persisted reason
+  families: 158 `no_printed_view_label_match` (20 groups) and 33
+  `source_view_unresolved` (6 groups), all with the target drawing present.
+  Missing/ambiguous targets, ambiguous views and revision conflicts are zero.
+  The count is not suppressed and no new severity score is invented.
+- Re-verifies Results, both PDF report kinds and the deterministic assistant:
+  zero-not-clean note, type-level scope, distinct-claim count, navigation-only
+  wording, 191/26 and 158/33 reference counts, and the assistant's 13 / 5 /
+  type-level answer. The management report omits the 289/244 admitted-link
+  counts; the detailed report contains them.
+- Native source Tauri/WebView2 acceptance on isolated roots: 44/44 pages,
+  1 finding, 13/5 type-level comparisons, 289/244/10/104 navigation counts,
+  191/26/158/33 review items, comparison detail with two PDF panes, view
+  reference detail with the `G → C` revision difference, assistant answer,
+  restart persistence and control-project isolation. Native Save As,
+  installed/frozen 0.9.5 and a G5 installer are **not verified**.
+- **No human reviewer decision, timing, correctness result or time saving is
+  recorded. The pilot is PENDING.** A synthetic record was used only in a
+  disposable `%TEMP%` sidecar to test validation, duplicate refusal and
+  supersession; it is not human data.
+- Verification: focused Python 494 passed; G5 workflow 8 passed; Rust 173 unit
+  + 3 integration passed (1 ignored); desktop typecheck and 146/146 layout
+  checks; both report builders (5 and 27 pages). The single-process full suite
+  and isolated per-file full suite were not run. No provider, cloud, OCR/VLM,
+  schema, comparator, installer, release, push, tag, MAIN or USB change.
+- The next implementation decision is evidence-dependent and pending. A
+  provisional technical list (target-view heading resolution, source-view
+  grounding, in-app capture, evidence highlighting, review triage) is recorded
+  separately from the decision; same-instance identity, additional comparison
+  classes and raster/OCR are not justified by this native run.
+
 ## GENERALIZATION-4H - ENGINEERING AUTHORITY AUDIT AND REVIEW COVERAGE (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4H_AUTHORITY_AUDIT.md`,
