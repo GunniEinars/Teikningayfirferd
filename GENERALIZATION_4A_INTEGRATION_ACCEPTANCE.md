@@ -240,7 +240,7 @@ verified textual facts are recorded in `snapshots/generalization_4a/`.
 Test file:
 `bim_review_engine/tests/test_generalization_4a_duplicate_submission.py`
 
-**18 tests executed / 18 passed.** The synthetic PDFs run through the real
+**19 tests executed / 19 passed.** The synthetic PDFs run through the real
 production `extract → index → detect → persist → contract → report` path; the
 persisted native title-block/geometry/annotation evidence is seeded to isolate
 the correspondence rule for exact negative labelling.
@@ -248,11 +248,11 @@ the correspondence rule for exact negative labelling.
 | Class | Count | Cases |
 |---|---:|---|
 | Positive admission | 2 | equal duplicate submission; equal native printed identifier as corroboration |
-| Negative / refusal | 14 | different project; different title; same date; same physical source; OCR-only authority; one-sided printed identity; below-floor structure (screened); no matching geometry; ambiguous geometry; conflicting annotation scale; competing candidate sheets; missing source identity; both-sides competing candidate; OCR-only annotation geometry (deferred as stale evidence) |
+| Negative / refusal | 15 | different project; different title; same date; ambiguous printed date; same physical source; OCR-only authority; one-sided printed identity; below-floor structure (screened); no matching geometry; ambiguous geometry; conflicting annotation scale; competing candidate sheets; missing source identity; both-sides competing candidate; OCR-only annotation geometry (deferred as stale evidence) |
 | Controlled changed value | 1 | same geometry, 1445 vs 1500: `comparable_different` + advisory inquiry, value-blind subject identity |
 | Human review | 1 | changed-value inquiry accepted through the unchanged review service; decision persists and the contract projects it |
 
-Denominator: **18 labelled synthetic cases**, plus **1 real archive case**. The
+Denominator: **19 labelled synthetic cases**, plus **1 real archive case**. The
 required checklist maps to this set:
 
 | Required negative/positive case | Covered by |
@@ -270,7 +270,7 @@ required checklist maps to this set:
 | Missing source identity | missing identity |
 | OCR-only advisory geometry | OCR-only title-block authority; OCR-only annotation geometry defers as stale evidence |
 | Same physical source imported twice | same physical source |
-| Out-of-order/ambiguous dates | same date / date ambiguity (refused) |
+| Out-of-order/ambiguous dates | same date / multiple printed date tokens (refused); order is never inferred |
 | Identical drawings, different filenames | same physical source (SHA) |
 | Different drawings, superficial filenames | different project/title/geometry |
 

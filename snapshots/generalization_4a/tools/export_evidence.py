@@ -385,10 +385,10 @@ def main() -> None:
             },
             "qualification": {
                 "test_file": "bim_review_engine/tests/test_generalization_4a_duplicate_submission.py",
-                "tests_executed": 18,
-                "tests_passed": 18,
+                "tests_executed": 19,
+                "tests_passed": 19,
                 "positive_admission_cases": 2,
-                "negative_or_refusal_cases": 14,
+                "negative_or_refusal_cases": 15,
                 "controlled_changed_value_cases": 1,
                 "human_review_cases": 1,
                 "real_cases": 1,
@@ -400,7 +400,7 @@ def main() -> None:
                 ),
             },
             "regressions": {
-                "focused_python_tests": "18 G4A tests passed",
+                "focused_python_tests": "19 G4A tests passed",
                 "broader_python_tests": (
                     "192 passed / 1 pre-existing run_liveness socket audit failure"
                 ),

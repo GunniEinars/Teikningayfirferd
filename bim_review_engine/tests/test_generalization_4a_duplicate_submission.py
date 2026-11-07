@@ -37,6 +37,7 @@ from bim_engine.duplicate_submission import (
     DUP_PAIR_AMBIGUOUS_GEOMETRY,
     DUP_PAIR_ANNOTATION_SCALE_CONFLICT,
     DUP_PAIR_COMPETING_CANDIDATE,
+    DUP_PAIR_DATE_AMBIGUOUS,
     DUP_PAIR_DATE_NOT_DISTINCT,
     DUP_PAIR_NO_MATCHING_GEOMETRY,
     DUP_PAIR_PRINTED_IDENTITY_CONFLICT,
@@ -514,6 +515,11 @@ def test_value_independent_changed_value_is_a_different_comparison_and_inquiry(t
         ({"project": ("P-1", "P-2")}, None, "pairs_considered"),
         ({"title": ("TITLE ONE", "TITLE TWO")}, None, "pairs_considered"),
         ({"dates": ("01.01.2024", "01.01.2024")}, DUP_PAIR_DATE_NOT_DISTINCT, "refusal"),
+        (
+            {"dates": ("01.01.2024 / 02.01.2024", "03.01.2024")},
+            DUP_PAIR_DATE_AMBIGUOUS,
+            "refusal",
+        ),
         ({"same_source_sha": True}, DUP_PAIR_SAME_PHYSICAL_SOURCE, "refusal"),
         (
             {"origin": "ocr"},

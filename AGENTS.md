@@ -1697,7 +1697,7 @@ re-indexed and detected through the production path, persisted, displayed in the
 actual source Tauri/WebView2 app with exact evidence rectangles, reflected in
 both reports and answered by the deterministic assistant. The real run has 1
 admitted pair, 5 truthful candidate refusals and 7 screened negatives; it stays
-partially covered by design. The 18-case synthetic qualification covers 2
+partially covered by design. The 19-case synthetic qualification covers 2
 positive, 13 negative/refusal, 1 changed-value and 1 human-review case.
 `snapshots/generalization_4a/` records the sanitized evidence; real UI
 screenshots contain drawing content and are not committed. The native Save As

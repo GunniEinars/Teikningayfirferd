@@ -30,7 +30,7 @@ Record: `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`; evidence:
   evidence rectangles; both report kinds and the deterministic assistant agree.
   The run reports 1 admitted pair, 5 truthful candidate refusals and 7 screened
   negatives, so coverage remains partial by design.
-- 18 synthetic qualification tests: 2 positive admissions, 13 negative/refusal
+- 19 synthetic qualification tests: 2 positive admissions, 13 negative/refusal
   cases, 1 controlled changed-value case and 1 human-review case. Focused
   regressions passed; the full single-process Python and Rust suites were not
   run. Installed/frozen GUI, native Save As and independent review remain
