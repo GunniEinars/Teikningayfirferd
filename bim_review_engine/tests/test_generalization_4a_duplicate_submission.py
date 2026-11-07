@@ -102,6 +102,7 @@ def _seed_evidence(
     dimension_offsets: tuple[float, ...] | None = None,
     extra_source_ambiguity: bool = False,
     declared_scale: int = 50,
+    annotation_origin: str = "native",
 ) -> None:
     rels = sorted(mapping)
     pages = [mapping[rel] for rel in rels]
@@ -236,6 +237,7 @@ def _seed_evidence(
                 "declared_scales": [declared_scale],
                 "unit": "mm",
                 "unit_status": "inferred_construction_mm_convention",
+                "evidence_origin": annotation_origin,
                 "notation_kind": "linear_dimension",
                 "text_bbox": [1258.409, 2418.88, 1267.121, 2438.256],
                 "page_rotation": 0,
@@ -559,6 +561,24 @@ def test_independently_labelled_negative_cases_are_refused(
             assert report["engineering_complete"] is True
         else:
             assert report["duplicate_submission_pairs_considered"] == 0
+        assert _comparisons(db, run_id) == []
+    finally:
+        db.close()
+
+
+def test_ocr_only_dimension_geometry_is_not_used(tmp_path):
+    detection, db, _cfg, run_id, _mapping = _run_fixture(
+        tmp_path, annotation_origin="ocr"
+    )
+    try:
+        report = _report(detection)
+        # OCR-only evidence is stale under the current evidence contract, so the
+        # comparison pass defers instead of treating OCR text as native geometry.
+        assert report["status"] == "deferred_evidence_incompatible"
+        assert report["duplicate_submission_pairs_admitted"] == 0
+        assert report["duplicate_submission_equal_comparisons"] == 0
+        assert report["engineering_complete"] is False
+        assert _findings(db, run_id) == []
         assert _comparisons(db, run_id) == []
     finally:
         db.close()

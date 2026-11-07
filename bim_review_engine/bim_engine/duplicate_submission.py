@@ -154,6 +154,7 @@ DUP_PAIR_ANNOTATION_LOCATION_MISSING = "duplicate_submission_annotation_location
 DUP_PAIR_ANNOTATION_VERSION_UNSUPPORTED = (
     "duplicate_submission_annotation_version_unsupported"
 )
+DUP_PAIR_ANNOTATION_OCR_ONLY = "duplicate_submission_annotation_ocr_only"
 DUP_PAIR_EVIDENCE_UNREADABLE = "duplicate_submission_evidence_unreadable"
 
 # Date token extraction intentionally accepts only an explicit printed date. It
@@ -667,6 +668,16 @@ def _supported_dimensions(
             continue
         if _text(evidence.get("page_role") or "drawing") != "drawing":
             continue
+        # OCR-only geometry is advisory and never establishes an engineering
+        # correspondence. Only native/vector extent evidence may be used.
+        if (
+            _text(evidence.get("evidence_origin")).strip().lower() == "ocr"
+            or bool(evidence.get("ocr_only"))
+        ):
+            annotation_refusals[DUP_PAIR_ANNOTATION_OCR_ONLY] = (
+                annotation_refusals.get(DUP_PAIR_ANNOTATION_OCR_ONLY, 0) + 1
+            )
+            continue
         try:
             scale_agreement = int(row["scale_agreement"] or 0)
         except (TypeError, ValueError):
@@ -674,7 +685,7 @@ def _supported_dimensions(
         if not scale_agreement:
             continue
         unit, unit_status = _annotation_unit(evidence, row)
-        if not unit:
+        if unit != "mm":
             annotation_refusals[DUP_PAIR_ANNOTATION_UNIT_MISSING] = (
                 annotation_refusals.get(DUP_PAIR_ANNOTATION_UNIT_MISSING, 0) + 1
             )

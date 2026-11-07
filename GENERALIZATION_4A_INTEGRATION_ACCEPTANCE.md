@@ -240,7 +240,7 @@ verified textual facts are recorded in `snapshots/generalization_4a/`.
 Test file:
 `bim_review_engine/tests/test_generalization_4a_duplicate_submission.py`
 
-**17 tests executed / 17 passed.** The synthetic PDFs run through the real
+**18 tests executed / 18 passed.** The synthetic PDFs run through the real
 production `extract → index → detect → persist → contract → report` path; the
 persisted native title-block/geometry/annotation evidence is seeded to isolate
 the correspondence rule for exact negative labelling.
@@ -248,11 +248,11 @@ the correspondence rule for exact negative labelling.
 | Class | Count | Cases |
 |---|---:|---|
 | Positive admission | 2 | equal duplicate submission; equal native printed identifier as corroboration |
-| Negative / refusal | 13 | different project; different title; same date; same physical source; OCR-only authority; one-sided printed identity; below-floor structure (screened); no matching geometry; ambiguous geometry; conflicting annotation scale; competing candidate sheets; missing source identity; both-sides competing candidate |
+| Negative / refusal | 14 | different project; different title; same date; same physical source; OCR-only authority; one-sided printed identity; below-floor structure (screened); no matching geometry; ambiguous geometry; conflicting annotation scale; competing candidate sheets; missing source identity; both-sides competing candidate; OCR-only annotation geometry (deferred as stale evidence) |
 | Controlled changed value | 1 | same geometry, 1445 vs 1500: `comparable_different` + advisory inquiry, value-blind subject identity |
 | Human review | 1 | changed-value inquiry accepted through the unchanged review service; decision persists and the contract projects it |
 
-Denominator: **17 labelled synthetic cases**, plus **1 real archive case**. The
+Denominator: **18 labelled synthetic cases**, plus **1 real archive case**. The
 required checklist maps to this set:
 
 | Required negative/positive case | Covered by |
@@ -268,7 +268,7 @@ required checklist maps to this set:
 | Ambiguous sheet correspondence | ambiguous geometry / competing candidates |
 | Multiple competing candidate sheets | competing candidates |
 | Missing source identity | missing identity |
-| OCR-only advisory geometry | OCR-only authority |
+| OCR-only advisory geometry | OCR-only title-block authority; OCR-only annotation geometry defers as stale evidence |
 | Same physical source imported twice | same physical source |
 | Out-of-order/ambiguous dates | same date / date ambiguity (refused) |
 | Identical drawings, different filenames | same physical source (SHA) |
@@ -343,8 +343,12 @@ no claim of a single-process full-suite pass is made.
    prove extraction quality. The real case does run extraction.
 7. The merged-view limitation in `case-USK24030047` page 5 was investigated but
    not changed: it does not undermine this duplicate-submission adapter, and a
-   general view-separation rewrite would exceed the authorized scope. It remains
-   the next workstream.
+   general view-separation rewrite would exceed the authorized scope. The adapter
+   never uses the merged `view_key` as the subject identity; the identity is the
+   exact stored-frame dimension-line/boundary geometry, so two different views
+   cannot inherit one subject merely because the detector merged them. A
+   coordinate collision is treated as ambiguous and refused. The merged-view
+   defect remains the next workstream for cross-view comparison.
 8. No OCR/model/provider authority was added or used.
 
 ---
