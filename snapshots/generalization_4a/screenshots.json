@@ -1,0 +1,20 @@
+{
+  "note": "Native Tauri/WebView2 screenshots contain real drawing content and are not committed. Hashes identify the disposable temp capture used during acceptance.",
+  "screenshots": [
+    {
+      "name": "comparison-detail.png",
+      "sha256": "073bd7294c3fdd10842326f7795c121caaf8425d339ed856fb8b83b2f01028f3",
+      "committed": false
+    },
+    {
+      "name": "comparison-evidence.png",
+      "sha256": "6872f383d8d281b64cbc1e92c3a6f48b5cddeb7853ffe2d39d2efa58c7c598df",
+      "committed": false
+    },
+    {
+      "name": "comparison-zoom.png",
+      "sha256": "6872f383d8d281b64cbc1e92c3a6f48b5cddeb7853ffe2d39d2efa58c7c598df",
+      "committed": false
+    }
+  ]
+}

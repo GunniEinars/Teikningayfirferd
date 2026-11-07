@@ -1673,6 +1673,42 @@ Verdict **IMPLEMENTATION BLOCKED** on production integration. See
 `snapshots/generalization_4/`. Do not treat the comparator-level equality as an
 installed result; do not convert duplicate submissions into defect findings.
 
+**GENERALIZATION-4A (2026-11-07) is implemented in source, committed locally,
+unreleased and not independently reviewed.** It integrates the proven
+duplicate-submission equality into the existing V1 production comparison path
+without a second comparator, review table, evidence store, Results projection,
+schema, provider, OCR/VLM or scheduler. A new correspondence adapter
+(`bim_engine/duplicate_submission.py`) establishes that two **different source
+documents** are duplicate submissions of the same sheet from native project/
+title/scale fields, distinct parseable submission dates, distinct source hashes,
+a page-structure Jaccard at or above a calibrated (provisional, never sufficient
+alone) 0.90 floor, and at least one unique exact native dimension geometry match
+(0.5 pt). The printed value is never used to select the pair. The subject
+identity is value-blind; an equal native printed drawing number is preserved as
+corroboration, a one-sided/conflicting number is refused, and an absent number is
+recorded as absent rather than invented. The pass reuses
+`skill_dimension.compare_dimension_pairs`, `_comparison_record`/`_persist_record`
+and the existing finding lifecycle. Equal comparisons create no finding;
+different values create one advisory `duplicate_submission_change` inquiry, not
+a confirmed defect. Contract 1.34.0, V1 native comparison 1.15.0, PDF 1.5.10;
+`INDEX_RULE_VERSION` 2.9.7 and schema v18 unchanged. The real archive pair
+(`case-USK23070155`, 1445 mm = 1445 mm, printed `VK-04`, Jaccard 0.9563) was
+re-indexed and detected through the production path, persisted, displayed in the
+actual source Tauri/WebView2 app with exact evidence rectangles, reflected in
+both reports and answered by the deterministic assistant. The real run has 1
+admitted pair, 5 truthful candidate refusals and 7 screened negatives; it stays
+partially covered by design. The 17-case synthetic qualification covers 2
+positive, 13 negative/refusal, 1 changed-value and 1 human-review case.
+`snapshots/generalization_4a/` records the sanitized evidence; real UI
+screenshots contain drawing content and are not committed. The native Save As
+dialog, installed/frozen GUI, full single-process Python suite and Rust suite
+were not exercised. This is **not** arbitrary drawing-set generalization; the
+merged-view limitation in `case-USK24030047` page 5 remains the next
+workstream. See `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`,
+`GENERALIZATION_4A_COMPARISON_EVIDENCE.json` and
+`snapshots/generalization_4a/`. Do not begin a later generalization slice, add
+cross-view subject binding or weaken the value-blind admission automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

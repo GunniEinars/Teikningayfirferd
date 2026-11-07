@@ -70,6 +70,7 @@ from .native_dimension_comparison import (
     VIEW_REFERENCE_SCOPE,
     cross_revision_engineering_gap,
     cross_view_engineering_gap,
+    duplicate_submission_engineering_gap,
     latest_native_dimension_comparison,
 )
 from .orchestration import ADVISORY_QUESTION_ORIGINS
@@ -96,7 +97,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: ``source_observation_view_key`` / ``target_observation_view_key``. Legacy
 #: rows that stored the observation view under the relationship names are
 #: normalized on read, never rewritten.
-CONTRACT_VERSION = "1.33.0"
+CONTRACT_VERSION = "1.34.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -1833,6 +1834,7 @@ def _visual_findings(
                     ),
                     index=index,
                 ),
+                "duplicate_submission": comparison.get("duplicate_submission"),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -2495,6 +2497,7 @@ def _comparisons(
                 ],
                 "revision_pair": deterministic.get("revision_pair"),
                 "revision_pair_refusal": deterministic.get("revision_pair_refusal"),
+                "duplicate_submission": deterministic.get("duplicate_submission"),
                 "ocr_assisted": bool(deterministic.get("ocr_assisted")),
                 "ocr_corroborated_sides": list(
                     deterministic.get("ocr_corroborated_sides") or ()
@@ -3544,6 +3547,10 @@ def _detection_coverage_projection(
             int(native_comparison.get("pairs_considered") or 0) > 0
             or int(native_comparison.get("cross_view_pairs_admitted") or 0) > 0
             or int(native_comparison.get("cross_revision_pairs_admitted") or 0) > 0
+            or int(
+                native_comparison.get("duplicate_submission_pairs_admitted") or 0
+            )
+            > 0
         )
         no_subject_gap = (
             not has_comparison
@@ -3572,11 +3579,25 @@ def _detection_coverage_projection(
                 native_comparison.get("cross_revision_quarantined_candidates") or 0
             )
             == 0
+            # A failed duplicate-submission pass or a refused duplicate pair
+            # leaves a genuine correspondence unproven. It is an engineering gap,
+            # not agreement.
+            and duplicate_submission_engineering_gap(native_comparison) is None
+            and int(
+                native_comparison.get("duplicate_submission_pairs_refused") or 0
+            )
+            == 0
         )
         additional = (
             int(native_comparison.get("advisory_candidates") or 0)
             + int(native_comparison.get("cross_view_findings_inserted") or 0)
             + int(native_comparison.get("cross_view_findings_refreshed") or 0)
+            + int(
+                native_comparison.get("duplicate_submission_findings_inserted") or 0
+            )
+            + int(
+                native_comparison.get("duplicate_submission_findings_refreshed") or 0
+            )
             if not native_stale and status == "completed"
             else 0
         )
@@ -3592,6 +3613,7 @@ def _detection_coverage_projection(
         from .detection import (
             _cross_revision_coverage_limitations,
             _cross_view_coverage_limitations,
+            _duplicate_submission_coverage_limitations,
             _view_reference_coverage_limitations,
         )
     except Exception:  # pragma: no cover - defensive
@@ -3599,6 +3621,9 @@ def _detection_coverage_projection(
             return ()
 
         def _cross_revision_coverage_limitations(_status):
+            return ()
+
+        def _duplicate_submission_coverage_limitations(_status):
             return ()
 
         def _view_reference_coverage_limitations(_status):
@@ -3618,6 +3643,9 @@ def _detection_coverage_projection(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + _view_reference_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + _duplicate_submission_coverage_limitations(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + tuple(str(text) for text in visual_gap_limitations if str(text).strip())

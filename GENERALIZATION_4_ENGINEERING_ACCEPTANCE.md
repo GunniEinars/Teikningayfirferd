@@ -364,3 +364,17 @@ python snapshots\generalization_4\tools\build_ground_truth.py --out GENERALIZATI
 No production source, schema, configuration, installed MAIN data, USB contents,
 installer, release or accepted artifact was changed. Nothing was pushed or
 distributed. The 0.9.5 technical-drafter release remains untouched.
+
+---
+
+## 14. Successor: GENERALIZATION-4A production integration
+
+The production-integration blocker recorded in this document is addressed by
+**GENERALIZATION-4A** (`GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`,
+`GENERALIZATION_4A_COMPARISON_EVIDENCE.json`, `snapshots/generalization_4a/`).
+That slice adds a value-blind duplicate-submission correspondence adapter and
+wires it through the existing V1 comparison/persistence/Results/report/
+assistant paths. It admits the real `case-USK23070155` 1445 mm equality as a
+persisted production comparison and refuses independently labelled unrelated
+cases. It does **not** change the comparator, schema, provider, OCR/VLM or
+installed data, and it is not arbitrary drawing-set generalization.

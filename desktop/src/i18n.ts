@@ -487,6 +487,24 @@ const is: Record<string, string> = {
   "results.comparison.revisionOrderKnown": "Stuð af heimildum",
   "results.comparison.duplicateComparisons":
     "Sama gildisbundna samanburður barst einnig úr V2 á sömu síðum. Hann er varðveittur í gagnasögunni en er ekki talinn sem sjálfstæður munur eða tvöföld niðurstaða.",
+  "results.comparison.duplicateSubmission": "Tvítekin innsending",
+  "results.comparison.duplicateSubmissionSubject":
+    "Tvítekin innsending — sama teikning",
+  "results.comparison.duplicateSubmissionEqualNote":
+    "Sama málsetningin við sama rúmfræðilega stað finnst í tveimur ólíkum innsendingum sama teikningshluta og gildin samsvara. Þetta staðfestir ekki hönnunarvillu.",
+  "results.comparison.duplicateSubmissionChangeNote":
+    "Sama málsetningin við sama rúmfræðilega stað er með ólík gildi í tveimur innsendingum sama teikningshluta. Þetta er mögulegur munur milli innsendinga, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+  "results.comparison.duplicateSubmissionEvidence":
+    "Samsvörunin byggir á native verkefnis-, teikningaheitis- og mælikvarðagögnum, ólíkum innsendingardagsetningum og upprunaskrám, blaðbyggingarlíkingunni og nákvæmlega sömu málsetningarlínu og afmörkun. Prentaða tölugildið var ekki notað til að velja parið. Prentað teikninganúmer er ekki staðfest hér; þetta er tvítekin innsending, ekki teikninganúmer.",
+  "results.comparison.duplicateSubmissionEvidencePrinted":
+    "Samsvörunin byggir á native verkefnis-, teikningaheitis- og mælikvarðagögnum, ólíkum innsendingardagsetningum og upprunaskrám, blaðbyggingarlíkingunni og nákvæmlega sömu málsetningarlínu og afmörkun. Prentaða tölugildið var ekki notað til að velja parið. Prentað teikninganúmer er þegar staðfest native á báðum skjölum; samsvörunin er samt skráð sem tvítekin innsending og bætir ekki nýju teikninganúmeri.",
+  "results.comparison.submissionDate": "Innsending",
+  "results.comparison.submissionDates": "Innsendingardagsetningar",
+  "results.comparison.structureSimilarity": "Blaðbyggingarlíking",
+  "results.comparison.structureFloor": "viðmið",
+  "results.comparison.drawingIdentity": "Prentað teikninganúmer",
+  "results.comparison.drawingIdentityNotAuthoritative":
+    "Ekki staðfest í þessari samsvörun",
   "results.comparison.history": "Saga (úrelt)",
   "results.comparison.historyPreserved":
     "{count} eldri samanburður er varðveittur sem saga en er ekki talinn með í núverandi niðurstöðum.",

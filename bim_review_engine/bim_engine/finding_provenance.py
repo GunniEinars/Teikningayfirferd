@@ -28,16 +28,23 @@ from typing import Any, Mapping
 from .index_store import stable_hash
 
 PRODUCER_V1_NATIVE = "v1_native"
+PRODUCER_V1_DUPLICATE_SUBMISSION = "v1_duplicate_submission"
 PRODUCER_V1_OCR_ASSISTED = "v1_ocr_assisted"
 PRODUCER_V2_DETERMINISTIC = "v2_deterministic"
 PRODUCER_VISUAL_DISCOVERY = "visual_discovery"
 PRODUCER_UNKNOWN = "unknown"
 
 DETERMINISTIC_PRODUCERS = frozenset(
-    {PRODUCER_V1_NATIVE, PRODUCER_V1_OCR_ASSISTED, PRODUCER_V2_DETERMINISTIC}
+    {
+        PRODUCER_V1_NATIVE,
+        PRODUCER_V1_DUPLICATE_SUBMISSION,
+        PRODUCER_V1_OCR_ASSISTED,
+        PRODUCER_V2_DETERMINISTIC,
+    }
 )
 
 _ORIGIN_NATIVE = "native_dimension_comparison"
+_ORIGIN_DUPLICATE_SUBMISSION = "duplicate_submission_comparison"
 _ORIGIN_V1_OCR_ASSISTED = "v1_ocr_assisted_comparison"
 _ORIGIN_V2_DETERMINISTIC = "v2_deterministic_comparison"
 _ORIGIN_VISUAL = "visual_discovery"
@@ -49,6 +56,8 @@ _AUTHORITY_RANK = {
 }
 _EVIDENCE_CLASS_RANK = {
     "verified": 3,
+    "native_geometry_layout_correspondence": 3,
+    "native_geometry_mark_association": 3,
     "extracted": 2,
     "interpreted": 1,
     "unvalidated": 0,
@@ -81,6 +90,10 @@ def producer_key(
         # its own evidence authority. It must never be projected as V2 or as a
         # purely native V1 comparison.
         return PRODUCER_V1_OCR_ASSISTED
+    if pipeline == PRODUCER_V1_DUPLICATE_SUBMISSION:
+        # Native geometry, but a distinct correspondence scope. It must not be
+        # conflated with a same-sheet mark comparison.
+        return PRODUCER_V1_DUPLICATE_SUBMISSION
     if pipeline == PRODUCER_V1_NATIVE or comparison.get(
         "native_dimension_comparison_version"
     ):
@@ -113,6 +126,8 @@ def producer_key(
 def origin_for_producer(producer: str, *, fallback: str | None = None) -> str:
     if producer == PRODUCER_V1_NATIVE:
         return _ORIGIN_NATIVE
+    if producer == PRODUCER_V1_DUPLICATE_SUBMISSION:
+        return _ORIGIN_DUPLICATE_SUBMISSION
     if producer == PRODUCER_V1_OCR_ASSISTED:
         return _ORIGIN_V1_OCR_ASSISTED
     if producer == PRODUCER_V2_DETERMINISTIC:
@@ -125,6 +140,7 @@ def origin_for_producer(producer: str, *, fallback: str | None = None) -> str:
 def is_deterministic_origin(origin: str | None) -> bool:
     return origin in {
         _ORIGIN_NATIVE,
+        _ORIGIN_DUPLICATE_SUBMISSION,
         _ORIGIN_V1_OCR_ASSISTED,
         _ORIGIN_V2_DETERMINISTIC,
     }
@@ -556,6 +572,7 @@ def provenance_summary(comparison: Mapping[str, Any]) -> dict[str, Any]:
 
 __all__ = [
     "PRODUCER_V1_NATIVE",
+    "PRODUCER_V1_DUPLICATE_SUBMISSION",
     "PRODUCER_V1_OCR_ASSISTED",
     "PRODUCER_V2_DETERMINISTIC",
     "PRODUCER_VISUAL_DISCOVERY",

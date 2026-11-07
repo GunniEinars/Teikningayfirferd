@@ -3237,3 +3237,57 @@ detailed and confirmed/default/no-evidence reports through the native Save As
 dialog, opened the last report and reported cancellation. Installed/frozen GUI
 export remains NOT VERIFIED. See
 `CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md` and `snapshots/core_reports_1/`.
+
+### GENERALIZATION-4A duplicate-submission correspondence (2026-11-07)
+
+A bounded **correspondence adapter** (`bim_engine/duplicate_submission.py`) now
+feeds the existing V1 dimension comparator when two different source documents
+are duplicate submissions of the same drawing sheet. It adds no comparator,
+evidence store, review table, Results projection or schema.
+
+The adapter reads the persisted native evidence for one run and admits a pair
+only when:
+
+- the native printed project number, drawing title and scale agree;
+- the project/title/scale/date fields carry native authority (OCR-only,
+  unproven or ambiguous fields fail closed);
+- the printed submission dates are distinct and parseable and the source
+  documents have distinct SHA-256 hashes;
+- a native printed drawing number, if present on both sides, agrees; one-sided
+  or conflicting numbers are refused;
+- the page-structure Jaccard meets a calibrated **provisional** floor (0.90;
+  the labelled positive is 0.9563 and the strongest labelled negative 0.8712;
+  the floor is never sufficient alone);
+- at least one unique native dimension has the same orientation and the same
+  dimension-line/boundary coordinates within 0.5 PDF points on both pages;
+- no competing candidate sheet or ambiguous geometry match exists.
+
+The **printed value is never an input to pair selection**. The observation
+subject identity is a value-blind hash of the correspondence and the exact
+geometry. The comparator decides equal/different afterwards.
+
+The pass reuses `skill_dimension.compare_dimension_pairs`,
+`native_dimension_comparison._comparison_record`/`_persist_record` and the
+existing finding lifecycle. Equal comparisons create no finding. A changed
+value at the same geometry creates one advisory
+`classification=duplicate_submission_change` inquiry; it is not a confirmed
+design defect and no revision chronology is inferred. The comparison payload
+records both file/page identities, submission dates, scale, structural
+similarity, printed-identity classification, dimension line/boundaries and an
+exact evidence bounding box. `drawing_evidence.build_comparison_side` exposes
+that box as an exact location only for
+`evidence_geometry.kind=duplicate_submission_layout_dimension`; every other
+comparison anchor keeps its existing point/sheet-only contract.
+
+Real `case-USK23070155` (two archive submissions, identical 1445 mm geometry,
+Jaccard 0.9563, native printed `VK-04`) is admitted through the production
+extract/index/detect path, persisted, displayed in the Tauri/WebView2 Results
+modal with exact evidence rectangles, reflected in both report kinds and
+answered by the deterministic assistant. The run reports 1 admitted pair, 5
+truthful candidate refusals and 7 screened negatives, so coverage remains
+partial by design. `NATIVE_DIMENSION_COMPARISON_VERSION` is 1.15.0,
+`CONTRACT_VERSION` 1.34.0, `REPORT_VERSION` 1.5.10; `INDEX_RULE_VERSION` 2.9.7
+and schema v18 are unchanged. This is not arbitrary drawing-set
+generalization. See `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`,
+`GENERALIZATION_4A_COMPARISON_EVIDENCE.json` and
+`snapshots/generalization_4a/`.

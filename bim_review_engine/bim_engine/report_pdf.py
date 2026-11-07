@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.9"
+REPORT_VERSION = "1.5.10"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -1845,10 +1845,60 @@ def _cmp_reading(anchor: dict, stored_raw, stored_normalized) -> str:
 
 
 def _cmp_side_label(item: dict, side: str) -> str:
+    duplicate = item.get("duplicate_submission") or {}
+    if duplicate:
+        submission = duplicate.get(side) or {}
+        rel_path = submission.get("rel_path")
+        file_name = _basename(rel_path) if rel_path else "óþekkt skrá"
+        date = str(submission.get("submission_date") or "").strip()
+        page_index = submission.get("page_index")
+        page = (
+            f"bls. {int(page_index) + 1}"
+            if isinstance(page_index, int)
+            else "blaðsíða óþekkt"
+        )
+        date_text = f" · innsending {date}" if date else ""
+        return _cmp_text(f"{file_name} · {page}{date_text}")
     ident = item.get(f"{side}_identifier")
     if not ident:
         ident = item.get(f"{side}_page_uid") or "óþekkt teikning"
     return _cmp_text(ident)
+
+
+def _cmp_duplicate_submission(item: dict) -> str | None:
+    duplicate = item.get("duplicate_submission") or {}
+    if not duplicate:
+        return None
+    identity = duplicate.get("identity") or {}
+    source = duplicate.get("source") or {}
+    target = duplicate.get("target") or {}
+    jaccard = identity.get("page_structure_jaccard")
+    floor = identity.get("structural_floor")
+    jaccard_text = (
+        f"Blaðbyggingarlíking {float(jaccard):.4f} (viðmið {float(floor):.2f})."
+        if isinstance(jaccard, (int, float)) and isinstance(floor, (int, float))
+        else "Blaðbyggingarlíking er ekki skráð."
+    )
+    source_date = str(source.get("submission_date") or "").strip() or "óþekkt"
+    target_date = str(target.get("submission_date") or "").strip() or "óþekkt"
+    scale = identity.get("scale") or "óþekktur"
+    printed = str(duplicate.get("printed_sheet_identifier") or "").strip()
+    identity_text = (
+        f"Prentað teikninganúmer {printed} er þegar staðfest native á báðum "
+        "skjölum; samsvörunin er samt skráð sem tvítekin innsending og bætir "
+        "ekki nýju teikninganúmeri."
+        if duplicate.get("authoritative_drawing_number") and printed
+        else "Prentað teikninganúmer er ekki staðfest; þetta er tvítekin "
+        "innsending, ekki teikninganúmer."
+    )
+    return (
+        "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og "
+        f"mælikvarði ({scale}) eru prentuð native-gögn; innsendingardagsetningar "
+        f"({source_date} og {target_date}) og upprunaskrár eru ólíkar. "
+        f"{jaccard_text} Samsvörunin byggir á nákvæmlega sömu native "
+        "málsetningarlínu og afmörkun, ekki á tölugildinu. "
+        f"{identity_text} Þetta er ekki staðfest hönnunarvilla."
+    )
 
 
 def _cmp_location(item: dict, side: str) -> str:
@@ -1966,6 +2016,11 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
             f"{_cmp_reading(item.get('target_evidence') or {}, item.get('target_value_raw'), item.get('target_value_normalized'))}",
         ),
         ("Grundvöllur og viðmið", _cmp_basis(item)),
+        *(
+            [("Tvítekin innsending", _cmp_duplicate_submission(item))]
+            if _cmp_duplicate_submission(item)
+            else []
+        ),
         ("Staðsetning frá", _cmp_location(item, "source")),
         ("Staðsetning til", _cmp_location(item, "target")),
         (
@@ -3057,6 +3112,14 @@ def _finding_counts(data: dict) -> dict:
 
 
 def _comparison_subject(item: dict) -> str:
+    if item.get("scope") == "duplicate_submission_type_level":
+        direction = item.get("direction")
+        suffix = (
+            f" ({presentation_is.direction_label(str(direction))})"
+            if direction and str(direction) not in ("not_applicable", "none")
+            else ""
+        )
+        return f"Tvítekin innsending — sama teikning{suffix}"
     element = (
         item.get("element_identifier")
         or (item.get("source_evidence") or {}).get("element_identifier")

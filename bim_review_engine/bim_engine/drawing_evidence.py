@@ -751,7 +751,32 @@ def _comparison_anchor_side(
         x = y = None
     basis = str(anchor.get("basis") or "")
     approximate = bool(anchor.get("approximate")) or basis == DIM_BASIS_MODEL_LOCALIZED
-    if x is not None and y is not None:
+    # GENERALIZATION-4A: a duplicate-submission comparison anchors on the exact
+    # native dimension line and subject boundary. The observation already stores
+    # a verified bounding box derived from the native text bbox and the native
+    # dimension-line/termination coordinates. It is exposed as a rectangle only
+    # for this explicitly labelled native layout evidence; every other anchor
+    # keeps the existing point-only/sheet-only contract.
+    rect = None
+    evidence_geometry = anchor.get("evidence_geometry")
+    evidence_geometry = (
+        evidence_geometry if isinstance(evidence_geometry, dict) else {}
+    )
+    if (
+        evidence_geometry.get("kind") == "duplicate_submission_layout_dimension"
+        and not approximate
+    ):
+        bbox = evidence_geometry.get("evidence_bbox")
+        if isinstance(bbox, (list, tuple)) and len(bbox) >= 4:
+            rect = _rect(bbox[0], bbox[1], bbox[2], bbox[3])
+    if rect is not None:
+        status = STATUS_EXACT
+        reason = (
+            "native dimension-line and subject-boundary bounding box "
+            "(stored native geometry)"
+        )
+        point = _point(rect)
+    elif x is not None and y is not None:
         status = STATUS_APPROXIMATE
         reason = (
             "model-estimated position; not corroborated against the native text layer"
@@ -771,7 +796,7 @@ def _comparison_anchor_side(
         evidence_role="comparison_anchor",
         observed_evidence=True,
         location=_location_payload(
-            rect=None,
+            rect=rect,
             status=status,
             reason=reason,
             point=point,
@@ -782,6 +807,7 @@ def _comparison_anchor_side(
                 "datum": anchor.get("datum"),
                 "validation_status": anchor.get("validation_status"),
                 "approximate": approximate,
+                "evidence_geometry_kind": evidence_geometry.get("kind"),
             },
             source_text=anchor.get("raw_value"),
         ),

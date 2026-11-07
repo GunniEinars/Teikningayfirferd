@@ -4,6 +4,41 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4A — DUPLICATE-SUBMISSION CORRESPONDENCE INTEGRATION (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4A_COMPARISON_EVIDENCE.json`, `snapshots/generalization_4a/`.
+
+- Integrates the GENERALIZATION-4 proven comparator result into the existing V1
+  production path. New `bim_engine/duplicate_submission.py` establishes a
+  value-blind duplicate-submission correspondence between two different source
+  documents from native project/title/scale, distinct submission dates and
+  source hashes, a calibrated page-structure floor (0.90; 0.9563 positive,
+  0.8712 strongest labelled negative; never sufficient alone) and at least one
+  unique exact native dimension geometry match (0.5 pt). No second comparator,
+  review table, evidence store, Results projection, schema, provider or OCR/VLM
+  path was added.
+- The pass reuses `skill_dimension.compare_dimension_pairs`,
+  `_comparison_record`/`_persist_record` and the existing finding lifecycle.
+  Equal comparisons create no finding; a changed value at the same geometry is a
+  `duplicate_submission_change` advisory inquiry, not a confirmed defect.
+  Another submission date never establishes a formal revision or chronology.
+- Real archive `case-USK23070155` re-indexed and detected through production:
+  two submissions of the same sheet, identical 1445 mm dimension geometry,
+  page-structure Jaccard 0.9563, equal native printed `VK-04`. One
+  `comparable_equal` row persisted; Results shows both PDFs with exact native
+  evidence rectangles; both report kinds and the deterministic assistant agree.
+  The run reports 1 admitted pair, 5 truthful candidate refusals and 7 screened
+  negatives, so coverage remains partial by design.
+- 17 synthetic qualification tests: 2 positive admissions, 13 negative/refusal
+  cases, 1 controlled changed-value case and 1 human-review case. Focused
+  regressions passed; the full single-process Python and Rust suites were not
+  run. Installed/frozen GUI, native Save As and independent review remain
+  outstanding. This is not arbitrary drawing-set generalization.
+- Versions: `DUPLICATE_SUBMISSION_VERSION` 1.0.0,
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.15.0, `CONTRACT_VERSION` 1.34.0,
+  `REPORT_VERSION` 1.5.10; `INDEX_RULE_VERSION` 2.9.7 and schema v18 unchanged.
+
 ## GENERALIZATION-4 — ENGINEERING SUBJECT BINDING (2026-11-06, UNRELEASED, BLOCKED)
 
 Record: `GENERALIZATION_4_ENGINEERING_ACCEPTANCE.md`; evidence:

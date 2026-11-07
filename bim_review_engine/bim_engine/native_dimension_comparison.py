@@ -101,6 +101,25 @@ from .cross_view_comparison import (
     build_cross_view_inputs,
     compare_cross_view,
 )
+from .duplicate_submission import (
+    DUPLICATE_SUBMISSION_ADMISSION_REASON,
+    DUPLICATE_SUBMISSION_BASIS,
+    DUPLICATE_SUBMISSION_CALIBRATION,
+    DUPLICATE_SUBMISSION_CORRESPONDENCE,
+    DUPLICATE_SUBMISSION_GEOMETRY_TOLERANCE_PT,
+    DUPLICATE_SUBMISSION_MATCHING_BASIS,
+    DUPLICATE_SUBMISSION_MIN_STRUCTURAL_JACCARD,
+    DUPLICATE_SUBMISSION_PROPERTY,
+    DUPLICATE_SUBMISSION_SCOPE,
+    DUPLICATE_SUBMISSION_STATUS_COMPLETED,
+    DUPLICATE_SUBMISSION_STATUS_FAILED,
+    DUPLICATE_SUBMISSION_STATUS_NOT_APPLICABLE,
+    DUPLICATE_SUBMISSION_VERSION,
+    DuplicateSubmissionCorrespondence,
+    DuplicateSubmissionResult,
+    duplicate_submission_engineering_gap,
+    find_duplicate_submission_correspondences,
+)
 from .view_references import (
     VIEW_LINK_AMBIGUOUS,
     VIEW_LINK_REFUSED,
@@ -174,7 +193,15 @@ from .visual_store import VisualStore
 #: relationship view pair (same-sheet cross-view evidence or an admitted printed
 #: view reference). This changes persisted payload semantics, never comparison
 #: admission, identity or values.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.14.0"
+#: 1.15.0 (GENERALIZATION-4A) adds the duplicate-submission correspondence pass:
+#: two different source documents that agree on native printed project/title/
+#: scale, have distinct submission dates, meet a calibrated page-structure floor
+#: and share at least one unique exact native dimension geometry may enter the
+#: same comparator as a type-level ``duplicate_submission_layout`` subject. It is
+#: not an authoritative printed drawing identity, never uses the printed value to
+#: select the pair, and does not change the comparator, evidence store, schema or
+#: V2 policy.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.15.0"
 
 #: Behavioural version of the CORE-Q5 view-reference scope constraint. It is
 #: recorded on every comparison it gates and included in the comparison input
@@ -495,6 +522,37 @@ class NativeComparisonReport:
     view_reference_subject_pairs_refused: int = 0
     view_reference_refusal_counts: Mapping[str, int] | None = None
     view_reference_refusal_examples: tuple[dict[str, Any], ...] = ()
+    # GENERALIZATION-4A duplicate-submission correspondence. It is a separate
+    # admission pass over persisted native evidence, sharing the same comparator,
+    # comparison container and finding lifecycle. ``screened`` pairs did not meet
+    # the candidate definition; only a ``refused`` candidate is a coverage gap.
+    duplicate_submission_status: str = DUPLICATE_SUBMISSION_STATUS_NOT_APPLICABLE
+    duplicate_submission_version: str = DUPLICATE_SUBMISSION_VERSION
+    duplicate_submission_reason: str | None = None
+    duplicate_submission_pairs_considered: int = 0
+    duplicate_submission_pairs_admitted: int = 0
+    duplicate_submission_pairs_refused: int = 0
+    duplicate_submission_pairs_screened: int = 0
+    duplicate_submission_dimension_matches_considered: int = 0
+    duplicate_submission_dimension_matches_admitted: int = 0
+    duplicate_submission_dimension_matches_ambiguous: int = 0
+    duplicate_submission_unmatched_dimensions: int = 0
+    duplicate_submission_equal_comparisons: int = 0
+    duplicate_submission_different_comparisons: int = 0
+    duplicate_submission_incompatible_comparisons: int = 0
+    duplicate_submission_findings_inserted: int = 0
+    duplicate_submission_findings_refreshed: int = 0
+    duplicate_submission_refusal_counts: Mapping[str, int] | None = None
+    duplicate_submission_refusal_examples: tuple[dict[str, Any], ...] = ()
+    duplicate_submission_screened_counts: Mapping[str, int] | None = None
+    duplicate_submission_screened_examples: tuple[dict[str, Any], ...] = ()
+    duplicate_submission_annotation_refusal_counts: (
+        Mapping[str, int] | None
+    ) = None
+    duplicate_submission_correspondence_examples: tuple[
+        dict[str, Any], ...
+    ] = ()
+    duplicate_submission_calibration: Mapping[str, Any] | None = None
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -538,6 +596,8 @@ class NativeComparisonReport:
             and cross_revision_engineering_gap(self) is None
             and not int(self.cross_revision_quarantined_candidates or 0)
             and not self.view_reference_limited
+            and duplicate_submission_engineering_gap(self) is None
+            and not int(self.duplicate_submission_pairs_refused or 0)
         )
 
     @property
@@ -568,6 +628,10 @@ class NativeComparisonReport:
             return "cross_revision_engineering_gap"
         if self.cross_revision_quarantined_candidates:
             return "cross_revision_quarantined_candidate"
+        if duplicate_submission_engineering_gap(self) is not None:
+            return "duplicate_submission_engineering_gap"
+        if self.duplicate_submission_pairs_refused:
+            return "duplicate_submission_refused"
         return "engineering_coverage_incomplete"
 
     @property
@@ -592,6 +656,13 @@ class NativeComparisonReport:
         return bool(
             self.view_reference_status not in _VIEW_REFERENCE_NEUTRAL_STATUSES
             or self.view_reference_subject_pairs_refused
+        )
+
+    @property
+    def duplicate_submission_limited(self) -> bool:
+        return bool(
+            duplicate_submission_engineering_gap(self) is not None
+            or self.duplicate_submission_pairs_refused
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -732,6 +803,79 @@ class NativeComparisonReport:
                 self.view_reference_refusal_examples
             ),
             "view_reference_limited": bool(self.view_reference_limited),
+            "duplicate_submission_status": self.duplicate_submission_status,
+            "duplicate_submission_engineering_gap": (
+                duplicate_submission_engineering_gap(self)
+            ),
+            "duplicate_submission_version": self.duplicate_submission_version,
+            "duplicate_submission_reason": self.duplicate_submission_reason,
+            "duplicate_submission_pairs_considered": int(
+                self.duplicate_submission_pairs_considered
+            ),
+            "duplicate_submission_pairs_admitted": int(
+                self.duplicate_submission_pairs_admitted
+            ),
+            "duplicate_submission_pairs_refused": int(
+                self.duplicate_submission_pairs_refused
+            ),
+            "duplicate_submission_pairs_screened": int(
+                self.duplicate_submission_pairs_screened
+            ),
+            "duplicate_submission_dimension_matches_considered": int(
+                self.duplicate_submission_dimension_matches_considered
+            ),
+            "duplicate_submission_dimension_matches_admitted": int(
+                self.duplicate_submission_dimension_matches_admitted
+            ),
+            "duplicate_submission_dimension_matches_ambiguous": int(
+                self.duplicate_submission_dimension_matches_ambiguous
+            ),
+            "duplicate_submission_unmatched_dimensions": int(
+                self.duplicate_submission_unmatched_dimensions
+            ),
+            "duplicate_submission_equal_comparisons": int(
+                self.duplicate_submission_equal_comparisons
+            ),
+            "duplicate_submission_different_comparisons": int(
+                self.duplicate_submission_different_comparisons
+            ),
+            "duplicate_submission_incompatible_comparisons": int(
+                self.duplicate_submission_incompatible_comparisons
+            ),
+            "duplicate_submission_findings_inserted": int(
+                self.duplicate_submission_findings_inserted
+            ),
+            "duplicate_submission_findings_refreshed": int(
+                self.duplicate_submission_findings_refreshed
+            ),
+            "duplicate_submission_findings": int(
+                self.duplicate_submission_findings_inserted
+                + self.duplicate_submission_findings_refreshed
+            ),
+            "duplicate_submission_refusal_counts": dict(
+                self.duplicate_submission_refusal_counts or {}
+            ),
+            "duplicate_submission_refusal_examples": list(
+                self.duplicate_submission_refusal_examples
+            ),
+            "duplicate_submission_screened_counts": dict(
+                self.duplicate_submission_screened_counts or {}
+            ),
+            "duplicate_submission_screened_examples": list(
+                self.duplicate_submission_screened_examples
+            ),
+            "duplicate_submission_annotation_refusal_counts": dict(
+                self.duplicate_submission_annotation_refusal_counts or {}
+            ),
+            "duplicate_submission_correspondence_examples": list(
+                self.duplicate_submission_correspondence_examples
+            ),
+            "duplicate_submission_calibration": dict(
+                self.duplicate_submission_calibration or {}
+            ),
+            "duplicate_submission_limited": bool(
+                self.duplicate_submission_limited
+            ),
             "engineering_complete": bool(self.engineering_complete),
             "engineering_gap_reason": self.engineering_gap_reason,
             "duration_ms": round(float(self.duration_ms), 3),
@@ -1290,6 +1434,38 @@ def _revision_side_with_anchor(
             "pdf_y": anchor.get("pdf_y"),
             "chain_key": geometry.get("chain_key"),
             "scale": geometry.get("scale") or side.get("scale"),
+            "evidence_basis": anchor.get("basis"),
+            "validation_status": anchor.get("validation_status"),
+        }
+    )
+    return out
+
+
+def _duplicate_submission_side_with_anchor(
+    side: Mapping[str, Any], anchor: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """Attach the comparator's exact value/geometry evidence to one submission."""
+
+    out = dict(side)
+    if not isinstance(anchor, Mapping):
+        return out
+    geometry = anchor.get("evidence_geometry")
+    geometry = geometry if isinstance(geometry, Mapping) else {}
+    out.update(
+        {
+            "value": anchor.get("value"),
+            "raw_value": anchor.get("raw_value"),
+            "unit": anchor.get("unit"),
+            "unit_basis": anchor.get("unit_basis"),
+            "pdf_x": anchor.get("pdf_x"),
+            "pdf_y": anchor.get("pdf_y"),
+            "text_bbox": geometry.get("text_bbox"),
+            "evidence_bbox": geometry.get("evidence_bbox"),
+            "dimension_line": geometry.get("dimension_line"),
+            "boundaries": geometry.get("boundaries"),
+            "declared_scale": geometry.get("declared_scale")
+            or side.get("scale"),
+            "annotation_key": geometry.get("annotation_key"),
             "evidence_basis": anchor.get("basis"),
             "validation_status": anchor.get("validation_status"),
         }
@@ -2354,11 +2530,35 @@ def _comparison_anchor(observation: DimensionObservation | None) -> Mapping[str,
 
 def _comparison_subject_phrase(observation: DimensionObservation | None) -> str:
     """The truthful subject phrase used in the operator-facing reason text."""
+    if observation is not None and str(
+        getattr(observation, "basis", "") or ""
+    ) == DUPLICATE_SUBMISSION_BASIS:
+        return "duplicate-submission layout dimension/direction"
     if observation is not None and "member_profile_designation" in str(
         getattr(observation, "matching_basis", "") or ""
     ):
         return "profile-designated member type/property/direction"
     return "explicitly marked element/property/direction"
+
+
+def _submission_label(side: Mapping[str, Any]) -> str:
+    """A truthful human label for one duplicate-submission side.
+
+    No printed drawing number is invented. The source file name, page and
+    printed submission date are the facts the reviewer can verify.
+    """
+
+    rel_path = str(side.get("rel_path") or "")
+    file_name = re.split(r"[\\/]", rel_path)[-1] if rel_path else "óþekkt skrá"
+    page_index = side.get("page_index")
+    page = (
+        f"blaðsíða {int(page_index) + 1}"
+        if isinstance(page_index, int)
+        else "blaðsíða óþekkt"
+    )
+    date = str(side.get("submission_date") or "").strip()
+    date_text = f", innsending {date}" if date else ""
+    return f"{file_name} ({page}{date_text})"
 
 
 def _comparison_type_for(observation: DimensionObservation | None) -> str | None:
@@ -2390,6 +2590,7 @@ def _comparison_record(
     view_evidence: Mapping[str, Any] | None = None,
     revision_pair: Mapping[str, Any] | None = None,
     revision_refusal: Mapping[str, Any] | None = None,
+    duplicate_submission: Mapping[str, Any] | None = None,
 ) -> Mapping[str, Any]:
     """Mirror the existing durable comparison shape for cross-run dedupe.
 
@@ -2421,6 +2622,7 @@ def _comparison_record(
         for obs in (source, target)
     )
     cross_view = bool(view_evidence)
+    duplicate_submission_scope = bool(duplicate_submission)
     oriented_revision_pair = _revision_proof_for_comparator(
         revision_pair, src_page, tgt_page
     )
@@ -2428,6 +2630,8 @@ def _comparison_record(
     pipeline = (
         "v1_ocr_assisted"
         if ocr_involved
+        else "v1_duplicate_submission"
+        if duplicate_submission_scope
         else "v1_general_annotation"
         if annotation_involved
         else "v1_cross_view"
@@ -2481,6 +2685,24 @@ def _comparison_record(
                 oriented_revision_pair.get("normalized_base_identifier") or "",
                 proof_source.get("revision") or "",
                 proof_target.get("revision") or "",
+            ]
+        )
+    if duplicate_submission_scope:
+        # The correspondence identity is part of the durable comparison identity.
+        # A changed project/title/scale/source pair or a changed matched geometry
+        # is a different claim and must not silently refresh an older row.
+        duplicate_payload = dict(duplicate_submission or {})
+        duplicate_identity = dict(duplicate_payload.get("identity") or {})
+        key_inputs.extend(
+            [
+                DUPLICATE_SUBMISSION_VERSION,
+                duplicate_payload.get("correspondence_basis") or "",
+                duplicate_identity.get("project_identity_sha256") or "",
+                duplicate_identity.get("drawing_title_sha256") or "",
+                duplicate_identity.get("scale") or "",
+                tuple(duplicate_identity.get("source_sha256") or ()),
+                source_observation_view_key,
+                target_observation_view_key,
             ]
         )
     key = stable_hash(*key_inputs)
@@ -2582,6 +2804,58 @@ def _comparison_record(
                 or target_side.get("chain_key") == target_geometry.get("chain_key")
             )
         )
+    duplicate_submission_payload: dict[str, Any] | None = None
+    if duplicate_submission_scope:
+        duplicate_submission_payload = dict(duplicate_submission or {})
+        duplicate_submission_payload["source"] = (
+            _duplicate_submission_side_with_anchor(
+                duplicate_submission_payload.get("source") or {}, src
+            )
+        )
+        duplicate_submission_payload["target"] = (
+            _duplicate_submission_side_with_anchor(
+                duplicate_submission_payload.get("target") or {}, tgt
+            )
+        )
+        duplicate_submission_payload["element_identifier"] = (
+            (source.element_identifier if source else None)
+            or (target.element_identifier if target else None)
+        )
+        duplicate_submission_payload["property_name"] = (
+            (source.property_name if source else None)
+            or (target.property_name if target else None)
+        )
+        duplicate_submission_payload["direction"] = (
+            (source.direction if source else None)
+            or (target.direction if target else None)
+        )
+        duplicate_submission_payload["delta"] = delta
+        duplicate_source = duplicate_submission_payload.get("source") or {}
+        duplicate_target = duplicate_submission_payload.get("target") or {}
+        duplicate_submission_payload["attribution_consistent"] = bool(
+            duplicate_source.get("page_uid") == src_page
+            and duplicate_target.get("page_uid") == tgt_page
+            and duplicate_source.get("value")
+            == ((src or {}).get("value"))
+            and duplicate_target.get("value")
+            == ((tgt or {}).get("value"))
+            and (duplicate_source.get("unit") or "")
+            == (((src or {}).get("unit")) or "")
+            and (duplicate_target.get("unit") or "")
+            == (((tgt or {}).get("unit")) or "")
+        )
+        # Preserve the adapter's explicit identity classification: the
+        # correspondence is never itself a drawing identity, but if the identity
+        # layer already resolved the same native printed number on both documents
+        # that corroboration is kept rather than erased.
+        duplicate_submission_payload["not_a_drawing_identity"] = True
+        duplicate_submission_payload.setdefault(
+            "authoritative_drawing_number", False
+        )
+        duplicate_submission_payload.setdefault("printed_sheet_identifier", None)
+        duplicate_submission_payload.setdefault(
+            "printed_identity_is_correspondence", False
+        )
     return {
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
@@ -2590,6 +2864,8 @@ def _comparison_record(
         "evidence_class": (
             "ocr_geometry_corroborated"
             if ocr_involved
+            else "native_geometry_layout_correspondence"
+            if duplicate_submission_scope
             else "native_geometry_mark_association"
             if annotation_involved
             else "verified"
@@ -2598,13 +2874,15 @@ def _comparison_record(
             "deterministic_ocr_corroborated"
             if ocr_involved
             else "deterministic_native_advisory"
-            if annotation_involved
+            if annotation_involved or duplicate_submission_scope
             else "deterministic_native"
         ),
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": ocr_sides,
         "scope": (
-            CROSS_REVISION_SCOPE
+            DUPLICATE_SUBMISSION_SCOPE
+            if duplicate_submission_scope
+            else CROSS_REVISION_SCOPE
             if cross_revision
             else CROSS_VIEW_SCOPE
             if cross_view
@@ -2613,6 +2891,10 @@ def _comparison_record(
         "classification": (
             "revision_change"
             if cross_revision and outcome == DCMP_DIFFERENT
+            else "duplicate_submission_change"
+            if duplicate_submission_scope and outcome == DCMP_DIFFERENT
+            else "duplicate_submission_layout"
+            if duplicate_submission_scope
             else "member_profile_association"
             if member_profile_involved
             else "mark_association"
@@ -2620,7 +2902,9 @@ def _comparison_record(
             else None
         ),
         "correspondence_basis": (
-            CROSS_REVISION_CORRESPONDENCE
+            DUPLICATE_SUBMISSION_CORRESPONDENCE
+            if duplicate_submission_scope
+            else CROSS_REVISION_CORRESPONDENCE
             if cross_revision
             else CROSS_VIEW_CORRESPONDENCE
             if cross_view
@@ -2630,6 +2914,15 @@ def _comparison_record(
             if annotation_involved
             else "explicit_element_mark+shared_element_mark_edge"
         ),
+        "advisory_authority": (
+            "advisory_type_level_duplicate_submission"
+            if duplicate_submission_scope
+            else "advisory_type_level_revision_change"
+            if cross_revision
+            else "advisory_type_level_cross_view"
+            if cross_view
+            else None
+        ),
         "comparison_method": "skill_dimension.compare_dimension_pairs",
         "native_dimension_comparison_version": NATIVE_DIMENSION_COMPARISON_VERSION,
         "cross_view": dict(view_evidence) if view_evidence else None,
@@ -2637,6 +2930,7 @@ def _comparison_record(
         "revision_pair_refusal": (
             dict(revision_refusal) if revision_refusal else None
         ),
+        "duplicate_submission": duplicate_submission_payload,
         "comparison_key": key,
         "run_id": run_id,
         "source_page_uid": src_page or None,
@@ -2861,6 +3155,8 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     cross_view_scope = bool(cross_view)
     revision_pair = dict(record.get("revision_pair") or {})
     cross_revision_scope = bool(revision_pair)
+    duplicate_submission = dict(record.get("duplicate_submission") or {})
+    duplicate_submission_scope = bool(duplicate_submission)
     annotation_scope = (
         str(record.get("pipeline") or "") == "v1_general_annotation"
     )
@@ -2869,7 +3165,9 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         {
             "pipeline": record.get("pipeline") or "v1_native",
             "scope": (
-                CROSS_REVISION_SCOPE
+                DUPLICATE_SUBMISSION_SCOPE
+                if duplicate_submission_scope
+                else CROSS_REVISION_SCOPE
                 if cross_revision_scope
                 else CROSS_VIEW_SCOPE
                 if cross_view_scope
@@ -2877,7 +3175,9 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             ),
             "element_type": record.get("element_type") or ELEMENT_TYPE_COLUMN,
             "correspondence_basis": (
-                CROSS_REVISION_CORRESPONDENCE
+                DUPLICATE_SUBMISSION_CORRESPONDENCE
+                if duplicate_submission_scope
+                else CROSS_REVISION_CORRESPONDENCE
                 if cross_revision_scope
                 else CROSS_VIEW_CORRESPONDENCE
                 if cross_view_scope
@@ -2896,6 +3196,16 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "cross_view": cross_view or None,
             "revision_pair": revision_pair or None,
             "revision_pair_refusal": record.get("revision_pair_refusal"),
+            "duplicate_submission": duplicate_submission or None,
+            "duplicate_submission_version": (
+                DUPLICATE_SUBMISSION_VERSION
+                if duplicate_submission_scope
+                else None
+            ),
+            "duplicate_submission_change": (
+                duplicate_submission_scope
+                and str(record.get("outcome") or "") == DCMP_DIFFERENT
+            ),
             "revision_pair_version": (
                 CROSS_REVISION_COMPARISON_VERSION
                 if cross_revision_scope
@@ -2918,7 +3228,9 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             ),
             "revision_change": cross_revision_scope,
             "advisory_authority": (
-                "advisory_type_level_revision_change"
+                "advisory_type_level_duplicate_submission"
+                if duplicate_submission_scope
+                else "advisory_type_level_revision_change"
                 if cross_revision_scope
                 else "advisory_type_level_cross_view"
                 if cross_view_scope
@@ -2962,6 +3274,16 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "target_revision": record.get("target_revision"),
             "source_project": record.get("source_project"),
             "target_project": record.get("target_project"),
+            "source_submission": (
+                duplicate_submission.get("source")
+                if duplicate_submission_scope
+                else None
+            ),
+            "target_submission": (
+                duplicate_submission.get("target")
+                if duplicate_submission_scope
+                else None
+            ),
             "relationship": record.get("relationship"),
             "type_level_scope_note_is": (
                 "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
@@ -3018,6 +3340,7 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         "cross_section_area": "flatarmál",
         "member_transverse_extent": "þverbreidd við prentað prófílsmerki",
         "marked_element_extent": "málsett lengd við prentað merki",
+        "layout_corresponding_extent": "málsetning á sama rúmfræðilega stað",
     }.get(str(record.get("property_name") or ""), "")
     title_prefix = (
         f"Mögulegt ósamræmi í málsetningu ({property_label})"
@@ -3222,6 +3545,94 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             reviewer_action_is=reviewer_action_is,
             comparison=comparison,
             uncertainty_is=uncertainty,
+        )
+    if duplicate_submission_scope:
+        submission_source = dict(duplicate_submission.get("source") or {})
+        submission_target = dict(duplicate_submission.get("target") or {})
+        identity = dict(duplicate_submission.get("identity") or {})
+        source_value = (record.get("source") or {}).get("value")
+        target_value = (record.get("target") or {}).get("value")
+        unit = (record.get("source") or {}).get("unit") or "mm"
+        source_label = _submission_label(submission_source)
+        target_label = _submission_label(submission_target)
+        delta_value = duplicate_submission.get("delta")
+        delta_text = (
+            f"Munur að stærð: {abs(float(delta_value)):g} {unit}."
+            if isinstance(delta_value, (int, float))
+            else "Munur að stærð er ekki reiknaður í þessari niðurstöðu."
+        )
+        jaccard = identity.get("page_structure_jaccard")
+        jaccard_text = (
+            f"Blaðbyggingarlíking: {float(jaccard):.4f} "
+            f"(viðmið {float(identity.get('structural_floor') or 0.0):.2f})."
+            if isinstance(jaccard, (int, float))
+            else "Blaðbyggingarlíking er ekki skráð."
+        )
+        summary_is = (
+            f"Mögulegur munur milli tvítekinna innsendinga sömu teikningar: "
+            f"sama málsetningin við sama rúmfræðilega stað er {source_value} "
+            f"{unit} í {source_label} en {target_value} {unit} í "
+            f"{target_label}. Þetta er ekki staðfest hönnunarvilla."
+        )
+        detail_is = (
+            f"Hvað fannst: málsetning ({property_label or 'málsetning'}) við "
+            f"rúmfræðilega staðsetningu {duplicate_submission.get('element_identifier') or ''} "
+            f"er {source_value} {unit} í annarri innsendingunni og "
+            f"{target_value} {unit} í hinni. {delta_text}\n"
+            f"Hvaða skjöl eiga í hlut: {source_label} og {target_label}. "
+            "Bæði eru frá sama verkefni, bera sama prentaða teikningaheiti og "
+            "sama mælikvarða, en hafa ólíka innsendingardagsetningu og ólíka "
+            "upprunaskrá. Annað eða bæði skjölin bera ekki auðkenni prentaðs "
+            "teikninganúmers; þessi samsvörun er því skráð sem tvítekin "
+            "innsending, ekki sem staðfest teikninganúmer.\n"
+            f"{jaccard_text}\n"
+            "Samsvörunin byggir á native verkfræðigögnum: sama verkefni, sama "
+            "teikningaheiti, sami mælikvarði, ólíkar innsendingar og nákvæmlega "
+            "sama málsetningarlína og sama afmörkun á báðum blaðsíðum. Prentaða "
+            "tölugildið var ekki notað til að velja parið; það er aðeins borið "
+            "saman eftir að samsvörunin er staðfest.\n"
+            "Þetta er gerðarstigssamanburður á tveimur innsendingum sama "
+            "teikningshluta, ekki staðfesting á einstakri byggingareiningu. "
+            "Þetta er ekki staðfest hönnunarvilla og segir ekki til um hvor "
+            "innsendingin er rétt."
+        )
+        reviewer_action_is = (
+            "Opnaðu báðar innsendingarnar, staðfestu að um sama teikningshluta "
+            "sé að ræða og ákvarðaðu hvor innsendingin er gild eða hvort "
+            "málsetningin á að vera sú sama. Ekki líta á muninn sem staðfesta "
+            "hönnunarvillu fyrr en hann hefur verið yfirfarinn."
+        )
+        return replace(
+            candidate,
+            title_is=(
+                f"Mögulegur munur milli tvítekinna innsendinga "
+                f"({property_label or 'málsetning'}) — gerðarstig"
+            ),
+            summary_is=summary_is,
+            detail_is=detail_is,
+            reviewer_action_is=reviewer_action_is,
+            severity=SEV_INQUIRY,
+            comparison=comparison,
+            uncertainty_is=(
+                "Samsvörunin er vélræn niðurstaða úr native teikningagögnum "
+                "tveggja ólíkra upprunaskráa. Hún staðfestir ekki hönnunarvillu, "
+                "segir ekki til um hvort innsendingin er nýrri eða rétt og "
+                "krefst mannlegrar verkfræðilegrar yfirferðar."
+            ),
+            fingerprint=stable_hash(
+                "vfind-duplicate-submission",
+                candidate.fingerprint,
+                duplicate_submission.get("element_identifier") or "",
+                identity.get("project_identity_sha256") or "",
+                identity.get("drawing_title_sha256") or "",
+            ),
+            duplicate_group_key=stable_hash(
+                "vgroup-duplicate-submission",
+                norm_identifier(
+                    duplicate_submission.get("element_identifier") or ""
+                ),
+                record.get("direction") or "",
+            ),
         )
     return replace(
         candidate,
@@ -3537,6 +3948,200 @@ def _run_cross_view_pass(
         }
 
 
+def _run_duplicate_submission_pass(
+    db: Database,
+    run_id: str,
+    *,
+    result: DuplicateSubmissionResult,
+    contexts: Mapping[str, _PageContext],
+    store: VisualStore,
+    vrid: str,
+) -> dict[str, Any]:
+    """Compare the dimensions of proven duplicate submissions.
+
+    The correspondence itself is established by
+    :func:`bim_engine.duplicate_submission.find_duplicate_submission_correspondences`
+    from value-blind native evidence. This function only feeds the resulting
+    observations through the *unchanged* ``compare_dimension_pairs`` and persists
+    through the existing comparison/finding records. A refusal is persisted, never
+    turned into a finding; an equality creates no finding.
+    """
+
+    report = result.to_report()
+    if result.status == DUPLICATE_SUBMISSION_STATUS_FAILED:
+        return {
+            **report,
+            "equal": 0,
+            "different": 0,
+            "incompatible": 0,
+            "comparisons_inserted": 0,
+            "comparisons_deduplicated": 0,
+            "findings_inserted": 0,
+            "findings_refreshed": 0,
+        }
+
+    records: list[Mapping[str, Any]] = []
+    conflicts: list[tuple[Any, Mapping[str, Any]]] = []
+    equal = different = incompatible = 0
+    for correspondence in result.correspondences:
+        if not correspondence.observations:
+            continue
+        analysis = compare_dimension_pairs(
+            correspondence.observations,
+            connected_pairs=frozenset({correspondence.pair}),
+        )
+        for conflict in analysis.conflicts:
+            pair = _pair_key(conflict.source.page_uid, conflict.target.page_uid)
+            if pair != correspondence.pair:
+                continue
+            record = _comparison_record(
+                run_id=run_id,
+                outcome=DCMP_DIFFERENT,
+                comparison_state=CSTATE_COMPARABLE_DIFFERENT,
+                reason=(
+                    "deterministic duplicate-submission comparison: the same "
+                    "native dimension geometry on two different submissions of "
+                    "one drawing resolves to different printed values"
+                ),
+                source=conflict.source,
+                target=conflict.target,
+                delta=conflict.delta,
+                source_context=contexts.get(conflict.source.page_uid),
+                target_context=contexts.get(conflict.target.page_uid),
+                subject_observations=[
+                    _comparison_anchor(obs)
+                    for obs in correspondence.observations
+                    if obs.page_uid == conflict.source.page_uid
+                    or obs.page_uid == conflict.target.page_uid
+                ],
+                pair_selection="duplicate_submission_geometry",
+                duplicate_submission=correspondence.proof,
+            )
+            records.append(record)
+            conflicts.append((conflict, record))
+            different += 1
+        for a, b in analysis.equal_pairs:
+            pair = _pair_key(a.page_uid, b.page_uid)
+            if pair != correspondence.pair:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_EQUAL,
+                    comparison_state=CSTATE_COMPARABLE_EQUAL,
+                    reason=(
+                        "deterministic duplicate-submission comparison: the same "
+                        "native dimension geometry on two different submissions of "
+                        "one drawing resolves to equal printed values"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=[
+                        _comparison_anchor(obs)
+                        for obs in correspondence.observations
+                        if obs.page_uid == a.page_uid or obs.page_uid == b.page_uid
+                    ],
+                    pair_selection="duplicate_submission_geometry",
+                    duplicate_submission=correspondence.proof,
+                )
+            )
+            equal += 1
+        for a, b in analysis.incompatible_pairs:
+            pair = _pair_key(a.page_uid, b.page_uid)
+            if pair != correspondence.pair:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=(
+                        "deterministic duplicate-submission comparison refused: "
+                        "the two matched readings are not compatible for a "
+                        "supported comparison"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=[
+                        _comparison_anchor(obs)
+                        for obs in correspondence.observations
+                        if obs.page_uid == a.page_uid or obs.page_uid == b.page_uid
+                    ],
+                    pair_selection="duplicate_submission_geometry",
+                    duplicate_submission=correspondence.proof,
+                )
+            )
+            incompatible += 1
+
+    inserted = deduplicated = 0
+    for record in records:
+        if _persist_record(store, vrid, run_id, record):
+            inserted += 1
+        else:
+            deduplicated += 1
+
+    findings_inserted = findings_refreshed = 0
+    for conflict, record in conflicts:
+        source = conflict.source
+        context = contexts.get(source.page_uid)
+        candidate = build_dimension_candidate(
+            conflict,
+            run_id=run_id,
+            source_identifier=source.source_identifier,
+            rel_path=context.rel_path if context else None,
+            page_index=context.page_index if context else None,
+            target_identifier=None,
+            dedupe_index=None,
+        )
+        candidate = _enrich_candidate(candidate, record)
+        _finding_id, is_new = store.upsert_visual_finding(
+            vrid,
+            run_id,
+            fingerprint=candidate.fingerprint,
+            category=candidate.category,
+            confidence=candidate.confidence,
+            severity=candidate.severity,
+            title_is=candidate.title_is,
+            summary_is=candidate.summary_is,
+            detail_is=candidate.detail_is,
+            reviewer_action_is=candidate.reviewer_action_is,
+            uncertainty_is=candidate.uncertainty_is,
+            source_identifier=candidate.source_identifier,
+            source_page_uid=candidate.source_page_uid,
+            target_identifiers=candidate.target_identifiers,
+            target_page_uids=candidate.target_page_uids,
+            comparison=candidate.comparison,
+            observation_id=None,
+            provider="deterministic",
+            model=None,
+            prompt_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            response_schema_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            duplicate_of_finding_id=None,
+            duplicate_group_key=candidate.duplicate_group_key,
+            skill_id=SKILL_DIMENSION_CONSISTENCY,
+            skill_version=SKILL_DIMENSION_CONSISTENCY_VERSION,
+        )
+        if is_new:
+            findings_inserted += 1
+        else:
+            findings_refreshed += 1
+
+    return {
+        **report,
+        "equal": equal,
+        "different": different,
+        "incompatible": incompatible,
+        "comparisons_inserted": inserted,
+        "comparisons_deduplicated": deduplicated,
+        "findings_inserted": findings_inserted,
+        "findings_refreshed": findings_refreshed,
+    }
+
+
 def latest_native_dimension_comparison(
     db: Database, run_id: str
 ) -> Mapping[str, Any] | None:
@@ -3710,6 +4315,20 @@ def run_native_dimension_comparison(
             for observation in observations.values()
             if observation.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
         )
+        # GENERALIZATION-4A: identify duplicate submissions from value-blind
+        # native evidence. The result feeds the same comparator in a bounded
+        # pass below; a failure is recorded as an engineering gap, never as a
+        # completed comparison.
+        try:
+            duplicate_submission_result = (
+                find_duplicate_submission_correspondences(db, run_id)
+            )
+        except Exception as exc:  # fail closed
+            duplicate_submission_result = DuplicateSubmissionResult(
+                status=DUPLICATE_SUBMISSION_STATUS_FAILED,
+                calibration=dict(DUPLICATE_SUBMISSION_CALIBRATION),
+                reason=f"{type(exc).__name__}: {exc}",
+            )
         if graph is None:
             graph = build_cross_drawing_graph(db, run_id)
         subjects, edge_by_subject_pair = _edge_subjects(graph)
@@ -3750,7 +4369,13 @@ def run_native_dimension_comparison(
             CROSS_VIEW_COMPARISON_VERSION,
             CROSS_REVISION_COMPARISON_VERSION,
             VIEW_REFERENCE_BINDING_VERSION,
+            DUPLICATE_SUBMISSION_VERSION,
             index_digest,
+            # Duplicate-submission correspondence and its matched geometry are
+            # part of the comparison input identity. A changed correspondence
+            # must create a new container and leave older, unreconfirmed
+            # findings stale.
+            duplicate_submission_result.digest_inputs(),
             # Revision/project/source comparability is part of the input
             # identity: a changed revision must create a new comparison
             # container and make older, unreconfirmed findings stale.
@@ -4383,6 +5008,23 @@ def run_native_dimension_comparison(
         findings_inserted += int(cross.get("findings_inserted") or 0)
         findings_refreshed += int(cross.get("findings_refreshed") or 0)
 
+        duplicate_submission = _run_duplicate_submission_pass(
+            db,
+            run_id,
+            result=duplicate_submission_result,
+            contexts=contexts,
+            store=store,
+            vrid=vrid,
+        )
+        inserted += int(duplicate_submission.get("comparisons_inserted") or 0)
+        deduplicated += int(
+            duplicate_submission.get("comparisons_deduplicated") or 0
+        )
+        findings_inserted += int(duplicate_submission.get("findings_inserted") or 0)
+        findings_refreshed += int(
+            duplicate_submission.get("findings_refreshed") or 0
+        )
+
         try:
             store.set_visual_run_status(vrid, VIS_STATUS_COMPLETED, completed=True)
         except Exception:
@@ -4544,6 +5186,71 @@ def run_native_dimension_comparison(
             view_reference_refusal_examples=tuple(
                 view_reference.get("refusal_examples") or ()
             ),
+            duplicate_submission_status=str(
+                duplicate_submission.get("status")
+                or DUPLICATE_SUBMISSION_STATUS_NOT_APPLICABLE
+            ),
+            duplicate_submission_reason=duplicate_submission.get("reason"),
+            duplicate_submission_pairs_considered=int(
+                duplicate_submission.get("pairs_considered") or 0
+            ),
+            duplicate_submission_pairs_admitted=int(
+                duplicate_submission.get("pairs_admitted") or 0
+            ),
+            duplicate_submission_pairs_refused=int(
+                duplicate_submission.get("pairs_refused") or 0
+            ),
+            duplicate_submission_pairs_screened=int(
+                duplicate_submission.get("pairs_screened") or 0
+            ),
+            duplicate_submission_dimension_matches_considered=int(
+                duplicate_submission.get("dimension_matches_considered") or 0
+            ),
+            duplicate_submission_dimension_matches_admitted=int(
+                duplicate_submission.get("dimension_matches_admitted") or 0
+            ),
+            duplicate_submission_dimension_matches_ambiguous=int(
+                duplicate_submission.get("dimension_matches_ambiguous") or 0
+            ),
+            duplicate_submission_unmatched_dimensions=int(
+                duplicate_submission.get("unmatched_dimensions") or 0
+            ),
+            duplicate_submission_equal_comparisons=int(
+                duplicate_submission.get("equal") or 0
+            ),
+            duplicate_submission_different_comparisons=int(
+                duplicate_submission.get("different") or 0
+            ),
+            duplicate_submission_incompatible_comparisons=int(
+                duplicate_submission.get("incompatible") or 0
+            ),
+            duplicate_submission_findings_inserted=int(
+                duplicate_submission.get("findings_inserted") or 0
+            ),
+            duplicate_submission_findings_refreshed=int(
+                duplicate_submission.get("findings_refreshed") or 0
+            ),
+            duplicate_submission_refusal_counts=dict(
+                duplicate_submission.get("refusal_counts") or {}
+            ),
+            duplicate_submission_refusal_examples=tuple(
+                duplicate_submission.get("refusal_examples") or ()
+            ),
+            duplicate_submission_screened_counts=dict(
+                duplicate_submission.get("screened_counts") or {}
+            ),
+            duplicate_submission_screened_examples=tuple(
+                duplicate_submission.get("screened_examples") or ()
+            ),
+            duplicate_submission_annotation_refusal_counts=dict(
+                duplicate_submission.get("annotation_refusal_counts") or {}
+            ),
+            duplicate_submission_correspondence_examples=tuple(
+                duplicate_submission.get("correspondence_examples") or ()
+            ),
+            duplicate_submission_calibration=dict(
+                duplicate_submission.get("calibration") or {}
+            ),
             duration_ms=(time.perf_counter() - started) * 1000.0,
         )
         _record_event(db, run_id, report)
@@ -4587,6 +5294,13 @@ __all__ = [
     "CROSS_REVISION_STATUS_NOT_EVALUATED",
     "CROSS_REVISION_STATUS_FAILED",
     "cross_revision_engineering_gap",
+    "DUPLICATE_SUBMISSION_VERSION",
+    "DUPLICATE_SUBMISSION_SCOPE",
+    "DUPLICATE_SUBMISSION_CORRESPONDENCE",
+    "DUPLICATE_SUBMISSION_STATUS_COMPLETED",
+    "DUPLICATE_SUBMISSION_STATUS_NOT_APPLICABLE",
+    "DUPLICATE_SUBMISSION_STATUS_FAILED",
+    "duplicate_submission_engineering_gap",
     "NativeComparisonReport",
     "run_native_dimension_comparison",
     "latest_native_dimension_comparison",

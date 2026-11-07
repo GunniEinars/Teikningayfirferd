@@ -300,5 +300,7 @@ def test_review_contract_version_is_additive_minor_bump():
     # vocabulary used by the durable worker-lease reconciliation (WP8-R).
     # 1.31.0 adds the printed view-reference scope constraint (CORE-Q5).
     # 1.32.0 separates comparison observation-view location from validated view
-    # relationship evidence (CORE-Q7).
-    assert REVIEW_CONTRACT_VERSION == "1.32.1"
+    # relationship evidence (CORE-Q7). 1.33.0 is the CORE-Q12/R2 correspondence
+    # projection. 1.34.0 adds the GENERALIZATION-4A duplicate-submission
+    # comparison/refusal/identity projection. Shape remains additive.
+    assert REVIEW_CONTRACT_VERSION == "1.34.0"

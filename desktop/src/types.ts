@@ -253,6 +253,12 @@ export interface ComparisonRecord {
   view_relationship_established?: boolean;
   revision_pair?: RevisionPairEvidence | null;
   revision_pair_refusal?: Record<string, unknown> | null;
+  /**
+   * GENERALIZATION-4A duplicate-submission correspondence. This is deliberately
+   * not a printed drawing identity: `authoritative_drawing_number` is false and
+   * `printed_sheet_identifier` is null when no authoritative number was printed.
+   */
+  duplicate_submission?: DuplicateSubmissionEvidence | null;
   duplicate_comparisons?: Array<{
     comparison_id?: number | null;
     comparison_kind?: string | null;
@@ -284,6 +290,53 @@ export interface RevisionPairEvidence {
   advisory_authority?: string | null;
   source?: RevisionPairSide | null;
   target?: RevisionPairSide | null;
+}
+
+export interface DuplicateSubmissionSide {
+  page_uid?: string | null;
+  page_index?: number | null;
+  rel_path?: string | null;
+  source_sha256?: string | null;
+  scale?: string | null;
+  submission_date?: string | null;
+  submission_order_known?: boolean;
+  printed_sheet_identifier?: string | null;
+  authoritative_drawing_number?: boolean;
+  structural_jaccard?: number | null;
+  value?: number | null;
+  raw_value?: string | null;
+  unit?: string | null;
+  text_bbox?: number[] | null;
+  evidence_bbox?: number[] | null;
+  dimension_line?: number | null;
+  boundaries?: number[] | null;
+}
+
+export interface DuplicateSubmissionEvidence {
+  kind?: string | null;
+  version?: string | null;
+  correspondence_basis?: string | null;
+  value_independent_identity?: boolean;
+  not_a_drawing_identity?: boolean;
+  authoritative_drawing_number?: boolean;
+  printed_sheet_identifier?: string | null;
+  admission_reason?: string | null;
+  advisory_authority?: string | null;
+  identity?: {
+    project_identity_sha256?: string | null;
+    drawing_title_sha256?: string | null;
+    scale?: string | null;
+    page_structure_jaccard?: number | null;
+    structural_floor?: number | null;
+    submission_dates_differ?: boolean;
+    source_pages_distinct?: boolean;
+  } | null;
+  source?: DuplicateSubmissionSide | null;
+  target?: DuplicateSubmissionSide | null;
+  matched_dimension_geometry_count?: number;
+  ambiguous_dimension_geometry_count?: number;
+  attribution_consistent?: boolean;
+  delta?: number | null;
 }
 
 export interface ComparisonPairCoverage {
@@ -1287,6 +1340,23 @@ export interface NativeComparisonCoverage {
   cross_revision_refusal_counts?: Record<string, number>;
   cross_revision_reason?: string | null;
   cross_revision_limited?: boolean;
+  /** GENERALIZATION-4A duplicate-submission correspondence. */
+  duplicate_submission_status?: string;
+  duplicate_submission_version?: string;
+  duplicate_submission_engineering_gap?: string | null;
+  duplicate_submission_reason?: string | null;
+  duplicate_submission_pairs_considered?: number;
+  duplicate_submission_pairs_admitted?: number;
+  duplicate_submission_pairs_refused?: number;
+  duplicate_submission_pairs_screened?: number;
+  duplicate_submission_dimension_matches_admitted?: number;
+  duplicate_submission_equal_comparisons?: number;
+  duplicate_submission_different_comparisons?: number;
+  duplicate_submission_incompatible_comparisons?: number;
+  duplicate_submission_findings?: number;
+  duplicate_submission_refusal_counts?: Record<string, number>;
+  duplicate_submission_calibration?: Record<string, unknown>;
+  duplicate_submission_limited?: boolean;
   [key: string]: unknown;
 }
 

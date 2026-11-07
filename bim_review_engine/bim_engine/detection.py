@@ -45,6 +45,7 @@ from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_VERSION,
     cross_revision_engineering_gap,
     cross_view_engineering_gap,
+    duplicate_submission_engineering_gap,
     latest_native_dimension_comparison,
     run_native_dimension_comparison,
 )
@@ -559,6 +560,11 @@ class DetectionController:
                     comparison_status.get("cross_revision_pairs_admitted") or 0
                 )
                 <= 0
+                and int(
+                    comparison_status.get("duplicate_submission_pairs_admitted")
+                    or 0
+                )
+                <= 0
             ):
                 # The pass ran but no comparable subject existed. Reporting
                 # "complete engineering rules" here would claim coverage that
@@ -596,10 +602,17 @@ class DetectionController:
                 comparison_status.get("cross_revision_quarantined_candidates") or 0
             ) > 0:
                 all_rules_complete = False
+            if duplicate_submission_engineering_gap(comparison_status) is not None:
+                all_rules_complete = False
+            if int(
+                comparison_status.get("duplicate_submission_pairs_refused") or 0
+            ) > 0:
+                all_rules_complete = False
         cross_view_limitations = (
             _cross_view_coverage_limitations(comparison_status)
             + _cross_revision_coverage_limitations(comparison_status)
             + _view_reference_coverage_limitations(comparison_status)
+            + _duplicate_submission_coverage_limitations(comparison_status)
         )
         if (
             comparison_status is not None
@@ -611,6 +624,10 @@ class DetectionController:
             and int(comparison_status.get("pairs_considered") or 0) <= 0
             and int(comparison_status.get("cross_view_pairs_admitted") or 0) <= 0
             and int(comparison_status.get("cross_revision_pairs_admitted") or 0) <= 0
+            and int(
+                comparison_status.get("duplicate_submission_pairs_admitted") or 0
+            )
+            <= 0
         ):
             cross_view_limitations += (
                 "Engin sambærileg málsetningartengd gerð fannst milli tengdra "
@@ -802,6 +819,52 @@ def _view_reference_coverage_limitations(
             "that contains the same independently admitted subject on both "
             "sides. A view reference is not subject identity and a refusal is "
             "not agreement; engineering coverage is partial." + suffix
+        )
+    return tuple(out)
+
+
+def _duplicate_submission_coverage_limitations(
+    comparison_status: dict | None,
+) -> tuple[str, ...]:
+    """Human-readable GENERALIZATION-4A duplicate-submission limitations.
+
+    A pair that met the candidate definition but could not prove its
+    correspondence is an engineering gap. A pair that was screened out below the
+    calibrated structural floor (or otherwise did not meet the candidate
+    definition) is recorded in the pass counts but does not, by itself, make an
+    unrelated run partial.
+    """
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    out: list[str] = []
+    gap_status = duplicate_submission_engineering_gap(comparison_status)
+    if gap_status:
+        reason = str(
+            comparison_status.get("duplicate_submission_reason") or ""
+        ).strip()
+        suffix = f" Reason: {reason}." if reason else ""
+        out.append(
+            "The duplicate-submission correspondence pass did not complete "
+            f"(status {gap_status}); engineering coverage is partial and no "
+            "completed duplicate-submission comparison is claimed." + suffix
+        )
+    refused = int(
+        comparison_status.get("duplicate_submission_pairs_refused") or 0
+    )
+    if refused:
+        counts = comparison_status.get("duplicate_submission_refusal_counts") or {}
+        detail = (
+            ", ".join(f"{key}={value}" for key, value in sorted(counts.items()))
+            if isinstance(counts, dict) and counts
+            else ""
+        )
+        suffix = f" Reasons: {detail}." if detail else ""
+        out.append(
+            f"{refused} possible duplicate-submission comparison(s) were refused "
+            "because the native identity, distinct submissions, page structure or "
+            "exact dimension geometry could not be proven. A refusal is not "
+            "agreement; engineering coverage is partial." + suffix
         )
     return tuple(out)
 

@@ -1983,6 +1983,21 @@ function isRevisionChange(item: ComparisonRecord): boolean {
   return item.classification === "revision_change";
 }
 
+function isDuplicateSubmission(item: ComparisonRecord): boolean {
+  return (
+    item.scope === "duplicate_submission_type_level" ||
+    Boolean(item.duplicate_submission)
+  );
+}
+
+function duplicateSubmissionSubject(item: ComparisonRecord): string {
+  const direction =
+    item.direction && item.direction !== "not_applicable"
+      ? ` · ${directionLabel(item.direction)}`
+      : "";
+  return `${t("results.comparison.duplicateSubmissionSubject")}${direction}`;
+}
+
 function comparisonReasonLabel(item: ComparisonRecord): string {
   return localizeReason(item.reason);
 }
@@ -1993,6 +2008,9 @@ function propertyForSubject(value: string | null | undefined): string {
 }
 
 function comparisonSubject(item: ComparisonRecord): string {
+  if (isDuplicateSubmission(item)) {
+    return duplicateSubmissionSubject(item);
+  }
   const anchors = [item.source_evidence, item.target_evidence];
   return (
     [item.element_identifier, propertyForSubject(item.property_name)].filter(Boolean).join(" / ") ||
@@ -2027,6 +2045,20 @@ function comparisonReading(item: ComparisonRecord, side: "source" | "target"): s
 }
 
 function comparisonIdentity(item: ComparisonRecord, side: "source" | "target"): string {
+  const duplicateSide = item.duplicate_submission?.[side] ?? null;
+  if (duplicateSide) {
+    const relPath = duplicateSide.rel_path ?? null;
+    const date = duplicateSide.submission_date ?? null;
+    const page =
+      typeof duplicateSide.page_index === "number"
+        ? `${t("results.comparison.page")} ${duplicateSide.page_index + 1}`
+        : null;
+    return (
+      [relPath, page, date ? `${t("results.comparison.submissionDate")} ${date}` : null]
+        .filter(Boolean)
+        .join(" · ") || "–"
+    );
+  }
   const ident = side === "source" ? item.source_identifier : item.target_identifier;
   const relPath =
     side === "source" ? item.source_pdf_rel_path : item.target_pdf_rel_path;
@@ -2653,9 +2685,27 @@ function openComparisonDetail(item: ComparisonRecord): void {
   );
   const measurement = isMeasurementComparison(item.comparison_type, item.property_name);
   const revisionChange = isRevisionChange(item);
-  const note = revisionChange
-    ? t("results.comparison.revisionChangeNote")
-    : comparisonNote(item.comparison_state, measurement);
+  const duplicateSubmission = isDuplicateSubmission(item);
+  const duplicateSubmissionEvidence = item.duplicate_submission ?? null;
+  const duplicateSubmissionIdentity = duplicateSubmissionEvidence?.identity ?? null;
+  const duplicateSubmissionJaccard =
+    duplicateSubmissionIdentity?.page_structure_jaccard ?? null;
+  const duplicateSubmissionPrinted =
+    duplicateSubmissionEvidence?.authoritative_drawing_number &&
+    duplicateSubmissionEvidence?.printed_sheet_identifier
+      ? duplicateSubmissionEvidence.printed_sheet_identifier
+      : null;
+  const duplicateSubmissionChange =
+    duplicateSubmission &&
+    (item.comparison_state === "comparable_different" ||
+      item.outcome === "different_comparable");
+  const note = duplicateSubmission
+    ? duplicateSubmissionChange
+      ? t("results.comparison.duplicateSubmissionChangeNote")
+      : t("results.comparison.duplicateSubmissionEqualNote")
+    : revisionChange
+      ? t("results.comparison.revisionChangeNote")
+      : comparisonNote(item.comparison_state, measurement);
   const pairSource = item.revision_pair?.source ?? null;
   const pairTarget = item.revision_pair?.target ?? null;
   const pairRevisions =
@@ -2682,12 +2732,17 @@ function openComparisonDetail(item: ComparisonRecord): void {
     h(
       "div",
       { class: "row wrap", style: { gap: "6px" } },
-      revisionChange
+      duplicateSubmission
         ? h("span", {
-            class: "badge sev-inquiry",
-            text: t("results.comparison.revisionChange"),
+            class: "badge plain",
+            text: t("results.comparison.duplicateSubmission"),
           })
-        : comparisonBadge(comparisonGroup(item)),
+        : revisionChange
+          ? h("span", {
+              class: "badge sev-inquiry",
+              text: t("results.comparison.revisionChange"),
+            })
+          : comparisonBadge(comparisonGroup(item)),
       h("span", { class: "badge plain", text: comparisonAuthorityLabel(item.evidence_authority) }),
       comparisonPointOnly(item)
         ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
@@ -2702,6 +2757,21 @@ function openComparisonDetail(item: ComparisonRecord): void {
         : null,
     ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: note })),
+    duplicateSubmission
+      ? h(
+          "div",
+          { class: "callout info" },
+          icon("info", 16),
+          h("span", {
+            text: t(
+              duplicateSubmissionEvidence?.authoritative_drawing_number &&
+                duplicateSubmissionEvidence?.printed_sheet_identifier
+                ? "results.comparison.duplicateSubmissionEvidencePrinted"
+                : "results.comparison.duplicateSubmissionEvidence",
+            ),
+          }),
+        )
+      : null,
     item.duplicate_comparisons?.length
       ? h("div", {
           class: "hint",
@@ -2750,6 +2820,15 @@ function openComparisonDetail(item: ComparisonRecord): void {
         : null,
       item.revision_pair
         ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.revisionOrder") }), h("b", { text: item.revision_pair.revision_order_known ? t("results.comparison.revisionOrderKnown") : t("results.comparison.revisionOrderUnknown") }))
+        : null,
+      duplicateSubmission
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.submissionDates") }), h("b", { text: `${duplicateSubmissionEvidence?.source?.submission_date ?? "–"}  →  ${duplicateSubmissionEvidence?.target?.submission_date ?? "–"}` }))
+        : null,
+      duplicateSubmission && typeof duplicateSubmissionJaccard === "number"
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.structureSimilarity") }), h("b", { text: `${duplicateSubmissionJaccard.toFixed(4)} (${t("results.comparison.structureFloor")} ${(duplicateSubmissionIdentity?.structural_floor ?? 0).toFixed(2)})` }))
+        : null,
+      duplicateSubmission
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.drawingIdentity") }), h("b", { text: duplicateSubmissionPrinted ?? t("results.comparison.drawingIdentityNotAuthoritative") }))
         : null,
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.technicalExplanation") }), h("b", { text: comparisonReasonLabel(item) })),
