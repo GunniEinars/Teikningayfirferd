@@ -1,0 +1,377 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
+  "generated_at_utc": "2026-11-07T00:56:23Z",
+  "source_implementation_commit": "1eea7e0359e889c168825815081951bf55278713",
+  "source_worktree_dirty_before_evidence": false,
+  "summary": {
+    "integrated_in_production": true,
+    "real_admitted_equal_comparisons": 1,
+    "real_admitted_different_comparisons": 0,
+    "real_admitted_incompatible_comparisons": 0,
+    "real_refused_candidate_pairs": 5,
+    "real_screened_pairs": 7,
+    "false_admissions_observed_in_labelled_set": 0,
+    "comparison_persisted": true,
+    "results_ui_verified": true,
+    "management_report_verified": true,
+    "detailed_report_verified": true,
+    "assistant_verified": true,
+    "native_save_as_automated": false,
+    "installed_frozen_gui_verified": false
+  },
+  "implementation": {
+    "correspondence_module": "bim_review_engine/bim_engine/duplicate_submission.py",
+    "integration": "bim_review_engine/bim_engine/native_dimension_comparison.py",
+    "contract": "bim_review_engine/bim_engine/review_contract.py",
+    "report": "bim_review_engine/bim_engine/report_pdf.py",
+    "results_ui": "desktop/src/views/nidurstodur.ts",
+    "types": "desktop/src/types.ts",
+    "i18n": "desktop/src/i18n.ts",
+    "tests": "bim_review_engine/tests/test_generalization_4a_duplicate_submission.py",
+    "duplicate_submission_version": "1.0.0",
+    "native_dimension_comparison_version": "1.15.0",
+    "contract_version": "1.34.0"
+  },
+  "admission_contract": {
+    "value_blind_correspondence": true,
+    "printed_value_used_for_pair_selection": false,
+    "requires_same_native_project_number": true,
+    "requires_same_native_drawing_title": true,
+    "requires_same_native_scale": true,
+    "requires_distinct_parseable_submission_dates": true,
+    "requires_distinct_source_documents": true,
+    "requires_page_structure_floor": 0.9,
+    "structural_floor_is_sufficient_alone": false,
+    "requires_unique_exact_native_dimension_geometry": true,
+    "geometry_tolerance_pt": 0.5,
+    "printed_identity_rule": "equal native printed identifiers are preserved as corroboration; one-sided or conflicting identifiers are refused; an absent identifier is recorded as absent, never invented",
+    "calibration": {
+      "version": "1.0.0",
+      "source": "GENERALIZATION-4 labelled sample (2026-11-06)",
+      "positive_example_jaccard": 0.9563,
+      "strongest_labelled_negative_jaccard": 0.8712,
+      "floor": 0.9,
+      "sufficient_alone": false,
+      "universal_threshold": false,
+      "note": "Provisional floor for the supplied labelled sample. Admission also requires native title-block authority, distinct submissions and one unique exact native dimension-geometry match. A different producer must be independently labelled before this value is reused."
+    }
+  },
+  "real_admitted_comparisons": [
+    {
+      "case_id": "case-USK23070155",
+      "outcome": "equal",
+      "comparison_state": "comparable_equal",
+      "comparison_key": null,
+      "subject_identity": "TYPELEVEL:DUPLICATE_SUBMISSION:9e1846a22dc36019:H:1245.66:2387.92:2469.82",
+      "property_name": "layout_corresponding_extent",
+      "direction": "horizontal",
+      "source": {
+        "page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "page_index": null,
+        "file": "32578b3d-638d-4679-8d03-22de7b725937.pdf",
+        "file_sha256": "e17575ce64934b35a56db6ae847e8d48ecb95515df963100ea9787b0981334f8",
+        "submission_date_sha256": "cd3503ddd9b724227edeb321f51f0d34bbcc884357dd837a1de313715313b57e",
+        "scale": "1:50",
+        "printed_sheet_identifier_sha256": "e511a4023cb9c21abb1a76d837dea758c4d20b1c133699e6ea968c560b634a46",
+        "authoritative_drawing_number": true,
+        "printed_identity_is_correspondence": false,
+        "submission_order_known": false,
+        "value": 1445.0,
+        "unit": "mm",
+        "dimension_line_pt": null,
+        "boundaries_pt": null,
+        "evidence_bbox": null,
+        "annotation_key": null
+      },
+      "target": {
+        "page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "page_index": null,
+        "file": "27db150d-84fe-4374-848a-71354fecfe3c.pdf",
+        "file_sha256": "16a545672ab1ce142f9efaf503f7406eca46173de1d7a030c34269e3f9c601c8",
+        "submission_date_sha256": "29765843d25cb662792ab0bcba560a85995d3ab7808796f6c75d61513850cc68",
+        "scale": "1:50",
+        "printed_sheet_identifier_sha256": "e511a4023cb9c21abb1a76d837dea758c4d20b1c133699e6ea968c560b634a46",
+        "authoritative_drawing_number": true,
+        "printed_identity_is_correspondence": false,
+        "submission_order_known": false,
+        "value": 1445.0,
+        "unit": "mm",
+        "dimension_line_pt": null,
+        "boundaries_pt": null,
+        "evidence_bbox": null,
+        "annotation_key": null
+      },
+      "identity": {
+        "project_identity_sha256": "f592dc7249a2ff6273ad3102f537da25dc1c76d56e76916ec77bd724b6ec431f",
+        "drawing_title_sha256": "e0960d1f6c80c461b446baee81215ae905f9691d55fa7d6715d128568bf36267",
+        "scale": "1:50",
+        "page_structure_jaccard": 0.9563,
+        "structural_floor": 0.9,
+        "structural_floor_calibration": "1.0.0",
+        "submission_dates_differ": true,
+        "source_pages_distinct": true,
+        "authoritative_drawing_number": true,
+        "printed_sheet_identifier_sha256": "e511a4023cb9c21abb1a76d837dea758c4d20b1c133699e6ea968c560b634a46"
+      },
+      "correspondence": {
+        "kind": "duplicate_submission_layout",
+        "not_a_drawing_identity": true,
+        "printed_identity_is_correspondence": false,
+        "admission_reason": "same_native_project_title_scale+distinct_submission_dates_and_sources+page_structure_floor+unique_exact_native_dimension_geometry",
+        "attribution_consistent": true,
+        "matched_dimension_geometry_count": 1
+      }
+    }
+  ],
+  "contract_projection": {
+    "comparison_count": 1,
+    "by_state": {
+      "comparable_equal": 1
+    },
+    "by_outcome": {
+      "equal_comparable": 1
+    },
+    "scope": "duplicate_submission_type_level",
+    "pipeline": null,
+    "source_location_status": "exact",
+    "target_location_status": "exact",
+    "source_exact_rect": {
+      "x0": 1245.659912109375,
+      "y0": 2387.919921875,
+      "x1": 1267.1214599609375,
+      "y1": 2469.81982421875,
+      "width": 21.4615478515625,
+      "height": 81.89990234375
+    },
+    "target_exact_rect": {
+      "x0": 1245.659912109375,
+      "y0": 2387.919921875,
+      "x1": 1267.1214599609375,
+      "y1": 2469.81982421875,
+      "width": 21.4615478515625,
+      "height": 81.89990234375
+    },
+    "engineering_rules": "partial",
+    "duplicate_submission_limitations": [
+      "5 possible duplicate-submission comparison(s) were refused because the native identity, distinct submissions, page structure or exact dimension geometry could not be proven. A refusal is not agreement; engineering coverage is partial. Reasons: duplicate_submission_date_not_distinct=3, duplicate_submission_printed_identity_conflict=2."
+    ]
+  },
+  "reports": {
+    "management": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
+      "sha256": "6dcf69d5f0dd8938d03eaaa77c7d64d1d75d709e751fe55663798a1f9da67249",
+      "pages": 5,
+      "bytes": 214666,
+      "duplicate_submission_label_present": true,
+      "values_present": false,
+      "printed_identifier_present": false,
+      "not_a_defect_wording_present": false
+    },
+    "detailed": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
+      "sha256": "e7b091ca6aba5ab16da87c1ed6a4d28b5b18a1095950a495e749db2888867dd5",
+      "pages": 9,
+      "bytes": 239961,
+      "duplicate_submission_label_present": true,
+      "values_present": true,
+      "printed_identifier_present": true,
+      "not_a_defect_wording_present": true
+    }
+  },
+  "assistant": {
+    "question": "Hversu margir samanburðir voru gerðir í þessari greiningu?",
+    "answer": "Samanburður #1: TYPELEVEL:DUPLICATE_SUBMISSION:9e1846a22dc36019:H:1245.66:2387.92:2469.82 / layout_corresponding_extent (horizontal). <prentað teikninganúmer>: 1445.0 mm á móti <prentað teikninganúmer>: 1445.0 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+    "evidence_links": [
+      {
+        "kind": "comparison",
+        "comparison_id": 1,
+        "element_identifier": "TYPELEVEL:DUPLICATE_SUBMISSION:9e1846a22dc36019:H:1245.66:2387.92:2469.82",
+        "property_name": "layout_corresponding_extent",
+        "source_page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "target_page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "context_selected": true
+      }
+    ],
+    "status": "answered",
+    "model_or_network_used": false
+  },
+  "qualification": {
+    "test_file": "bim_review_engine/tests/test_generalization_4a_duplicate_submission.py",
+    "tests_executed": 17,
+    "tests_passed": 17,
+    "positive_admission_cases": 2,
+    "negative_or_refusal_cases": 13,
+    "controlled_changed_value_cases": 1,
+    "human_review_cases": 1,
+    "real_cases": 1,
+    "notes": "The synthetic PDFs exercise the production detect/persist/contract/report path with seeded native evidence for exact negative labelling. The real case runs the production extract/index/detect path on the actual archive pair."
+  },
+  "regressions": {
+    "focused_python_tests": "17 G4A + 39 CORE-Q5/Q6/Q7 + 17 CORE-REPORTS-1 = 73 passed",
+    "broader_python_tests": "74 passed, 1 pre-existing run_liveness socket audit failure",
+    "desktop_typecheck": "passed",
+    "desktop_analysis_contracts": "passed",
+    "full_single_process_python_suite": "not run",
+    "rust_suite": "not run (no Rust change)",
+    "installed_0_9_5_preserved": true
+  },
+  "performance": {
+    "duplicate_submission_pass_ms_on_real_run": 409.055,
+    "structural_signature_scope": "only pages in a shared native project/title/scale group",
+    "unbounded_scan": false,
+    "cloud_or_model_cost": 0
+  },
+  "refusals": {
+    "real_refusal_counts": {
+      "duplicate_submission_date_not_distinct": 3,
+      "duplicate_submission_printed_identity_conflict": 2
+    },
+    "real_refusal_examples": [
+      {
+        "reason": "duplicate_submission_date_not_distinct",
+        "stage": "refused",
+        "source_page_uid": "15156f0033407a97085a87335fb1465d27c4e308538c0b58e4a786e85c0a33ae",
+        "target_page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "source_page_index": 3,
+        "target_page_index": 4,
+        "structural_jaccard": null,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_printed_identity_conflict",
+        "stage": "refused",
+        "source_page_uid": "15156f0033407a97085a87335fb1465d27c4e308538c0b58e4a786e85c0a33ae",
+        "target_page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "source_page_index": 3,
+        "target_page_index": 3,
+        "structural_jaccard": null,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_printed_identity_conflict",
+        "stage": "refused",
+        "source_page_uid": "574384bc44ad46ec20b3dd5dcc847d2221b2de444d6913e6451a3cfa4a00fb68",
+        "target_page_uid": "c589cd76abb75a94fc1b7ab5cb1f736ea45f052af5e0ba600e124b82e41be9b4",
+        "source_page_index": 2,
+        "target_page_index": 4,
+        "structural_jaccard": null,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_date_not_distinct",
+        "stage": "refused",
+        "source_page_uid": "574384bc44ad46ec20b3dd5dcc847d2221b2de444d6913e6451a3cfa4a00fb68",
+        "target_page_uid": "ca4b65e29192ff4417e29cadc5cb0fc8e18f2a585581a2893faaa386169f1211",
+        "source_page_index": 2,
+        "target_page_index": 3,
+        "structural_jaccard": null,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_date_not_distinct",
+        "stage": "refused",
+        "source_page_uid": "dfe101a949b74a4c6e598d9a28e88dd687b00e1c0d73aed5461da88deb7f893c",
+        "target_page_uid": "e022c568d0e5c527ac56c6a9d48e34a4b0678ed9ed613e3b840021b8a3bbdaaf",
+        "source_page_index": 2,
+        "target_page_index": 1,
+        "structural_jaccard": null,
+        "authoritative_drawing_number": false
+      }
+    ],
+    "real_screened_counts": {
+      "duplicate_submission_structural_similarity_below_floor": 7
+    },
+    "real_screened_examples": [
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "0d69fb7dfa8465e3c72e9d034db0a422a6a56d0a4e6c2cd6c6c550d70d480f1e",
+        "target_page_uid": "da24d19c81a7075eedfe0df734315b055fac9ae7d0f1b7ad3c298f66948fcd35",
+        "source_page_index": 0,
+        "target_page_index": 4,
+        "structural_jaccard": 0.333,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "15156f0033407a97085a87335fb1465d27c4e308538c0b58e4a786e85c0a33ae",
+        "target_page_uid": "574384bc44ad46ec20b3dd5dcc847d2221b2de444d6913e6451a3cfa4a00fb68",
+        "source_page_index": 3,
+        "target_page_index": 2,
+        "structural_jaccard": 0.8712,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "1e3fc56b7ac0e1c47f00b17c6ee9b37868908eb0e401879b28cb439ab613f7b5",
+        "target_page_uid": "44029b9c73293d40996927c09cfd119e52aa55854cb16c892c7f630661f2bb0d",
+        "source_page_index": 0,
+        "target_page_index": 0,
+        "structural_jaccard": 0.6278,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "321786576e2be73480c4e95b64956576d28d55a0caf39fbe057ee9a6ed62ab39",
+        "target_page_uid": "5751ccfefc01f48dfea9b4352a427bb3cc1934e3af5868debcbf66219000eb36",
+        "source_page_index": 2,
+        "target_page_index": 2,
+        "structural_jaccard": 0.4137,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "38f80b62ad7d9fca45837551f108c2991b6af8090f4e25cfcd9f4ae681977ac9",
+        "target_page_uid": "4eb334d24b7abaf4c178b98efeb9005ae5af364401f809fcc69688d44de64019",
+        "source_page_index": 1,
+        "target_page_index": 2,
+        "structural_jaccard": 0.843,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "536e7709884c5cf5998397a208df2f20920bdbc604369bcab6ce511658097c88",
+        "target_page_uid": "91fddab79ca5e7ec228aacfe71c241899945bda4c461eba5c5b50603118a22ef",
+        "source_page_index": 1,
+        "target_page_index": 1,
+        "structural_jaccard": 0.5625,
+        "authoritative_drawing_number": false
+      },
+      {
+        "reason": "duplicate_submission_structural_similarity_below_floor",
+        "stage": "screened",
+        "source_page_uid": "dd30058a826386bfeed18158960f79f3be0f4d1a00c3ec0a7bba41d215062d64",
+        "target_page_uid": "e6267cec82a6dd11ea3ac1f2ea11771de3308e5e308b79d87a6435b59a671b89",
+        "source_page_index": 1,
+        "target_page_index": 0,
+        "structural_jaccard": 0.765,
+        "authoritative_drawing_number": false
+      }
+    ],
+    "annotation_refusal_counts": {},
+    "interpretation": "A refused candidate met the identity/structure candidate definition but could not prove correspondence; it is an engineering-coverage gap, never agreement. A screened pair did not meet the candidate definition (for example a different project, same physical source or below-floor page structure) and creates no comparison."
+  },
+  "limitations": [
+    "The structural floor is calibrated on the supplied labelled sample; it is provisional and never sufficient alone.",
+    "Only one real archive case was exercised; this is not arbitrary drawing-set generalization.",
+    "The real run has five refused candidate pairs (same-date or one-sided printed identity) so its engineering coverage remains partial by design.",
+    "The native Save As dialog was not automated; both report kinds were rendered through the production builder and inspected.",
+    "The installed/frozen 0.9.5 GUI was not tested; 0.9.5 MAIN and installed data were not touched.",
+    "The synthetic negative fixtures seed persisted native evidence to isolate the correspondence rule; they do not prove extraction quality.",
+    "No cloud provider, LLM, VLM or OCR authority is used by this comparison."
+  ],
+  "source_integrity": {
+    "installed_data_touched": false,
+    "main_0_9_5_modified": false,
+    "usb_touched": false,
+    "push_performed": false,
+    "source_pdfs_modified": false,
+    "real_pdfs_only_read": true
+  }
+}
