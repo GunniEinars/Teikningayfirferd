@@ -97,7 +97,12 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: ``source_observation_view_key`` / ``target_observation_view_key``. Legacy
 #: rows that stored the observation view under the relationship names are
 #: normalized on read, never rewritten.
-CONTRACT_VERSION = "1.36.0"
+#: 1.37.0 (GENERALIZATION-4H) exposes truthful coverage denominators for the
+#: persisted dimension evidence (supported/ambiguous/observed/refused/partial,
+#: stage-D geometric spans, stage-E semantic subjects) and a page-independent
+#: ``distinct_current_claims`` count with comparison authority/scope classes.
+#: The contract shape is additive; no existing count changes meaning.
+CONTRACT_VERSION = "1.37.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -1039,6 +1044,48 @@ def _count_projection(items: list[dict], key: str) -> dict[str, int]:
     return out
 
 
+def _comparison_value_claim_signature(item: Mapping[str, Any]) -> tuple | None:
+    """A page-independent engineering claim identity for coverage accounting.
+
+    Several admitted page pairs can restate one type-level claim (for example the
+    same printed mark, property, direction and equal value on three sibling
+    drawings). The pair records remain distinct evidence; this signature only
+    prevents a coverage total from implying more distinct engineering claims
+    than were actually checked. It is never used for comparison admission.
+    """
+
+    element = _normalized_dependency_text(item.get("element_identifier"))
+    prop = _normalized_dependency_text(item.get("property_name"))
+    axis = _normalized_dependency_text(item.get("direction"))
+    outcome = _normalized_claim_outcome(
+        item.get("outcome") or item.get("comparison_state")
+    )
+    source_number = _normalized_claim_number(
+        item.get("source_value_normalized") or item.get("source_value_raw")
+    )
+    target_number = _normalized_claim_number(
+        item.get("target_value_normalized") or item.get("target_value_raw")
+    )
+    if (
+        not element
+        or not prop
+        or not axis
+        or outcome is None
+        or source_number is None
+        or target_number is None
+    ):
+        return None
+    readings = tuple(
+        sorted(
+            [
+                (source_number, _normalized_dependency_text(item.get("source_unit"))),
+                (target_number, _normalized_dependency_text(item.get("target_unit"))),
+            ]
+        )
+    )
+    return (element, prop, axis, outcome, readings)
+
+
 def _refresh_comparison_counts(comparisons: dict) -> None:
     """Separate current comparisons from preserved historical rows.
 
@@ -1061,6 +1108,23 @@ def _refresh_comparison_counts(comparisons: dict) -> None:
     )
     comparisons["by_current_outcome"] = _count_projection(current, "outcome")
     comparisons["by_current_kind"] = _count_projection(current, "comparison_kind")
+    comparisons["by_current_scope"] = _count_projection(current, "scope")
+    authority_counts: dict[str, int] = {}
+    for item in current:
+        authority = str(
+            item.get("provenance_class")
+            or item.get("evidence_authority")
+            or "unknown"
+        )
+        authority_counts[authority] = authority_counts.get(authority, 0) + 1
+    comparisons["by_current_authority"] = dict(sorted(authority_counts.items()))
+    claim_signatures = {
+        signature
+        for item in current
+        for signature in (_comparison_value_claim_signature(item),)
+        if signature is not None
+    }
+    comparisons["distinct_current_claims"] = len(claim_signatures)
     comparisons["current_revision_changes"] = sum(
         1
         for item in current

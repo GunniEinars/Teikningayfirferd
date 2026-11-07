@@ -1970,6 +1970,47 @@ printed-reference distinction is implemented and verified. See
 identity, do not admit a comparison without a value-independent same-subject
 property pair, and do not begin a later generalization slice automatically.
 
+**GENERALIZATION-4H (2026-11-07) is implemented in source, uncommitted,
+unreleased and not independently reviewed.** It audits the G4G navigation change
+and makes only the smallest authority/coverage corrections justified by the real
+44-sheet run (source digest `6e553d31…`). A cross-drawing revision difference is
+now accepted as navigation only when both printed bases carry proven
+native/fused printed authority; a filename-only, OCR-only or legacy base fails
+closed (`view-reference/1.5.0`). The drawing-set review no longer re-opens an
+admitted cross-drawing revision-difference link as an unresolved revision
+question (`drawing-set-review/1.1.0`), so `references_needing_review` is 191
+(158 target view not located + 33 source view unresolved, 26 groups) and
+`revision_conflict_records` is 0, while the 289 admitted occurrences / 244
+distinct view pairs / 288 cross-drawing + 1 same-drawing links / 0 target
+engineering subjects / 0 comparisons are unchanged. The 13 type-level comparison
+records are audited as 5 distinct value claims (HEB160 190; U1 2000 H/V; U2 1500
+H/V), all supported, 1:50, mm, `scope=type_level`, deterministic native advisory;
+they are not same-instance agreements. Coverage is now additive and truthful in
+Results and both reports: 2,983 annotations (1,485 supported / 1,113 ambiguous /
+217 observed / 163 refused / 5 partial), 886 stage-D spans on 39 pages, 2 stage-E
+subjects, 0 stage-F/G, and a zero-findings-is-not-clean note. Results and reports
+distinguish navigation from engineering correspondence, show 289/244/10/104
+reference occurrences/pairs/drawings/views, a why-not-more comparison block and
+`distinct_current_claims=5`; the assistant names the 5 claims and the type-level
+scope. `COVERAGE_VERSION` 1.8.0, `CONTRACT_VERSION` 1.37.0,
+`REPORT_VERSION` 1.5.11; schema v18 and `INDEX_RULE_VERSION` 2.9.10 unchanged.
+The isolated per-file full Python suite recorded 255 files / 3,054 passed /
+9 skipped / 3 known baseline failures (1 `run_liveness.py: socket` audit,
+2 OCR title-block identity), 0 errors, 0 crashes and 0 timeouts; the
+single-process suite was not run. The source Tauri/WebView2 app was exercised
+against isolated roots (reference detail with two PDF panes and revision
+difference, comparison detail with type-level scope, both report builders:
+management 8 pages / detailed 33 pages, restart, project isolation); native
+Save As, installed/frozen GUI, human qualification and console-error capture
+remain NOT VERIFIED. No provider, OCR,
+VLM, installer, release, push, MAIN/USB change. See
+`GENERALIZATION_4H_AUTHORITY_AUDIT.md`,
+`GENERALIZATION_4H_REVIEW_COVERAGE.md`,
+`GENERALIZATION_4H_DRAFTER_QUALIFICATION.md` and
+`snapshots/generalization_4h/`. Do not implement another speculative
+same-component heuristic, do not convert navigation or type-level equality into
+engineering correspondence, and do not begin a later slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

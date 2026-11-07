@@ -68,6 +68,7 @@ def _link(
     marker="1",
     source_revision="T01",
     target_revision="T01",
+    revision_relationship="unknown",
     context_text=None,
 ):
     source_heading = "Grunnmynd B41" if source_view else None
@@ -119,6 +120,7 @@ def _link(
         relationship_status=relationship_status,
         relationship_basis=relationship_basis,
         relationship_refusal_reason=refusal_reason,
+        revision_relationship=revision_relationship,
         evidence_bbox=(10.0, 20.0, 100.0, 30.0),
         marker_bbox=(5.0, 5.0, 15.0, 15.0),
         marker_method="callout_marker_above",
@@ -427,6 +429,35 @@ def test_title_block_and_self_references_are_excluded_from_package_issues():
     assert review.counts["title_block_identity_records"] == 1
     assert review.counts["self_reference_records"] == 1
     assert review.counts["references_needing_review"] == 0
+
+
+def test_admitted_cross_drawing_revision_difference_is_navigation_not_revision_conflict():
+    # GENERALIZATION-4H: the view-reference layer admits a printed callout
+    # between two independent printed drawings even when their revisions differ.
+    # That is navigation evidence, not revision-authority conflict, so the
+    # drawing-set review must not re-open it as an unresolved revision question.
+    review = _review(
+        [
+            _link(
+                140,
+                "source",
+                raw="21031-TC-902-20100-3-ZZ-020",
+                target_page="target",
+                target_identifier="21031-TC-902-20100-3-ZZ-020",
+                source_revision="T02",
+                target_revision="T01",
+                relationship_status="admitted",
+                relationship_basis=(
+                    "printed_callout_and_unique_target_view_label_"
+                    "cross_drawing_revision_difference"
+                ),
+                revision_relationship="different_drawings",
+            )
+        ]
+    )
+    assert review.counts["revision_conflict_records"] == 0
+    assert review.counts["view_references_resolved"] == 1
+    assert not review.groups
 
 
 def test_revision_conflict_is_explicitly_unresolved():

@@ -53,6 +53,7 @@ def _identity(page_uid, identifier, revision="T01"):
         "titleblock_identifier": identifier,
         "agreement": "exact",
         "revision_issue": revision,
+        "evidence_json": {"identifier_authority": "native_printed"},
         "discipline": "90200",
         "drawing_type": "Burðarvirki",
         "drawing_category": "Snið og deili",

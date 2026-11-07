@@ -531,11 +531,25 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
   const identity = coverage.identity_coverage ?? {};
   const engineering = coverage.engineering_evidence ?? {};
   const ocrEngineering = coverage.ocr_engineering_evidence ?? {};
+  const extraction = coverage.extraction ?? {};
   const limitations = Array.isArray(coverage.limitations) ? coverage.limitations : [];
   const rows: [string, string][] = [
     [
       t("results.coverage.pages"),
       `${formatNumber(Number(coverage.pages_evaluated ?? 0))} / ${formatNumber(Number(coverage.pages_total ?? 0))}`,
+    ],
+    [
+      t("results.coverage.alternativeRequired"),
+      formatNumber(Number(extraction.alternative_required ?? 0)),
+    ],
+    [
+      t("results.coverage.nativeText"),
+      formatNumber(
+        Math.max(
+          0,
+          Number(extraction.extracted ?? 0) - Number(extraction.alternative_required ?? 0),
+        ),
+      ),
     ],
     [t("results.coverage.ocrRequired"), formatNumber(Number(coverage.ocr_required_pages ?? 0))],
     [t("results.coverage.ocrCompleted"), formatNumber(Number(coverage.ocr_completed_pages ?? 0))],
@@ -547,6 +561,15 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
     [t("results.coverage.identityAmbiguous"), formatNumber(Number(identity.ambiguous_pages ?? 0))],
     [t("results.coverage.identityUnresolved"), formatNumber(Number(identity.unresolved_pages ?? 0))],
     [t("results.coverage.engineering"), formatNumber(Number(engineering.annotations_total ?? 0))],
+    [t("results.coverage.engineeringPages"), formatNumber(Number(engineering.pages_with_annotations ?? 0))],
+    [t("results.coverage.dimSupported"), formatNumber(Number(engineering.annotations_supported ?? 0))],
+    [t("results.coverage.dimAmbiguous"), formatNumber(Number(engineering.annotations_ambiguous ?? 0))],
+    [t("results.coverage.dimObserved"), formatNumber(Number(engineering.annotations_observed ?? 0))],
+    [t("results.coverage.dimRefused"), formatNumber(Number(engineering.annotations_refused ?? 0))],
+    [t("results.coverage.dimPartial"), formatNumber(Number(engineering.annotations_partial ?? 0))],
+    [t("results.coverage.geometricSpans"), formatNumber(Number(engineering.qualified_geometric_spans ?? 0))],
+    [t("results.coverage.semanticSubjects"), formatNumber(Number(engineering.qualified_semantic_subjects ?? 0))],
+    [t("results.coverage.pagesWithGeometric"), formatNumber(Number(engineering.pages_with_qualified_geometric_span ?? 0))],
     [t("results.coverage.ocrAnnotations"), formatNumber(Number(ocrEngineering.annotations_total ?? 0))],
   ];
   if (Number(ocrEngineering.annotations_stale ?? 0) > 0) {
@@ -598,6 +621,7 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
         icon(completeStatus ? "info" : "alert", 16),
         h("span", { text: coverageStatusLabel(status) }),
       ),
+      h("div", { class: "hint", text: t("results.coverage.zeroNotClean") }),
       h(
         "details",
         { class: "stack" },
@@ -2414,6 +2438,104 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
       })
     : null;
 
+  const distinctClaims = data.distinct_current_claims;
+  const claimLine =
+    distinctClaims !== undefined && currentItems.length > 0
+      ? h("div", {
+          class: "hint",
+          text: t("results.comparison.distinctClaims", {
+            records: formatNumber(currentItems.length),
+            claims: formatNumber(distinctClaims),
+          }),
+        })
+      : null;
+
+  const scopeEntries = Object.entries(data.by_current_scope ?? {}).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const authorityEntries = Object.entries(data.by_current_authority ?? {}).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const authorityLine =
+    scopeEntries.length > 0 || authorityEntries.length > 0
+      ? h(
+          "div",
+          { class: "row wrap", style: { gap: "6px", marginTop: "6px" } },
+          ...scopeEntries.map(([scope, count]) =>
+            h("span", {
+              class: "badge plain",
+              text: `${scope}: ${formatNumber(count)}`,
+            }),
+          ),
+          ...authorityEntries.map(([authority, count]) =>
+            h("span", {
+              class: "badge plain",
+              text: `${authority}: ${formatNumber(count)}`,
+            }),
+          ),
+        )
+      : null;
+
+  const nativeCmp = contract.native_dimension_comparison ?? null;
+  const whyRows: [string, string][] = [];
+  if (nativeCmp) {
+    whyRows.push(
+      [t("results.comparison.why.pairsConsidered"), formatNumber(Number(nativeCmp.pairs_considered ?? 0))],
+      [t("results.comparison.why.pairsAdmitted"), formatNumber(Number(nativeCmp.pairs_admitted ?? 0))],
+      [t("results.comparison.why.pairsRefused"), formatNumber(Number(nativeCmp.pairs_refused ?? 0))],
+      [
+        t("results.comparison.why.suppressed"),
+        formatNumber(Number(nativeCmp.pairs_suppressed_by_subject_anchor ?? 0)),
+      ],
+      [
+        t("results.comparison.why.advisoryCandidates"),
+        formatNumber(Number(nativeCmp.advisory_candidates ?? 0)),
+      ],
+    );
+    for (const [reason, count] of Object.entries(nativeCmp.refusal_counts ?? {}).sort(
+      (a, b) => b[1] - a[1],
+    )) {
+      whyRows.push([
+        `${t("results.comparison.why.pairsRefused")} — ${localizeReason(reason)}`,
+        formatNumber(count),
+      ]);
+    }
+    if (nativeCmp.cross_view_reason && nativeCmp.cross_view_reason !== "not_applicable") {
+      whyRows.push([
+        t("results.comparison.why.crossViewReason"),
+        localizeReason(nativeCmp.cross_view_reason),
+      ]);
+    }
+    if (nativeCmp.cross_revision_reason && nativeCmp.cross_revision_reason !== "not_applicable") {
+      whyRows.push([
+        t("results.comparison.why.crossRevisionReason"),
+        localizeReason(nativeCmp.cross_revision_reason),
+      ]);
+    }
+    if (nativeCmp.view_reference_reason && nativeCmp.view_reference_reason !== "not_applicable") {
+      whyRows.push([
+        t("results.comparison.why.viewReferenceReason"),
+        localizeReason(nativeCmp.view_reference_reason),
+      ]);
+    }
+  }
+  const whyNotCompared =
+    whyRows.length > 0
+      ? h(
+          "details",
+          { class: "stack" },
+          h("summary", { text: t("results.comparison.why.title") }),
+          ...whyRows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
+          h("div", { class: "hint", text: t("results.comparison.why.note") }),
+        )
+      : null;
+  const typeLevelOnly =
+    currentItems.length > 0 &&
+    (data.by_current_scope?.type_level ?? 0) === currentItems.length;
+  const typeLevelNote = typeLevelOnly
+    ? h("div", { class: "hint", text: t("results.comparison.typeLevelNote") })
+    : null;
+
   const observationRows: HTMLElement[] = [];
   if (observations && observations.count > 0) {
     observationRows.push(
@@ -2479,6 +2601,10 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
       revisionChangeNote,
       staleNote,
       coverageLine,
+      typeLevelNote,
+      claimLine,
+      authorityLine,
+      whyNotCompared,
       h(
         "div",
         { class: "filter-bar" },
@@ -2809,6 +2935,14 @@ function openComparisonDetail(item: ComparisonRecord): void {
       "div",
       { class: "stack" },
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: rawElement })),
+      item.scope === "type_level"
+        ? h(
+            "div",
+            { class: "kv" },
+            h("span", { text: t("results.comparison.identityScope") }),
+            h("b", { text: t("results.comparison.typeLevelScopeValue") }),
+          )
+        : null,
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.elementTypeTechnical") }), h("b", { text: item.element_type ?? item.source_evidence?.element_type ?? "–" })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ? propertyLabel(item.property_name) : "–" })),
       item.direction && item.direction !== "not_applicable"
@@ -4222,6 +4356,8 @@ function viewReferenceSection(
       ["view_links_ambiguous", "results.reference.counts.ambiguous"],
       ["view_links_refused", "results.reference.counts.refused"],
       ["view_links_unresolved", "results.reference.counts.unresolved"],
+      ["distinct_view_pairs", "results.reference.counts.viewPairs"],
+      ["distinct_target_drawings", "results.reference.counts.targetDrawings"],
       ["distinct_target_views", "results.reference.counts.targetViews"],
       ["distinct_target_engineering_subjects", "results.reference.counts.subjects"],
       ["property_comparisons_admissible", "results.reference.counts.comparisons"],
@@ -4233,6 +4369,9 @@ function viewReferenceSection(
       }
     }
     body.appendChild(summary);
+    body.appendChild(
+      h("div", { class: "hint", text: t("results.reference.navigationNote") }),
+    );
     const groups = [...(response.groups ?? [])].sort((a, b) => {
       const aSubject = a.properties.length || a.note_text ? 0 : 1;
       const bSubject = b.properties.length || b.note_text ? 0 : 1;

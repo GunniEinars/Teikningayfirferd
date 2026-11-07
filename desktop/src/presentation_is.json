@@ -294,7 +294,10 @@
     "the callout resolves to its own source view; no cross-view relationship exists": "Kallið vísar á eigin upprunasýn; engin tengsl milli sýna eru til.",
     "the printed drawing identifier matches multiple target drawings": "Prentað teikningaauðkenni passar við fleiri en eina markteikningu.",
     "the printed target drawing is not present in this collection": "Prentuð markteikning er ekki í þessu safni.",
-    "the source callout could not be assigned to a grounded source view without guessing": "Ekki var hægt að tengja kallið upprunasýn án ágiskunar."
+    "the source callout could not be assigned to a grounded source view without guessing": "Ekki var hægt að tengja kallið upprunasýn án ágiskunar.",
+    "no_admitted_same_sheet_view_pairs": "Engin sambykkt sýnarpör á sömu teikningu fundust; ekkert samanburðarpar var skipulagt.",
+    "no_proven_explicit_revision_pair": "Ekkert staðfest, skýrt útgáfupar fannst; enginn útgáfusamanburður var gerður.",
+    "no_cross_drawing_subject_pair": "Engin prentuð tilvísun tengdi sama gildisóháða verkfræðilega viðfang milli teikninga; enginn eiginleikasamanburður var heimilaður."
   },
   "reason_patterns": [
     {

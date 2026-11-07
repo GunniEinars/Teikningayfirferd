@@ -1213,6 +1213,7 @@ def _comparison_item(comparison: Mapping[str, Any]) -> dict[str, Any]:
         "element_identifier": _text(comparison.get("element_identifier")) or None,
         "property_name": _text(comparison.get("property_name")) or None,
         "direction": _text(comparison.get("direction")) or None,
+        "scope": _text(comparison.get("scope")) or None,
         "unit": _text(comparison.get("unit")) or None,
         "source_identifier": _text(comparison.get("source_identifier")) or None,
         "target_identifier": _text(comparison.get("target_identifier")) or None,
@@ -1679,11 +1680,34 @@ def _comparison_summary(
         "unknown": 0,
     }
     by_state: dict[str, int] = {}
+    claim_signatures: set[tuple[str, ...]] = set()
     for item in comparisons:
         state = _text(item.get("comparison_state")) or "unknown"
         by_state[state] = by_state.get(state, 0) + 1
         group = comparison_group_key(state)
         groups[group] = groups.get(group, 0) + 1
+        element = _text(item.get("element_identifier"))
+        prop = _text(item.get("property_name"))
+        direction = _text(item.get("direction"))
+        if element and prop and direction:
+            claim_signatures.add(
+                (
+                    element,
+                    prop,
+                    direction,
+                    state,
+                    _text(
+                        item.get("source_value_normalized")
+                        or item.get("source_value_raw")
+                    ),
+                    _text(
+                        item.get("target_value_normalized")
+                        or item.get("target_value_raw")
+                    ),
+                    _text(item.get("source_unit") or item.get("unit")),
+                    _text(item.get("target_unit") or item.get("unit")),
+                )
+            )
     return {
         "current": len(comparisons),
         "stale": stale_count,
@@ -1699,6 +1723,8 @@ def _comparison_summary(
             key: comparison_group_label(key) for key in groups
         },
         "by_state": by_state,
+        "by_scope": _count_by(comparisons, "scope"),
+        "distinct_claims": len(claim_signatures),
         "different_revision_change": sum(
             1
             for item in comparisons
@@ -1853,6 +1879,28 @@ def _comparison_breakdown_text(summary: Mapping[str, Any], *, include_zero: bool
         if include_zero or _int(summary.get(key))
     ]
     return ", ".join(parts) if parts else "engir"
+
+
+def _comparison_claim_qualifier(summary: Mapping[str, Any]) -> str:
+    """Truthful scope note for a comparison count (GENERALIZATION-4H).
+
+    A page-pair record is not necessarily a distinct engineering claim, and a
+    type-level comparison is not a physical-instance agreement. The qualifier
+    never changes a count and never makes a new engineering claim.
+    """
+
+    total = _int(summary.get("current"))
+    distinct = _int(summary.get("distinct_claims"))
+    scopes = _mapping(summary.get("by_scope"))
+    parts: list[str] = []
+    if total and 0 < distinct < total:
+        parts.append(f"Þær byggja á {_n(distinct)} ólíkum gildisviðföngum.")
+    if total and _int(scopes.get("type_level")) == total:
+        parts.append(
+            "Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama "
+            "líkamlega einingu sé að ræða."
+        )
+    return (" " + " ".join(parts)) if parts else ""
 
 
 def _engineering_gap_text(reasons: Sequence[Any]) -> str:
@@ -2160,7 +2208,7 @@ def _comparison_answer(
                 f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
                 f"{_comparison_breakdown_text(comparisons)}."
             )
-        return scope(sentence), []
+        return scope(sentence + _comparison_claim_qualifier(comparisons)), []
     if mode == "equal":
         if equal == 0:
             sentence = "Engir jafnir samanburðir eru skráðir."
@@ -2171,7 +2219,7 @@ def _comparison_answer(
         text = scope(sentence) + (
             " Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir "
             "ekki hönnunina í heild."
-        )
+        ) + _comparison_claim_qualifier(comparisons)
         return text, []
     if mode == "different":
         if different == 0:

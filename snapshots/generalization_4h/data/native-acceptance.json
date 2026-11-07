@@ -1,0 +1,152 @@
+﻿{
+  "scope": "GENERALIZATION-4H native source-application acceptance",
+  "date": "2026-11-07",
+  "application": {
+    "kind": "source Tauri/WebView2 development application",
+    "automation_target": "http://127.0.0.1:1420/ (WebView2 page target at CDP port 9337)",
+    "isolation": "BIM_APP_ROOT and BIM_ENGINE_DATA_ROOT under %TEMP%\\kilo\\generalization_4h\\gui; WEBVIEW2_USER_DATA_FOLDER under the same root",
+    "installed_data_touched": false,
+    "main_database_touched": false,
+    "provider_request_made": false,
+    "local_vlm_used": false
+  },
+  "source_set": {
+    "pages": 44,
+    "combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45"
+  },
+  "engine_contract": {
+    "contract_version": "1.37.0",
+    "coverage_version": "1.8.0",
+    "view_reference_version": "view-reference/1.5.0",
+    "drawing_set_review_version": "drawing-set-review/1.1.0",
+    "report_version": "1.5.11"
+  },
+  "verified_through_application": {
+    "comparisons": {
+      "count": 13,
+      "current": 13,
+      "distinct_current_claims": 5,
+      "by_current_scope": { "type_level": 13 },
+      "by_current_authority": { "deterministic_native_advisory": 13 },
+      "pair_coverage": {
+        "candidate_pairs_total": 108,
+        "planned_pairs": 4,
+        "pairs_compared": 4,
+        "pairs_refused": 0,
+        "pairs_unexamined": 0,
+        "pairs_not_eligible": 104
+      }
+    },
+    "engineering_evidence": {
+      "annotations_total": 2983,
+      "annotations_supported": 1485,
+      "annotations_ambiguous": 1113,
+      "annotations_observed": 217,
+      "annotations_refused": 163,
+      "annotations_partial": 5,
+      "annotations_with_subject_scope": 70,
+      "qualified_geometric_spans": 886,
+      "qualified_semantic_subjects": 2,
+      "cross_view_correspondences": 0,
+      "comparison_admitted_subjects": 0,
+      "pages_with_annotations": 44,
+      "pages_with_qualified_geometric_span": 39
+    },
+    "view_references": {
+      "references_total": 744,
+      "callout_references": 494,
+      "view_links_admitted": 289,
+      "view_links_ambiguous": 0,
+      "view_links_refused": 45,
+      "view_links_unresolved": 408,
+      "view_links_self": 2,
+      "distinct_view_pairs": 244,
+      "distinct_target_views": 104,
+      "distinct_target_drawings": 10,
+      "view_links_with_reciprocal_page_reference": 224,
+      "view_links_with_reciprocal_view": 0,
+      "distinct_target_engineering_subjects": 0,
+      "property_comparisons_admissible": 0,
+      "property_comparisons_written": 0,
+      "native_comparisons_admitted": 0
+    },
+    "drawing_set_review": {
+      "view_links_admitted": 289,
+      "cross_drawing_view_links_admitted": 288,
+      "same_drawing_view_links_admitted": 1,
+      "view_references_resolved": 288,
+      "revision_conflict_records": 0,
+      "references_needing_review": 191,
+      "target_view_not_located_records": 158,
+      "source_view_unresolved_records": 33,
+      "review_groups": 26,
+      "printed_reference_records": 700,
+      "callout_reference_records": 494,
+      "accounted_reference_records": 744,
+      "distinct_targets_supplied_exact": 35,
+      "distinct_targets_not_supplied": 0,
+      "distinct_targets_ambiguous_identifier": 0
+    },
+    "ui_checks": {
+      "coverage_card_shows_annotation_status_and_stage_counts": true,
+      "coverage_card_zero_findings_not_clean_note_present": true,
+      "comparison_card_distinct_claim_note_present": true,
+      "comparison_card_type_level_not_physical_instance_note_present": true,
+      "comparison_card_why_not_more_block_present": true,
+      "comparison_detail_identity_scope_is_type_level": true,
+      "view_reference_card_shows_289_admitted_244_pairs_10_drawings": true,
+      "view_reference_navigation_not_subject_note_present": true,
+      "cross_drawing_reference_detail_opens": true,
+      "cross_drawing_reference_detail_shows_two_pdf_panes": true,
+      "cross_drawing_reference_detail_shows_revision_difference": true,
+      "cross_drawing_reference_detail_states_no_same_entity_or_comparison": true,
+      "comparison_detail_opens_with_both_pdf_panes": true,
+      "restart_persistence": true,
+      "project_isolation": true,
+      "control_project_shows_no_primary_run_or_comparison_data": true
+    },
+    "assistant_checks": {
+      "comparison_count_answer_mentions_5_distinct_claims": true,
+      "comparison_count_answer_mentions_type_level_not_physical_instance": true,
+      "coverage_answer_makes_no_design_confirmation_claim": true,
+      "navigation_links_presented_as_engineering_correspondence": false
+    }
+  },
+  "visual_inspection": {
+    "sheets": ["SHEET-010", "SHEET-011", "SHEET-012", "SHEET-013", "SHEET-016", "SHEET-017"],
+    "method": "full-page source-PDF render at 110 dpi, inspected locally",
+    "images_committed": false,
+    "note": "This is an implementer inspection, not a qualified human review. It confirms the plan quarters and the U1/U2/HEB160 type-level claims; it does not establish physical-instance identity."
+  },  "reports": {
+    "builder": "desktop/bridge/bim_bridge.py review-report (the same bridge command the app invokes)",
+    "management": {
+      "page_count": 8,
+      "sha256": "fe09b2afdb5457fef9d591815a449648805c65422de014a6efeb81f3136f0ff5",
+      "contains_coverage_breakdown": true,
+      "contains_distinct_claim_note": true,
+      "contains_reference_review_counts": true
+    },
+    "detailed": {
+      "page_count": 33,
+      "sha256": "5c2377a76797b5489f96ed6cc7922498c210562f45440d204edcb7b701cbbffb",
+      "contains_coverage_breakdown": true,
+      "contains_distinct_claim_note": true,
+      "contains_type_level_note": true,
+      "contains_reference_review_counts": true
+    }
+  },
+  "runtime_observations": [
+    "On dev-app shutdown the parent logged: could not assign bridge child to the crash-cleanup job object: Access is denied (os error 5). All UI/data journeys had already completed; this was not investigated in G4H."
+  ],  "regression": {
+    "isolated_per_file_python": {"files": 255, "passed": 3054, "skipped": 9, "failed": 3, "errors": 0, "crashes": 0, "timeouts": 0},
+    "known_baseline_failures": ["tests/test_detection.py::test_package_has_no_network_or_ai_imports (run_liveness.py: socket)", "OCR title-block identity: merged OCR label recovers project metadata", "OCR title-block identity: rotated OCR rows use mirrored reading frame"],
+    "single_process_full_suite": "not run",
+    "rust": {"passed": 176, "ignored": 1},
+    "desktop": {"typecheck": "passed", "layout_checks": "146/146"},
+    "packaging_gates": "passed"
+  },  "not_verified": {
+    "native_save_as_dialog": "The native file-save dialog is outside the CDP page target and was not automated. Both production report builders were exercised through the same bridge command against the same isolated data; the dialog-open/cancel path is not claimed.",
+    "installed_or_frozen_gui": "No installed/frozen application was used.",
+    "console_error_capture": "A dedicated CDP console/exception capture was not run; the visible UI journeys completed without an observed error surface."
+  }
+}

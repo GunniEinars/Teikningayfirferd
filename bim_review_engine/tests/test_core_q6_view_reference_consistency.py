@@ -746,7 +746,7 @@ def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
     # GENERALIZATION-4F adds the read-only stage-F/source-pointer projection
     # fields to the embedded link identity, so the view-reference version is
     # bumped; the CORE-Q6 binding and subject-evidence versions are unchanged.
-    assert VIEW_REFERENCE_VERSION == "view-reference/1.4.0"
+    assert VIEW_REFERENCE_VERSION == "view-reference/1.5.0"
     assert NATIVE_SUBJECT_EVIDENCE_VERSION == "1.0.0"
     assert VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION == "1.0.0"
     assert VIEW_REFERENCE_SCOPE == "cross_drawing_view_reference"

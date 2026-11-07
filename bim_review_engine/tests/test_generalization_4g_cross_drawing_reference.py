@@ -61,6 +61,7 @@ def _identity(page_uid, identifier, revision="T01"):
         "titleblock_identifier": identifier,
         "agreement": "exact",
         "revision_issue": revision,
+        "evidence_json": {"identifier_authority": "native_printed"},
         "discipline": "90200",
         "drawing_type": "Burðarvirki",
         "drawing_category": "Snið og deili",
@@ -186,6 +187,32 @@ def test_unknown_printed_base_with_revision_difference_fails_closed():
     assert link.relationship_basis == "source_target_revision_mismatch"
     assert link.revision_relationship == REVISION_RELATION_UNKNOWN
     assert link.revision_difference_accepted is False
+
+
+def test_unproven_printed_base_authority_fails_closed():
+    # GENERALIZATION-4H: a filename-suggestion or OCR-only identifier is not
+    # proof of the printed drawing base. Even though the identifiers differ, the
+    # cross-drawing revision distinction must not admit the link until both bases
+    # carry native/fused printed identity authority.
+    for authority in ("filename_suggestion", "ocr_supported", "", None):
+        source = _identity("source", "ZZ-331", revision="B")
+        target = _identity("target", "ZZ-344", revision="A")
+        source["evidence_json"] = (
+            {"identifier_authority": authority} if authority is not None else {}
+        )
+        target["evidence_json"] = (
+            {"identifier_authority": authority} if authority is not None else {}
+        )
+        proj = _projection(
+            references=[_reference(1, "source", "target", "1")],
+            views=_views(),
+            identities=[source, target],
+        )
+        link = proj.links[0]
+        assert link.relationship_status == VIEW_LINK_REFUSED
+        assert link.relationship_basis == "source_target_revision_mismatch"
+        assert link.revision_relationship == REVISION_RELATION_UNKNOWN
+        assert link.revision_difference_accepted is False
 
 
 def test_cross_drawing_revision_difference_still_requires_a_unique_target_view():

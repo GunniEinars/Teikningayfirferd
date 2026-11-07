@@ -1,8 +1,54 @@
-# CHANGELOG
+﻿# CHANGELOG
 
 Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
+
+## GENERALIZATION-4H - ENGINEERING AUTHORITY AUDIT AND REVIEW COVERAGE (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4H_AUTHORITY_AUDIT.md`,
+`GENERALIZATION_4H_REVIEW_COVERAGE.md`,
+`GENERALIZATION_4H_DRAFTER_QUALIFICATION.md`; evidence:
+`snapshots/generalization_4h/` (`data/authority-audit.json`,
+`data/drafter-qualification-package.json`,
+`data/pilot-evaluation-template.json`, `data/native-acceptance.json`).
+
+- Reproduces the G4G 44-sheet run (source digest `6e553d31…`) and audits the
+  change from 13 to 289 admitted view links. The 289 are 288 cross-drawing + 1
+  same-drawing occurrence over 244 distinct documentary relationships; 45
+  repeated occurrences have distinct printed boxes, not duplicated rows.
+  744/744 resolved target pages match the printed reference identifier.
+- Corrects the printed-base authority: a cross-drawing revision difference is
+  accepted only when both bases carry proven native/fused printed authority; a
+  filename-only, OCR-only or legacy base fails closed. The real corpus is 44/44
+  native printed, so its counts do not change. `view-reference/1.5.0`.
+- Corrects the drawing-set review classification: an admitted cross-drawing
+  revision-difference link is navigation, not an unresolved revision question.
+  44-sheet: `references_needing_review` 467 -> 191, `revision_conflict_records`
+  276 -> 0, `view_references_resolved` 12 -> 288; 289 links / 244 pairs / 0
+  subjects / 0 comparisons unchanged. `drawing-set-review/1.1.0`.
+- Audits the 13 type-level comparisons as five distinct value claims (HEB160
+  190; U1 2000 H/V; U2 1500 H/V), all supported, 1:50, mm, `scope=type_level`,
+  deterministic native advisory. They are not same-instance agreements and no
+  equality is converted into a finding. Results, both PDF reports and the
+  assistant now state the distinct-claim count and the type-level scope.
+- Adds truthful coverage denominators to the contract and both reports:
+  annotation statuses (1,485 supported / 1,113 ambiguous / 217 observed / 163
+  refused / 5 partial), 886 stage-D spans on 39 pages, 2 stage-E subjects, 0
+  stage-F/G, plus a zero-findings-is-not-clean note. Results shows the why-not
+  comparison breakdown and reference occurrence/pair counts, and explicitly
+  labels view links as navigation, not engineering correspondence.
+  `COVERAGE_VERSION` 1.8.0, `CONTRACT_VERSION` 1.37.0, `REPORT_VERSION` 1.5.11.
+- Adds a six-case drafter qualification package and a pending pilot-evaluation
+  worksheet. No human decision is recorded; no time saving is claimed.
+- Verified: 288 focused Python tests, isolated per-file full suite 255 files / 3,054 passed / 9 skipped / 3 known baseline failures (1 run_liveness socket audit, 2 OCR title-block identity), 30 report tests, 74 assistant tests,
+  desktop typecheck + 146/146 layout checks, Rust 173 + 3 (1 ignored), packaging
+  gates; source Tauri/WebView2 app with isolated roots (reference detail with two
+  PDF panes, revision difference, type-level comparison detail, both report
+  builders 8/33 pages, restart, project isolation). Native Save As, installed/
+  frozen GUI and console-error capture remain NOT VERIFIED. No schema,
+  `INDEX_RULE_VERSION` 2.9.10, provider, OCR/VLM, installer, release, push or
+  MAIN/USB change.
 
 ## GENERALIZATION-4G - CROSS-DRAWING PRINTED REFERENCES AND CORRESPONDENCE QUALIFICATION (2026-11-07, UNRELEASED)
 

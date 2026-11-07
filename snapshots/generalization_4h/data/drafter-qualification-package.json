@@ -1,0 +1,493 @@
+{
+ "scope": "GENERALIZATION-4H drafter qualification package",
+ "sanitization": "SHEET-NNN labels, view headings, printed marks, values, units, scales, bounding boxes and short hashes only. No drawing number, title, file name, path, project identifier or drawing image is included.",
+ "source_set": {
+  "pages": 44,
+  "combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45"
+ },
+ "human_qualification": {
+  "status": "pending",
+  "decisions_received": 0,
+  "note": "No human reviewer decision is recorded in this package. The engine does not prefill or infer a human judgement. A reviewer must open the authorized local drawings, answer each case independently and fill the reviewer block."
+ },
+ "cases": [
+  {
+   "case_id": "G4H-Q1",
+   "kind": "plan_detail_navigation",
+   "title_is": "Grunnmynd → deiliteikning: er leiðsögnin rétt?",
+   "engineering_question_is": "Vísar prentaða kallið á upprunateikningunni í þá deilisýn sem kerfið fann, og er hún rétt frátekin sem leiðsögn (ekki sem staðfest einingatengsl)?",
+   "engine_status": {
+    "source": {
+     "sheet": "SHEET-010",
+     "view_heading": "0",
+     "view_key": "617e1b81a341",
+     "evidence_bbox": [
+      381.1,
+      237.26,
+      418.91,
+      250.91
+     ],
+     "marker_bbox": [
+      395.72,
+      216.11,
+      403.5,
+      235.22
+     ]
+    },
+    "target": {
+     "sheet": "SHEET-018",
+     "view_heading": "1 SNIÐ",
+     "view_key": "497e5307ffc7"
+    },
+    "printed_marker_label": "1",
+    "page_resolution_status": "resolved_unique",
+    "target_view_status": "resolved_unique",
+    "relationship_status": "admitted",
+    "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+    "relationship_refusal_reason": null,
+    "revision_relationship": "different_drawings",
+    "revision_difference_accepted": true,
+    "source_revision": "G",
+    "target_revision": "C",
+    "reciprocal_page_reference": true,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false,
+    "native_subject_status": "insufficient_evidence",
+    "subject_link_status": "no_source_grounded_subject",
+    "stage_f_status": null,
+    "stage_f_scope": null,
+    "source_pointer_status": null,
+    "source_pointer_region_bbox": null,
+    "source_subjects": [],
+    "target_subjects": []
+   },
+   "missing_evidence": [
+    "staðfesting þess að kallið vísi í þessa tilteknu deilisýn",
+    "staðfesting á því að sama eining eða eiginleiki sé í báðum sýnum"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "case_id": "G4H-Q2",
+   "kind": "unique_component_mark",
+   "title_is": "Prentað einingarmerki og mál innan sýnar",
+   "engineering_question_is": "Er mál sem kerfið tengdi prentuðu merkingu í raun mál þeirrar einingar sem merkið tilgreinir, og er umferð merkisins einsýn?",
+   "engine_status": {
+    "source": {
+     "sheet": "SHEET-010",
+     "view_key": "617e1b81a341",
+     "evidence_bbox": [
+      1901.57,
+      1376.61,
+      1923.81,
+      1390.26
+     ],
+     "mark_bbox": [
+      1858.46,
+      1402.32,
+      1871.24,
+      1415.97
+     ],
+     "annotation_key": "34a906c3544e"
+    },
+    "target": {
+     "sheet": "SHEET-013",
+     "view_key": "374f0ac1b73c",
+     "evidence_bbox": [
+      950.62,
+      179.93,
+      972.87,
+      193.58
+     ],
+     "mark_bbox": [
+      907.51,
+      205.63,
+      920.29,
+      219.28
+     ],
+     "annotation_key": "5173032c4d88"
+    },
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "source_value": 2000.0,
+    "target_value": 2000.0,
+    "source_unit": "mm",
+    "target_unit": "mm",
+    "source_scale": 50,
+    "target_scale": 50,
+    "comparison_state": "comparable_equal",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "relationship": {
+     "edge_basis": "shared_section_reference_context",
+     "revision_basis": "different_sheet_numbers_type_level_no_revision_claim",
+     "shared_context_basis": "same_section_or_detail_reference",
+     "shared_target_identifier_count": 2
+    }
+   },
+   "missing_evidence": [
+    "staðfesting á að merki og mál tilheyri sömu einingu",
+    "staðfesting á að ekkert annað merki eða mál eig i hlut"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "case_id": "G4H-Q3",
+   "kind": "grid_qualified_structural_member",
+   "title_is": "Grid-tengd burðarvirki: HEB160 þverskurðarmál",
+   "engineering_question_is": "Er HEB160 þverskurðarmálið 190 mm á báðum teikningum mælt á sama hátt og með sama forskrift, og er það aðeins gerðarstigsjafnað en ekki fullyrðing um sama steypta/byggða einstakling?",
+   "engine_status": {
+    "source": {
+     "sheet": "SHEET-016",
+     "view_key": "7fad3fe4f437",
+     "evidence_bbox": [
+      1953.92,
+      1343.41,
+      1970.6,
+      1357.06
+     ],
+     "mark_bbox": [
+      1943.01,
+      1418.23,
+      1956.66,
+      1455.47
+     ],
+     "annotation_key": "ac6818a673d5"
+    },
+    "target": {
+     "sheet": "SHEET-017",
+     "view_key": "ea88d08f64e1",
+     "evidence_bbox": [
+      916.74,
+      1349.19,
+      933.42,
+      1362.84
+     ],
+     "mark_bbox": [
+      905.83,
+      1424.01,
+      919.48,
+      1461.25
+     ],
+     "annotation_key": "1ac3ea2d8e75"
+    },
+    "element_identifier": "TYPELEVEL:HEB160",
+    "property_name": "member_transverse_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "source_value": 190.0,
+    "target_value": 190.0,
+    "source_unit": "mm",
+    "target_unit": "mm",
+    "source_scale": 50,
+    "target_scale": 50,
+    "comparison_state": "comparable_equal",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "member_profile_designation+dimension_line_association",
+    "relationship": {
+     "edge_basis": "shared_section_reference_context",
+     "revision_basis": "different_sheet_numbers_type_level_no_revision_claim",
+     "shared_context_basis": "same_section_or_detail_reference",
+     "shared_target_identifier_count": 5
+    }
+   },
+   "missing_evidence": [
+    "staðfesting á að sama forskrift (HEB160) eigi við báðar mælingar",
+    "staðfesting á að mælingin sé þverskurðarmál en ekki önnur vídd",
+    "staðfesting á að jafna megi án þess að fullyrða sama einstakling"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "case_id": "G4H-Q4",
+   "kind": "region_assembly_callout",
+   "title_is": "Svæðis-/samsetningarkall: stig E eining án staðfestrar millisýnar-tengingar",
+   "engineering_question_is": "Er hægt að sýna fram á að einingin í upprunasýninni (UPN-forskrift með leiddri vídd) sé sama eining og í markvísun, eða á að halda tengingunni óstaðfestri?",
+   "engine_status": {
+    "stage_e_subject": {
+     "sheet": "SHEET-014",
+     "identity_scope": "view_component_designation",
+     "property_name": "component_extent_along_annotation_axis",
+     "annotation_key": "99dfe8140bdc",
+     "type_label": "UPN180",
+     "component_instance_key": "c0d278391385",
+     "component_identity": "COMPONENT:a5d016429642a164549860c9:UPN180",
+     "direction": "H",
+     "value_independent": true,
+     "cross_view_correspondence": {
+      "comparison_admitted": false,
+      "correspondence_admitted": false,
+      "observation_view_key": "a5d016429642a164549860c9",
+      "page_uid": "2d6f37afc9668e2e7686a8e87f32251223b2fa995b08b2a8751d98db10bb1743",
+      "reason": "stage E names one component within one view; this run does not contain an independent cross-view relationship for it. A shared printed label or an equal numerical value is not accepted as correspondence.",
+      "required_evidence": [
+       "a validated printed section/detail callout between the two views",
+       "or another independently admitted, value-independent same-component subject in the second view",
+       "with compatible property type and direction and an independent local scale authority"
+      ],
+      "stage": "F",
+      "status": "withheld_no_validated_view_relationship",
+      "subject_identity_key": "22e8515b147c3dfc9e57d183"
+     },
+     "evidence_bbox": [
+      1047.0,
+      277.89,
+      1063.68,
+      291.54
+     ]
+    },
+    "navigation_candidate": {
+     "source": {
+      "sheet": "SHEET-014",
+      "view_heading": "0",
+      "view_key": "9650f419c007",
+      "evidence_bbox": [
+       1769.97,
+       246.44,
+       1807.77,
+       260.09
+      ],
+      "marker_bbox": [
+       1784.58,
+       225.29,
+       1792.37,
+       244.4
+      ]
+     },
+     "target": {
+      "sheet": "SHEET-020",
+      "view_heading": "4 SNIÐ",
+      "view_key": "502fcbd41c53"
+     },
+     "printed_marker_label": "4",
+     "page_resolution_status": "resolved_unique",
+     "target_view_status": "resolved_unique",
+     "relationship_status": "admitted",
+     "relationship_basis": "printed_callout_and_unique_target_view_label_cross_drawing_revision_difference",
+     "relationship_refusal_reason": null,
+     "revision_relationship": "different_drawings",
+     "revision_difference_accepted": true,
+     "source_revision": "F",
+     "target_revision": "B",
+     "reciprocal_page_reference": true,
+     "comparison_status": "not_attempted",
+     "comparison_admitted": false,
+     "comparison_record_written": false,
+     "native_subject_status": "insufficient_evidence",
+     "subject_link_status": "no_source_grounded_subject",
+     "stage_f_status": null,
+     "stage_f_scope": null,
+     "source_pointer_status": null,
+     "source_pointer_region_bbox": null,
+     "source_subjects": [
+      {
+       "element_identifier": null,
+       "property_name": null,
+       "direction": "H",
+       "value": null,
+       "unit": null,
+       "evidence_bbox": null,
+       "annotation_key": null
+      }
+     ],
+     "target_subjects": []
+    }
+   },
+   "missing_evidence": [
+    "staðfest, prentuð millisýnar-tilvísun sem tengir sýnirnar",
+    "annað sjálfstætt, gildisóháð sama-einingar-viðfang í markvísun",
+    "samræmd eiginleika- og stefnugögn og staðbundin mælikvarðaheimild"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "case_id": "G4H-Q5",
+   "kind": "type_level_not_physical_instance",
+   "title_is": "Gerðarstigsjöfnuð U2-mál: má ekki túlka sem sama einstakling",
+   "engineering_question_is": "Styðja gögnin aðeins að sami skilgreindi púðagerð (U2) hafi sama mál 1500 mm á báðum teikningum, en ekki að um sama líkamlega púða sé að ræða?",
+   "engine_status": {
+    "source": {
+     "sheet": "SHEET-010",
+     "view_key": "617e1b81a341",
+     "evidence_bbox": [
+      722.23,
+      1376.61,
+      744.47,
+      1390.26
+     ],
+     "mark_bbox": [
+      693.21,
+      1416.49,
+      705.99,
+      1430.14
+     ],
+     "annotation_key": "cc35c99f3355"
+    },
+    "target": {
+     "sheet": "SHEET-013",
+     "view_key": "374f0ac1b73c",
+     "evidence_bbox": [
+      950.62,
+      1025.63,
+      972.87,
+      1039.28
+     ],
+     "mark_bbox": [
+      921.6,
+      1052.71,
+      934.38,
+      1066.37
+     ],
+     "annotation_key": "7af59f4eda90"
+    },
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "source_value": 1500.0,
+    "target_value": 1500.0,
+    "source_unit": "mm",
+    "target_unit": "mm",
+    "source_scale": 50,
+    "target_scale": 50,
+    "comparison_state": "comparable_equal",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "relationship": {
+     "edge_basis": "shared_section_reference_context",
+     "revision_basis": "different_sheet_numbers_type_level_no_revision_claim",
+     "shared_context_basis": "same_section_or_detail_reference",
+     "shared_target_identifier_count": 2
+    }
+   },
+   "missing_evidence": [
+    "staðfesting á að um sama líkamlega einingu sé að ræða (kerfið fullyrðir það ekki)",
+    "staðfesting á staðsetningu og auðkenni einstaklings"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "case_id": "G4H-Q6",
+   "kind": "rejected_or_ambiguous_candidate",
+   "title_is": "Hafnað/óleyst tilvísan: á að leyfa leiðsögnina?",
+   "engineering_question_is": "Er prentaða kallið í raun tilvísun í markteikninguna þótt kerfið hafi ekki getað tengt það einræðri sýn, og hvaða sjálfstæða sönnun þyrfti til að leyfa hana?",
+   "engine_status": {
+    "source": {
+     "sheet": "SHEET-015",
+     "view_heading": "0",
+     "view_key": "e6333dd6f0b2",
+     "evidence_bbox": [
+      1430.59,
+      1361.69,
+      1464.61,
+      1375.35
+     ],
+     "marker_bbox": [
+      1442.35,
+      1342.4,
+      1450.13,
+      1361.51
+     ]
+    },
+    "target": {
+     "sheet": "SHEET-023",
+     "view_heading": null,
+     "view_key": null
+    },
+    "printed_marker_label": "5",
+    "page_resolution_status": "resolved_unique",
+    "target_view_status": "unresolved",
+    "relationship_status": "unresolved",
+    "relationship_basis": "no_printed_view_label_match",
+    "relationship_refusal_reason": "no printed target view heading equals callout label '5'",
+    "revision_relationship": "different_drawings",
+    "revision_difference_accepted": false,
+    "source_revision": "G",
+    "target_revision": "A",
+    "reciprocal_page_reference": false,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false,
+    "native_subject_status": "insufficient_evidence",
+    "subject_link_status": "no_source_grounded_subject",
+    "stage_f_status": null,
+    "stage_f_scope": null,
+    "source_pointer_status": null,
+    "source_pointer_region_bbox": null,
+    "source_subjects": [],
+    "target_subjects": []
+   },
+   "missing_evidence": [
+    "einsýn prentuð sýnarmerking á markteikningu",
+    "staðfesting á að kallið tilheyri skýrri upprunasýn"
+   ],
+   "reviewer": {
+    "decision": null,
+    "relationship_valid": null,
+    "same_engineering_subject": null,
+    "same_physical_component": null,
+    "property_evidence_sufficient": null,
+    "rationale_is": null,
+    "reviewer_confidence": null,
+    "reviewer_role": null,
+    "reviewed_at": null
+   }
+  }
+ ]
+}

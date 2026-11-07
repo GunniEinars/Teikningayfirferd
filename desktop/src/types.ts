@@ -359,6 +359,10 @@ export interface ComparisonData {
   by_state: Record<string, number>;
   by_kind: Record<string, number>;
   by_current_kind?: Record<string, number>;
+  by_current_scope?: Record<string, number>;
+  by_current_authority?: Record<string, number>;
+  /** Page-independent engineering claims, not pairwise record count. */
+  distinct_current_claims?: number;
   items: ComparisonRecord[];
   pair_coverage: ComparisonPairCoverage;
 }
@@ -1325,6 +1329,15 @@ export interface NativeComparisonCoverage {
   pairs_considered?: number;
   pairs_admitted?: number;
   pairs_refused?: number;
+  pairs_suppressed_by_subject_anchor?: number;
+  subject_pages_covered?: number;
+  pair_selection?: string;
+  refusal_counts?: Record<string, number>;
+  advisory_candidates?: number;
+  view_reference_status?: string;
+  view_reference_reason?: string | null;
+  view_reference_refusal_counts?: Record<string, number>;
+  view_reference_limited?: boolean;
   cross_view_status?: string;
   /** CORE 3A-F: explicit non-completed cross-view status, null when neutral. */
   cross_view_engineering_gap?: string | null;

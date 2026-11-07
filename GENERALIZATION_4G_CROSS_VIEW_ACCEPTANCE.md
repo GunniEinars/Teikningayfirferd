@@ -6,6 +6,16 @@ Verdict: **IMPLEMENTATION BLOCKED on the requested same-component/same-property
 cross-view milestone.** The bounded cross-drawing printed-reference distinction
 is implemented, verified and ready for adversarial review.
 
+> **G4H correction (2026-11-07).** GENERALIZATION-4H audited this change. The
+> navigation distinction is retained, but two authority details were corrected:
+> the printed base now requires proven native/fused printed authority before a
+> cross-drawing revision difference is accepted, and the drawing-set review no
+> longer re-opens an admitted cross-drawing revision-difference link as an
+> unresolved revision question. See `GENERALIZATION_4H_AUTHORITY_AUDIT.md`. The
+> G4G counts (289 admitted / 244 distinct view pairs / 0 subjects / 0
+> comparisons) are unchanged; `references_needing_review` is corrected from 467
+> to 191 and `revision_conflict_records` from 276 to 0.
+
 ## 1. What was asked and what was found
 
 GENERALIZATION-4G asked for a real, independently justified same-component or

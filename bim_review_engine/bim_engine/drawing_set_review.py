@@ -40,6 +40,7 @@ from .constants import (
 )
 from .profiles import identifier_parts, norm_identifier
 from .view_references import (
+    REVISION_RELATION_DIFFERENT_DRAWINGS,
     TARGET_VIEW_NOT_APPLICABLE,
     VIEW_LINK_ADMITTED,
     VIEW_LINK_AMBIGUOUS,
@@ -49,7 +50,7 @@ from .view_references import (
     ViewReferenceProjection,
 )
 
-DRAWING_SET_REVIEW_VERSION = "drawing-set-review/1.0.0"
+DRAWING_SET_REVIEW_VERSION = "drawing-set-review/1.1.0"
 
 # Group categories. The first four are package/identity observations; the rest
 # are unresolved navigation questions. None is an engineering severity.
@@ -1063,7 +1064,20 @@ def _classify(
         return CATEGORY_AMBIGUOUS_VIEW, availability, variants
     if target_status != RESOLVED_UNIQUE or target_view is None:
         return CATEGORY_TARGET_VIEW_NOT_LOCATED, availability, variants
-    if relationship_basis == "source_target_revision_mismatch" or _revision_status(link) == "conflict":
+    if relationship_basis == "source_target_revision_mismatch":
+        return CATEGORY_REVISION_UNRESOLVED, availability, variants
+    # GENERALIZATION-4H: two independent printed drawings have independent
+    # revision histories. The view-reference layer admits such a printed callout
+    # as navigation evidence and records the revision difference explicitly. It
+    # is not a revision-authority conflict, so the drawing-set review must not
+    # re-open the 276 admitted links as unresolved revision questions. A refused
+    # same-base or unknown-base mismatch keeps the category above.
+    admitted_cross_drawing_revision = bool(
+        relationship_status == VIEW_LINK_ADMITTED
+        and str(_value(link, "revision_relationship") or "")
+        == REVISION_RELATION_DIFFERENT_DRAWINGS
+    )
+    if _revision_status(link) == "conflict" and not admitted_cross_drawing_revision:
         return CATEGORY_REVISION_UNRESOLVED, availability, variants
     if relationship_status == VIEW_LINK_AMBIGUOUS:
         return CATEGORY_AMBIGUOUS_VIEW, availability, variants

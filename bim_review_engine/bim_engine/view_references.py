@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from .drawing_identity import IDENTITY_AUTHORITY_NATIVE
 from .constants import (
     AMBIGUOUS,
     INDEX_RULE_VERSION,
@@ -44,7 +45,7 @@ from .printed_callouts import LOCAL_CALLOUT_METHOD
 from .profiles import norm_identifier
 from .source_pointer import SOURCE_POINTER_VERSION
 
-VIEW_REFERENCE_VERSION = "view-reference/1.4.0"
+VIEW_REFERENCE_VERSION = "view-reference/1.5.0"
 #: Behavioural version of the additive, read-only native-subject evidence layer
 #: (CORE-Q6). The relationship admission vocabulary is intentionally unchanged,
 #: so this version stays local to the projection and is not embedded in
@@ -197,6 +198,28 @@ def _json_value(row: Any, key: str, default: Any = None) -> Any:
         except (TypeError, ValueError, json.JSONDecodeError):
             return default
     return default
+
+
+def _printed_identity_base(identity: Any) -> tuple[str, bool]:
+    """Return the printed drawing base and whether its authority is proven.
+
+    GENERALIZATION-4H: the G4G cross-drawing distinction is a claim about two
+    *printed* drawings. A filename-suggestion or OCR-only identity is not proof
+    of the printed base, and a legacy identity without recorded authority is
+    unproven rather than assumed native. An unproven base keeps the revision
+    guard fail-closed; it never broadens navigation authority.
+    """
+
+    base = norm_identifier(
+        _value(identity, "normalized_identifier")
+        or _value(identity, "full_identifier")
+        or ""
+    )
+    evidence = _json_value(identity, "evidence_json", {})
+    if not isinstance(evidence, Mapping):
+        evidence = {}
+    authority = str(evidence.get("identifier_authority") or "").strip().lower()
+    return base, bool(base) and authority == IDENTITY_AUTHORITY_NATIVE
 
 
 def normalize_label(text: Any) -> str:
@@ -1821,19 +1844,22 @@ def build_view_reference_projection(
         # revision histories. A printed detail callout between them is explicit
         # cross-drawing navigation evidence; it is not a revision relationship.
         # Only a same-printed-base pair keeps the Phase 21 revision refusal (the
-        # CORE 3B revision proof owns that case). An unknown printed base fails
-        # closed exactly as before.
-        source_printed_base = norm_identifier(
-            _value(source_identity, "normalized_identifier")
-            or _value(source_identity, "full_identifier")
-            or ""
+        # CORE 3B revision proof owns that case). The base is only treated as
+        # printed when both identities carry proven native/fused printed
+        # authority (GENERALIZATION-4H); an unknown, filename-only or OCR-only
+        # base fails closed exactly as before.
+        source_printed_base, source_printed_proven = _printed_identity_base(
+            source_identity
         )
-        target_printed_base = norm_identifier(
-            _value(target_identity, "normalized_identifier")
-            or _value(target_identity, "full_identifier")
-            or ""
+        target_printed_base, target_printed_proven = _printed_identity_base(
+            target_identity
         )
-        if source_printed_base and target_printed_base:
+        if (
+            source_printed_base
+            and target_printed_base
+            and source_printed_proven
+            and target_printed_proven
+        ):
             revision_relationship = (
                 REVISION_RELATION_SAME_DRAWING
                 if source_printed_base == target_printed_base

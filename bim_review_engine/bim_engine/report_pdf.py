@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.10"
+REPORT_VERSION = "1.5.11"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -2527,6 +2527,36 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         size=8.6, color=MUTED, gap=6,
     )
     _input_accountability_section(w, data)
+    analysis_cov = data.get("analysis_coverage") or {}
+    engineering_cov = analysis_cov.get("engineering_evidence") or {}
+    identity_cov = analysis_cov.get("identity_coverage") or {}
+    extraction_cov = analysis_cov.get("extraction") or {}
+    if analysis_cov:
+        w.heading("Lesþekja og verkfræðileg mæligögn", size=11)
+        w.text(
+            f"Metnar síður: {int(analysis_cov.get('pages_evaluated') or 0)} af "
+            f"{int(analysis_cov.get('pages_total') or 0)}. "
+            f"Innbyggður native-texti: "
+            f"{max(0, int(extraction_cov.get('extracted') or 0) - int(extraction_cov.get('alternative_required') or 0))} "
+            f"síður; aðra lestur þurftu "
+            f"{int(extraction_cov.get('alternative_required') or 0)} síður. "
+            f"Auðkenning: {int(identity_cov.get('resolved_pages') or 0)} leyst, "
+            f"{int(identity_cov.get('ambiguous_pages') or 0)} tvíræð, "
+            f"{int(identity_cov.get('unresolved_pages') or 0)} óleyst. "
+            f"Víddarákvarðanir: {int(engineering_cov.get('annotations_total') or 0)} "
+            f"skráðar; {int(engineering_cov.get('annotations_supported') or 0)} studdar, "
+            f"{int(engineering_cov.get('annotations_ambiguous') or 0)} tvíræðar, "
+            f"{int(engineering_cov.get('annotations_observed') or 0)} áhorfsgögn, "
+            f"{int(engineering_cov.get('annotations_refused') or 0)} hafnaðar og "
+            f"{int(engineering_cov.get('annotations_partial') or 0)} að hluta. "
+            f"Rúmfræðileg viðföng stigs D eða hærra: "
+            f"{int(engineering_cov.get('qualified_geometric_spans') or 0)} á "
+            f"{int(engineering_cov.get('pages_with_qualified_geometric_span') or 0)} síðum; "
+            f"merkingarleg viðföng stigs E: "
+            f"{int(engineering_cov.get('qualified_semantic_subjects') or 0)}. "
+            "Núll tillögur er ekki hrein verkfræðileg yfirferð.",
+            size=8.6, color=MUTED, gap=6,
+        )
 
     # Skýrslugerð og afmörkun
     w.heading("Skýrslugerð og afmörkun")
@@ -2772,6 +2802,36 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             ])
         if rows:
             w.table(["Samanburður", "Fjöldi", "Staða"], rows, [0.52, 0.14, 0.34])
+        current_comparison_count = len(
+            [
+                item
+                for item in comparisons.get("items") or []
+                if not item.get("machine_stale")
+            ]
+        )
+        distinct_claims = int(comparisons.get("distinct_current_claims") or 0)
+        if (
+            current_comparison_count
+            and 0 < distinct_claims < current_comparison_count
+        ):
+            w.text(
+                f"{current_comparison_count} samanburðarfærslur byggja á "
+                f"{distinct_claims} ólíkum gildisviðföngum. Sama gerð, eiginleiki, "
+                "stefna og gildi geta endurtekið sig milli blaða og telst þá ekki "
+                "sjálfstæð verkfræðileg niðurstaða.",
+                size=8.4, color=MUTED, gap=4,
+            )
+        by_scope = comparisons.get("by_current_scope") or {}
+        if (
+            current_comparison_count
+            and int(by_scope.get("type_level") or 0) == current_comparison_count
+        ):
+            w.text(
+                "Allir sambykktir samanburðir eru á gerðarstigi (type_level): sama "
+                "skráða gerð, eiginleiki og stefna. Þeir staðfesta ekki að um sama "
+                "líkamlega einingu sé að ræða.",
+                size=8.4, color=MUTED, gap=4,
+            )
         if comparisons.get("count"):
             detail_items = comparisons.get("items") or []
             current_items = [
@@ -3908,16 +3968,34 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     if analysis_cov:
         identity_cov = analysis_cov.get("identity_coverage") or {}
         ocr_eng = analysis_cov.get("ocr_engineering_evidence") or {}
+        eng = analysis_cov.get("engineering_evidence") or {}
         ocr_required = int(analysis_cov.get("ocr_required_pages") or 0)
         ocr_completed = int(analysis_cov.get("ocr_completed_pages") or 0)
+        extraction_cov = analysis_cov.get("extraction") or {}
         w.text(
             f"Lesþekja: {int(analysis_cov.get('pages_evaluated') or 0)} af "
             f"{int(analysis_cov.get('pages_total') or 0)} blaðsíðum metnar. "
+            f"Innbyggður native-texti: "
+            f"{max(0, int(extraction_cov.get('extracted') or 0) - int(extraction_cov.get('alternative_required') or 0))} "
+            f"síður; aðra lestur þurftu "
+            f"{int(extraction_cov.get('alternative_required') or 0)} síður. "
             f"Auðkenning: {int(identity_cov.get('resolved_pages') or 0)} leyst, "
             f"{int(identity_cov.get('ambiguous_pages') or 0)} tvíræð, "
             f"{int(identity_cov.get('unresolved_pages') or 0)} óleyst. "
             f"Staðbundin OCR: {ocr_required} síður þurftu OCR og "
             f"{ocr_completed} luku OCR með nothæfum texta. "
+            f"Víddarákvarðanir: {int(eng.get('annotations_total') or 0)} skráðar; "
+            f"{int(eng.get('annotations_supported') or 0)} studdar, "
+            f"{int(eng.get('annotations_ambiguous') or 0)} tvíræðar, "
+            f"{int(eng.get('annotations_observed') or 0)} áhorfsgögn, "
+            f"{int(eng.get('annotations_refused') or 0)} hafnaðar og "
+            f"{int(eng.get('annotations_partial') or 0)} að hluta. "
+            f"Rúmfræðileg viðföng stigs D eða hærra: "
+            f"{int(eng.get('qualified_geometric_spans') or 0)} á "
+            f"{int(eng.get('pages_with_qualified_geometric_span') or 0)} síðum; "
+            f"merkingarleg viðföng stigs E: "
+            f"{int(eng.get('qualified_semantic_subjects') or 0)}. "
+            f"Núll tillögur er ekki hrein verkfræðileg yfirferð. "
             f"Mæligögn úr staðbundnu OCR: {int(ocr_eng.get('annotations_total') or 0)} "
             f"skráð, þar af {int(ocr_eng.get('annotations_current') or 0)} með "
             f"gildandi inntökuskilyrði og {int(ocr_eng.get('annotations_stale') or 0)} "
@@ -3988,6 +4066,31 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         "fjöldi samanburða er ekki fjöldi staðfestra galla.",
         size=9.2, gap=4,
     )
+    distinct_claims = comparisons.get("distinct_current_claims")
+    if (
+        distinct_claims is not None
+        and int(current_count) > 0
+        and int(distinct_claims) > 0
+    ):
+        w.text(
+            f"{int(current_count)} samanburðarfærslur byggja á "
+            f"{int(distinct_claims)} ólíkum gildisviðföngum. Sama gerð, eiginleiki, "
+            "stefna og gildi geta endurtekið sig milli blaða og telst þá ekki "
+            "sjálfstæð verkfræðileg niðurstaða; færslurnar eru varðveittar sem "
+            "aðskilin sönnunargögn.",
+            size=8.8, color=MUTED, gap=4,
+        )
+    management_by_scope = comparisons.get("by_current_scope") or {}
+    if (
+        int(current_count) > 0
+        and int(management_by_scope.get("type_level") or 0) == int(current_count)
+    ):
+        w.text(
+            "Allir sambykktir samanburðir eru á gerðarstigi (type_level): sama "
+            "skráða gerð, eiginleiki og stefna. Þeir staðfesta ekki að um sama "
+            "líkamlega einingu sé að ræða.",
+            size=8.8, color=MUTED, gap=4,
+        )
     total_comparisons = int(
         comparisons.get("current_count")
         if comparisons.get("current_count") is not None

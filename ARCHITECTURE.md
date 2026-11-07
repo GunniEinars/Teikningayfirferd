@@ -364,6 +364,41 @@ stage-E rule, without a new parser, semantic database or comparator:
 See `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md` and
 `GENERALIZATION_4D_SEMANTIC_EVIDENCE.json`.
 
+### 2g. GENERALIZATION-4H authority audit and review coverage (2026-11-07)
+
+G4H is an audit-and-presentation slice; it adds no comparator, finding route,
+schema, provider, OCR/VLM path, scheduler or second evidence store.
+
+- **Printed-base authority.** The G4G cross-drawing revision distinction is
+  accepted only when both `drawing_identities` sides carry proven native/fused
+  printed authority (`evidence_json.identifier_authority == "native_printed"`).
+  A filename-only, OCR-only or legacy identity is `unknown`, so a revision
+  difference still refuses the link. Same-revision navigation is unchanged.
+  `VIEW_REFERENCE_VERSION` is `view-reference/1.5.0`.
+- **Drawing-set review classification.** An admitted link between two different
+  proven printed drawings is navigation evidence, not a revision-authority
+  conflict. Only a refused same-base or unknown-base mismatch keeps
+  `revision_authority_unresolved`. `DRAWING_SET_REVIEW_VERSION` is
+  `drawing-set-review/1.1.0`.
+- **Coverage projection.** `analysis_coverage.engineering_evidence` additively
+  counts the persisted task statuses (`supported`/`ambiguous`/`observed`/
+  `refused`/`partial`), qualified stage-D-or-higher spans and stage-E subjects,
+  and pages with a qualified geometric span. `COVERAGE_VERSION` is 1.8.0.
+- **Comparison accounting.** `comparisons.by_current_scope`,
+  `by_current_authority` and `distinct_current_claims` distinguish page-pair
+  records from page-independent engineering claims. A type-level record remains
+  `scope=type_level` and is never presented as a physical-instance agreement.
+  `CONTRACT_VERSION` is 1.37.0.
+- **Presentation.** Results and both reports state the zero-findings-is-not-clean
+  limitation, the distinct-claim and type-level scope, the why-not-more
+  breakdown and navigation-only reference counts. `REPORT_VERSION` is 1.5.11.
+  Schema v18, `INDEX_RULE_VERSION` 2.9.10 and all comparison admission are
+  unchanged.
+
+See `GENERALIZATION_4H_AUTHORITY_AUDIT.md`,
+`GENERALIZATION_4H_REVIEW_COVERAGE.md` and
+`GENERALIZATION_4H_DRAFTER_QUALIFICATION.md`.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

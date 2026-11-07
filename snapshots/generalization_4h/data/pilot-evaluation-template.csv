@@ -1,0 +1,7 @@
+case_id,task_attempted,reviewer_role,reviewer_label,started_at,decision_seconds,source_lookup_seconds,app_reference_correct,app_highlight_correct,app_comparison_useful,incorrect_or_misleading_suggestion,manual_intervention_required,manual_intervention_note,useful_assistance,reviewer_confidence,decision,rationale,notes
+G4H-Q1,,,,,,,,,,,,,,,,,
+G4H-Q2,,,,,,,,,,,,,,,,,
+G4H-Q3,,,,,,,,,,,,,,,,,
+G4H-Q4,,,,,,,,,,,,,,,,,
+G4H-Q5,,,,,,,,,,,,,,,,,
+G4H-Q6,,,,,,,,,,,,,,,,,

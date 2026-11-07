@@ -84,7 +84,7 @@ def test_view_references_read_only_returns_drawing_set_review(tmp_path):
     data = out["data"]
     review = data["drawing_set_review"]
     assert review is not None
-    assert review["version"] == "drawing-set-review/1.0.0"
+    assert review["version"] == "drawing-set-review/1.1.0"
     assert review["counts"]["supplied_drawings"] == 2
     assert review["counts"]["printed_reference_records"] >= 2
     assert review["counts"]["references_needing_review"] >= 1

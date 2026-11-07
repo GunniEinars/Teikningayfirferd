@@ -1,0 +1,53 @@
+{
+  "scope": "GENERALIZATION-4H pilot usefulness evaluation",
+  "status": "pending",
+  "sanitization": "Record SHEET-NNN labels and the six G4H case ids only. Do not record client drawing numbers, titles, project metadata or drawing content.",
+  "instructions": [
+    "A qualified technical drafter opens the authorized local source drawings through the isolated application.",
+    "For each case, start a timer when the case opens and stop it when the reviewer records a decision.",
+    "Record separately the time spent locating the relevant source drawing(s).",
+    "Judge the application's reference, highlighted evidence and comparison use separately; do not treat a suggested relationship as confirmed.",
+    "Record a subjective reviewer confidence (1 low - 5 high) and never convert it into an algorithmic score.",
+    "Leave a task recorded as no_useful_assistance when the application did not help; a pending record is not a failed record."
+  ],
+  "fields": {
+    "case_id": "G4H-Q1..G4H-Q6",
+    "task_attempted": "boolean",
+    "reviewer_role": "free text (technical drafter / engineer)",
+    "reviewer_label": "non-identifying label chosen by the reviewer",
+    "started_at": "ISO-8601 local timestamp",
+    "decision_seconds": "number; observed, not estimated",
+    "source_lookup_seconds": "number; observed time spent locating the source drawing(s)",
+    "app_reference_correct": "yes | partial | no | not_applicable",
+    "app_highlight_correct": "yes | partial | no | not_applicable",
+    "app_comparison_useful": "yes | no | not_applicable",
+    "incorrect_or_misleading_suggestion": "boolean",
+    "manual_intervention_required": "boolean",
+    "manual_intervention_note": "free text",
+    "useful_assistance": "boolean; false when the application offered no useful assistance",
+    "reviewer_confidence": "integer 1-5 (subjective)",
+    "decision": "valid | invalid | ambiguous | cannot_determine",
+    "rationale": "free text; the reviewer's own reasoning",
+    "notes": "free text"
+  },
+  "results": [],
+  "aggregate": {
+    "tasks_attempted": null,
+    "correct_automatic_references": null,
+    "correctly_highlighted_evidence": null,
+    "useful_confirmed_comparisons": null,
+    "incorrect_or_misleading_suggestions": null,
+    "items_requiring_manual_intervention": null,
+    "total_decision_seconds": null,
+    "total_source_lookup_seconds": null,
+    "mean_decision_seconds": null,
+    "mean_reviewer_confidence": null,
+    "tasks_with_no_useful_assistance": null,
+    "note": "All aggregate values remain null until a human reviewer supplies observed results. No time saving is claimed."
+  },
+  "recorded_by": null,
+  "recorded_at": null,
+  "source_set": {
+    "combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45"
+  }
+}

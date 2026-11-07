@@ -53,7 +53,7 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.7.0"
+COVERAGE_VERSION = "1.8.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -936,7 +936,18 @@ def build_coverage_summary(
         "annotations_total": 0,
         "annotations_native": 0,
         "annotations_ocr": 0,
+        "annotations_supported": 0,
+        "annotations_ambiguous": 0,
+        "annotations_observed": 0,
+        "annotations_refused": 0,
+        "annotations_partial": 0,
+        "annotations_with_subject_scope": 0,
+        "qualified_geometric_spans": 0,
+        "qualified_semantic_subjects": 0,
+        "cross_view_correspondences": 0,
+        "comparison_admitted_subjects": 0,
         "pages_with_annotations": 0,
+        "pages_with_qualified_geometric_span": 0,
     }
     # OCR engineering evidence is counted in two explicit populations:
     #
@@ -973,11 +984,12 @@ def build_coverage_summary(
 
         annotation_rows = _rows(
             db,
-            "SELECT page_uid, status, evidence_json FROM dimension_annotations "
-            "WHERE run_id = ?",
+            "SELECT page_uid, status, identity_scope, evidence_json "
+            "FROM dimension_annotations WHERE run_id = ?",
             (run_id,),
         )
         annotation_pages: set[str] = set()
+        geometric_subject_pages: set[str] = set()
         ocr_pages: set[str] = set()
         current_pages: set[str] = set()
         stale_pages: set[str] = set()
@@ -995,6 +1007,37 @@ def build_coverage_summary(
                     parsed = None
                 if isinstance(parsed, dict):
                     evidence = parsed
+            # GENERALIZATION-4H: report the persisted dimension-evidence status
+            # and the highest admitted subject stage. These are annotation-row
+            # counts, not verified physical components; a later stage implies
+            # that the earlier evidence exists for that row.
+            status_key = str(_row_value(row, "status") or "").strip().lower()
+            if status_key in (
+                "supported",
+                "ambiguous",
+                "observed",
+                "refused",
+                "partial",
+            ):
+                engineering_evidence[f"annotations_{status_key}"] += 1
+            geometric = evidence.get("geometric_subject")
+            stage = (
+                str(geometric.get("stage") or "").strip().upper()
+                if isinstance(geometric, dict)
+                else ""
+            )
+            if stage in ("D", "E", "F", "G"):
+                engineering_evidence["qualified_geometric_spans"] += 1
+                if page_uid:
+                    geometric_subject_pages.add(page_uid)
+            if stage in ("E", "F", "G"):
+                engineering_evidence["qualified_semantic_subjects"] += 1
+            if stage in ("F", "G"):
+                engineering_evidence["cross_view_correspondences"] += 1
+            if stage == "G":
+                engineering_evidence["comparison_admitted_subjects"] += 1
+            if _row_value(row, "identity_scope") not in (None, ""):
+                engineering_evidence["annotations_with_subject_scope"] += 1
             if str(evidence.get("evidence_origin") or "") != "ocr":
                 engineering_evidence["annotations_native"] += 1
                 continue
@@ -1036,6 +1079,9 @@ def build_coverage_summary(
             else:
                 ocr_engineering_evidence["other_advisory"] += 1
         engineering_evidence["pages_with_annotations"] = len(annotation_pages)
+        engineering_evidence["pages_with_qualified_geometric_span"] = len(
+            geometric_subject_pages
+        )
         ocr_engineering_evidence["pages"] = len(ocr_pages)
         ocr_engineering_evidence["pages_current"] = len(current_pages)
         ocr_engineering_evidence["pages_stale"] = len(stale_pages - current_pages)
