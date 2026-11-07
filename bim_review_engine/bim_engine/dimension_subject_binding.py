@@ -1,0 +1,758 @@
+"""Value-independent geometric subject evidence for printed dimensions.
+
+GENERALIZATION-4B established *which view* a printed dimension belongs to. This
+module answers the next, narrower question:
+
+    What does the printed dimension geometrically measure?
+
+The answer is deliberately split into explicit evidence stages so a qualified
+geometric measurement is never mistaken for a semantic engineering object:
+
+``A`` printed value recognized
+    The native (or explicitly advisory OCR) text span is a dimension-like value.
+
+``B`` dimension line and terminations qualified
+    A real native dimension line and a real termination at **both** boundaries
+    (extension line or termination tick). This is placement/geometry evidence,
+    not yet a physical measurement.
+
+``C`` view membership qualified
+    The annotation is attributed to exactly one view whose printed scale
+    declaration is explicit. Page-global scale is never substituted.
+
+``D`` measured geometric span established
+    B plus C plus agreement between the termination-bounded drawn span and the
+    assigned *view-local* scale. The span is then recorded in points and, only
+    because the scale is qualified, converted to millimetres. Without a valid
+    scale the span stays documentary evidence and is not converted.
+
+``E`` engineering property/subject identity qualified
+    Only when an explicit existing subject rule (a printed element mark, a
+    structural-profile designation, or a view-heading subject) binds the span to
+    a value-independent ``(identifier, property, direction)`` identity. Generic
+    geometry never becomes "wall", "beam", "column" or "opening".
+
+``F`` cross-view subject correspondence qualified
+    Requires a validated view relationship/transform. This slice does not
+    establish one; the stage is recorded as withheld rather than guessed.
+
+``G`` comparison admitted
+    Remains owned by the existing native comparison pass. This module never
+    writes a comparison or a finding.
+
+The subject identity key is computed from geometry only (page, view, coordinate
+frame, orientation, termination-bounded boundaries and denominator). The printed
+numeric value, the text position and the annotation key are deliberately absent,
+so the same geometric span can be recognised even when a producer prints a
+different value against it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from typing import Any, Mapping, Sequence
+
+SUBJECT_BINDING_VERSION = "1.0.0"
+EVIDENCE_STAGE_VERSION = "1.0.0"
+
+#: Points-to-millimetres conversion for a printed 1:N drawing scale.
+MM_PER_PT_PER_SCALE = 25.4 / 72.0
+#: Mirrors ``dimension_annotations.SCALE_AGREEMENT_TOLERANCE``. Kept local so
+#: this module has no import cycle with the annotation extractor.
+SCALE_AGREEMENT_TOLERANCE = 0.02
+
+STAGE_A = "A"
+STAGE_B = "B"
+STAGE_C = "C"
+STAGE_D = "D"
+STAGE_E = "E"
+STAGE_F = "F"
+STAGE_G = "G"
+
+STAGE_NAMES = {
+    STAGE_A: "printed_value_recognized",
+    STAGE_B: "dimension_line_and_terminations_qualified",
+    STAGE_C: "view_membership_qualified",
+    STAGE_D: "measured_geometric_span_established",
+    STAGE_E: "engineering_property_subject_qualified",
+    STAGE_F: "cross_view_subject_correspondence_qualified",
+    STAGE_G: "comparison_admitted",
+}
+
+SUBJECT_CATEGORY_GENERIC = "generic_geometric_span"
+SUBJECT_CATEGORY_MARKED_ELEMENT = "marked_element_extent"
+SUBJECT_CATEGORY_MEMBER_PROFILE = "member_profile_transverse_extent"
+SUBJECT_CATEGORY_VIEW_OVERALL = "view_overall_extent"
+SUBJECT_CATEGORY_NOTE_BOUND = "note_bound_local_type"
+
+SEMANTIC_WITHHELD = "withheld"
+SEMANTIC_QUALIFIED = "qualified"
+
+ADMISSION_ADMITTED = "admitted"
+ADMISSION_REFUSED = "refused"
+
+BOUNDARY_BASIS_STROKE = "dimension_line_stroke"
+BOUNDARY_BASIS_TERMINATION = "dimension_line_termination"
+
+#: Existing subject-association kinds that carry a value-independent identity.
+_MARKED_KINDS = {
+    "printed_element_mark": SUBJECT_CATEGORY_MARKED_ELEMENT,
+    "member_profile_designation": SUBJECT_CATEGORY_MEMBER_PROFILE,
+    "view_heading_mark": SUBJECT_CATEGORY_VIEW_OVERALL,
+}
+
+REASON_LINE_OR_TERMINATION = "dimension_line_or_termination_not_qualified"
+REASON_VIEW_OR_SCALE = "view_membership_or_view_scale_not_qualified"
+REASON_STATUS_NOT_QUALIFIED = "annotation_status_not_unambiguously_supported"
+REASON_NON_NATIVE = "ocr_or_non_native_evidence_not_eligible_for_physical_measurement"
+REASON_SCALE_DISAGREEMENT = "printed_value_does_not_agree_with_view_local_scale"
+REASON_SCALE_UNAVAILABLE = "view_local_scale_unavailable"
+REASON_COMPETING_SPANS = "multiple_scale_consistent_geometric_spans"
+REASON_GENERIC_SUBJECT = (
+    "the termination-bounded geometric span is established, but no explicit "
+    "printed element mark, structural-profile designation or view-heading "
+    "subject binds it to a semantic engineering property; no wall/beam/column/"
+    "opening label is invented from generic geometry"
+)
+REASON_CROSS_VIEW = (
+    "no validated view correspondence or coordinate transform is available to "
+    "this annotation layer; the same span in another view is not treated as the "
+    "same subject"
+)
+REASON_COMPARISON = (
+    "comparison admission remains owned by the native dimension comparison pass"
+)
+
+
+def _stable_key(*parts: Any) -> str:
+    payload = "\x1f".join(str(part) for part in parts)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+
+
+def _round(value: Any, digits: int = 3) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return round(number, digits)
+
+
+def _segment(termination: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
+    if not isinstance(termination, Mapping):
+        return None
+    segment = termination.get("segment")
+    return segment if isinstance(segment, Mapping) else None
+
+
+def _segment_coords(segment: Mapping[str, Any] | None) -> tuple[float, float, float, float] | None:
+    if segment is None:
+        return None
+    try:
+        return (
+            float(segment["x0"]),
+            float(segment["y0"]),
+            float(segment["x1"]),
+            float(segment["y1"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def termination_anchor(
+    termination: Mapping[str, Any] | None,
+    coordinate_orientation: str,
+) -> float | None:
+    """The coordinate this termination marks along the dimension line.
+
+    Mirrors the annotation extractor's own anchor rule: an extension line is a
+    constant-coordinate stroke, a tick is centred on the boundary. It never uses
+    the printed value.
+    """
+
+    segment = _segment(termination)
+    coords = _segment_coords(segment)
+    if coords is None:
+        return None
+    x0, y0, x1, y1 = coords
+    kind = str((termination or {}).get("kind") or "")
+    if kind == "extension_line":
+        if coordinate_orientation == "H":
+            if abs(x1 - x0) > 0.6:
+                return None
+            return x0
+        if abs(y1 - y0) > 0.6:
+            return None
+        return y0
+    return (x0 + x1) / 2.0 if coordinate_orientation == "H" else (y0 + y1) / 2.0
+
+
+def extension_far_point(
+    termination: Mapping[str, Any] | None,
+    *,
+    line: float | None,
+    coordinate_orientation: str,
+) -> tuple[float, float] | None:
+    """The endpoint of an extension line away from the dimension line.
+
+    That far endpoint is where the extension line reaches the element boundary.
+    A tick has no long extension; its centre is returned.
+    """
+
+    segment = _segment(termination)
+    coords = _segment_coords(segment)
+    if coords is None:
+        return None
+    x0, y0, x1, y1 = coords
+    kind = str((termination or {}).get("kind") or "")
+    if kind != "extension_line" or line is None:
+        return (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    if coordinate_orientation == "H":
+        return (x0, y0) if abs(y0 - line) >= abs(y1 - line) else (x1, y1)
+    return (x0, y0) if abs(x0 - line) >= abs(x1 - line) else (x1, y1)
+
+
+def _termination_payload(
+    ends: Sequence[Mapping[str, Any] | None],
+    *,
+    line: float | None,
+    coordinate_orientation: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[tuple[float, float]], list[float]]:
+    terminations: list[dict[str, Any]] = []
+    extension_lines: list[dict[str, Any]] = []
+    far_points: list[tuple[float, float]] = []
+    anchors: list[float] = []
+    for end in ends:
+        if not isinstance(end, Mapping):
+            continue
+        segment = _segment(end)
+        coords = _segment_coords(segment)
+        if coords is None:
+            continue
+        anchor = termination_anchor(end, coordinate_orientation)
+        far = extension_far_point(
+            end, line=line, coordinate_orientation=coordinate_orientation
+        )
+        kind = str(end.get("kind") or "")
+        payload = {
+            "kind": kind,
+            "segment": {
+                "x0": _round(coords[0]),
+                "y0": _round(coords[1]),
+                "x1": _round(coords[2]),
+                "y1": _round(coords[3]),
+                "orientation": (
+                    "H" if abs(coords[1] - coords[3]) <= 0.6 else "V"
+                ),
+            },
+            "anchor_coordinate": _round(anchor),
+            "far_point": (
+                [_round(far[0]), _round(far[1])] if far is not None else None
+            ),
+        }
+        terminations.append(payload)
+        if kind == "extension_line":
+            extension_lines.append(payload)
+        if far is not None:
+            far_points.append(far)
+        if anchor is not None:
+            anchors.append(anchor)
+    return terminations, extension_lines, far_points, anchors
+
+
+def _semantic_subject(
+    mark_association: Mapping[str, Any] | None,
+    *,
+    property_name: str | None,
+    element_type: str | None,
+    identity_scope: str | None,
+    note_binding: Mapping[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Return an existing explicit subject, or the value-dependent note binding.
+
+    Only the printed-mark/profile/view-heading rules are value-independent. A
+    size-note binding is preserved as existing evidence but is marked
+    value-dependent because it pairs readings by their printed values.
+    """
+
+    if isinstance(mark_association, Mapping) and mark_association.get("status") == "associated":
+        kind = str(mark_association.get("kind") or "")
+        category = _MARKED_KINDS.get(kind)
+        identifier = (
+            str(mark_association.get("subject_identifier") or "").strip()
+            or str(mark_association.get("mark") or "").strip()
+        )
+        prop = str(mark_association.get("property_name") or property_name or "").strip()
+        scope = str(mark_association.get("identity_scope") or identity_scope or "").strip()
+        if category and identifier and prop and scope:
+            return {
+                "category": category,
+                "identifier": identifier,
+                "property": prop,
+                "direction": None,
+                "identity_scope": scope,
+                "source": kind,
+                "element_type": element_type,
+                "value_independent": True,
+                "identity_key": _stable_key(
+                    "semantic-subject",
+                    SUBJECT_BINDING_VERSION,
+                    identifier,
+                    prop,
+                    scope,
+                ),
+            }
+    if isinstance(note_binding, Mapping) and note_binding.get("status") == "bound_local_type":
+        prop = str(property_name or "").strip()
+        element = str(note_binding.get("element_type") or element_type or "").strip()
+        scope = str(note_binding.get("identity_scope") or identity_scope or "").strip()
+        if prop and element:
+            return {
+                "category": SUBJECT_CATEGORY_NOTE_BOUND,
+                "identifier": f"NOTE:{element}",
+                "property": prop,
+                "direction": None,
+                "identity_scope": scope or "type_level_local_detail",
+                "source": "printed_size_note",
+                "element_type": element,
+                "value_independent": False,
+                "identity_key": _stable_key(
+                    "semantic-subject-note",
+                    SUBJECT_BINDING_VERSION,
+                    element,
+                    prop,
+                ),
+            }
+    return None
+
+
+def _competing_spans(
+    boundaries: Sequence[float] | None,
+    alternatives: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Alternative candidate lines that also agree with an assigned scale.
+
+    Only a different, scale-consistent boundary pair competes for the same
+    printed value; farther candidates outside the local text window are not
+    dragged in as "competition".
+    """
+
+    if boundaries is None or len(boundaries) != 2:
+        return []
+    low, high = sorted(float(value) for value in boundaries)
+    competing: list[dict[str, Any]] = []
+    for alternative in alternatives:
+        if not isinstance(alternative, Mapping):
+            continue
+        if not bool(alternative.get("scale_agrees")):
+            continue
+        raw = alternative.get("boundaries")
+        if not isinstance(raw, Sequence) or len(raw) != 2:
+            continue
+        try:
+            alt_low, alt_high = sorted(float(value) for value in raw)
+        except (TypeError, ValueError):
+            continue
+        if abs(alt_low - low) <= 0.5 and abs(alt_high - high) <= 0.5:
+            continue
+        competing.append(
+            {
+                "dimension_line": _round(alternative.get("dimension_line")),
+                "boundaries": [_round(alt_low), _round(alt_high)],
+                "boundary_basis": alternative.get("boundary_basis"),
+                "declared_scale": alternative.get("declared_scale"),
+                "scale_error": _round(alternative.get("scale_error"), 6),
+                "reconstruction": alternative.get("reconstruction"),
+            }
+        )
+    return competing
+
+
+def build_subject_evidence(
+    *,
+    annotation_key: str,
+    page_uid: str,
+    printed_text: str | None,
+    printed_value: float | None,
+    orientation: str | None,
+    coordinate_orientation: str | None,
+    dimension_line: float | None,
+    boundaries: Sequence[float] | None,
+    span_pt: float | None,
+    termination: Mapping[str, Any] | None,
+    declared_scale_denominator: int | None,
+    scale_error: float | None,
+    scale_agreement: bool,
+    view_key: str | None,
+    view_assignment: str | None,
+    view_scale_status: str | None,
+    applicable_scales: Sequence[int],
+    scale_authority: str | None,
+    association: Mapping[str, Any] | None,
+    mark_association: Mapping[str, Any] | None,
+    mark_refusal: Mapping[str, Any] | None,
+    member_profile_refusal: Mapping[str, Any] | None,
+    note_binding: Mapping[str, Any] | None,
+    property_name: str | None,
+    element_type: str | None,
+    identity_scope: str | None,
+    alternatives: Sequence[Mapping[str, Any]],
+    status: str | None,
+    unit_status: str | None,
+    coordinate_frame: str | None,
+    page_rotation: int | None,
+    evidence_origin: str | None = "native",
+) -> dict[str, Any]:
+    """Build the persisted geometric-subject evidence for one annotation."""
+
+    evidence_origin_value = str(evidence_origin or "native")
+
+    termination = termination if isinstance(termination, Mapping) else {}
+    ends = tuple(termination.get("ends") or ())
+    line_value = _round(dimension_line)
+    boundary_values: list[float] | None = None
+    if boundaries is not None and len(boundaries) == 2:
+        boundary_values = sorted(float(value) for value in boundaries)
+
+    terminations, extension_lines, far_points, anchors = _termination_payload(
+        ends,
+        line=float(dimension_line) if dimension_line is not None else None,
+        coordinate_orientation=str(coordinate_orientation or orientation or "H"),
+    )
+    termination_count = len(terminations)
+
+    competing = _competing_spans(boundary_values, alternatives)
+
+    stages: dict[str, dict[str, Any]] = {}
+
+    qualified_a = printed_value is not None and bool(str(printed_text or "").strip())
+    stages["A_printed_value_recognized"] = {
+        "stage": STAGE_A,
+        "qualified": qualified_a,
+        "reason": (
+            "a standalone dimension-like printed value was recognised"
+            if qualified_a
+            else "no standalone dimension-like printed value"
+        ),
+    }
+
+    qualified_b = bool(
+        qualified_a
+        and line_value is not None
+        and boundary_values is not None
+        and termination_count == 2
+        and span_pt is not None
+        and float(span_pt) > 0.0
+    )
+    stages["B_dimension_line_and_terminations_qualified"] = {
+        "stage": STAGE_B,
+        "qualified": qualified_b,
+        "terminations": termination_count,
+        "boundary_basis": termination.get("boundary_basis"),
+        "reason": (
+            "a real dimension line and a real termination at both boundaries "
+            "were located from native geometry"
+            if qualified_b
+            else "the dimension line or one/both terminations are not established"
+        ),
+    }
+
+    qualified_c = bool(
+        qualified_b
+        and view_key
+        and str(view_scale_status or "") == "explicit"
+        and len(tuple(applicable_scales or ())) > 0
+        and str(view_assignment or "") not in {
+            "unknown",
+            "ambiguous_view_boundary",
+            "ambiguous_view_region",
+        }
+    )
+    stages["C_view_membership_qualified"] = {
+        "stage": STAGE_C,
+        "qualified": qualified_c,
+        "view_key": view_key,
+        "view_assignment": view_assignment,
+        "view_scale_status": view_scale_status,
+        "applicable_scales": [int(value) for value in applicable_scales or ()],
+        "scale_authority": scale_authority,
+        "reason": (
+            "the annotation belongs to exactly one view with an explicit printed "
+            "scale declaration"
+            if qualified_c
+            else "the annotation is not bound to exactly one view with an explicit "
+            "view-local scale"
+        ),
+    }
+
+    denominator = (
+        int(declared_scale_denominator)
+        if declared_scale_denominator is not None
+        else None
+    )
+    scale_agrees = bool(
+        scale_agreement
+        and scale_error is not None
+        and float(scale_error) <= SCALE_AGREEMENT_TOLERANCE
+    )
+    qualified_d = bool(
+        qualified_c
+        and evidence_origin_value == "native"
+        and str(status or "") == "supported"
+        and scale_agrees
+        and denominator is not None
+        and denominator in {int(value) for value in applicable_scales or ()}
+        and not competing
+    )
+    mm_per_pt = (
+        MM_PER_PT_PER_SCALE * denominator
+        if qualified_d and denominator is not None
+        else None
+    )
+    span_mm = (
+        float(span_pt) * mm_per_pt
+        if qualified_d and span_pt is not None and mm_per_pt is not None
+        else None
+    )
+    if qualified_d:
+        stage_d_reason = (
+            "the termination-bounded drawn span agrees with the assigned "
+            "view-local printed scale; the span is recorded in points and "
+            "millimetres"
+        )
+    elif competing:
+        stage_d_reason = REASON_COMPETING_SPANS
+    elif evidence_origin_value != "native":
+        stage_d_reason = REASON_NON_NATIVE
+    elif str(status or "") != "supported":
+        stage_d_reason = REASON_STATUS_NOT_QUALIFIED
+    elif not qualified_c:
+        stage_d_reason = REASON_VIEW_OR_SCALE
+    elif denominator is None:
+        stage_d_reason = REASON_SCALE_UNAVAILABLE
+    else:
+        stage_d_reason = REASON_SCALE_DISAGREEMENT
+    stages["D_measured_geometric_span_established"] = {
+        "stage": STAGE_D,
+        "qualified": qualified_d,
+        "span_pt": _round(span_pt),
+        "span_mm": _round(span_mm, 3),
+        "mm_per_pt": _round(mm_per_pt, 6),
+        "scale_denominator": denominator,
+        "scale_error": _round(scale_error, 6),
+        "scale_agrees": scale_agrees,
+        "boundary_basis": termination.get("boundary_basis"),
+        "reason": stage_d_reason,
+    }
+
+    semantic = _semantic_subject(
+        mark_association,
+        property_name=property_name,
+        element_type=element_type,
+        identity_scope=identity_scope,
+        note_binding=note_binding,
+    )
+    semantic_withheld_reason = None
+    if semantic is None:
+        semantic_withheld_reason = REASON_GENERIC_SUBJECT
+    elif not semantic.get("value_independent"):
+        semantic_withheld_reason = (
+            "the only subject evidence is a value-paired printed size note; it is "
+            "preserved as existing evidence but is not a value-independent "
+            "engineering identity"
+        )
+    qualified_e = bool(
+        qualified_d
+        and semantic is not None
+        and bool(semantic.get("value_independent"))
+    )
+    stages["E_engineering_property_subject_qualified"] = {
+        "stage": STAGE_E,
+        "qualified": qualified_e,
+        "subject_category": (
+            semantic.get("category") if semantic else SUBJECT_CATEGORY_GENERIC
+        ),
+        "semantic_status": SEMANTIC_QUALIFIED if qualified_e else SEMANTIC_WITHHELD,
+        "reason": (
+            "an explicit existing subject rule binds this measured span to a "
+            "value-independent identifier/property identity"
+            if qualified_e
+            else semantic_withheld_reason
+        ),
+    }
+
+    stages["F_cross_view_subject_correspondence_qualified"] = {
+        "stage": STAGE_F,
+        "qualified": False,
+        "status": "not_established",
+        "reason": REASON_CROSS_VIEW,
+    }
+    stages["G_comparison_admitted"] = {
+        "stage": STAGE_G,
+        "qualified": False,
+        "comparison_admitted": False,
+        "reason": REASON_COMPARISON,
+    }
+
+    stage = STAGE_A if qualified_a else None
+    for candidate_stage, qualified in (
+        (STAGE_B, qualified_b),
+        (STAGE_C, qualified_b and qualified_c),
+        (STAGE_D, qualified_d),
+        (STAGE_E, qualified_e),
+    ):
+        if qualified:
+            stage = candidate_stage
+        else:
+            break
+
+    refusal_reason = None
+    admission = ADMISSION_REFUSED
+    if qualified_d:
+        if competing:
+            refusal_reason = REASON_COMPETING_SPANS
+        else:
+            admission = ADMISSION_ADMITTED
+    elif not qualified_b:
+        refusal_reason = REASON_LINE_OR_TERMINATION
+    elif not qualified_c:
+        refusal_reason = REASON_VIEW_OR_SCALE
+    elif competing:
+        refusal_reason = REASON_COMPETING_SPANS
+    elif evidence_origin_value != "native":
+        refusal_reason = REASON_NON_NATIVE
+    elif str(status or "") != "supported":
+        refusal_reason = REASON_STATUS_NOT_QUALIFIED
+    elif denominator is None:
+        refusal_reason = REASON_SCALE_UNAVAILABLE
+    else:
+        refusal_reason = REASON_SCALE_DISAGREEMENT
+
+    identity_scope_value = (
+        "view" if view_key else "page_unqualified"
+    )
+    identity_key = (
+        _stable_key(
+            "geometric-span",
+            SUBJECT_BINDING_VERSION,
+            page_uid,
+            identity_scope_value,
+            str(view_key or ""),
+            str(coordinate_orientation or orientation or ""),
+            str(coordinate_frame or ""),
+            _round(boundary_values[0], 1) if boundary_values else None,
+            _round(boundary_values[1], 1) if boundary_values else None,
+            denominator if qualified_d else None,
+        )
+        if boundary_values is not None
+        else None
+    )
+
+    competing_semantic = []
+    for refusal, label in (
+        (mark_refusal, "printed_element_mark"),
+        (member_profile_refusal, "member_profile_designation"),
+    ):
+        if isinstance(refusal, Mapping) and refusal.get("status") in {
+            "ambiguous",
+            "refused",
+        }:
+            competing_semantic.append(
+                {
+                    "kind": label,
+                    "status": refusal.get("status"),
+                    "marks": list(refusal.get("marks") or ()),
+                    "reason": refusal.get("reason"),
+                }
+            )
+
+    return {
+        "subject_binding_version": SUBJECT_BINDING_VERSION,
+        "evidence_stage_version": EVIDENCE_STAGE_VERSION,
+        "stage": stage,
+        "stage_name": STAGE_NAMES.get(stage) if stage else None,
+        "highest_stage": stage,
+        "stages": stages,
+        "geometric_subject": {
+            "subject_category": SUBJECT_CATEGORY_GENERIC,
+            "semantic_status": SEMANTIC_QUALIFIED if qualified_e else SEMANTIC_WITHHELD,
+            "value_independent": True,
+            "identity_scope": identity_scope_value,
+            "identity_key": identity_key,
+            "page_uid": page_uid,
+            "view_key": view_key,
+            "evidence_origin": evidence_origin_value,
+            "orientation": orientation,
+            "coordinate_orientation": coordinate_orientation,
+            "coordinate_frame": coordinate_frame,
+            "page_rotation": page_rotation,
+            "dimension_line": line_value,
+            "measured_boundaries": (
+                [_round(boundary_values[0]), _round(boundary_values[1])]
+                if boundary_values
+                else None
+            ),
+            "boundary_basis": termination.get("boundary_basis"),
+            "stroke_span_pt": termination.get("stroke_span_pt"),
+            "span_pt": _round(span_pt),
+            "span_mm": _round(span_mm, 3),
+            "mm_per_pt": _round(mm_per_pt, 6),
+            "physical_measurement_status": (
+                "scale_qualified_view_local" if qualified_d else "withheld_no_valid_scale"
+            ),
+            "terminations": terminations,
+            "extension_lines": [
+                {
+                    "segment": item["segment"],
+                    "far_point": item["far_point"],
+                }
+                for item in extension_lines
+            ],
+            "termination_anchors": [_round(value) for value in anchors],
+            "far_points": [
+                [_round(point[0]), _round(point[1])] for point in far_points
+            ],
+            "association": dict(association) if isinstance(association, Mapping) else None,
+        },
+        "semantic_subject": semantic,
+        "competing_geometric_spans": competing,
+        "competing_semantic_subjects": competing_semantic,
+        "admission": admission,
+        "admission_reason": refusal_reason,
+        "documentary_status": status,
+        "unit_status": unit_status,
+        "printed_value_used_for_subject_selection": False,
+        "comparison_admitted": False,
+        "note": (
+            "the printed value is recorded as documentary evidence; it never "
+            "selects or ranks the geometric subject"
+        ),
+        "annotation_key": annotation_key,
+    }
+
+
+__all__ = [
+    "SUBJECT_BINDING_VERSION",
+    "EVIDENCE_STAGE_VERSION",
+    "STAGE_A",
+    "STAGE_B",
+    "STAGE_C",
+    "STAGE_D",
+    "STAGE_E",
+    "STAGE_F",
+    "STAGE_G",
+    "STAGE_NAMES",
+    "SUBJECT_CATEGORY_GENERIC",
+    "SUBJECT_CATEGORY_MARKED_ELEMENT",
+    "SUBJECT_CATEGORY_MEMBER_PROFILE",
+    "SUBJECT_CATEGORY_VIEW_OVERALL",
+    "SUBJECT_CATEGORY_NOTE_BOUND",
+    "ADMISSION_ADMITTED",
+    "ADMISSION_REFUSED",
+    "REASON_COMPETING_SPANS",
+    "build_subject_evidence",
+    "termination_anchor",
+    "extension_far_point",
+]

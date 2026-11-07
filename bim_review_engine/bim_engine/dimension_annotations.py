@@ -58,10 +58,12 @@ from .extraction import (
     PageCoordinateFrame,
     try_page_frame,
 )
+from .dimension_subject_binding import build_subject_evidence
 from .drawing_views import (
     DrawingView,
     DrawingViewDetection,
     UnitAuthority,
+    ViewAssignment,
     classify_printed_notation,
     detect_drawing_views,
     store_drawing_views,
@@ -69,6 +71,7 @@ from .drawing_views import (
 )
 from .spatial_geometry import Rectangle, Segment, SpatialIndex
 from .structural_notes import parse_size_note
+from .view_segmentation import VIEW_SEGMENTATION_VERSION
 
 __all__ = [
     "DIMENSION_ANNOTATION_VERSION",
@@ -132,7 +135,14 @@ __all__ = [
 #: stroke spanning the measured width), so storage order cannot remove a valid
 #: footprint. The rectangle validator, containment, scale and ambiguous-geometry
 #: rules are unchanged, and a recovered footprint is still not a subject.
-DIMENSION_ANNOTATION_VERSION = "2.10.0"
+#: 2.11.0 (GENERALIZATION-4C): each annotation now carries explicit A–G evidence
+#: stages and a value-independent geometric-subject identity in ``evidence_json``.
+#: A label in a printed gutter is attributed to one view only when the measured
+#: dimension line / both terminations / extension-line far endpoints belong
+#: unambiguously to that view; the previous proximity refusal is retained when
+#: the geometry competes between views. Generic geometry stays a
+#: ``generic_geometric_span`` and never becomes a wall/beam/column/opening label.
+DIMENSION_ANNOTATION_VERSION = "2.11.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -2147,6 +2157,253 @@ def _link_existing_chain(
     return None
 
 
+#: A measured dimension line / termination point must be inside a segmented view
+#: region within this tolerance to count as membership evidence.
+_GEOMETRY_MEMBERSHIP_TOLERANCE_PT = 1.5
+
+
+def _point_in_region(
+    point: tuple[float, float],
+    region: Sequence[float] | None,
+    *,
+    tolerance: float = _GEOMETRY_MEMBERSHIP_TOLERANCE_PT,
+) -> bool:
+    if region is None or len(region) != 4:
+        return False
+    x, y = point
+    return (
+        float(region[0]) - tolerance <= x <= float(region[2]) + tolerance
+        and float(region[1]) - tolerance <= y <= float(region[3]) + tolerance
+    )
+
+
+def _views_containing_all(
+    views: Sequence[DrawingView],
+    points: Sequence[tuple[float, float]],
+) -> list[DrawingView]:
+    if not points:
+        return []
+    return [
+        view
+        for view in views
+        if all(_point_in_region(point, view.region) for point in points)
+    ]
+
+
+def _termination_crosses_dimension(
+    candidate: _LineCandidate,
+    termination: _Termination,
+) -> bool:
+    """True when an extension-line stroke passes through the dimension line.
+
+    A long grid line crossing the dimension line is accepted by
+    ``_termination`` as an extension line, but it does not identify *which* of
+    its two far endpoints is the measured boundary. Using either one as view
+    membership evidence would be arbitrary, so a crossing termination makes the
+    geometry ambiguous rather than one-sided.
+    """
+
+    if termination.kind != "extension_line":
+        return False
+    segment = termination.segment
+    if candidate.orientation == "H":
+        low, high = min(segment.x0, segment.x1), max(segment.x0, segment.x1)
+    else:
+        low, high = min(segment.y0, segment.y1), max(segment.y0, segment.y1)
+    return low < candidate.line - 0.5 and high > candidate.line + 0.5
+
+
+def _dimension_geometry_points(
+    candidate: _LineCandidate,
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Termination anchors on the line, and extension-line far endpoints.
+
+    The far endpoint is where an extension line reaches the element boundary.
+    Both point sets are native geometry; the printed value is not consulted.
+    """
+
+    low, high = sorted((candidate.boundary0, candidate.boundary1))
+    line = candidate.line
+    if candidate.orientation == "H":
+        anchors = [(low, line), (high, line)]
+    else:
+        anchors = [(line, low), (line, high)]
+    far_points: list[tuple[float, float]] = []
+    for termination in candidate.terminators:
+        if termination is None:
+            continue
+        if _termination_crosses_dimension(candidate, termination):
+            continue
+        segment = termination.segment
+        if termination.kind == "extension_line":
+            if candidate.orientation == "H":
+                far = (
+                    (segment.x0, segment.y0)
+                    if abs(segment.y0 - line) >= abs(segment.y1 - line)
+                    else (segment.x1, segment.y1)
+                )
+            else:
+                far = (
+                    (segment.x0, segment.y0)
+                    if abs(segment.x0 - line) >= abs(segment.x1 - line)
+                    else (segment.x1, segment.y1)
+                )
+        else:
+            far = (segment.cx, segment.cy)
+        far_points.append(far)
+    return anchors, far_points
+
+
+def _resolve_view_from_dimension_geometry(
+    candidates: Sequence[_LineCandidate],
+    detection: DrawingViewDetection,
+) -> DrawingView | None:
+    """Attribute a gutter label from its measured geometry, not its text box.
+
+    GENERALIZATION-4B refused a label between views because its *text* location
+    was ambiguous. The dimension itself, however, has real terminations and real
+    extension lines. When every plausible candidate is bounded by geometry that
+    belongs to exactly one segmented view, that view is authoritative. If any
+    candidate is bounded by two views, or different candidates point at
+    different views, the refusal is retained.
+
+    Only independently segmented (``geometry_cluster``) views are considered;
+    a page-scope or declaration-anchor relationship is never overridden.
+    """
+
+    views = [
+        view
+        for view in detection.views
+        if getattr(view, "region_basis", "") == "geometry_cluster"
+        and getattr(view, "region", None) is not None
+    ]
+    if len(views) < 2:
+        return None
+    strong = [item for item in candidates if item.terminations == 2]
+    pool = strong or [item for item in candidates if item.terminations >= 1]
+    if not pool:
+        return None
+    resolved: DrawingView | None = None
+    for candidate in pool:
+        if any(
+            termination is not None
+            and _termination_crosses_dimension(candidate, termination)
+            for termination in candidate.terminators
+        ):
+            # A crossing grid line means the measured boundary is not one-sided.
+            return None
+        anchors, far_points = _dimension_geometry_points(candidate)
+        far_available = len(far_points) == 2
+        anchor_views = _views_containing_all(views, anchors)
+        far_views = (
+            _views_containing_all(views, far_points) if far_available else []
+        )
+        # A dimension whose two element-boundary endpoints are not both inside
+        # one view crosses or ambiguously connects views. Do not accept it just
+        # because the dimension line itself happens to lie on one view's edge.
+        if far_available and len(far_views) != 1:
+            return None
+        view: DrawingView | None = None
+        if len(anchor_views) == 1:
+            only = anchor_views[0]
+            if far_available and far_views[0].view_key != only.view_key:
+                return None
+            view = only
+        elif not anchor_views and far_available and len(far_views) == 1:
+            view = far_views[0]
+        if view is None:
+            return None
+        if resolved is None:
+            resolved = view
+        elif resolved.view_key != view.view_key:
+            return None
+    return resolved
+
+
+def _geometry_membership_assignment(
+    detection: DrawingViewDetection,
+    view: DrawingView,
+    text_bbox: Sequence[float],
+) -> ViewAssignment:
+    from .drawing_views import _other_page_declarations
+
+    return ViewAssignment(
+        view_key=view.view_key,
+        assignment="dimension_line_geometry",
+        status="explicit",
+        applicable_scales=tuple(view.applicable_scales),
+        scale_authority="view_declaration",
+        nearest_distance_pt=None,
+        evidence={
+            "view_heading": view.heading,
+            "scope_kind": view.scope_kind,
+            "region_basis": view.region_basis,
+            "view_membership": "dimension_line_geometry",
+            "membership_basis": (
+                "both termination anchors, or both extension-line far endpoints, "
+                "lie inside exactly one segmented view"
+            ),
+            "segmentation_version": VIEW_SEGMENTATION_VERSION,
+            "other_page_declarations": _other_page_declarations(
+                detection, view, text_bbox
+            ),
+        },
+    )
+
+
+def _subject_evidence_for(annotation: DimensionAnnotation) -> dict[str, Any]:
+    """Build the additive value-independent subject evidence for one annotation.
+
+    It is computed from the final persisted annotation fields, after every
+    post-processing rule (note binding, view-heading pruning, mark ambiguity) has
+    settled, so the recorded stage always matches the row it describes.
+    """
+
+    evidence = (
+        annotation.evidence
+        if isinstance(annotation.evidence, Mapping)
+        else {}
+    )
+    return build_subject_evidence(
+        annotation_key=annotation.annotation_key,
+        page_uid=annotation.page_uid,
+        printed_text=annotation.printed_text,
+        printed_value=annotation.printed_value,
+        orientation=annotation.orientation,
+        coordinate_orientation=str(
+            evidence.get("coordinate_orientation") or annotation.orientation
+        ),
+        dimension_line=annotation.dimension_line,
+        boundaries=annotation.boundaries,
+        span_pt=annotation.span_pt,
+        termination=annotation.termination,
+        declared_scale_denominator=annotation.declared_scale_denominator,
+        scale_error=annotation.scale_error,
+        scale_agreement=annotation.scale_agreement,
+        view_key=annotation.view_key,
+        view_assignment=annotation.view_assignment,
+        view_scale_status=annotation.view_scale_status,
+        applicable_scales=annotation.applicable_scales,
+        scale_authority=annotation.scale_authority,
+        association=annotation.association,
+        mark_association=evidence.get("mark_association"),
+        mark_refusal=evidence.get("mark_refusal"),
+        member_profile_refusal=evidence.get("member_profile_refusal"),
+        note_binding=annotation.note_binding,
+        property_name=annotation.property_name,
+        element_type=annotation.element_type,
+        identity_scope=annotation.identity_scope,
+        alternatives=annotation.alternatives,
+        status=annotation.status,
+        unit_status=annotation.unit_status,
+        coordinate_frame=str(
+            evidence.get("coordinate_frame") or COORD_FRAME_CROPBOX_UNROTATED
+        ),
+        page_rotation=evidence.get("page_rotation"),
+        evidence_origin=evidence.get("evidence_origin") or "native",
+    )
+
+
 def detect_dimension_annotations(
     *,
     page_uid: str,
@@ -2302,6 +2559,7 @@ def detect_dimension_annotations(
                     ),
                     evidence={
                         "value_source": VALUE_SOURCE_PRINTED_TEXT,
+                        "evidence_origin": span.evidence_origin,
                         "unit": unit,
                         "unit_status": unit_status,
                         "notation_kind": classify_printed_notation(span.text),
@@ -2338,6 +2596,38 @@ def detect_dimension_annotations(
             )
             continue
         with_line += 1
+        # GENERALIZATION-4C: when the printed label itself could not be assigned
+        # (typically a lane/gutter between two segmented views), try the measured
+        # dimension geometry instead of the text position. A valid explicit view
+        # relationship is never overridden; only an unresolved label is retried,
+        # and the retry must re-verify that the recomputed scale-qualified
+        # candidate still belongs to exactly one view.
+        if assignment.view_key is None and view_detection.views:
+            geometry_view = _resolve_view_from_dimension_geometry(
+                candidates, view_detection
+            )
+            if geometry_view is not None:
+                recandidates = _candidate_lines(
+                    span,
+                    index,
+                    tuple(geometry_view.applicable_scales),
+                )
+                verified = (
+                    _resolve_view_from_dimension_geometry(
+                        recandidates, view_detection
+                    )
+                    if recandidates
+                    else None
+                )
+                if (
+                    verified is not None
+                    and verified.view_key == geometry_view.view_key
+                ):
+                    candidates = recandidates
+                    local_scales = tuple(geometry_view.applicable_scales)
+                    assignment = _geometry_membership_assignment(
+                        view_detection, geometry_view, span.bbox
+                    )
         candidates.sort(key=lambda item: (item.score, item.line, item.boundary0))
         force_ambiguous_scale = False
         resolved_best = None
@@ -2691,6 +2981,7 @@ def detect_dimension_annotations(
             reason=reason,
             evidence={
                 "value_source": VALUE_SOURCE_PRINTED_TEXT,
+                "evidence_origin": span.evidence_origin,
                 "unit": unit,
                 "unit_status": unit_status,
                 "printed_unit": None,
@@ -3128,6 +3419,20 @@ def detect_dimension_annotations(
                 for existing in annotations
             ]
 
+    # Value-independent geometric-subject evidence is additive and is computed
+    # last, from the settled row. It never changes a status, association,
+    # comparison admission or finding; it only records how far the evidence
+    # actually reaches (A–D qualified; E only for an explicit existing subject).
+    annotations = [
+        replace(
+            annotation,
+            evidence={
+                **dict(annotation.evidence),
+                "geometric_subject": _subject_evidence_for(annotation),
+            },
+        )
+        for annotation in annotations
+    ]
     unique_annotations = {item.annotation_key: item for item in annotations}
     return DimensionAnnotationDetection(
         annotations=tuple(

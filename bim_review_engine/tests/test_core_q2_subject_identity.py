@@ -94,7 +94,7 @@ def test_scene_matches_its_engineering_ground_truth(tmp_path, scene):
 def test_annotation_version_is_recorded_for_core_q2():
     """The subject-association rule set is versioned evidence."""
 
-    assert DIMENSION_ANNOTATION_VERSION == "2.10.0"
+    assert DIMENSION_ANNOTATION_VERSION == "2.11.0"
 
 
 # ---------------------------------------------------------------------------

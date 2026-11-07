@@ -4,6 +4,46 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4C — TERMINATION-GROUNDED SUBJECT BINDING (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4C_SUBJECT_BINDING_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4C_GROUND_TRUTH.json`, `GENERALIZATION_4C_SUBJECT_EVIDENCE.json`,
+`snapshots/generalization_4c/`.
+
+- Adds `bim_engine/dimension_subject_binding.py`
+  (`SUBJECT_BINDING_VERSION` 1.0.0, `EVIDENCE_STAGE_VERSION` 1.0.0). Every
+  annotation persists explicit A–G stages, a geometry-only subject identity
+  (page, view, frame, orientation, termination-bounded boundaries and scale
+  denominator; the printed value is absent), terminations, extension lines,
+  competing spans and an admission/refusal reason in the existing
+  `dimension_annotations.evidence_json`. No new table or result store.
+- A label in a printed gutter may now be attributed from the measured dimension
+  line, both termination anchors and the extension-line far endpoints, but only
+  when that geometry belongs to exactly one `geometry_cluster` view. A valid
+  explicit view relationship is never overridden; a crossing/multi-view
+  dimension is refused.
+- `DIMENSION_ANNOTATION_VERSION` 2.10.0 → 2.11.0. `INDEX_RULE_VERSION` 2.9.7
+  and schema v18 unchanged. No comparator, finding, evidence-store, provider,
+  OCR model, VLM, scheduler, bridge, installer or installed-data change.
+- Real corpus (19 families, 469 pages, 2,453 annotations): 618 stage-B, 257
+  stage-C, **82 admitted stage-D value-independent geometric subjects** (0 in
+  G4B), 82 distinct identities, 0 identity collisions, **0 stage-E semantic
+  subjects** (explicitly withheld), 0 false comparisons/findings, 1 preserved
+  G4A equal comparison. 82/82 stage-D records pass a source audit for printed
+  text, both terminations, the dimension line, view-local scale agreement and
+  an explicit view.
+- 18 independent real ground-truth cases from 5 families (10 positive, 8
+  negative/refusal) plus 4 synthetic adversarial cases. 16 new tests; focused
+  regression 172 passed including G4C; OCR group 172 passed / 9 skipped;
+  isolated per-file suite 250 files / 2,993 passed / 9 skipped / 3 known
+  baseline failures, 0 crashes and 0 timeouts. The two known OCR title-block
+  identity failures and the `run_liveness.py: socket` audit failure reproduce as
+  pre-existing baseline failures and are not caused by G4C.
+- The isolated source Tauri/WebView2 app loaded the run (20/20 pages, 0
+  findings/comparisons, truthful partial coverage), the deterministic
+  assistant agreed, and both production reports built. Installed/frozen GUI,
+  native Save As, MAIN data, USB and 0.9.5 were not touched or re-verified.
+
 ## GENERALIZATION-4B — VIEW SEGMENTATION AND SUBJECT EVIDENCE (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`; evidence:

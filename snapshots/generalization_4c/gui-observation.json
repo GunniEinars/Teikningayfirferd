@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4C native source-app (Tauri/WebView2 debug) isolated observation",
+  "date": "2026-11-07",
+  "isolation": {
+    "app_root": "%TEMP%\\kilo\\generalization_4c\\gui\\app",
+    "engine_data_root": "%TEMP%\\kilo\\generalization_4c\\gui\\engine",
+    "webview2_profile": "%TEMP%\\kilo\\generalization_4c\\gui\\webview2",
+    "verified_target_url": "http://127.0.0.1:1420/",
+    "cdp_endpoint": "http://127.0.0.1:9335/json",
+    "project_id": "prj-g4c000000000001",
+    "run_id": "run-20261107-123157-30c5f6f4",
+    "projects_visible": 1,
+    "production_root_written_during_session": false,
+    "installed_main_usb_modified": false
+  },
+  "results_page": {
+    "loaded": true,
+    "status_label": "LokiÃ°",
+    "pages": "20 af 20 sÃ­Ã°um metnar",
+    "findings": 0,
+    "comparisons": 0,
+    "open_decisions": 0,
+    "coverage_label": "HlutaÃ¾ekja â€” verkfrÃ¦Ã°ilegri yfirferÃ° er ekki lokiÃ°",
+    "coverage_model": "1.7.0",
+    "ocr_pages": 0,
+    "limitation_events": 6,
+    "truthful_limits_present": true
+  },
+  "contract": {
+    "findings": 0,
+    "comparisons_count": 0,
+    "comparisons_current": 0,
+    "coverage_status": "partially_analyzed",
+    "engineering_rules": "complete",
+    "provider_responses": 0,
+    "external_provider_responses": 0,
+    "new_evidence_counted_as_finding_or_comparison": false
+  },
+  "deterministic_assistant": {
+    "question": "Hversu margir samanburÃ°ir voru gerÃ°ir?",
+    "answer_excerpt": "Engir samanburÃ°ir eru skrÃ¡Ã°ir Ã­ gildandi niÃ°urstÃ¶Ã°u. ÃžaÃ° staÃ°festir ekki aÃ° teikningasafniÃ° sÃ© gallalaust.",
+    "counts": {
+      "current_comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "not_admitted": 0,
+      "unresolved": 0,
+      "insufficient": 0
+    },
+    "network_or_model_used": false
+  },
+  "reports": {
+    "management": {
+      "pages": 4,
+      "bytes": 117075
+    },
+    "detailed": {
+      "pages": 5,
+      "bytes": 143244
+    },
+    "built_by": "bim_engine.report_pdf.build_review_report_pdf on the same isolated run",
+    "native_save_dialog_automated": false
+  },
+  "review_persistence": {
+    "applicable": false,
+    "reason": "This real family produces 0 findings and 0 comparisons; there is no review decision to persist."
+  },
+  "marked_pdf_evidence": {
+    "applicable": false,
+    "reason": "No finding or comparison exists on this family, so there is no marked-evidence target."
+  },
+  "runtime_warning_observed": "[bim] could not assign bridge child to the crash-cleanup job object: Access is denied (os error 5)",
+  "runtime_warning_classification": "environment job-object permission warning observed in an earlier launch; not reproduced in the final launch; the app and bridge completed both runs; not caused by G4C (no Rust/bridge change) and not treated as a pass",
+  "not_verified": [
+    "installed/frozen GUI (the accepted 0.9.5 pilot was not modified)",
+    "native Save As dialog",
+    "installed MAIN data / USB",
+    "marked finding evidence (no findings on this family)",
+    "reviewer decision persistence (no findings on this family)"
+  ]
+}
+
+
+

@@ -291,6 +291,42 @@ existing indexed runs are not silently reinterpreted. CORE 3A still requires
 `region_basis=closed_frame`; the new open-view basis never enters that
 comparison path. See `GENERALIZATION_4B_VIEW_SEGMENTATION_ACCEPTANCE.md`.
 
+### 2e. GENERALIZATION-4C termination-grounded subject binding (2026-11-07)
+
+G4B answered *which view* a printed dimension belongs to. G4C records *what the
+dimension geometrically measures*, independently of the printed value:
+
+- `bim_engine/dimension_subject_binding.py` (`SUBJECT_BINDING_VERSION` 1.0.0,
+  `EVIDENCE_STAGE_VERSION` 1.0.0) classifies every annotation into explicit
+  stages A–G: printed value, line + two terminations, view-local scale
+  membership, measured geometric span, value-independent engineering
+  property/subject, cross-view correspondence and comparison admission. A
+  qualified stage D does **not** imply E, F or G.
+- The subject identity is a SHA-256 over page, view, coordinate frame,
+  orientation, termination-bounded boundaries and the denominator. The printed
+  value, text position and annotation key are deliberately absent, so the same
+  geometric span can be recognised when a producer prints a different value
+  against it. A second scale-consistent boundary pair for the same value is a
+  persisted competing span and refuses stage D.
+- The evidence is additive in the existing
+  `dimension_annotations.evidence_json`; no table, migration, result store or
+  comparison writer was added. `DIMENSION_ANNOTATION_VERSION` is 2.11.0;
+  `INDEX_RULE_VERSION` 2.9.7 and schema v18 are unchanged.
+- A label that G4B left unresolved may be attributed from the measured dimension
+  line: both termination anchors, or both extension-line far endpoints, must lie
+  inside exactly one `geometry_cluster` view; a crossing grid/extension stroke
+  makes the boundary two-sided and refuses; the candidates are recomputed with
+  that view's scale and re-verified. A valid explicit view relationship is never
+  overridden.
+- Generic geometry never becomes wall/beam/column/opening. Only an existing
+  value-independent printed mark/profile/view-heading subject can reach stage E;
+  a value-paired size note is preserved but marked value-dependent. Cross-view
+  correspondence (F) and comparison admission (G) remain withheld without an
+  admitted transform/reference.
+
+See `GENERALIZATION_4C_SUBJECT_BINDING_ACCEPTANCE.md` and
+`GENERALIZATION_4C_SUBJECT_EVIDENCE.json`.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

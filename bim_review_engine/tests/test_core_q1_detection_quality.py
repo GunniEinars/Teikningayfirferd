@@ -1,4 +1,4 @@
-﻿"""CORE-Q1 engineering detection quality â€” ground-truth set and rule regression.
+"""CORE-Q1 engineering detection quality — ground-truth set and rule regression.
 
 Two kinds of proof live here.
 
@@ -235,7 +235,7 @@ def test_annotation_version_records_the_rule_change():
     # the printed-mark ambiguity rule; CORE-Q3 keeps both and adds the
     # contextual view-label role; CORE-Q4 keeps all of them and adds the
     # geometric footprint-candidate rule, so the version only moves forward.
-    assert DIMENSION_ANNOTATION_VERSION == "2.10.0"
+    assert DIMENSION_ANNOTATION_VERSION == "2.11.0"
 
 
 # ---------------------------------------------------------------------------

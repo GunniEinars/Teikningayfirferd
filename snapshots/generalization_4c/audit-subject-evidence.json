@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "mm_per_pt": 0.35277777777777775,
+  "families": [
+    {
+      "case": "case-0-51",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-123-64",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-157-85",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-205-65",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-279-62",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-332-67",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-440-83",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-613-94",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-732-91",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-747-95",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-89-87",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-USK23020107",
+      "counts": {
+        "dimension_line_found": 28,
+        "explicit_view": 28,
+        "printed_text_found": 28,
+        "stage_d": 28,
+        "terminations_found_2_of_2": 28,
+        "value_span_agreement": 28
+      },
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 28
+    },
+    {
+      "case": "case-USK23050295",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-USK23070155",
+      "counts": {
+        "dimension_line_found": 11,
+        "explicit_view": 11,
+        "printed_text_found": 11,
+        "stage_d": 11,
+        "terminations_found_2_of_2": 11,
+        "value_span_agreement": 11
+      },
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 11
+    },
+    {
+      "case": "case-USK23080234",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-USK23100364",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-USK24020089",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    },
+    {
+      "case": "case-USK24030047",
+      "counts": {
+        "dimension_line_found": 43,
+        "explicit_view": 43,
+        "printed_text_found": 43,
+        "stage_d": 43,
+        "terminations_found_2_of_2": 43,
+        "value_span_agreement": 43
+      },
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 43
+    },
+    {
+      "case": "case-USK24100226",
+      "counts": {},
+      "identity_collisions_same_span_different_value": 0,
+      "duplicate_annotations_same_identity": 0
+    }
+  ],
+  "notes": [
+    "Counts are source audits of persisted evidence, not new truth labels.",
+    "A stage-D annotation must reproduce its printed value at its declared view scale.",
+    "Termination and dimension-line segments must exist in the preserved native geometry."
+  ]
+}

@@ -1750,6 +1750,48 @@ are not silently reinterpreted; a new analysis applies the layer. See
 Do not begin a later generalization slice, infer cross-view subject identity
 from equal values, or weaken comparison admission automatically.
 
+**GENERALIZATION-4C (2026-11-07) is implemented in source, uncommitted, unreleased
+and not independently reviewed.** It adds the value-independent geometric-subject
+evidence that G4B recorded as missing, without a second comparator, evidence store,
+schema, provider, OCR/VLM, scheduler, bridge/installer or installed-data path. New
+`bim_engine/dimension_subject_binding.py` (`SUBJECT_BINDING_VERSION` 1.0.0,
+`EVIDENCE_STAGE_VERSION` 1.0.0) persists explicit A–G stages in the existing
+`dimension_annotations.evidence_json`: printed value, line + two terminations,
+view-local scale membership, measured geometric span, value-independent engineering
+subject, cross-view correspondence and comparison admission. Stage D never implies
+E/F/G. The geometry-only identity hashes page, view, frame, orientation,
+termination-bounded boundaries and denominator; the printed value, text position
+and annotation key are absent. A second scale-consistent boundary pair for the same
+value is a persisted competing span and refuses D. A gutter label may be attributed
+from the measured dimension line when both termination anchors, or both
+extension-line far endpoints, lie in exactly one `geometry_cluster` view; crossing
+or multi-view geometry is refused and a valid explicit view relationship is never
+overridden. Generic geometry remains `generic_geometric_span`; no wall/beam/column/
+opening label is invented. Only an existing value-independent printed
+mark/profile/view-heading subject reaches stage E; a value-paired size note is
+preserved but marked value-dependent. `DIMENSION_ANNOTATION_VERSION` is 2.11.0;
+`INDEX_RULE_VERSION` 2.9.7 and schema v18 are unchanged. The real corpus (19
+families, 469 pages, 2,453 annotations) records 618 stage-B, 257 stage-C and **82
+admitted stage-D value-independent geometric subjects** (0 in G4B), 82 distinct
+identities, 0 identity collisions, **0 stage-E semantic subjects** (explicitly
+withheld), 0 false comparisons/findings and the preserved G4A 1445 equality. All
+82 stage-D records pass a source audit for printed text, both terminations, the
+dimension line, view-local scale agreement and an explicit view; 10 positive cases
+were independently reviewed across 5 families, with 8 negative/refusal cases and 4
+synthetic adversarial cases in `GENERALIZATION_4C_GROUND_TRUTH.json`. The
+isolated per-file Python suite records 250 files, 2,993 passed, 9 skipped and 3
+known baseline failures, with 0 crashes and 0 timeouts. The two OCR
+title-block identity failures and the `run_liveness.py: socket` audit failure are
+known pre-existing baseline failures, not G4C regressions. The isolated source
+Tauri/WebView2 app loaded the run (20/20 pages, 0 findings/comparisons, truthful
+partial coverage), the deterministic assistant agreed and both production reports
+built. Installed/frozen GUI, native Save As, MAIN data, USB and 0.9.5 were not
+touched or re-verified. See `GENERALIZATION_4C_SUBJECT_BINDING_ACCEPTANCE.md`,
+`GENERALIZATION_4C_GROUND_TRUTH.json`, `GENERALIZATION_4C_SUBJECT_EVIDENCE.json`
+and `snapshots/generalization_4c/`. Do not infer semantic engineering identity or
+cross-view subject identity from equal values, and do not begin a later slice
+automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
