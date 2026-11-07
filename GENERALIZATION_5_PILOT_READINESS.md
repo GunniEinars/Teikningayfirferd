@@ -386,3 +386,32 @@ supplies the six decisions and the manual/assisted observations.
 - The current-source figures are not 0.9.5 figures.
 - The 44-sheet reference collection is one authorized native set; the counts
   are not a general statement about all drawing packages.
+
+## 11. Exact change evidence
+
+No application/engine production behaviour changed. There is no change to
+`bim_review_engine/bim_engine/*`, the comparator, evidence store, schema,
+provider path, OCR/VLM models, scheduler, Rust shell, desktop frontend,
+installer or installed data. The version constants are unchanged:
+`CONTRACT_VERSION 1.37.0`, `COVERAGE_VERSION 1.8.0`,
+`VIEW_REFERENCE_VERSION view-reference/1.5.0`,
+`DRAWING_SET_REVIEW_VERSION drawing-set-review/1.1.0`,
+`REPORT_VERSION 1.5.11`, `ASSISTANT_VERSION 1.3.0`,
+`INDEX_RULE_VERSION 2.9.10`, schema v18.
+
+Added/changed files:
+
+| File | Functions / content |
+|---|---|
+| `snapshots/generalization_5/tools/reviewer_workflow.py` | `verify_cases` (read-only six-case evidence audit), `build_tasks` (neutral G5 tasks), `_question_neutrality_audit`, `render_case_crops` (reviewer-only `%TEMP%` crops), `_validate_decision` (provenance/confidentiality/field validation), `_validate_trial`, `append_record`, `_active_records`, `_record_is_superseded`, `aggregate`, `_decision_aggregate`, `_trial_aggregate` |
+| `snapshots/generalization_5/tools/analyze_navigation.py` | `analyze` (read-only 191-question grouping), `_reason_code` (stable reason-family normalization) |
+| `snapshots/generalization_5/tools/prove_usefulness.py` | `prove` (contract, both report builders, assistant checks) |
+| `snapshots/generalization_5/tools/launch_g5_gui.ps1` | Isolated source Tauri/WebView2 launch helper (CDP 9338) |
+| `bim_review_engine/tests/test_generalization_5_reviewer_workflow.py` | 8 tests for task neutrality, provenance binding, incomplete/confidential refusal, append-only supersession, trial validation, pending and observed-only aggregation, stable reason codes |
+| `snapshots/generalization_5/data/*.json` | Sanitized case audit, engine facts, navigation grouping, usefulness proof and regression/native acceptance record |
+| `GENERALIZATION_5_PILOT_READINESS.md`, `GENERALIZATION_5_DEVELOPMENT_PRIORITIES.md`, `GENERALIZATION_5_REVIEWER_TASKS.json`, `GENERALIZATION_5_PILOT_RESULTS.json` | Readiness, provisional priorities, neutral tasks and pending results |
+
+The durable human record is a new sidecar
+(`snapshots/generalization_5/data/reviewer-decisions.jsonl`), not a database
+table. It is intentionally absent until a qualified reviewer records a
+decision.
