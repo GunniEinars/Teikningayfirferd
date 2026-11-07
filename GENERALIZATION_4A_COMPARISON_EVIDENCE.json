@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
-  "generated_at_utc": "2026-11-07T01:01:14Z",
-  "source_implementation_commit": "97dbf3d2cc2e80561448466f84cb0b9b9a7254b0",
+  "generated_at_utc": "2026-11-07T01:02:12Z",
+  "source_implementation_commit": "092e010bb9fe5a063df2835c8c75d32f1cff156d",
   "source_worktree_dirty_before_evidence": false,
   "summary": {
     "integrated_in_production": true,
@@ -190,7 +190,7 @@
   "reports": {
     "management": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
-      "sha256": "c43b94fd6e4852d8013e5949cb5fe3463912993ccff5a623b38d7253b88752ab",
+      "sha256": "74821062594f3e2a21faf1aed02a02fbd356810fa49ad34f8c3ee04b954b7d2f",
       "pages": 5,
       "bytes": 214665,
       "duplicate_submission_label_present": true,
@@ -200,7 +200,7 @@
     },
     "detailed": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
-      "sha256": "25e522c247c655cf2991c6bf0b6713e7f843ed6cea4d56964e4110cc4514d574",
+      "sha256": "8946d8a10dc396f30f8141a8823eb10d987bd78114a0fee712f1950db5e063ce",
       "pages": 9,
       "bytes": 239960,
       "duplicate_submission_label_present": true,
@@ -228,17 +228,17 @@
   },
   "qualification": {
     "test_file": "bim_review_engine/tests/test_generalization_4a_duplicate_submission.py",
-    "tests_executed": 18,
-    "tests_passed": 18,
+    "tests_executed": 19,
+    "tests_passed": 19,
     "positive_admission_cases": 2,
-    "negative_or_refusal_cases": 14,
+    "negative_or_refusal_cases": 15,
     "controlled_changed_value_cases": 1,
     "human_review_cases": 1,
     "real_cases": 1,
     "notes": "The synthetic PDFs exercise the production detect/persist/contract/report path with seeded native evidence for exact negative labelling. The real case runs the production extract/index/detect path on the actual archive pair."
   },
   "regressions": {
-    "focused_python_tests": "18 G4A tests passed",
+    "focused_python_tests": "19 G4A tests passed",
     "broader_python_tests": "192 passed / 1 pre-existing run_liveness socket audit failure",
     "desktop_typecheck": "passed",
     "desktop_analysis_contracts": "passed",
@@ -247,7 +247,7 @@
     "installed_0_9_5_preserved": true
   },
   "performance": {
-    "duplicate_submission_pass_ms_on_real_run": 293.265,
+    "duplicate_submission_pass_ms_on_real_run": 380.262,
     "structural_signature_scope": "only pages in a shared native project/title/scale group",
     "unbounded_scan": false,
     "cloud_or_model_cost": 0
