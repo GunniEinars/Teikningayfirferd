@@ -203,7 +203,7 @@ def main() -> None:
             "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
             "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "source_implementation_commit": _git("rev-parse", "HEAD"),
-            "source_worktree_dirty_before_evidence": bool(_git("status", "--porcelain")),
+            "source_worktree_dirty_before_evidence": bool(_git("status", "--porcelain", "--untracked-files=no")),
             "summary": {
                 "integrated_in_production": True,
                 "real_admitted_equal_comparisons": 1,
