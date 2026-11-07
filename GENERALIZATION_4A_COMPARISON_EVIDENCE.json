@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
-  "generated_at_utc": "2026-11-07T01:02:12Z",
-  "source_implementation_commit": "092e010bb9fe5a063df2835c8c75d32f1cff156d",
+  "generated_at_utc": "2026-11-07T01:03:40Z",
+  "source_implementation_commit": "6fbb94608e531ba74822e6be5422e0fead660f89",
   "source_worktree_dirty_before_evidence": false,
   "summary": {
     "integrated_in_production": true,
@@ -14,6 +14,7 @@
     "false_admissions_observed_in_labelled_set": 0,
     "comparison_persisted": true,
     "results_ui_verified": true,
+    "restart_durability_verified": true,
     "management_report_verified": true,
     "detailed_report_verified": true,
     "assistant_verified": true,
@@ -190,9 +191,9 @@
   "reports": {
     "management": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
-      "sha256": "74821062594f3e2a21faf1aed02a02fbd356810fa49ad34f8c3ee04b954b7d2f",
+      "sha256": "868d534970fb49bdbcae887ec823b4a4c7d8c27b0e3ede94c935d8d1d50471ce",
       "pages": 5,
-      "bytes": 214665,
+      "bytes": 214667,
       "duplicate_submission_label_present": true,
       "values_present": false,
       "printed_identifier_present": false,
@@ -200,9 +201,9 @@
     },
     "detailed": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
-      "sha256": "8946d8a10dc396f30f8141a8823eb10d987bd78114a0fee712f1950db5e063ce",
+      "sha256": "75108ab49d1096f8349195886d49859bee8ea2398a6eb192a70281521a42d1f7",
       "pages": 9,
-      "bytes": 239960,
+      "bytes": 239961,
       "duplicate_submission_label_present": true,
       "values_present": true,
       "printed_identifier_present": true,
@@ -247,7 +248,7 @@
     "installed_0_9_5_preserved": true
   },
   "performance": {
-    "duplicate_submission_pass_ms_on_real_run": 380.262,
+    "duplicate_submission_pass_ms_on_real_run": 259.321,
     "structural_signature_scope": "only pages in a shared native project/title/scale group",
     "unbounded_scan": false,
     "cloud_or_model_cost": 0
