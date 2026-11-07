@@ -53,8 +53,8 @@ import hashlib
 import math
 from typing import Any, Mapping, Sequence
 
-SUBJECT_BINDING_VERSION = "1.0.0"
-EVIDENCE_STAGE_VERSION = "1.0.0"
+SUBJECT_BINDING_VERSION = "1.1.0"
+EVIDENCE_STAGE_VERSION = "1.1.0"
 
 #: Points-to-millimetres conversion for a printed 1:N drawing scale.
 MM_PER_PT_PER_SCALE = 25.4 / 72.0
@@ -85,6 +85,7 @@ SUBJECT_CATEGORY_MARKED_ELEMENT = "marked_element_extent"
 SUBJECT_CATEGORY_MEMBER_PROFILE = "member_profile_transverse_extent"
 SUBJECT_CATEGORY_VIEW_OVERALL = "view_overall_extent"
 SUBJECT_CATEGORY_NOTE_BOUND = "note_bound_local_type"
+SUBJECT_CATEGORY_LEADER_COMPONENT = "leader_bound_component_extent"
 
 SEMANTIC_WITHHELD = "withheld"
 SEMANTIC_QUALIFIED = "qualified"
@@ -100,6 +101,7 @@ _MARKED_KINDS = {
     "printed_element_mark": SUBJECT_CATEGORY_MARKED_ELEMENT,
     "member_profile_designation": SUBJECT_CATEGORY_MEMBER_PROFILE,
     "view_heading_mark": SUBJECT_CATEGORY_VIEW_OVERALL,
+    "leader_bound_component_designation": SUBJECT_CATEGORY_LEADER_COMPONENT,
 }
 
 REASON_LINE_OR_TERMINATION = "dimension_line_or_termination_not_qualified"
@@ -109,6 +111,9 @@ REASON_NON_NATIVE = "ocr_or_non_native_evidence_not_eligible_for_physical_measur
 REASON_SCALE_DISAGREEMENT = "printed_value_does_not_agree_with_view_local_scale"
 REASON_SCALE_UNAVAILABLE = "view_local_scale_unavailable"
 REASON_COMPETING_SPANS = "multiple_scale_consistent_geometric_spans"
+REASON_TERMINATION_BOUNDARY_MISMATCH = (
+    "recorded_terminations_do_not_bound_the_recorded_span"
+)
 REASON_GENERIC_SUBJECT = (
     "the termination-bounded geometric span is established, but no explicit "
     "printed element mark, structural-profile designation or view-heading "
@@ -291,7 +296,7 @@ def _semantic_subject(
                 "category": category,
                 "identifier": identifier,
                 "property": prop,
-                "direction": None,
+                "direction": mark_association.get("direction"),
                 "identity_scope": scope,
                 "source": kind,
                 "element_type": element_type,
@@ -302,6 +307,7 @@ def _semantic_subject(
                     identifier,
                     prop,
                     scope,
+                    str(mark_association.get("direction") or ""),
                 ),
             }
     if isinstance(note_binding, Mapping) and note_binding.get("status") == "bound_local_type":
@@ -404,6 +410,7 @@ def build_subject_evidence(
     coordinate_frame: str | None,
     page_rotation: int | None,
     evidence_origin: str | None = "native",
+    leader_component_refusal: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the persisted geometric-subject evidence for one annotation."""
 
@@ -422,6 +429,21 @@ def build_subject_evidence(
         coordinate_orientation=str(coordinate_orientation or orientation or "H"),
     )
     termination_count = len(terminations)
+
+    # GENERALIZATION-4D: a stage-D span is *termination-bounded*. The recorded
+    # stroke boundaries are the measured span, so each real termination's own
+    # anchor coordinate must coincide with its boundary. Six real plumbing rows
+    # paired a long crossing line 2.8 pt away from the recorded boundary while
+    # the stroke span itself was correct; the extractor now ranks by anchor
+    # distance, and this guard makes the evidence layer fail closed if a future
+    # producer reintroduces the mismatch.
+    termination_anchors_bound = False
+    if boundary_values is not None and len(anchors) == 2:
+        anchor_low, anchor_high = sorted(float(value) for value in anchors)
+        termination_anchors_bound = (
+            abs(anchor_low - boundary_values[0]) <= 1.0
+            and abs(anchor_high - boundary_values[1]) <= 1.0
+        )
 
     competing = _competing_spans(boundary_values, alternatives)
 
@@ -450,6 +472,8 @@ def build_subject_evidence(
         "stage": STAGE_B,
         "qualified": qualified_b,
         "terminations": termination_count,
+        "termination_anchors": [_round(value) for value in anchors],
+        "termination_anchors_bound": termination_anchors_bound,
         "boundary_basis": termination.get("boundary_basis"),
         "reason": (
             "a real dimension line and a real termination at both boundaries "
@@ -501,6 +525,8 @@ def build_subject_evidence(
         qualified_c
         and evidence_origin_value == "native"
         and str(status or "") == "supported"
+        and len(anchors) == 2
+        and termination_anchors_bound
         and scale_agrees
         and denominator is not None
         and denominator in {int(value) for value in applicable_scales or ()}
@@ -524,6 +550,8 @@ def build_subject_evidence(
         )
     elif competing:
         stage_d_reason = REASON_COMPETING_SPANS
+    elif len(anchors) != 2 or not termination_anchors_bound:
+        stage_d_reason = REASON_TERMINATION_BOUNDARY_MISMATCH
     elif evidence_origin_value != "native":
         stage_d_reason = REASON_NON_NATIVE
     elif str(status or "") != "supported":
@@ -543,6 +571,7 @@ def build_subject_evidence(
         "scale_denominator": denominator,
         "scale_error": _round(scale_error, 6),
         "scale_agrees": scale_agrees,
+        "termination_anchors_bound": termination_anchors_bound,
         "boundary_basis": termination.get("boundary_basis"),
         "reason": stage_d_reason,
     }
@@ -621,6 +650,8 @@ def build_subject_evidence(
         refusal_reason = REASON_VIEW_OR_SCALE
     elif competing:
         refusal_reason = REASON_COMPETING_SPANS
+    elif len(anchors) != 2 or not termination_anchors_bound:
+        refusal_reason = REASON_TERMINATION_BOUNDARY_MISMATCH
     elif evidence_origin_value != "native":
         refusal_reason = REASON_NON_NATIVE
     elif str(status or "") != "supported":
@@ -654,6 +685,7 @@ def build_subject_evidence(
     for refusal, label in (
         (mark_refusal, "printed_element_mark"),
         (member_profile_refusal, "member_profile_designation"),
+        (leader_component_refusal, "leader_bound_component_designation"),
     ):
         if isinstance(refusal, Mapping) and refusal.get("status") in {
             "ambiguous",
@@ -668,6 +700,47 @@ def build_subject_evidence(
                 }
             )
 
+    # GENERALIZATION-4D preparation, not correspondence: a qualified stage-E
+    # subject may be *considered* for a cross-view relationship, but no
+    # relationship is admitted here. The run must supply an independent
+    # validated view/section relationship or a second value-independent
+    # same-component subject. A matching printed label or an equal value is
+    # never correspondence.
+    if qualified_e and semantic is not None:
+        cross_view_correspondence = {
+            "stage": STAGE_F,
+            "status": "withheld_no_validated_view_relationship",
+            "subject_identity_key": semantic.get("identity_key"),
+            "observation_view_key": view_key,
+            "page_uid": page_uid,
+            "correspondence_admitted": False,
+            "comparison_admitted": False,
+            "required_evidence": [
+                "a validated printed section/detail callout between the two views",
+                "or another independently admitted, value-independent "
+                "same-component subject in the second view",
+                "with compatible property type and direction and an independent "
+                "local scale authority",
+            ],
+            "reason": (
+                "stage E names one component within one view; this run does not "
+                "contain an independent cross-view relationship for it. A shared "
+                "printed label or an equal numerical value is not accepted as "
+                "correspondence."
+            ),
+        }
+    else:
+        cross_view_correspondence = {
+            "stage": STAGE_F,
+            "status": "not_applicable_no_semantic_subject",
+            "correspondence_admitted": False,
+            "comparison_admitted": False,
+            "reason": (
+                "stage E is not qualified, so a cross-view correspondence "
+                "cannot be prepared without inventing a subject"
+            ),
+        }
+
     return {
         "subject_binding_version": SUBJECT_BINDING_VERSION,
         "evidence_stage_version": EVIDENCE_STAGE_VERSION,
@@ -675,6 +748,7 @@ def build_subject_evidence(
         "stage_name": STAGE_NAMES.get(stage) if stage else None,
         "highest_stage": stage,
         "stages": stages,
+        "cross_view_correspondence": cross_view_correspondence,
         "geometric_subject": {
             "subject_category": SUBJECT_CATEGORY_GENERIC,
             "semantic_status": SEMANTIC_QUALIFIED if qualified_e else SEMANTIC_WITHHELD,

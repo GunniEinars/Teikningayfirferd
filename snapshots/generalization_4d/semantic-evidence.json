@@ -1,0 +1,596 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4D leader-connected component-designation evidence on the preserved generalization-1 real corpus",
+  "recorded_at": "2026-11-07",
+  "corpus": {
+    "families_with_annotations": 8,
+    "families_total": 19,
+    "totals": {
+      "admission_admitted": 82,
+      "admission_refused": 2371,
+      "ambiguous": 536,
+      "annotations": 2453,
+      "comparisons": 1,
+      "cross_view_not_applicable_no_semantic_subject": 2451,
+      "cross_view_withheld_no_validated_view_relationship": 2,
+      "different": 0,
+      "equal": 1,
+      "findings": 0,
+      "leader_component_associated": 2,
+      "leader_component_refused_or_ambiguous": 2,
+      "observed": 1610,
+      "pages": 469,
+      "physical_scale_qualified_view_local": 82,
+      "physical_withheld_no_valid_scale": 2371,
+      "refusal_annotation_status_not_unambiguously_supported": 35,
+      "refusal_dimension_line_or_termination_not_qualified": 1835,
+      "refusal_recorded_terminations_do_not_bound_the_recorded_span": 140,
+      "refusal_view_membership_or_view_scale_not_qualified": 361,
+      "refused": 220,
+      "semantic_leader_bound_component_extent": 2,
+      "stage_A": 1835,
+      "stage_B": 361,
+      "stage_C": 175,
+      "stage_D": 80,
+      "stage_E": 2,
+      "stage_d_anchor_mismatch": 0,
+      "stage_d_reconstruction_failed": 0,
+      "stage_d_rows": 82,
+      "stage_d_source_consistent": 82,
+      "supported": 82,
+      "view_assignment_dimension_line_geometry": 0,
+      "views": 496
+    },
+    "wall_s": 87.13,
+    "peak_tracemalloc_mb": 39.95,
+    "per_family": [
+      {
+        "case": "case-USK23020107",
+        "pages": 39,
+        "views": 39,
+        "annotations": 112,
+        "supported": 28,
+        "ambiguous": 0,
+        "observed": 79,
+        "refused": 5,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 9.23,
+        "detect_wall_s": 0.2,
+        "stages": {
+          "admission_admitted": 28,
+          "admission_refused": 84,
+          "cross_view_not_applicable_no_semantic_subject": 112,
+          "physical_scale_qualified_view_local": 28,
+          "physical_withheld_no_valid_scale": 84,
+          "refusal_dimension_line_or_termination_not_qualified": 84,
+          "stage_A": 84,
+          "stage_D": 28
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 28,
+          "stage_d_source_consistent": 28,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK23050295",
+        "pages": 2,
+        "views": 3,
+        "annotations": 3,
+        "supported": 0,
+        "ambiguous": 0,
+        "observed": 2,
+        "refused": 1,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 1.02,
+        "detect_wall_s": 0.02,
+        "stages": {
+          "admission_refused": 3,
+          "cross_view_not_applicable_no_semantic_subject": 3,
+          "physical_withheld_no_valid_scale": 3,
+          "refusal_dimension_line_or_termination_not_qualified": 3,
+          "stage_A": 3
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 0,
+          "stage_d_source_consistent": 0,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK23070155",
+        "pages": 75,
+        "views": 75,
+        "annotations": 1713,
+        "supported": 11,
+        "ambiguous": 34,
+        "observed": 1458,
+        "refused": 205,
+        "comparisons": 1,
+        "equal": 1,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 33.0,
+        "detect_wall_s": 2.66,
+        "stages": {
+          "admission_admitted": 11,
+          "admission_refused": 1702,
+          "cross_view_not_applicable_no_semantic_subject": 1713,
+          "physical_scale_qualified_view_local": 11,
+          "physical_withheld_no_valid_scale": 1702,
+          "refusal_annotation_status_not_unambiguously_supported": 27,
+          "refusal_dimension_line_or_termination_not_qualified": 1668,
+          "refusal_recorded_terminations_do_not_bound_the_recorded_span": 7,
+          "stage_A": 1668,
+          "stage_C": 34,
+          "stage_D": 11
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 11,
+          "stage_d_source_consistent": 11,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK23080234",
+        "pages": 35,
+        "views": 42,
+        "annotations": 188,
+        "supported": 0,
+        "ambiguous": 176,
+        "observed": 5,
+        "refused": 7,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 9.32,
+        "detect_wall_s": 0.27,
+        "stages": {
+          "admission_refused": 188,
+          "cross_view_not_applicable_no_semantic_subject": 188,
+          "physical_withheld_no_valid_scale": 188,
+          "refusal_dimension_line_or_termination_not_qualified": 12,
+          "refusal_recorded_terminations_do_not_bound_the_recorded_span": 130,
+          "refusal_view_membership_or_view_scale_not_qualified": 46,
+          "stage_A": 12,
+          "stage_B": 46,
+          "stage_C": 130
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 0,
+          "stage_d_source_consistent": 0,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK23100364",
+        "pages": 45,
+        "views": 45,
+        "annotations": 26,
+        "supported": 0,
+        "ambiguous": 12,
+        "observed": 14,
+        "refused": 0,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 3.29,
+        "detect_wall_s": 0.09,
+        "stages": {
+          "admission_refused": 26,
+          "cross_view_not_applicable_no_semantic_subject": 26,
+          "physical_withheld_no_valid_scale": 26,
+          "refusal_dimension_line_or_termination_not_qualified": 14,
+          "refusal_view_membership_or_view_scale_not_qualified": 12,
+          "stage_A": 14,
+          "stage_B": 12
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 0,
+          "stage_d_source_consistent": 0,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK24020089",
+        "pages": 31,
+        "views": 34,
+        "annotations": 161,
+        "supported": 0,
+        "ambiguous": 126,
+        "observed": 35,
+        "refused": 0,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 8.64,
+        "detect_wall_s": 0.18,
+        "stages": {
+          "admission_refused": 161,
+          "cross_view_not_applicable_no_semantic_subject": 161,
+          "physical_withheld_no_valid_scale": 161,
+          "refusal_annotation_status_not_unambiguously_supported": 7,
+          "refusal_dimension_line_or_termination_not_qualified": 35,
+          "refusal_recorded_terminations_do_not_bound_the_recorded_span": 2,
+          "refusal_view_membership_or_view_scale_not_qualified": 117,
+          "stage_A": 35,
+          "stage_B": 117,
+          "stage_C": 9
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 0,
+          "stage_d_source_consistent": 0,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK24030047",
+        "pages": 20,
+        "views": 36,
+        "annotations": 248,
+        "supported": 43,
+        "ambiguous": 186,
+        "observed": 17,
+        "refused": 2,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 7.7,
+        "detect_wall_s": 0.23,
+        "stages": {
+          "admission_admitted": 43,
+          "admission_refused": 205,
+          "cross_view_not_applicable_no_semantic_subject": 246,
+          "cross_view_withheld_no_validated_view_relationship": 2,
+          "leader_component_associated": 2,
+          "leader_component_refused_or_ambiguous": 2,
+          "physical_scale_qualified_view_local": 43,
+          "physical_withheld_no_valid_scale": 205,
+          "refusal_annotation_status_not_unambiguously_supported": 1,
+          "refusal_dimension_line_or_termination_not_qualified": 19,
+          "refusal_recorded_terminations_do_not_bound_the_recorded_span": 1,
+          "refusal_view_membership_or_view_scale_not_qualified": 184,
+          "semantic_leader_bound_component_extent": 2,
+          "stage_A": 19,
+          "stage_B": 184,
+          "stage_C": 2,
+          "stage_D": 41,
+          "stage_E": 2
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 43,
+          "stage_d_source_consistent": 43,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      },
+      {
+        "case": "case-USK24100226",
+        "pages": 76,
+        "views": 76,
+        "annotations": 2,
+        "supported": 0,
+        "ambiguous": 2,
+        "observed": 0,
+        "refused": 0,
+        "comparisons": 0,
+        "equal": 0,
+        "different": 0,
+        "findings": 0,
+        "index_wall_s": 8.8,
+        "detect_wall_s": 0.09,
+        "stages": {
+          "admission_refused": 2,
+          "cross_view_not_applicable_no_semantic_subject": 2,
+          "physical_withheld_no_valid_scale": 2,
+          "refusal_view_membership_or_view_scale_not_qualified": 2,
+          "stage_B": 2
+        },
+        "stage_d_audit": {
+          "stage_d_rows": 0,
+          "stage_d_source_consistent": 0,
+          "stage_d_anchor_mismatch": 0,
+          "stage_d_reconstruction_failed": 0
+        }
+      }
+    ]
+  },
+  "versions": {
+    "dimension_annotation": "2.12.0",
+    "subject_binding": "1.1.0",
+    "evidence_stage": "1.1.0",
+    "index_rule": "2.9.8",
+    "contract": "1.34.0",
+    "schema": 18
+  },
+  "stage_d_validation": {
+    "baseline_g4c_stage_d_rows": 82,
+    "g4d_stage_d_or_higher_rows": 82,
+    "g4d_stage_d_rows": 80,
+    "g4d_stage_e_rows": 2,
+    "source_consistent": 82,
+    "baseline_anchor_mismatch_found": 6,
+    "remaining_anchor_mismatch": 0,
+    "reconstruction_failed": 0,
+    "correction": "termination selection now ranks an extension line by the distance of its own constant coordinate from the recorded boundary before the old centre/length tie-break. The six plumbing rows whose second termination was a long crossing line 2.8-2.9 pt away now use the short witness line at the boundary. The stage-D evidence layer also fails closed when the two termination anchors do not bound the recorded span.",
+    "manual_review": "All 82 stage-D-or-higher rows were source-audited by reconstruction and anchor checks. The F.2/F.3 detail page, the B1 034 framing page, the plumbing plan overview and the F.3 crop were visually inspected. The remaining rows were not each visually reviewed, so they are not reported as manually verified."
+  },
+  "stage_e": {
+    "admitted_rows": [
+      {
+        "annotation_key": "7769b1b18f3ac4b512445730079b6bd96cff58151448758a2b924a790ea942ef",
+        "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+        "page_index": 3,
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "printed_value_mm": 90.0,
+        "printed_text": "90",
+        "drawn_span_pt": 25.56,
+        "declared_scale_denominator": 10,
+        "scale_error": 0.0018887931917919648,
+        "boundary_basis": "dimension_line_stroke",
+        "direction": "H",
+        "raw_label": "Flatstál t=6mm",
+        "designation_kind": "material_thickness_designation",
+        "semantic_category": "leader_bound_component_extent",
+        "property": "component_extent_along_annotation_axis",
+        "identity_scope": "view_component_designation",
+        "identity_key": "0cb9f152969101f13e0606e8",
+        "subject_identifier": "COMPONENT:dddd235a235e5669ddfe35ae:FLATSTÁLT=6MM",
+        "value_independent": true,
+        "leader": {
+          "component_tolerance_pt": 6.338,
+          "end": [
+            648.66,
+            455.94
+          ],
+          "end_gap_pt": 4.058,
+          "label_gap_pt": 9.507,
+          "length_pt": 23.443,
+          "segments": [
+            {
+              "item": 0,
+              "k": "s",
+              "layer": "",
+              "path": 2632,
+              "seqno": 2676,
+              "style": "solid",
+              "w": 0.54,
+              "x0": 648.66,
+              "x1": 639.84,
+              "y0": 455.9399,
+              "y1": 434.2199
+            }
+          ],
+          "start": [
+            639.84,
+            434.22
+          ]
+        },
+        "label_bbox_stored_frame": [
+          631.11,
+          377.07,
+          639.952,
+          429.24
+        ],
+        "component_footprint_stored_frame": [
+          650.28,
+          459.66,
+          706.98,
+          485.22
+        ],
+        "leader_end_gap_pt": 4.058,
+        "leader_tolerance_pt": 6.338,
+        "label_view_key": null,
+        "stage": "E",
+        "admission": "admitted",
+        "comparison_admitted": false,
+        "cross_view_status": "withheld_no_validated_view_relationship"
+      },
+      {
+        "annotation_key": "a7b3e06c0ca7ed7372165bc3a22d6e7a2f7a8c1930b9511face2d3a694f5afd4",
+        "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+        "page_index": 3,
+        "view_key": "dddd235a235e5669ddfe35ae",
+        "printed_value_mm": 200.0,
+        "printed_text": "200",
+        "drawn_span_pt": 56.7,
+        "declared_scale_denominator": 10,
+        "scale_error": 0.00012521531846786615,
+        "boundary_basis": "dimension_line_stroke",
+        "direction": "V",
+        "raw_label": "Flatstál t=6mm",
+        "designation_kind": "material_thickness_designation",
+        "semantic_category": "leader_bound_component_extent",
+        "property": "component_extent_along_annotation_axis",
+        "identity_scope": "view_component_designation",
+        "identity_key": "a395ada39ca2d40ff1edc3b5",
+        "subject_identifier": "COMPONENT:dddd235a235e5669ddfe35ae:FLATSTÁLT=6MM",
+        "value_independent": true,
+        "leader": {
+          "component_tolerance_pt": 6.338,
+          "end": [
+            648.66,
+            455.94
+          ],
+          "end_gap_pt": 4.058,
+          "label_gap_pt": 9.507,
+          "length_pt": 23.443,
+          "segments": [
+            {
+              "item": 0,
+              "k": "s",
+              "layer": "",
+              "path": 2632,
+              "seqno": 2676,
+              "style": "solid",
+              "w": 0.54,
+              "x0": 648.66,
+              "x1": 639.84,
+              "y0": 455.9399,
+              "y1": 434.2199
+            }
+          ],
+          "start": [
+            639.84,
+            434.22
+          ]
+        },
+        "label_bbox_stored_frame": [
+          631.11,
+          377.07,
+          639.952,
+          429.24
+        ],
+        "component_footprint_stored_frame": [
+          650.28,
+          459.66,
+          706.98,
+          485.22
+        ],
+        "leader_end_gap_pt": 4.058,
+        "leader_tolerance_pt": 6.338,
+        "label_view_key": null,
+        "stage": "E",
+        "admission": "admitted",
+        "comparison_admitted": false,
+        "cross_view_status": "withheld_no_validated_view_relationship"
+      }
+    ],
+    "admitted_count": 2,
+    "distinct_identity_keys": [
+      "0cb9f152969101f13e0606e8",
+      "a395ada39ca2d40ff1edc3b5"
+    ],
+    "families": [
+      "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04"
+    ],
+    "positive_summary": "Two dimensions (90 mm and 200 mm) of one steel detail's 200 x 90 mm component are bound to the explicit printed designation 'Flatstál t=6mm' through a real native leader. The 90 mm and 200 mm readings are different extents of the same type-level component, with different engineering directions and different semantic identity keys."
+  },
+  "stage_e_refusals": {
+    "rows": [
+      {
+        "annotation_key": "231abc0913fadb63a3b6d16bf8fa0b7f6d1849c0301d682549dbb0e10effed3b",
+        "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+        "page_index": 3,
+        "printed_value_mm": 90.0,
+        "status": "D",
+        "refusal_status": "ambiguous",
+        "marks": [
+          "FLATSTÁL T=6MM",
+          "RHS 70×70×4"
+        ],
+        "candidate_count": 2,
+        "footprint_stored_frame": [
+          454.62,
+          464.4,
+          480.12,
+          505.5
+        ],
+        "reason": "more than one different printed component designation is connected by a native leader to this measured footprint; the nearest label is not promoted to engineering identity"
+      },
+      {
+        "annotation_key": "e465b2a4ae52b4edaa3d56b55bc3727227db093a32fb65686d060674e4bb490b",
+        "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+        "page_index": 3,
+        "printed_value_mm": 145.0,
+        "status": "D",
+        "refusal_status": "ambiguous",
+        "marks": [
+          "FLATSTÁL T=6MM",
+          "RHS 70×70×4"
+        ],
+        "candidate_count": 2,
+        "footprint_stored_frame": [
+          454.62,
+          464.4,
+          480.12,
+          505.5
+        ],
+        "reason": "more than one different printed component designation is connected by a native leader to this measured footprint; the nearest label is not promoted to engineering identity"
+      }
+    ],
+    "count": 2,
+    "summary": "The second detail (F.2) carries two different leader-connected designations (Flatstál t=6mm and RHS 70x70x4) reaching the same measured footprint. The rule refuses the nearest-wins choice and withholds stage E. The RHS leader in F.3 crosses the plate to the tube behind it; it is refused by the crossing check."
+  },
+  "stage_f": {
+    "status": "not_established",
+    "admitted_correspondences": 0,
+    "new_comparisons": 0,
+    "reason": "No independent cross-view relationship is established for the admitted stage-E subject. The run persists no printed section/detail reference or view-reference relationship, and the other detail that carries the same material label is ambiguous and has different face dimensions. Equal values and shared labels were not treated as correspondence.",
+    "missing_evidence": [
+      "a validated printed section/detail callout from a source view to the detail that carries the same component",
+      "and a dimension of that same component in the source view, or a second independently admitted value-independent subject in the target view",
+      "with compatible property type, direction and independent local scale authority"
+    ]
+  },
+  "comparisons": {
+    "new_comparisons": 0,
+    "baseline_g4a_1445_equality_still_supported": true,
+    "baseline_comparisons_total": 1,
+    "baseline_equal": 1,
+    "baseline_different": 0,
+    "findings": 0,
+    "note": "The single real-corpus comparison remains the G4A duplicate-submission 1445 mm equality. No stage-E subject was converted into a comparison."
+  },
+  "native_app": {
+    "target": "actual source Tauri/WebView2 app; the first session used the embedded custom-protocol bundle and the final DB verification used the source Vite dev frontend in the same Tauri window",
+    "isolation": "BIM_APP_ROOT and BIM_ENGINE_DATA_ROOT under %TEMP%\\kilo\\g4d-app; WEBVIEW2_USER_DATA_FOLDER isolated; the CDP target was the Tauri application window, not a user browser (embedded session: http://tauri.localhost/; final source-frontend session: http://127.0.0.1:1420/)",
+    "verified": [
+      "the project loaded from the isolated registry and showed the saved 20-page / 4-file run",
+      "Results dimension evidence loaded 248 rows, 43 supported",
+      "the 90 mm row opened with Sönnunarstig E, Skilgreint efni 'COMPONENT:...:FLATSTÁLT=6MM (leader_bound_component_extent)' and Staða efnis 'Skilgreint'",
+      "the final 90 mm evidence showed direction H (engineering direction) and identity key 0cb9f152969101f13e0606e8",
+      "the semantic subject row showed Sýnartenging / Ekki staðfest (stage-F withholding is visible in Results)",
+      "the 200 mm row opened with the same identifier and stage E; the two identity keys are distinct",
+      "the marked PDF pane showed the recorded source file and page",
+      "Results reported 0 comparisons and 0 findings for this family"
+    ],
+    "not_verified": [
+      "installed/frozen GUI",
+      "native Save As",
+      "any provider, OCR or VLM path"
+    ]
+  },
+  "verification": {
+    "python_isolated_suite": {
+      "files": 251,
+      "passed": 3000,
+      "skipped": 9,
+      "failed": 3,
+      "crashed_files": [],
+      "timed_out_files": [],
+      "seconds": 1231.6,
+      "known_baseline_failures": [
+        "tests/test_detection.py: the pre-existing run_liveness.py socket audit failure",
+        "tests/test_real_drawing_verkis_regression.py: two pre-existing OCR title-block identity failures"
+      ],
+      "claim": "fresh-process per-file coverage only; this is not a single-process full-suite pass and does not prove long-lived native-process safety"
+    },
+    "rust": "173 unit + 3 integration tests passed, 1 ignored",
+    "desktop": "typecheck, 146/146 layout checks, analysis status, analysis copy and assistant context contracts passed",
+    "packaging": "workspace_paths, release_publish, qualification and toolchain guard scripts passed"
+  },
+  "limitations": [
+    "The semantic interpretation is source-grounded and visually checked by the implementer, but it is not independently human-reviewed.",
+    "The leader-connected label lies in the detail's parts-list area, so its own view membership is None; the native leader, not the label's view region, is the binding evidence.",
+    "Only one real family produced stage-E subjects. The other families either have no stage-D span or no readable/leader-connected component designation.",
+    "Stage F is withheld; no cross-view correspondence or comparison is claimed.",
+    "The installed 0.9.5 application, MAIN data, the USB and the technical-drafter pilot are untouched."
+  ]
+}

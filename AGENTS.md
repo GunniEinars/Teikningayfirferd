@@ -1792,6 +1792,49 @@ and `snapshots/generalization_4c/`. Do not infer semantic engineering identity o
 cross-view subject identity from equal values, and do not begin a later slice
 automatically.
 
+**GENERALIZATION-4D (2026-11-07) is implemented in source, uncommitted, unreleased
+and not independently reviewed.** It adds exactly one bounded value-independent
+stage-E rule and corrects the reproduced stage-D termination-evidence defect,
+without a new parser, semantic database, comparator, evidence store, schema,
+provider, OCR/VLM, scheduler, bridge/installer or installed-data path. A dimension
+may bind to a component only when (a) it is already a qualified stage-D span with
+a closed native footprint whose opposite edges are the measured boundaries, (b) a
+native non-title-block label is an explicit dimension-bearing designation — a
+standard profile size (`RHS 70x70x4`, `UNP 160`) or a material/thickness
+declaration (`Flatstál t=6mm`) — (c) a real native solid leader reaches that exact
+footprint boundary within drafting tolerance, and (d) the leader does not cross
+through the footprint to a component behind it. Two different designations
+reaching one footprint are an explicit ambiguity, never nearest-wins. The raw
+label is preserved separately; identity is `COMPONENT:<view>:<LABEL>` with scope
+`view_component_designation`, type-level within one view, property
+`component_extent_along_annotation_axis`, and direction is part of the identity
+key. `comparison_eligible`/`comparison_admitted` remain false. Stage F is
+prepared but **not admitted**: a stage-E subject carries
+`cross_view_correspondence.status=withheld_no_validated_view_relationship`; a
+shared label or equal value is never correspondence. The termination fix ranks an
+extension line by its own anchor coordinate before the old centre/length
+tie-break; the evidence layer fails closed with
+`recorded_terminations_do_not_bound_the_recorded_span` when the anchors do not
+bound the recorded span. Real corpus (19 families, 469 pages, 2,453 annotations):
+82 stage-D-or-higher rows (80 D + **2 E**), 82/82 source-consistent after the fix,
+0 remaining anchor mismatches, 2 real stage-E rows on one F.3 steel plate
+(90 mm and 200 mm face extents), 2 explicit F.2 competing-designation refusals, 0
+new comparisons and 0 findings; the G4A 1445 equality is preserved. Stage F is
+**not established** (0 correspondences) and cross-family transfer is **not
+proven**; only one real family contains the full evidence chain. The actual source
+Tauri/WebView2 app was exercised against isolated roots and displayed stage E and
+the semantic subject; installed/frozen GUI and native Save As were not verified.
+`DIMENSION_ANNOTATION_VERSION` 2.12.0, `SUBJECT_BINDING_VERSION` 1.1.0,
+`EVIDENCE_STAGE_VERSION` 1.1.0, `INDEX_RULE_VERSION` 2.9.8 (mutable Phase 5H/5I
+registry re-baselined), contract 1.34.0 and schema v18. Isolated per-file Python
+suite 251 files / 3,000 passed / 9 skipped / 3 known baseline failures (the two
+OCR title-block identity failures and `run_liveness.py: socket`), 0 crashes and 0
+timeouts. See `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md`,
+`GENERALIZATION_4D_GROUND_TRUTH.json`,
+`GENERALIZATION_4D_SEMANTIC_EVIDENCE.json` and `snapshots/generalization_4d/`.
+Do not convert a stage-E subject into a comparison, do not infer stage F from a
+shared label or equal value, and do not begin a later slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

@@ -142,7 +142,7 @@ __all__ = [
 #: unambiguously to that view; the previous proximity refusal is retained when
 #: the geometry competes between views. Generic geometry stays a
 #: ``generic_geometric_span`` and never becomes a wall/beam/column/opening label.
-DIMENSION_ANNOTATION_VERSION = "2.11.0"
+DIMENSION_ANNOTATION_VERSION = "2.12.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -267,6 +267,49 @@ PROPERTY_MEMBER_TRANSVERSE_EXTENT = "member_transverse_extent"
 #: closed footprint of the element itself; a section view's overall height and a
 #: pad's plan extent must never be compared as one property.
 PROPERTY_VIEW_OVERALL_EXTENT = "view_overall_extent"
+#: GENERALIZATION-4D — the face/extent extent of a component named by an
+#: explicit printed designation whose own native leader reaches the closed
+#: footprint this dimension measures. It is deliberately a distinct property
+#: from ``marked_element_extent`` (a type mark inside a pad) and from
+#: ``member_transverse_extent`` (a profile printed alongside an elongated
+#: member), so these three subject surfaces can never be compared as one.
+PROPERTY_COMPONENT_EXTENT = "component_extent_along_annotation_axis"
+ASSOCIATION_KIND_LEADER_COMPONENT = "leader_bound_component_designation"
+
+#: A printed component designation is one of:
+#:
+#: * an explicit structural profile size (``RHS 70x70x4``, ``UNP 160``);
+#: * an explicit material/thickness declaration (``Flatstál t=6mm``).
+#:
+#: The spelling of the material word is not interpreted. What is required is the
+#: explicit dimension-bearing designation; arbitrary alphanumeric text, a
+#: dimension value, a view heading and a free-prose note never match.
+_LEADER_PROFILE_SIZE_RE = re.compile(
+    r"^(?:HEB|HEA|HEM|IPE|IPN|UPN|UNP|SHS|RHS|CHS)\s*\d+(?:[.,]\d+)?"
+    r"(?:\s*[x\u00d7]\s*\d+(?:[.,]\d+)?){0,3}$",
+    re.IGNORECASE,
+)
+_LEADER_MATERIAL_THICKNESS_RE = re.compile(
+    r"^[A-Za-z\u00c0-\u024f]{3,}\s+t\s*=\s*\d+(?:[.,]\d+)?\s*(?:mm)?$",
+    re.IGNORECASE,
+)
+#: The leader endpoint must reach the measured component boundary. This is a
+#: drafting tolerance, not a proximity admission: the label must already be
+#: connected by a native stroke to this exact footprint.
+_LEADER_COMPONENT_MIN_TOL_PT = 4.0
+_LEADER_COMPONENT_TOL_FACTOR = 0.8
+#: The leader stroke must start at the printed label.
+_LEADER_LABEL_MIN_GAP_PT = 6.0
+_LEADER_LABEL_GAP_FACTOR = 1.2
+_LEADER_MAX_SEGMENTS = 4
+_LEADER_MAX_PATH_PT = 400.0
+#: A leader-connected label is local to the detail it annotates. This bound is a
+#: performance guard on the spatial query, not a semantic admission: a label
+#: farther than this from the measured footprint is not a plausible leader
+#: target for this dimension and is skipped before any stroke search.
+_LEADER_MAX_LABEL_DISTANCE_PT = 160.0
+#: A leader is a thin annotation stroke, never a thick object outline.
+_LEADER_MAX_WIDTH_PT = 1.2
 ASSOCIATION_KIND_MEMBER_PROFILE = "member_profile_designation"
 
 STATUS_SUPPORTED = "supported"
@@ -1280,6 +1323,373 @@ def _bbox_gap(
 _VIEW_HEADING_MAX_GAP_PT = 260.0
 
 
+def _component_designation_kind(text: str | None) -> str | None:
+    """Classify an explicit dimension-bearing component designation.
+
+    This is a *grammar* check, not a project vocabulary. It accepts a standard
+    structural profile size and an explicit material-thickness declaration. The
+    raw printed label is always preserved separately; the interpretation never
+    invents a wall/beam/column category from the spelling.
+    """
+    value = " ".join((text or "").split())
+    if not value or len(value) > 48:
+        return None
+    if _LEADER_PROFILE_SIZE_RE.fullmatch(value):
+        return "structural_profile_size"
+    if _LEADER_MATERIAL_THICKNESS_RE.fullmatch(value):
+        return "material_thickness_designation"
+    return None
+
+
+def _component_label_candidates(
+    spans: Sequence["_TextSpan"],
+    *,
+    page_width: float,
+    page_height: float,
+    frame: PageCoordinateFrame | None = None,
+) -> list["_TextSpan"]:
+    """Standalone printed component designations eligible for a leader binding."""
+    labels: list["_TextSpan"] = []
+    for span in spans:
+        if span.evidence_origin != "native":
+            continue
+        if not (
+            NATIVE_ANNOTATION_MIN_SIZE_PT
+            <= span.size
+            <= NATIVE_ANNOTATION_MAX_SIZE_PT
+        ):
+            continue
+        if span.orientation is None or _in_titleblock(
+            span, page_width, page_height, frame
+        ):
+            continue
+        if _component_designation_kind(span.text) is None:
+            continue
+        compact = re.sub(r"\s+", "", (span.text or "").strip().upper())
+        if _VIEW_LABEL_WORD_RE.fullmatch(compact) or _VIEW_WORD_RE.fullmatch(compact):
+            continue
+        labels.append(span)
+    return labels
+
+
+def _point_rect_gap(x: float, y: float, rect: Sequence[float]) -> float:
+    x0, y0, x1, y1 = (float(value) for value in rect)
+    dx = max(0.0, max(x0, x) - min(x1, x))
+    dy = max(0.0, max(y0, y) - min(y1, y))
+    return math.hypot(dx, dy)
+
+
+def _segment_on_rect_edge(
+    segment: Segment, rect: Sequence[float], *, tolerance: float = 0.6
+) -> bool:
+    """True when a stroke is one of the four sides of the measured footprint."""
+    x0, y0, x1, y1 = (float(value) for value in rect)
+    if segment.horizontal:
+        if abs(segment.y0 - y0) > tolerance and abs(segment.y0 - y1) > tolerance:
+            return False
+        return (
+            min(segment.x0, segment.x1) >= x0 - tolerance
+            and max(segment.x0, segment.x1) <= x1 + tolerance
+        )
+    if segment.vertical:
+        if abs(segment.x0 - x0) > tolerance and abs(segment.x0 - x1) > tolerance:
+            return False
+        return (
+            min(segment.y0, segment.y1) >= y0 - tolerance
+            and max(segment.y0, segment.y1) <= y1 + tolerance
+        )
+    return False
+
+
+def _segment_enters_open_rect(
+    segment: Segment, rect: Sequence[float], *, shrink: float = 0.8
+) -> bool:
+    """True when any part of the stroke lies strictly inside the footprint.
+
+    A leader that merely reaches the boundary is not a crossing. A leader that
+    continues through the footprint to a component behind it is a crossing and
+    must never designate the footprint it crossed.
+    """
+    x0, y0, x1, y1 = (float(value) for value in rect)
+    left, top, right, bottom = x0 + shrink, y0 + shrink, x1 - shrink, y1 - shrink
+    if left >= right or top >= bottom:
+        return False
+    dx = segment.x1 - segment.x0
+    dy = segment.y1 - segment.y0
+    t0, t1 = 0.0, 1.0
+    for p, q in (
+        (-dx, segment.x0 - left),
+        (dx, right - segment.x0),
+        (-dy, segment.y0 - top),
+        (dy, bottom - segment.y0),
+    ):
+        if abs(p) < 1e-12:
+            if q < 0.0:
+                return False
+            continue
+        r = q / p
+        if p < 0.0:
+            if r > t1:
+                return False
+            if r > t0:
+                t0 = r
+        else:
+            if r < t0:
+                return False
+            if r < t1:
+                t1 = r
+    return t0 < t1 - 1e-9
+
+
+def _leader_path_to_footprint(
+    index: SpatialIndex,
+    label: "_TextSpan",
+    footprint: Sequence[float],
+    *,
+    label_gap: float,
+    component_tol: float,
+    dimension_line: float | None,
+    orientation: str,
+) -> dict[str, Any] | None:
+    """Find a native stroke path from the printed label to the footprint boundary.
+
+    The path must begin at the label, must not run along the measured footprint's
+    own sides, must not be the dimension line, and must not cross through the
+    footprint to another component. Only a stroke that reaches this exact
+    footprint boundary is admitted.
+    """
+    from collections import deque
+
+    x0, y0, x1, y1 = (float(value) for value in footprint)
+    search = (
+        min(label.bbox[0], x0) - 80.0,
+        min(label.bbox[1], y0) - 80.0,
+        max(label.bbox[2], x1) + 80.0,
+        max(label.bbox[3], y1) + 80.0,
+    )
+    plausible: list[Segment] = []
+    for segment in index.near_box(search, radius=0.0):
+        if segment.kind not in {"s", "d"} or segment.style != "solid":
+            continue
+        if segment.width > _LEADER_MAX_WIDTH_PT:
+            continue
+        if not (2.0 <= segment.length <= _LEADER_MAX_PATH_PT):
+            continue
+        if _segment_on_rect_edge(segment, footprint):
+            continue
+        if dimension_line is not None:
+            if orientation == "H" and segment.horizontal:
+                if abs(segment.y0 - dimension_line) <= 0.5:
+                    continue
+            if orientation == "V" and segment.vertical:
+                if abs(segment.x0 - dimension_line) <= 0.5:
+                    continue
+        plausible.append(segment)
+    if not plausible:
+        return None
+
+    def _key(point: tuple[float, float]) -> tuple[float, float]:
+        return (round(point[0] * 2.0) / 2.0, round(point[1] * 2.0) / 2.0)
+
+    endpoint_map: dict[tuple[float, float], list[tuple[Segment, tuple[float, float]]]] = {}
+    for segment in plausible:
+        for a, b in (
+            ((segment.x0, segment.y0), (segment.x1, segment.y1)),
+            ((segment.x1, segment.y1), (segment.x0, segment.y0)),
+        ):
+            endpoint_map.setdefault(_key(a), []).append((segment, b))
+
+    queue: "deque[tuple[list[Segment], tuple[float, float], tuple[float, float], float]]" = deque()
+    for segment in plausible:
+        for start, end in (
+            ((segment.x0, segment.y0), (segment.x1, segment.y1)),
+            ((segment.x1, segment.y1), (segment.x0, segment.y0)),
+        ):
+            if _point_rect_gap(start[0], start[1], label.bbox) <= label_gap:
+                queue.append(([segment], start, end, segment.length))
+
+    seen: set[tuple[int, tuple[float, float]]] = set()
+    while queue:
+        path, start, end, length = queue.popleft()
+        if len(path) > _LEADER_MAX_SEGMENTS or length > _LEADER_MAX_PATH_PT:
+            continue
+        state = (id(path[-1]), _key(end))
+        if state in seen:
+            continue
+        seen.add(state)
+        end_gap = _point_rect_gap(end[0], end[1], footprint)
+        on_boundary = not (
+            x0 + 0.5 < end[0] < x1 - 0.5 and y0 + 0.5 < end[1] < y1 - 0.5
+        )
+        crosses = any(
+            _segment_enters_open_rect(segment, footprint) for segment in path
+        )
+        if end_gap <= component_tol and on_boundary and not crosses:
+            return {
+                "segments": [segment.to_dict() for segment in path],
+                "start": [round(start[0], 3), round(start[1], 3)],
+                "end": [round(end[0], 3), round(end[1], 3)],
+                "length_pt": round(length, 3),
+                "end_gap_pt": round(end_gap, 3),
+                "component_tolerance_pt": round(component_tol, 3),
+                "label_gap_pt": round(label_gap, 3),
+            }
+        for next_segment, other in endpoint_map.get(_key(end), ()):
+            if any(next_segment is used for used in path):
+                continue
+            queue.append((path + [next_segment], start, other, length + next_segment.length))
+    return None
+
+
+def _leader_component_association(
+    candidate: "_LineCandidate",
+    span: "_TextSpan",
+    labels: Sequence["_TextSpan"],
+    *,
+    footprint: Sequence[float] | None,
+    index: SpatialIndex,
+    view_detection: DrawingViewDetection | None,
+    view_key: str | None,
+    page_area: float,
+    display_orientation: str | None = None,
+) -> dict[str, Any] | None:
+    """Bind a dimension to the component named by a leader-connected designation.
+
+    The printed value is not an argument to this function. The subject is chosen
+    only from: an explicit printed designation grammar, a real native leader
+    stroke from that label, the exact closed footprint already associated with
+    the dimension, and the requirement that the dimension measures one of that
+    footprint's own principal extents.
+
+    A leader that crosses the footprint to a component behind it is refused, and
+    two different designations that both reach the footprint are an explicit
+    ambiguity rather than a nearest-wins choice.
+    """
+    if not footprint or span.evidence_origin != "native":
+        return None
+    if candidate.orientation not in {"H", "V"}:
+        return None
+    x0, y0, x1, y1 = (float(value) for value in footprint)
+    width, height = x1 - x0, y1 - y0
+    if width <= 0.0 or height <= 0.0:
+        return None
+    if width * height > 0.25 * max(page_area, 1.0):
+        return None
+    low, high = sorted((candidate.boundary0, candidate.boundary1))
+    if candidate.orientation == "H":
+        if abs(low - x0) > 1.0 or abs(high - x1) > 1.0:
+            return None
+    else:
+        if abs(low - y0) > 1.0 or abs(high - y1) > 1.0:
+            return None
+
+    candidates: list[tuple[dict[str, Any], "_TextSpan", str | None]] = []
+    for label in labels:
+        if label.evidence_origin != "native" or label.orientation is None:
+            continue
+        if _inside_footprint(label.cx, label.cy, footprint, tolerance=2.0):
+            continue
+        if _bbox_gap(label.bbox, footprint) > _LEADER_MAX_LABEL_DISTANCE_PT:
+            continue
+        label_view = (
+            view_detection.assignment_for(label.bbox).view_key
+            if view_detection is not None
+            else None
+        )
+        if view_key and label_view and label_view != view_key:
+            continue
+        label_gap = max(
+            _LEADER_LABEL_MIN_GAP_PT,
+            _LEADER_LABEL_GAP_FACTOR * max(label.size, 1.0),
+        )
+        component_tol = max(
+            _LEADER_COMPONENT_MIN_TOL_PT,
+            _LEADER_COMPONENT_TOL_FACTOR * max(label.size, 1.0),
+        )
+        path = _leader_path_to_footprint(
+            index,
+            label,
+            footprint,
+            label_gap=label_gap,
+            component_tol=component_tol,
+            dimension_line=candidate.line,
+            orientation=candidate.orientation,
+        )
+        if path is None:
+            continue
+        candidates.append((path, label, label_view))
+    if not candidates:
+        return None
+
+    normalized = {
+        re.sub(r"\s+", " ", (label.text or "").strip().upper())
+        for _path, label, _view in candidates
+    }
+    if len(normalized) > 1:
+        return {
+            "status": "ambiguous",
+            "kind": ASSOCIATION_KIND_LEADER_COMPONENT,
+            "marks": sorted(normalized),
+            "mark_bboxes": [
+                [round(value, 3) for value in label.bbox]
+                for _path, label, _view in candidates
+            ],
+            "footprint": [round(value, 3) for value in footprint],
+            "candidates": [
+                {
+                    "raw_label": label.text,
+                    "mark_bbox": [round(value, 3) for value in label.bbox],
+                    "leader_end": path["end"],
+                    "leader_end_gap_pt": path["end_gap_pt"],
+                }
+                for path, label, _view in candidates
+            ],
+            "candidate_count": len(candidates),
+            "reason": (
+                "more than one different printed component designation is "
+                "connected by a native leader to this measured footprint; the "
+                "nearest label is not promoted to engineering identity"
+            ),
+        }
+
+    candidates.sort(key=lambda item: (item[0]["length_pt"], item[1].text or ""))
+    path, label, label_view = candidates[0]
+    compact = re.sub(r"\s+", "", (label.text or "").strip().upper())
+    scope_key = view_key or "page"
+    kind = _component_designation_kind(label.text) or "component_designation"
+    return {
+        "status": "associated",
+        "kind": ASSOCIATION_KIND_LEADER_COMPONENT,
+        "mark": re.sub(r"\s+", " ", (label.text or "").strip().upper()),
+        "raw_label": label.text,
+        "designation_kind": kind,
+        "mark_bbox": [round(value, 3) for value in label.bbox],
+        "footprint": [round(value, 3) for value in footprint],
+        "leader": path,
+        "label_view_key": label_view,
+        "distance_pt": path["end_gap_pt"],
+        "tolerance_pt": path["component_tolerance_pt"],
+        "direction": display_orientation or candidate.orientation,
+        "subject_identifier": f"COMPONENT:{scope_key}:{compact}",
+        "identity_scope": "view_component_designation",
+        "property_name": PROPERTY_COMPONENT_EXTENT,
+        "comparison_eligible": False,
+        "reason": (
+            "an explicit printed component designation is connected by a real "
+            "native leader to the closed footprint whose own extent this "
+            "admitted dimension measures; the printed value did not select or "
+            "rank the label, the leader or the footprint. This is a type-level "
+            "advisory identity within one view, not proof of a physical instance"
+        ),
+    }
+
+
+#: A section/detail title is printed below its own view. The overall dimension
+#: normally sits immediately above the title; this bound stops a title from
+#: borrowing a dimension from a neighbouring view.
+_VIEW_HEADING_MAX_GAP_PT = 260.0
+
+
 def _view_heading_mark(heading: str | None) -> str | None:
     """The element mark at the start of a printed view title, if present.
 
@@ -1482,13 +1892,29 @@ def _termination(
                 candidates.append(_Termination("extension_line", segment))
     if not candidates:
         return None
-    candidates.sort(
-        key=lambda item: (
+
+    def _rank(item: _Termination) -> tuple[int, float, float, float]:
+        # GENERALIZATION-4D: an extension line is an extension line because its
+        # own constant coordinate is the boundary. Ranking by the distance from
+        # the segment's *centre* to the boundary let a long grid/extension line
+        # that crosses the dimension line 3 pt away win over the short witness
+        # line drawn at the recorded boundary. That made the persisted
+        # termination evidence disagree with the measured span on six real
+        # plumbing rows while the span itself was correct. Rank the anchor
+        # coordinate first; the old centre/length ranking stays as a
+        # deterministic tie-break.
+        anchor = _termination_anchor(item, orientation)
+        anchor_distance = (
+            abs(anchor - boundary) if anchor is not None else float("inf")
+        )
+        return (
             0 if item.kind == "extension_line" else 1,
+            round(anchor_distance, 3),
             abs(item.segment.cx - px) + abs(item.segment.cy - py),
             round(item.segment.length, 3),
         )
-    )
+
+    candidates.sort(key=_rank)
     return candidates[0]
 
 
@@ -2389,6 +2815,7 @@ def _subject_evidence_for(annotation: DimensionAnnotation) -> dict[str, Any]:
         mark_association=evidence.get("mark_association"),
         mark_refusal=evidence.get("mark_refusal"),
         member_profile_refusal=evidence.get("member_profile_refusal"),
+        leader_component_refusal=evidence.get("leader_component_refusal"),
         note_binding=annotation.note_binding,
         property_name=annotation.property_name,
         element_type=annotation.element_type,
@@ -2464,6 +2891,16 @@ def detect_dimension_annotations(
         _classify_view_label_roles(mark_labels, normalised)
         if page_role == "drawing"
         else {}
+    )
+    component_labels = (
+        _component_label_candidates(
+            normalised,
+            page_width=page_width,
+            page_height=page_height,
+            frame=frame,
+        )
+        if page_role == "drawing"
+        else []
     )
 
     printed_values = 0
@@ -2831,6 +3268,7 @@ def detect_dimension_annotations(
         mark_association = None
         mark_refusal = None
         member_profile_refusal = None
+        leader_component_refusal = None
         view_heading_candidate = None
         if (
             status == STATUS_SUPPORTED
@@ -2875,6 +3313,30 @@ def detect_dimension_annotations(
                 else:
                     mark_association = profile_association
             if mark_association is None and mark_refusal is None:
+                # GENERALIZATION-4D: the third explicit subject rule. A printed
+                # component designation (profile size or material/thickness
+                # declaration) connected by a real native leader to this exact
+                # closed footprint names the component whose extent the
+                # dimension measures. The printed value is not consulted.
+                leader_association = _leader_component_association(
+                    best,
+                    span,
+                    component_labels,
+                    footprint=footprint,
+                    index=index,
+                    view_detection=view_detection,
+                    view_key=assignment.view_key,
+                    page_area=page_width * page_height,
+                    display_orientation=display_orientation,
+                )
+                if (
+                    isinstance(leader_association, Mapping)
+                    and leader_association.get("status") == "ambiguous"
+                ):
+                    leader_component_refusal = dict(leader_association)
+                else:
+                    mark_association = leader_association
+            if mark_association is None and mark_refusal is None:
                 context = view_heading_contexts.get(
                     str(assignment.view_key or "")
                 )
@@ -2893,6 +3355,12 @@ def detect_dimension_annotations(
         if mark_association is not None:
             property_name = mark_association["property_name"]
             identity_scope = mark_association["identity_scope"]
+        leader_component_association = (
+            dict(mark_association)
+            if isinstance(mark_association, Mapping)
+            and mark_association.get("kind") == ASSOCIATION_KIND_LEADER_COMPONENT
+            else None
+        )
         association_status = (
             str(association.get("status"))
             if isinstance(association, Mapping)
@@ -2998,6 +3466,8 @@ def detect_dimension_annotations(
                 "mark_refusal": mark_refusal,
                 "view_heading_association": view_heading_candidate,
                 "member_profile_refusal": member_profile_refusal,
+                "leader_component_association": leader_component_association,
+                "leader_component_refusal": leader_component_refusal,
                 "geometry_version": geometry_version,
                 "line_segments": [segment.to_dict() for segment in best.line_segments],
                 "text_bbox": [round(value, 3) for value in span.bbox],
@@ -3371,7 +3841,7 @@ def detect_dimension_annotations(
     # depth of a square pad) are consistent readings of one extent and remain
     # separate same-direction observations. Different values mean the mark does
     # not name one extent; no comparison subject may be claimed.
-    mark_groups: dict[tuple[str, str], list[DimensionAnnotation]] = {}
+    mark_groups: dict[tuple[Any, ...], list[DimensionAnnotation]] = {}
     for annotation in annotations:
         payload = (
             annotation.evidence.get("mark_association")
@@ -3383,11 +3853,17 @@ def detect_dimension_annotations(
             and isinstance(payload, Mapping)
             and payload.get("status") == "associated"
         ):
-            mark_groups.setdefault(
-                (annotation.page_uid, str(payload.get("mark") or "")),
-                [],
-            ).append(annotation)
-    for (_page, mark), group in mark_groups.items():
+            mark = str(payload.get("mark") or "")
+            key: tuple[Any, ...] = (annotation.page_uid, mark)
+            if str(payload.get("kind") or "") == ASSOCIATION_KIND_LEADER_COMPONENT:
+                # A leader-bound component designation names one component; its
+                # width and length are different extents, not conflicting
+                # readings of one extent. The same designation with two
+                # different values *in the same direction* is still ambiguous.
+                key = (annotation.page_uid, mark, str(payload.get("direction") or ""))
+            mark_groups.setdefault(key, []).append(annotation)
+    for key, group in mark_groups.items():
+        mark = str(key[1])
         if len(group) <= 1:
             continue
         values = {round(float(item.printed_value), 6) for item in group}

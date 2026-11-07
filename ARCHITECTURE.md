@@ -327,6 +327,41 @@ dimension geometrically measures*, independently of the printed value:
 See `GENERALIZATION_4C_SUBJECT_BINDING_ACCEPTANCE.md` and
 `GENERALIZATION_4C_SUBJECT_EVIDENCE.json`.
 
+### 2f. GENERALIZATION-4D leader-connected component semantics (2026-11-07)
+
+G4D extends the stage-D geometric span with one explicit, value-independent
+stage-E rule, without a new parser, semantic database or comparator:
+
+- A printed label is eligible only when it is an explicit dimension-bearing
+  designation: a standard structural profile size (`RHS 70x70x4`, `UNP 160`) or
+  a material/thickness declaration (`Flatstál t=6mm`). Arbitrary text, a
+  dimension value, a view heading and free prose never match.
+- The label must be connected by a real native solid leader to the **exact**
+  closed footprint that the stage-D dimension already measures. The leader must
+  not cross through the footprint to a component behind it. Two different
+  designations reaching one footprint are an explicit ambiguity, never a
+  nearest-wins choice. The 160 pt label-distance bound is a performance guard,
+  not a semantic admission.
+- The raw label is preserved; identity is `COMPONENT:<view>:<LABEL>` with scope
+  `view_component_designation`, type-level within one view. The property is
+  `component_extent_along_annotation_axis`; direction is part of the identity
+  key. `comparison_eligible` and `comparison_admitted` remain false.
+- The evidence layer also requires both termination anchors to bound the
+  recorded stage-D span (1.0 pt) and fails closed with
+  `recorded_terminations_do_not_bound_the_recorded_span`. Termination selection
+  ranks an extension line by its own anchor coordinate before the old
+  centre/length tie-break.
+- Stage F is prepared but not admitted: a stage-E subject carries
+  `cross_view_correspondence.status=withheld_no_validated_view_relationship`
+  with the missing independent evidence. A shared label or equal value is never
+  correspondence. The G4A duplicate-submission comparison path is unchanged.
+- `DIMENSION_ANNOTATION_VERSION` 2.12.0, `SUBJECT_BINDING_VERSION` 1.1.0,
+  `EVIDENCE_STAGE_VERSION` 1.1.0, `INDEX_RULE_VERSION` 2.9.8; schema v18 and
+  contract 1.34.0 unchanged. The mutable Phase 5H/5I registry was re-baselined.
+
+See `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md` and
+`GENERALIZATION_4D_SEMANTIC_EVIDENCE.json`.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

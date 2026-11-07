@@ -2954,10 +2954,63 @@ function dimensionKindLabel(kind: string): string {
   }
 }
 
+function dimensionCrossViewStatus(item: DimensionAnnotationRecord): string | null {
+  const evidence = item.evidence;
+  const payload =
+    evidence && typeof evidence["geometric_subject"] === "object"
+      ? (evidence["geometric_subject"] as Record<string, unknown>)
+      : null;
+  const cross =
+    payload && typeof payload["cross_view_correspondence"] === "object"
+      ? (payload["cross_view_correspondence"] as Record<string, unknown>)
+      : null;
+  if (!cross) return null;
+  return cross["correspondence_admitted"] === true
+    ? t("results.dimension.crossViewAdmitted")
+    : t("results.dimension.crossViewWithheld");
+}
+
 function dimensionGroupKey(item: DimensionAnnotationRecord): string {
   const note = item.note_binding?.note_text;
   if (typeof note === "string" && note.trim()) return `note:${note}`;
   return `${dimensionStageLabel(item.stage)} \u00b7 ${dimensionStatusLabel(item.status)}`;
+}
+
+function dimensionSubjectEvidence(item: DimensionAnnotationRecord): {
+  stage: string | null;
+  semantic: Record<string, unknown> | null;
+  status: string;
+  label: string | null;
+} {
+  const evidence = item.evidence;
+  const payload =
+    evidence && typeof evidence["geometric_subject"] === "object"
+      ? (evidence["geometric_subject"] as Record<string, unknown>)
+      : null;
+  const semantic =
+    payload && typeof payload["semantic_subject"] === "object"
+      ? (payload["semantic_subject"] as Record<string, unknown>)
+      : null;
+  const stage =
+    payload && typeof payload["stage"] === "string"
+      ? (payload["stage"] as string)
+      : null;
+  const category =
+    semantic && typeof semantic["category"] === "string"
+      ? (semantic["category"] as string)
+      : null;
+  const identifier =
+    semantic && typeof semantic["identifier"] === "string"
+      ? (semantic["identifier"] as string)
+      : null;
+  return {
+    stage,
+    semantic,
+    status: semantic
+      ? t("results.dimension.semanticQualified")
+      : t("results.dimension.semanticWithheld"),
+    label: identifier ? `${identifier}${category ? ` (${category})` : ""}` : null,
+  };
 }
 
 function dimensionEvidenceSection(
@@ -3266,6 +3319,7 @@ function openDimensionAnnotationDetail(
           h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: "" })),
           h("pre", { class: "hint", text: JSON.stringify(value, null, 2) }),
         );
+  const subjectEvidence = dimensionSubjectEvidence(item);
   const body = h(
     "div",
     { class: "stack comparison-detail" },
@@ -3325,6 +3379,10 @@ function openDimensionAnnotationDetail(
       kv(t("results.dimension.property"), propertyLabel(item.property_name)),
       kv(t("results.dimension.elementType"), item.element_type ? elementTypeLabel(item.element_type) : null),
       kv(t("results.dimension.identityScope"), item.identity_scope ? identityScopeLabel(item.identity_scope) : null),
+      kv(t("results.dimension.evidenceStage"), subjectEvidence.stage),
+      kv(t("results.dimension.semanticSubject"), subjectEvidence.label),
+      kv(t("results.dimension.semanticStatus"), subjectEvidence.status),
+      kv(t("results.dimension.crossViewStatus"), dimensionCrossViewStatus(item)),
       kv(
         t("results.dimension.reason"),
         localizeDimensionReason(item.reason) ?? t("results.dimension.reasonFallback"),
@@ -3333,6 +3391,7 @@ function openDimensionAnnotationDetail(
     jsonBlock(technicalLabel(), { reason: item.reason, property_name: item.property_name }),
     jsonBlock(t("results.dimension.terminations"), item.termination),
     jsonBlock(t("results.dimension.association"), item.association),
+    jsonBlock(t("results.dimension.semanticEvidence"), subjectEvidence.semantic),
     jsonBlock(t("results.dimension.note"), item.note_binding),
     jsonBlock(t("results.dimension.alternatives"), item.alternatives),
     h("div", { class: "comparison-panes" }, host),

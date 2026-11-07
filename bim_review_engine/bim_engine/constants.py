@@ -137,7 +137,13 @@ SCHEMA_VERSION = 18
 # plus title-block-role OCR). The title-block prior set now covers both vertical
 # halves of the right edge so a rotated scan's title block is no longer supplied
 # only by body tiles.
-INDEX_RULE_VERSION = "2.9.7"
+# 2.9.8 re-queues pages for GENERALIZATION-4D: termination selection now ranks
+# an extension line by its own anchor coordinate (the measured boundary) before
+# the old centre/length tie-break, and the subject evidence layer adds the
+# bounded leader-connected component-designation rule. Existing indexes must
+# re-queue so persisted termination evidence and stage-E subjects are rebuilt
+# under the corrected rule. No schema, comparator, provider or OCR-model change.
+INDEX_RULE_VERSION = "2.9.8"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

@@ -4,6 +4,54 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## GENERALIZATION-4D - LEADER-CONNECTED COMPONENT SEMANTICS (2026-11-07, UNRELEASED)
+
+Record: `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md`; evidence:
+`GENERALIZATION_4D_GROUND_TRUTH.json`,
+`GENERALIZATION_4D_SEMANTIC_EVIDENCE.json`, `snapshots/generalization_4d/`.
+
+- Adds exactly one bounded, value-independent stage-E rule in
+  `dimension_annotations.py` / `dimension_subject_binding.py`: a dimension may
+  bind to a component when an explicit printed dimension-bearing designation
+  (a standard profile size or a material/thickness declaration) is connected by
+  a real native leader to the exact closed footprint whose extent the admitted
+  dimension measures. A leader that crosses the footprint to a component behind
+  it is refused; two different designations reaching one footprint are an
+  explicit ambiguity. The raw label is preserved separately; identity is
+  `COMPONENT:<view>:<LABEL>`, scope `view_component_designation`, property
+  `component_extent_along_annotation_axis`, direction included in the identity
+  key. `comparison_admitted` remains false.
+- Corrects the reproduced stage-D termination-evidence defect: termination
+  selection ranks an extension line by its own anchor coordinate before the old
+  centre/length tie-break, and the evidence layer now fails closed with
+  `recorded_terminations_do_not_bound_the_recorded_span` when the anchors do not
+  bound the recorded span. Six baseline plumbing rows were affected; all 82
+  stage-D-or-higher rows are source-consistent after the fix.
+- The review contract's semantic situation is unchanged; the DEV Results
+  dimension evidence modal now displays the evidence stage, semantic subject,
+  semantic status and semantic evidence JSON.
+- Real corpus (19 families, 469 pages, 2,453 annotations): 80 stage-D + **2
+  stage-E** rows (both on one F.3 steel plate, 90 mm and 200 mm face extents),
+  2 explicit F.2 competing-designation refusals, 0 new comparisons, 0 findings,
+  preserved G4A 1445 mm equality. Stage F is **not established** and
+  cross-family transfer is **not proven**; only one family contains the full
+  evidence chain.
+- `DIMENSION_ANNOTATION_VERSION` 2.11.0 -> 2.12.0,
+  `SUBJECT_BINDING_VERSION` 1.0.0 -> 1.1.0,
+  `EVIDENCE_STAGE_VERSION` 1.0.0 -> 1.1.0, `INDEX_RULE_VERSION` 2.9.7 -> 2.9.8
+  (mutable Phase 5H/5I registry re-baselined), contract 1.34.0 and schema v18.
+  No comparator, provider, OCR/VLM model, scheduler, bridge, installer,
+  installed-data or release change.
+- New `tests/test_generalization_4d_leader_component.py` (7 tests). Isolated
+  per-file Python suite 251 files / 3,000 passed / 9 skipped / 3 known baseline
+  failures (the two OCR title-block identity failures and
+  `run_liveness.py: socket`), 0 crashes and 0 timeouts. Desktop typecheck,
+  layout/analysis/assistant contracts, Rust 173 + 3 integration tests and the
+  four packaging guards passed. The actual source Tauri/WebView2 app was
+  exercised against isolated roots and displayed stage E and the semantic
+  subject. Installed/frozen GUI, native Save As, MAIN, USB and 0.9.5 were not
+  touched or re-verified.
+
 ## GENERALIZATION-4C — TERMINATION-GROUNDED SUBJECT BINDING (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_4C_SUBJECT_BINDING_ACCEPTANCE.md`; evidence:

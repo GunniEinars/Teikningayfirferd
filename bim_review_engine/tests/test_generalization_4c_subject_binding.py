@@ -384,7 +384,7 @@ def test_dimension_connecting_two_views_is_not_recovered():
 
 
 def test_annotation_version_marks_the_new_evidence_layer():
-    assert DIMENSION_ANNOTATION_VERSION == "2.11.0"
+    assert DIMENSION_ANNOTATION_VERSION == "2.12.0"
 
 
 # ---------------------------------------------------------------------------

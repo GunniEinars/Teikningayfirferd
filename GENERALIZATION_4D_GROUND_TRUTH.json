@@ -1,0 +1,305 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "GENERALIZATION-4D independent evidence labels for stage-D validation and leader-connected component semantics on the preserved generalization-1 real corpus",
+  "recorded_at": "2026-11-07",
+  "review_method": {
+    "implementer": "source audit plus visual inspection by the implementing agent",
+    "independent_human_review": false,
+    "statement": "The positive interpretation is grounded in persisted native geometry and the printed designation, and was visually checked against rendered source-page crops. It is NOT independently human-reviewed and is not presented as such.",
+    "source_audit": "Every stage-D-or-higher row was recomputed from its drawn span, declared local scale, termination anchors and competing-span alternatives. The six baseline termination-anchor mismatches were reproduced, corrected and re-audited.",
+    "visual_review": [
+      "the F.2/F.3 steel-detail page at 1.8x rendering and a high-resolution F.3 crop",
+      "the B1 034 framing/elevation page at 1.8x rendering",
+      "the B1 035 slab/detail page at 1.8x rendering",
+      "the plumbing-plan page overview at reduced scale"
+    ],
+    "not_visually_reviewed": "The remaining stage-D rows were source-audited but not each visually inspected; they are not reported as manually verified."
+  },
+  "source_identity": {
+    "corpus": "generalization-1 preserved baseline",
+    "case": "case-USK24030047",
+    "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+    "page_index": 3,
+    "coordinate_frame": "stored CropBox frame; the page is rotated 90 degrees for display",
+    "project_name_retained": false,
+    "drawing_number_retained": false,
+    "client_name_retained": false
+  },
+  "stage_d_validation": {
+    "baseline_stage_d_rows": 82,
+    "g4d_stage_d_or_higher_rows": 82,
+    "g4d_stage_d_rows": 80,
+    "g4d_stage_e_rows": 2,
+    "source_consistent_rows": 82,
+    "baseline_anchor_mismatch_rows": 6,
+    "remaining_anchor_mismatch_rows": 0,
+    "reconstruction_failures": 0,
+    "false_stage_d_subject_binding_found": false,
+    "printed_value_role": "The printed value is used to validate the reconstructed span against the local declared scale. It is not used to select the subject, the label, the leader or the footprint. The stage-E rule has no printed-value input.",
+    "correction": {
+      "defect": "Six plumbing rows paired a long crossing extension/grid line 2.8-2.9 pt away from the recorded boundary as the second termination while the drawn stroke span itself was correct.",
+      "root_cause": "Termination selection ranked extension lines by the distance from the segment centre to the boundary; a long crossing line could win over the short witness line drawn at the boundary.",
+      "fix": "Termination selection now ranks an extension line by the distance of its own constant coordinate (the boundary) before the old centre/length tie-break.",
+      "guard": "The evidence layer now fails closed with recorded_terminations_do_not_bound_the_recorded_span when the two termination anchors do not agree with the recorded boundaries within 1.0 pt.",
+      "effect": "All 82 stage-D-or-higher rows now pass the anchor audit; one already-refused page records the explicit stage-C guard reason. No admitted stage-D row was demoted."
+    },
+    "representative_positive_spans": [
+      {
+        "case": "case-USK24030047",
+        "page_index": 3,
+        "view": "SNIÐ F.3",
+        "printed_value_mm": 90,
+        "drawn_span_pt": 25.56,
+        "scale": "1:10",
+        "scale_error": 0.001889,
+        "boundaries_stored_frame": [459.66, 485.22],
+        "terminations": "two native extension lines at exactly 459.66 and 485.22",
+        "verdict": "valid geometric span"
+      },
+      {
+        "case": "case-USK24030047",
+        "page_index": 3,
+        "view": "SNIÐ F.3",
+        "printed_value_mm": 200,
+        "drawn_span_pt": 56.7,
+        "scale": "1:10",
+        "scale_error": 0.000125,
+        "boundaries_stored_frame": [650.28, 706.98],
+        "terminations": "two native extension lines at exactly 650.28 and 706.98",
+        "verdict": "valid geometric span"
+      },
+      {
+        "case": "case-USK23070155",
+        "page_index": 1,
+        "view": "plumbing plan",
+        "printed_value_mm": 1350,
+        "drawn_span_pt": 76.5,
+        "scale": "1:50",
+        "note": "One of the six corrected rows; the short witness line at the recorded boundary is now selected instead of the long crossing line 2.88 pt away.",
+        "verdict": "valid geometric span after correction"
+      }
+    ],
+    "measured_labels": {
+      "scope": "the 82 admitted stage-D-or-higher rows were source-audited; the 205 refused annotations were not each manually reviewed",
+      "correct_geometric_span_assignment": 82,
+      "wrong_geometric_span_assignment": 0,
+      "correct_abstentions": "not independently enumerated for all refused rows; the reviewed negative controls are G4D-N1..N7",
+      "false_abstentions": "not independently enumerated for all refused rows; the reviewed negative controls are G4D-N1..N7",
+      "incorrect_scale_qualification": 0,
+      "competing_geometry_not_detected": 0,
+      "source_coordinate_accuracy": "both termination anchors agree with the recorded boundaries within 1.0 pt on all 82 admitted rows"
+    }
+  },
+  "semantic_levels": {
+    "A_geometric_span": "A dimension measuring a geometric span. Established for 80 rows.",
+    "B_labelled_geometric_feature": "A dimension associated with a labelled geometric feature. The F.3 plate label supplies this level.",
+    "C_engineering_component": "A dimension associated with a particular engineering component. Two F.3 readings reach type-level component identity (Flatstál t=6mm plate); not a unique physical instance.",
+    "D_same_component_in_another_view": "The same engineering component represented in another view. NOT ESTABLISHED for the real corpus; stage F is withheld."
+  },
+  "positive_cases": [
+    {
+      "id": "G4D-P1",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "view": "SNIÐ F.3",
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "geometric_span": {
+        "printed_value_mm": 90,
+        "direction": "H",
+        "drawn_span_pt": 25.56,
+        "scale": "1:10",
+        "boundary_basis": "dimension_line_stroke",
+        "boundaries_stored_frame": [459.66, 485.22]
+      },
+      "printed_semantic_label": "Flatstál t=6mm",
+      "label_bbox_stored_frame": [631.11, 377.07, 639.952, 429.24],
+      "label_kind": "material_thickness_designation",
+      "leader_evidence": {
+        "kind": "native solid stroke, width 0.54 pt",
+        "start_stored_frame": [639.84, 434.22],
+        "end_stored_frame": [648.66, 455.94],
+        "length_pt": 23.443,
+        "end_gap_to_footprint_pt": 4.058,
+        "tolerance_pt": 6.338,
+        "crosses_footprint": false
+      },
+      "referenced_native_element_geometry": {
+        "closed_footprint_stored_frame": [650.28, 459.66, 706.98, 485.22],
+        "drawn_face_mm_at_1_10": [200.02, 90.17],
+        "footprint_is_closed_native_rectangle": true
+      },
+      "engineering_object_type": "component designated by the explicit material/thickness declaration 'Flatstál t=6mm' (flat steel, 6 mm); type-level, not a physical instance",
+      "engineering_property": "component_extent_along_annotation_axis",
+      "identity_scope": "view_component_designation",
+      "identity_key": "0cb9f152969101f13e0606e8",
+      "subject_identifier": "COMPONENT:dddd235a235e5669ddfe35ae:FLATSTÁLT=6MM",
+      "unique_within_scope": true,
+      "competing_candidates": [
+        {
+          "label": "RHS 70×70×4",
+          "result": "refused: its leader crosses the plate and ends inside it, so it designates the tube behind the plate"
+        },
+        {
+          "label": "M10×60mm",
+          "result": "refused: fastener designation, not a component-material grammar, and its leader ends inside the plate"
+        },
+        {
+          "label": "Kverksuða, a=4,0 mm",
+          "result": "refused: process/weld note, not a component designation grammar"
+        }
+      ],
+      "relationship_valid": true,
+      "source_evidence_for_decision": "The label is the only admissible component designation whose native leader reaches this exact closed footprint without crossing it. The two drawn boundaries coincide with the footprint's own opposite edges. The printed value is used only for the local 1:10 scale check."
+    },
+    {
+      "id": "G4D-P2",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "view": "SNIÐ F.3",
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "geometric_span": {
+        "printed_value_mm": 200,
+        "direction": "V",
+        "drawn_span_pt": 56.7,
+        "scale": "1:10",
+        "boundary_basis": "dimension_line_stroke",
+        "boundaries_stored_frame": [650.28, 706.98]
+      },
+      "printed_semantic_label": "Flatstál t=6mm",
+      "label_bbox_stored_frame": [631.11, 377.07, 639.952, 429.24],
+      "label_kind": "material_thickness_designation",
+      "leader_evidence": {
+        "kind": "native solid stroke, width 0.54 pt",
+        "start_stored_frame": [639.84, 434.22],
+        "end_stored_frame": [648.66, 455.94],
+        "length_pt": 23.443,
+        "end_gap_to_footprint_pt": 4.058,
+        "tolerance_pt": 6.338,
+        "crosses_footprint": false
+      },
+      "referenced_native_element_geometry": {
+        "closed_footprint_stored_frame": [650.28, 459.66, 706.98, 485.22],
+        "drawn_face_mm_at_1_10": [200.02, 90.17],
+        "footprint_is_closed_native_rectangle": true
+      },
+      "engineering_object_type": "component designated by the explicit material/thickness declaration 'Flatstál t=6mm' (flat steel, 6 mm); type-level, not a physical instance",
+      "engineering_property": "component_extent_along_annotation_axis",
+      "identity_scope": "view_component_designation",
+      "identity_key": "a395ada39ca2d40ff1edc3b5",
+      "subject_identifier": "COMPONENT:dddd235a235e5669ddfe35ae:FLATSTÁLT=6MM",
+      "unique_within_scope": true,
+      "competing_candidates": [
+        {
+          "label": "RHS 70×70×4",
+          "result": "refused: leader crosses the plate to the tube behind it"
+        }
+      ],
+      "relationship_valid": true,
+      "source_evidence_for_decision": "The same plate footprint and the same label/leader as G4D-P1, but the measured extent is the orthogonal one. The direction is the engineering direction (V), not the stored coordinate orientation. The two readings are distinct semantic identities because direction is part of the identity key."
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "G4D-N1",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "view": "SNIÐ F.2",
+      "printed_values_mm": [90, 145],
+      "label_candidates": ["Flatstál t=6mm", "RHS 70×70×4"],
+      "footprint_stored_frame": [454.62, 464.4, 480.12, 505.5],
+      "result": "competing_semantic_candidates",
+      "evidence": "Two different admissible designations have native leader paths to the same measured footprint. The nearest label is not promoted; stage E is withheld and the ambiguity is persisted.",
+      "verdict": "correct refusal"
+    },
+    {
+      "id": "G4D-N2",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "view": "SNIÐ F.3",
+      "label": "RHS 70×70×4",
+      "result": "leader crosses the measured plate footprint and ends inside it; it designates the tube behind the plate",
+      "evidence": "The native leader has one endpoint in the plate interior and crosses the plate boundary; the crossing check refuses the footprint.",
+      "verdict": "correct refusal"
+    },
+    {
+      "id": "G4D-N3",
+      "case": "case-USK23070155",
+      "page_index": 1,
+      "source_file_sha256": "16a545672ab1ce142f9efaf503f7406eca46173de1d7a030c34269e3f9c601c8",
+      "view": "plumbing plan",
+      "labels_near_dimensions": ["U1", "U2", "K5", "D1", "A1"],
+      "result": "no stage-E binding",
+      "evidence": "These are legend/component symbols placed near fixtures and dimensions; there is no native leader from the printed designation to the measured dimension footprint. Proximity alone is not a binding.",
+      "verdict": "correct abstention"
+    },
+    {
+      "id": "G4D-N4",
+      "case": "case-USK23020107",
+      "page_index": 2,
+      "source_file_sha256": "decafa97af6022aa12c249ca69edb0491c35c14d94ba014a899098aef36ab5b9",
+      "view": "unreadable title/body encoding",
+      "result": "no stage-E binding",
+      "evidence": "The printed labels are Type0 Identity-H control glyphs without a usable ToUnicode mapping. No readable component designation is established.",
+      "verdict": "correct abstention"
+    },
+    {
+      "id": "G4D-N5",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "view": "SNIÐ F.2 versus SNIÐ F.3",
+      "labels": ["Flatstál t=6mm", "Flatstál t=6mm"],
+      "result": "not a cross-view correspondence",
+      "evidence": "The same material label appears in two details, but the F.2 footprint is a different face size (90 x 145 mm) and the F.2 association is ambiguous; equal labels and equal values are not correspondence.",
+      "verdict": "correct stage-F abstention"
+    },
+    {
+      "id": "G4D-N6",
+      "case": "case-USK24030047",
+      "page_index": 3,
+      "source_file_sha256": "0a3ebf049e6a6ff1bbf2b77943ac80aa857d51e6a8fd24244640bfdecd62da04",
+      "view": "SNIÐ F.3",
+      "labels": ["Flatstál t=6mm"],
+      "printed_values_mm": [90, 200],
+      "result": "two distinct extents of one component, not an equality or a discrepancy",
+      "evidence": "The 90 mm and 200 mm readings are the plate's two face extents. Direction is part of the semantic identity; no comparison is written.",
+      "verdict": "correct comparison abstention"
+    },
+    {
+      "id": "G4D-N7",
+      "case": "case-USK23070155",
+      "page_index": 1,
+      "source_file_sha256": "16a545672ab1ce142f9efaf503f7406eca46173de1d7a030c34269e3f9c601c8",
+      "view": "plumbing plan",
+      "result": "same printed value on different plumbing components does not create a comparison",
+      "evidence": "The dimension claims remain geometric; no semantic subject and no cross-view correspondence are established.",
+      "verdict": "correct abstention"
+    }
+  ],
+  "stage_f": {
+    "status": "not_established",
+    "admitted_correspondences": 0,
+    "new_comparisons": 0,
+    "reason": "The stage-E subject is view-scoped. The run contains no persisted printed section/detail reference or view-reference relationship linking F.3 to a source view, and no second view carries a dimension of the same plate. The F.2 detail is ambiguous and has different face dimensions. Shared labels and equal values are refused as correspondence.",
+    "required_next_evidence": [
+      "a validated printed section/detail callout from the source view to F.3, and",
+      "a dimension of the same component in the source view, or a second independently admitted value-independent subject in the target view, and",
+      "compatible property type and direction with independent local scale authority"
+    ]
+  },
+  "cross_family_transfer": {
+    "families_with_stage_d_spans": 3,
+    "families_with_stage_e_subjects": 1,
+    "transfer_proven": false,
+    "statement": "The rule is family-agnostic, but this corpus does not contain the full evidence chain (stage-D span + explicit component designation + native leader + closed footprint) in a second family. Transfer across unrelated families is therefore NOT proven. The other families either have no admitted stage-D span, no readable labels, or only legend symbols near dimensions."
+  },
+  "comparison_outcome": {
+    "new_comparisons": 0,
+    "new_findings": 0,
+    "baseline_g4a_1445_equality_still_supported": true,
+    "baseline_comparison_total": 1,
+    "note": "The only real-corpus comparison remains the G4A duplicate-submission 1445 mm equality. No stage-E subject was converted into a comparison."
+  }
+}
