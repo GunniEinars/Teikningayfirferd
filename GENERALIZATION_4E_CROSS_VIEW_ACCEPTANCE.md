@@ -247,10 +247,12 @@ times are not presented as a code-to-code benchmark.
 ## 12. Verification record
 
 - `tests/test_generalization_4e_cross_view.py`: 15 passed.
-- Full isolated Python suite: 2,962 passed / 9 skipped / 3 known baseline
-  failures (`run_liveness.py: socket` and the two OCR title-block identity
-  tests). No G4E regression; the three failures reproduce on the unchanged
-  baseline.
+- Full isolated Python suite: the first run recorded 2,962 passed / 9 skipped /
+  6 failed. Three failures were the expected Phase 5H/5I registry-integrity hashes
+  after the intentional `constants.py` rebaseline; the logged manifest and
+  integrity hash were updated, and the phase-5H/5I/5J files then passed 53/53.
+  The remaining three are known baseline failures (`run_liveness.py: socket` and
+  the two OCR title-block identity tests). No G4E regression.
 - Focused regressions: G4A 19, G4B 9, G4C 16, G4D 7, CORE-Q5 12, CORE-Q6 17,
   CORE-Q7 17, view references 29, drawing views 15, phase 5H/5I/5J 53.
 - Rust 173 + 3 passed, 1 ignored.

@@ -1864,9 +1864,12 @@ admitted; the G4A `1445 mm` equality is preserved. `INDEX_RULE_VERSION` 2.9.8 â†
 `PRINTED_CALLOUT_VERSION` 1.0.0, `VIEW_REFERENCE_VERSION` 1.2.0, contract 1.35.0;
 schema v18 unchanged. The mutable Phase 5H `constants.py` and Phase 5I manifest
 hashes were re-baselined through the logged mechanism. Isolated per-file Python
-suite 2,962 passed / 9 skipped / 3 known baseline failures (`run_liveness.py:
-socket` and the two OCR title-block identity tests); Rust 173 + 3 passed (1
-ignored); desktop typecheck and 146/146 layout checks; both PDFs built. The actual
+suite 2,962 passed / 9 skipped / 6 failed on the first run; the three intentional
+Phase 5H/5I registry-hash failures were fixed by the logged rebaseline and those
+files then passed 53/53. The remaining three are known baseline failures
+(`run_liveness.py: socket` and the two OCR title-block identity tests); Rust
+173 + 3 passed (1 ignored); desktop typecheck and 146/146 layout checks; both PDFs
+built. The actual
 Tauri/WebView2 GUI, native Save As and the deterministic assistant were not
 exercised for this slice. Only one real family supplies dotted printed detail
 labels; cross-family transfer is proven by a second synthetic production-pipeline

@@ -41,8 +41,11 @@ Record: `GENERALIZATION_4E_CROSS_VIEW_ACCEPTANCE.md`; evidence:
   `EVIDENCE_STAGE_VERSION` 1.1.0 -> 1.2.0, `PRINTED_CALLOUT_VERSION` 1.0.0,
   `VIEW_REFERENCE_VERSION` view-reference/1.2.0, contract 1.35.0; schema v18
   unchanged. The mutable Phase 5H/5I registry was re-baselined. Isolated Python
-  suite 2,962 passed / 9 skipped / 3 known baseline failures; Rust 173 + 3
-  passed (1 ignored); desktop typecheck and 146/146 layout checks.
+  suite 2,962 passed / 9 skipped / 6 failed on the first run; the three
+  intentional Phase 5H/5I registry-hash failures were fixed by the logged
+  rebaseline and those files then passed 53/53, leaving the three known baseline
+  failures. Rust 173 + 3 passed (1 ignored); desktop typecheck and 146/146 layout
+  checks.
 
 ## GENERALIZATION-4D - LEADER-CONNECTED COMPONENT SEMANTICS (2026-11-07, UNRELEASED)
 
