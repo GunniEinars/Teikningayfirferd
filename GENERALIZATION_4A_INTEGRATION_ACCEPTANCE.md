@@ -225,6 +225,10 @@ Verified in the actual app:
     (lárétt)`, 1 comparison, 1 equal, 0 different, 0 not comparable;
   - detailed: 9 pages, `Tvítekin innsending` label, value 1445, the native printed-number
     classification and the “ekki staðfest hönnunarvilla” wording.
+- After a full app restart against the same isolated root, Results still showed
+  the persisted comparison with the same file/page/submission/value evidence.
+  The contract remained bound to the isolated project and run; no other project
+  or installed data was read.
 - The native Save As dialog was **not automated**; the reports were rendered
   through the production builder and inspected. Installed/frozen GUI report
   export remains NOT VERIFIED.

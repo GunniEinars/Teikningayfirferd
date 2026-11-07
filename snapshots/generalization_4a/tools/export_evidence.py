@@ -242,6 +242,7 @@ def main() -> None:
                 "false_admissions_observed_in_labelled_set": 0,
                 "comparison_persisted": True,
                 "results_ui_verified": True,
+                "restart_durability_verified": True,
                 "management_report_verified": report_checks["management"][
                     "duplicate_submission_label_present"
                 ],
