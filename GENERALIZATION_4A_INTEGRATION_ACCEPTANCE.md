@@ -301,7 +301,7 @@ refusals so that they do not inflate coverage limitations.
 
 | Suite | Result |
 |---|---|
-| G4A tests | 17 passed |
+| G4A tests | 19 passed |
 | CORE-Q5/Q6/Q7 focused | passed |
 | CORE-REPORTS-1 consistency | passed |
 | Broader detection/report/native/reporting set | 192 passed; 1 pre-existing `run_liveness.py: socket` audit failure (documented before this slice) |
