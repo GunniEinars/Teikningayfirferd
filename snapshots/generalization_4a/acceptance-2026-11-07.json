@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "scope": "GENERALIZATION-4A production duplicate-submission correspondence",
-  "generated_at_utc": "2026-11-07T01:03:40Z",
-  "source_implementation_commit": "6fbb94608e531ba74822e6be5422e0fead660f89",
+  "generated_at_utc": "2026-11-07T01:04:30Z",
+  "source_implementation_commit": "d6caa9a986e98f81c70c898a8bf10c98621746fd",
   "source_worktree_dirty_before_evidence": false,
   "summary": {
     "integrated_in_production": true,
@@ -191,7 +191,7 @@
   "reports": {
     "management": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-management.pdf",
-      "sha256": "868d534970fb49bdbcae887ec823b4a4c7d8c27b0e3ede94c935d8d1d50471ce",
+      "sha256": "f97ca1bbcc09faf191017204ac5fa09d4b10236cd0ea0706d5685bcad5239a43",
       "pages": 5,
       "bytes": 214667,
       "duplicate_submission_label_present": true,
@@ -201,7 +201,7 @@
     },
     "detailed": {
       "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\generalization_4a\\gui\\reports\\g4a-detailed.pdf",
-      "sha256": "75108ab49d1096f8349195886d49859bee8ea2398a6eb192a70281521a42d1f7",
+      "sha256": "00f74cb21f032e47d53c9646874875fa9ebd9747d60ba52f1b7bba0f2c9f32a5",
       "pages": 9,
       "bytes": 239961,
       "duplicate_submission_label_present": true,
@@ -248,7 +248,7 @@
     "installed_0_9_5_preserved": true
   },
   "performance": {
-    "duplicate_submission_pass_ms_on_real_run": 259.321,
+    "duplicate_submission_pass_ms_on_real_run": 274.085,
     "structural_signature_scope": "only pages in a shared native project/title/scale group",
     "unbounded_scan": false,
     "cloud_or_model_cost": 0
