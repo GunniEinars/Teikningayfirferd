@@ -12,7 +12,7 @@
   "focused_python": {
     "passed": 304,
     "failed": 0,
-    "duration_s": 134.14,
+    "duration_s": 94.11,
     "files": [
       "test_core3af_failure_propagation.py",
       "test_core3ar_correction.py",
