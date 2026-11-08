@@ -16,6 +16,12 @@
                     production release number and never writes to the release
                     namespace. The committed application version is used
                     unchanged; a duplicate qualification id fails closed.
+      pilot           the isolated technical-drafter PILOT channel. Produces a
+                    separately identified per-user installer under
+                    dist\pilot\<pilot-id>\ with its own product name, application
+                    identifier, data root, WebView2 profile, executable name and
+                    uninstall registration. It never consumes a release version
+                    and never writes to the release namespace.
 
     Both channels use the same freshly frozen Python engine and the same ASCII
     build workspaces (so no Cargo cache is invalidated). They keep the separate
@@ -51,7 +57,11 @@
     installed (default) or portable.
 
 .PARAMETER Channel
-    release (default) or qualification. See .DESCRIPTION.
+    release (default), qualification or pilot. See .DESCRIPTION. A pilot build is
+    a separately identified technical-drafter installer under dist\pilot\<id>\;
+    it never consumes a release version and never shares installation identity,
+    data root, WebView2 profile or uninstall registration with MAIN or the DEV
+    qualification build.
 
 .PARAMETER Version
     Optional semantic version (e.g. 0.5.5). When supplied, tauri.conf.json,
@@ -61,10 +71,11 @@
     product version merely to obtain a unique filename.
 
 .PARAMETER QualificationId
-    Optional, explicit build identifier for -Channel qualification. When omitted,
-    a default is derived from the UTC time and the source commit. Must be a safe
-    single path component: 1..64 characters of letters, digits, '.', '-' and '_',
-    beginning and ending with a letter or digit. Refused in release mode.
+    Optional, explicit build identifier for -Channel qualification or
+    -Channel pilot. When omitted, a default is derived from the UTC time and the
+    source commit. Must be a safe single path component: 1..64 characters of
+    letters, digits, '.', '-' and '_', beginning and ending with a letter or
+    digit. Refused in release mode.
 
 .PARAMETER AllowNonCanonicalSource
     Deliberate override for an explicitly authorized alternate build (CI, a
@@ -138,7 +149,7 @@
 param(
     [ValidateSet("installed", "portable")]
     [string]$Mode = "installed",
-    [ValidateSet("release", "qualification")]
+    [ValidateSet("release", "qualification", "pilot")]
     [string]$Channel = "release",
     [string]$Version,
     [string]$QualificationId,
@@ -302,9 +313,9 @@ if (-not (Test-Path $SpecPath)) { Fail "engine spec not found: $SpecPath" }
 if ($QualificationOcr -and $ReleaseOcr) {
     Fail "-QualificationOcr and -ReleaseOcr are mutually exclusive; each names one explicit packaging authority."
 }
-if ($QualificationOcr -and $Channel -ne "qualification") {
-    Fail ("-QualificationOcr is only valid with -Channel qualification. A production release " +
-          "must never carry the OCR qualification marker or an unqualified OCR bundle.")
+if ($QualificationOcr -and $Channel -eq "release") {
+    Fail ("-QualificationOcr is only valid with -Channel qualification or -Channel pilot. A production " +
+          "release must never carry the OCR qualification marker or an unqualified OCR bundle.")
 }
 if ($ReleaseOcr -and $Channel -ne "release") {
     Fail ("-ReleaseOcr is only valid with -Channel release. It is the explicit release-channel " +
@@ -328,16 +339,23 @@ if ($Version -and ($Version -notmatch '^\d+\.\d+\.\d+$')) {
     Fail "Version must be MAJOR.MINOR.PATCH"
 }
 $isQualification = ($Channel -eq "qualification")
-if ($isQualification -and $Version) {
-    Fail ("-Version is not allowed with -Channel qualification. A qualification build uses the committed " +
-          "application version unchanged; its identity is the qualification id, not a consumed release version.")
+$isPilot = ($Channel -eq "pilot")
+$isNonRelease = $isQualification -or $isPilot
+if ($isPilot -and $Mode -ne 'installed') {
+    Fail ("-Channel pilot is only valid with -Mode installed. The pilot is a separate per-user " +
+          "NSIS application identity; a portable ZIP cannot carry its isolated install/data identity.")
 }
-if ((-not $isQualification) -and $QualificationId) {
-    Fail "-QualificationId is only valid with -Channel qualification."
+if ($isNonRelease -and $Version) {
+    Fail ("-Version is not allowed with -Channel $Channel. A $Channel build uses the committed " +
+          "application version unchanged; its identity is the build id, not a consumed release version.")
+}
+if ((-not $isNonRelease) -and $QualificationId) {
+    Fail "-QualificationId is only valid with -Channel qualification or -Channel pilot."
 }
 if ($OfflineWebView2 -and $Mode -ne 'installed') {
     Fail "-OfflineWebView2 is only valid with -Mode installed (an NSIS setup); the portable ZIP installs no runtime."
 }
+
 if ($FreezeOnly -and $ValidateOnly) {
     Fail "-FreezeOnly and -ValidateOnly are mutually exclusive."
 }
@@ -357,15 +375,19 @@ if ($isQualification -and $Mode -eq 'installed') {
     $IdentityIsolation = Assert-InstallationIsolation -RepoRoot $RepoRoot
     $ProductName = $IdentityIsolation.DevProductName
     $InstallationIdentifier = $IdentityIsolation.DevIdentifier
+} elseif ($isPilot -and $Mode -eq 'installed') {
+    $IdentityIsolation = Assert-PilotInstallationIsolation -RepoRoot $RepoRoot
+    $ProductName = $IdentityIsolation.PilotProductName
+    $InstallationIdentifier = $IdentityIsolation.PilotIdentifier
 } else {
     $ProductName = $ConfJson0.productName
     $InstallationIdentifier = $ConfJson0.identifier
 }
 Write-Host "Installation identity: $ProductName ($InstallationIdentifier)"
 
-# A qualification id is explicit or derived from the UTC time + source commit.
+# A non-release build id is explicit or derived from the UTC time + source commit.
 $qualId = ""
-if ($isQualification) {
+if ($isNonRelease) {
     $qualId = if ($QualificationId) { Assert-QualificationId $QualificationId } else { New-QualificationId -Commit $RepoInfo.Commit }
 }
 
@@ -383,7 +405,7 @@ $webView2 = $null
 if ($OfflineWebView2) {
     $webView2 = Assert-OfflineWebView2Config -RepoRoot $RepoRoot
     Write-Host "WebView2: $($webView2.mode) (bundled offline runtime; silent=$($webView2.silent))"
-    if (-not $isQualification) {
+    if ($Channel -eq 'release') {
         Write-Warning ("This self-contained setup uses the release identity. Do not install it on " +
                        "this development computer while MAIN is installed: it would upgrade MAIN. " +
                        'Use a clean Windows VM or the intended second computer.')
@@ -410,9 +432,9 @@ if ($recovery -ne 'none') {
     Write-Host "Recovered interrupted publication for $($plan.ManifestKey) ($recovery)"
 }
 
-if ($plan.IsQualification) {
-    # A qualification identity is unique: any existing content fails closed.
-    [void](Assert-QualificationDirAvailable -Dir $plan.ArtifactDir)
+if ($plan.IsQualification -or $plan.IsPilot) {
+    # A non-release build identity is unique: any existing content fails closed.
+    [void](Assert-QualificationDirAvailable -Dir $plan.ArtifactDir -Label $plan.Channel)
 } else {
     if (Test-Path -LiteralPath (Join-Path $plan.ArtifactDir $plan.ArtifactName)) {
         Fail "release $($plan.ArtifactName) already exists; use a new -Version (no silent re-release)"
@@ -439,7 +461,9 @@ if ($ValidateOnly) {
         plan = [ordered]@{
             channel             = $plan.Channel
             is_qualification    = $plan.IsQualification
+            is_pilot            = $plan.IsPilot
             qualification_id    = if ($plan.IsQualification) { $plan.QualificationId } else { $null }
+            pilot_id            = if ($plan.IsPilot) { $plan.PilotId } else { $null }
             build_id            = $plan.BuildId
             application_version = $targetVersion
             mode                = $Mode
@@ -484,7 +508,7 @@ try {
     # The channel refusal above already prevents -Version with qualification; the
     # channel term here is defence in depth so the stamp can never run in
     # qualification mode even if that guard is reordered.
-    if ($Version -and -not $isQualification) {
+    if ($Version -and -not $isNonRelease) {
         Step "Setting release version to $Version"
         # Capture every tracked file a version bump can touch, including Cargo.lock
         # (cargo rewrites the bumped crate version there during the build).
@@ -600,7 +624,7 @@ try {
         try {
             $ocrPayload = Assert-OcrFrozenPayload -EngineDir $StageDir
             $ocrMarker = Write-OcrQualificationMarker -EngineDir $StageDir `
-                -QualificationId $(if ($plan.IsQualification) { $plan.QualificationId } else { $plan.BuildId }) `
+                -QualificationId $(if ($plan.IsQualification) { $plan.QualificationId } elseif ($plan.IsPilot) { $plan.PilotId } else { $plan.BuildId }) `
                 -SourceCommit $RepoInfo.Commit -BuildId $plan.BuildId -Channel $plan.Channel
             # Validate the marker that was just written against the staged
             # payload and the requested channel before any evidence is accepted.

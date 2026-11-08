@@ -169,7 +169,7 @@ impl AppState {
     /// for its local engineering runtime. The release (production root) and the
     /// portable/development build never use this path.
     fn v2_qualification_root(&self) -> Option<std::path::PathBuf> {
-        if crate::paths::is_installed_dev() {
+        if crate::paths::is_installed_dev() || crate::paths::is_installed_pilot() {
             Some(self.engine_data_root.clone())
         } else {
             None
@@ -223,6 +223,8 @@ pub struct Diagnostics {
     /// True for the isolated DEV qualification distribution (distinct data root,
     /// install identity and WebView2 profile).
     installed_dev: bool,
+    /// True for the isolated PILOT technical-drafter distribution.
+    installed_pilot: bool,
     webview2_loader_filename: String,
     debug_build: bool,
     remote_debug_enabled: bool,
@@ -264,6 +266,7 @@ pub fn diagnostics(state: State<'_, AppState>) -> AppResult<Diagnostics> {
         distribution: paths::current_distribution().as_str().to_string(),
         installed: paths::is_installed(),
         installed_dev: paths::is_installed_dev(),
+        installed_pilot: paths::is_installed_pilot(),
         webview2_loader_filename: "WebView2Loader.dll".to_string(),
         debug_build: cfg!(debug_assertions),
         remote_debug_enabled: cfg!(debug_assertions)
@@ -1613,7 +1616,7 @@ pub fn read_dimension_annotations(
     state: State<'_, AppState>,
     project_id: String,
 ) -> AppResult<Value> {
-    if paths::is_installed() {
+    if paths::is_installed() || paths::is_installed_pilot() {
         return Err(AppError::Message(
             "Greining á víddarmerkingu er aðeins í DEV-útgáfu.".into(),
         ));
@@ -2084,15 +2087,17 @@ fn write_qualification_request(payload: &Value) -> AppResult<QualificationReques
 
 /// Whether the in-app qualification workflow is available in this build.
 ///
-/// The release installed distribution deliberately hides it until a later
-/// qualified pilot build is accepted. The portable source application and the
-/// isolated DEV qualification distribution expose it.
+/// The release installed distribution deliberately hides it. The portable
+/// source application, the isolated DEV qualification distribution and the
+/// separately identified PILOT technical-drafter distribution expose it; the
+/// pilot identity is what a real drafter runs without development tools.
 #[tauri::command]
 pub fn qualification_capability() -> AppResult<Value> {
     let available = !paths::is_installed();
     Ok(json!({
         "available": available,
         "distribution": paths::current_distribution().as_str(),
+        "pilot": paths::is_installed_pilot(),
         "synthetic_test": qualification_synthetic_test(),
         "attribution": "self_declared",
         "reason_is": if available {
@@ -2607,7 +2612,7 @@ pub fn start_analysis(
         // Refuse before the job starts, so extract/index/detect cannot write into
         // an imported/relinked project outside that root before the engine's V2
         // authorization would run.
-        if crate::paths::is_installed() {
+        if crate::paths::is_installed() || crate::paths::is_installed_pilot() {
             let within = crate::paths::v2_allowed_root()
                 .map(|root| {
                     crate::paths::path_within(
@@ -2965,7 +2970,7 @@ pub fn set_v2_live_authorization(
     if !authorized {
         state.v2_consents.revoke(&project.id)?;
     } else {
-        if crate::paths::is_installed_dev() {
+        if crate::paths::is_installed_dev() || crate::paths::is_installed_pilot() {
             return Err(AppError::Message(
                 "Lifandi V2-greining er ekki í boði í prófunarútgáfunni; \
                  heildaryfirferðin þar er aðeins staðbundin og ótengd."
@@ -3532,7 +3537,7 @@ pub(crate) fn v2_runtime_available_for(
 /// portable/development process keeps the explicit `BIM_V2_DEV=1` opt-in.
 fn v2_runtime_available() -> bool {
     v2_runtime_available_for(
-        crate::paths::is_installed(),
+        crate::paths::is_installed() || crate::paths::is_installed_pilot(),
         crate::paths::is_installed_dev(),
         v2_dev_enabled(),
     )
@@ -3564,6 +3569,7 @@ pub fn v2_available() -> bool {
 pub fn v2_dev_available() -> bool {
     !crate::paths::is_installed()
         && !crate::paths::is_installed_dev()
+        && !crate::paths::is_installed_pilot()
         && v2_dev_enabled()
 }
 
@@ -4088,9 +4094,10 @@ mod analysis_mode_tests {
         assert!(
             src.contains("!crate::paths::is_installed()")
                 && src.contains("&& !crate::paths::is_installed_dev()")
+                && src.contains("&& !crate::paths::is_installed_pilot()")
                 && src.contains("&& v2_dev_enabled()"),
-            "the installed release and the isolated qualification build must never \
-             expose the DEV runtime controls"
+            "the installed release, the isolated qualification build and the PILOT \
+             build must never expose the DEV runtime controls"
         );
     }
 

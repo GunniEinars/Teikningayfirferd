@@ -1586,6 +1586,9 @@ const is: Record<string, string> = {
   "pilot.noRunBody": "Keyrðu yfirferð fyrst; þátttökumat vinnur aðeins með vistaða greiningu.",
   "pilot.loading": "Hleð þátttökugögnum…",
   "pilot.unavailable": "Þátttökumat er ekki tiltækt",
+  "pilot.pilotBadge": "PILOT-útgáfa",
+  "pilot.pilotBanner":
+    "Þetta er aðskilin PILOT-þátttökuútgáfa (ekki MAIN). Gögn hennar liggja í %LOCALAPPDATA%\\Teikningayfirferd-PILOT og eru aðskilin frá uppsettu útgáfunni. Hún gerir engar utanaðkomandi beiðnir.",
   "pilot.syntheticMode": "Synthetic/test hamur",
   "pilot.synthetic": "Synthetic/test",
   "pilot.syntheticExcluded": "Synthetic/test færslur útilokaðar",

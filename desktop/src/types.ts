@@ -1993,6 +1993,8 @@ export interface V2LiveAuthorizationInfo {
 export interface QualificationCapability {
   available: boolean;
   distribution: string;
+  /** True only for the separately identified PILOT technical-drafter build. */
+  pilot?: boolean;
   synthetic_test: boolean;
   attribution: "self_declared";
   reason_is: string | null;

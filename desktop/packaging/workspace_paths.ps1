@@ -192,7 +192,10 @@ function Assert-ReleaseSourceClean {
         [Parameter(Mandatory)][string]$Channel
     )
 
-    if ($Channel -ne 'release') { return }
+    # The DEV qualification channel is explicitly allowed to build from a dirty
+    # tree; every other channel (release and the PILOT technical-drafter build)
+    # must be traceable to one exact clean commit.
+    if ($Channel -eq 'qualification') { return }
     if (-not $Dirty) { return }
     throw ("REFUSED: the working tree is dirty. A production release must be built from an " +
            "exactly recorded, clean source commit. Commit or discard the changes, or use " +

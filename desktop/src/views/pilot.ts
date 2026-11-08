@@ -1935,12 +1935,26 @@ function render(ctx: ViewContext): void {
       ctx.capability?.synthetic_test
         ? badge(t("pilot.syntheticMode"), "status-open")
         : null,
+      ctx.capability?.pilot
+        ? badge(t("pilot.pilotBadge"), "status-accepted")
+        : null,
       ctx.capability
         ? badge(ctx.capability.distribution, "plain")
         : null,
     ),
   );
   page.appendChild(header);
+
+  if (ctx.capability?.pilot) {
+    page.appendChild(
+      h(
+        "div",
+        { class: "callout info" },
+        icon("alert", 16),
+        h("span", { text: t("pilot.pilotBanner") }),
+      ),
+    );
+  }
 
   if (ctx.capability && !ctx.capability.available) {
     page.appendChild(

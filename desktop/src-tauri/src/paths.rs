@@ -24,7 +24,7 @@
 //! a write to `%APPDATA%`/`%LOCALAPPDATA%` from the Store interpreter lands in
 //! `LocalCache\...`, while a write to `%USERPROFILE%` lands where it was asked.
 //!
-//! ## Three mutually isolated distributions
+//! ## Four mutually isolated distributions
 //!
 //! One binary is built as exactly one *distribution* (embedded at compile time
 //! by `build.rs` from the Cargo feature selected by the packaging configuration;
@@ -39,6 +39,12 @@
 //!   `%LOCALAPPDATA%\Teikningayfirferd-DEV`, which is distinct from the release
 //!   install directory, the release data root, the portable root and the WebView2
 //!   profile of every other distribution.
+//! * `installed-pilot` — the **PILOT** side-by-side technical-drafter
+//!   application, built only by the pilot packaging channel. Mutable state lives
+//!   under `%LOCALAPPDATA%\Teikningayfirferd-PILOT`, with its own install
+//!   directory, WebView2 profile, application identifier, executable name and
+//!   uninstall registration. It never shares state with the installed release,
+//!   the DEV build or the portable root.
 //!
 //! No distribution ever *registers or mutates* another distribution's data root
 //! in place, and an explicit `BIM_APP_ROOT` / `BIM_ENGINE_DATA_ROOT` override
@@ -85,6 +91,13 @@ const INSTALLED_FOLDER_NAME: &str = "Teikningayfirferd";
 /// directory (`%LOCALAPPDATA%\Teikningayfirferð DEV`).
 const INSTALLED_DEV_FOLDER_NAME: &str = "Teikningayfirferd-DEV";
 
+/// Folder name under `%LOCALAPPDATA%` used by the **PILOT** technical-drafter
+/// build. Distinct from the release root (`Teikningayfirferd`), the DEV root
+/// (`Teikningayfirferd-DEV`), the pilot NSIS install directory
+/// (`%LOCALAPPDATA%\Teikningayfirferð PILOT`) and the pilot WebView2 profile
+/// (`%LOCALAPPDATA%\is.bimreview.teikningar.pilot`).
+const INSTALLED_PILOT_FOLDER_NAME: &str = "Teikningayfirferd-PILOT";
+
 /// The Tauri application identifier of the release/portable identity.
 pub const RELEASE_IDENTIFIER: &str = "is.bimreview.teikningar";
 
@@ -94,11 +107,18 @@ pub const RELEASE_IDENTIFIER: &str = "is.bimreview.teikningar";
 /// from the release application's.
 pub const DEV_QUALIFICATION_IDENTIFIER: &str = "is.bimreview.teikningar.dev";
 
+/// The Tauri application identifier of the PILOT technical-drafter identity.
+/// Distinct from both the release and DEV identifiers so the WebView2 profile,
+/// Tauri app-data directory, uninstall registration and installer identity are
+/// independently scoped.
+pub const PILOT_IDENTIFIER: &str = "is.bimreview.teikningar.pilot";
+
 /// Distribution variant embedded at build time by `build.rs`.
 ///
 /// `"portable"` (default) is the development checkout / portable ZIP;
 /// `"installed"` is the NSIS-installed release application; `"installed-dev"` is
-/// the isolated DEV qualification application.
+/// the isolated DEV qualification application; `"installed-pilot"` is the
+/// isolated technical-drafter PILOT application.
 pub const DISTRIBUTION: &str = env!("BIM_DISTRIBUTION");
 
 /// The distribution this binary was built as.
@@ -107,6 +127,7 @@ pub enum Distribution {
     Portable,
     Installed,
     InstalledDev,
+    InstalledPilot,
 }
 
 impl Distribution {
@@ -118,6 +139,7 @@ impl Distribution {
         match value {
             "installed" => Distribution::Installed,
             "installed-dev" => Distribution::InstalledDev,
+            "installed-pilot" => Distribution::InstalledPilot,
             _ => Distribution::Portable,
         }
     }
@@ -127,6 +149,7 @@ impl Distribution {
             Distribution::Portable => "portable",
             Distribution::Installed => "installed",
             Distribution::InstalledDev => "installed-dev",
+            Distribution::InstalledPilot => "installed-pilot",
         }
     }
 }
@@ -144,6 +167,11 @@ pub fn is_installed() -> bool {
 /// True when this build is the isolated DEV qualification application.
 pub fn is_installed_dev() -> bool {
     current_distribution() == Distribution::InstalledDev
+}
+
+/// True when this build is the isolated technical-drafter PILOT application.
+pub fn is_installed_pilot() -> bool {
+    current_distribution() == Distribution::InstalledPilot
 }
 
 /// Fail closed unless the compiled-in distribution matches the application
@@ -168,6 +196,7 @@ pub fn check_identifier_for(dist: Distribution, identifier: &str) -> AppResult<(
         Distribution::Portable => true,
         Distribution::Installed => identifier == RELEASE_IDENTIFIER,
         Distribution::InstalledDev => identifier == DEV_QUALIFICATION_IDENTIFIER,
+        Distribution::InstalledPilot => identifier == PILOT_IDENTIFIER,
     };
     if ok {
         Ok(())
@@ -214,6 +243,13 @@ impl PathEnv {
             .map(|dir| dir.join(INSTALLED_DEV_FOLDER_NAME))
     }
 
+    /// `%LOCALAPPDATA%\Teikningayfirferd-PILOT` (PILOT data root).
+    pub fn installed_pilot_root(&self) -> Option<PathBuf> {
+        self.local_app_data
+            .as_ref()
+            .map(|dir| dir.join(INSTALLED_PILOT_FOLDER_NAME))
+    }
+
     /// `%USERPROFILE%\.teikningayfirferd` (portable/development root).
     pub fn portable_root(&self) -> Option<PathBuf> {
         self.user_profile
@@ -226,6 +262,7 @@ impl PathEnv {
         match dist {
             Distribution::Installed => self.installed_root(),
             Distribution::InstalledDev => self.installed_dev_root(),
+            Distribution::InstalledPilot => self.installed_pilot_root(),
             Distribution::Portable => self.portable_root(),
         }
     }
@@ -238,6 +275,7 @@ impl PathEnv {
         let mut roots: Vec<PathBuf> = [
             self.installed_root(),
             self.installed_dev_root(),
+            self.installed_pilot_root(),
             self.portable_root(),
         ]
         .into_iter()
@@ -295,10 +333,24 @@ pub fn foreign_roots() -> Vec<PathBuf> {
 /// exactly what the engine refuses for every distribution.
 pub fn trial_protected_roots() -> Vec<PathBuf> {
     let env = PathEnv::from_process();
-    [env.installed_root(), env.portable_root()]
+    if is_installed_pilot() {
+        // The pilot is an offline technical-drafter build: a live V2 trial may
+        // never bind the release, DEV or portable roots (and the pilot's own
+        // root stays the only permitted one).
+        [
+            env.installed_root(),
+            env.installed_dev_root(),
+            env.portable_root(),
+        ]
         .into_iter()
         .flatten()
         .collect()
+    } else {
+        [env.installed_root(), env.portable_root()]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
 }
 
 /// The canonical data root the V2 engineering runtime may operate in for this
@@ -308,6 +360,8 @@ pub fn v2_allowed_root() -> Option<PathBuf> {
     let env = PathEnv::from_process();
     if is_installed() {
         env.installed_root()
+    } else if is_installed_pilot() {
+        env.installed_pilot_root()
     } else {
         env.installed_dev_root()
     }
@@ -318,11 +372,22 @@ pub fn v2_allowed_root() -> Option<PathBuf> {
 pub fn v2_protected_roots() -> Vec<PathBuf> {
     let env = PathEnv::from_process();
     let own = v2_allowed_root();
-    [env.installed_root(), env.installed_dev_root(), env.portable_root()]
-        .into_iter()
-        .flatten()
-        .filter(|root| own.as_ref() != Some(root))
-        .collect()
+    [
+        env.installed_root(),
+        env.installed_dev_root(),
+        env.installed_pilot_root(),
+        env.portable_root(),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|root| own.as_ref() != Some(root))
+    .collect()
+}
+
+/// `%LOCALAPPDATA%\Teikningayfirferd-PILOT` (the PILOT application data root),
+/// if `LOCALAPPDATA` is available.
+pub fn installed_pilot_root() -> Option<PathBuf> {
+    PathEnv::from_process().installed_pilot_root()
 }
 
 /// `%LOCALAPPDATA%\Teikningayfirferd-DEV` (the DEV qualification application data
@@ -586,6 +651,19 @@ pub(crate) fn app_root_for_with(
             import_legacy_if_absent(&root, legacy_app_data_dir, &protected);
             Ok(root)
         }
+        Distribution::InstalledPilot => {
+            let root = env.installed_pilot_root().ok_or_else(|| {
+                AppError::InvalidPath(
+                    "LOCALAPPDATA fannst ekki; get ekki ákvarðað gagnamöppu PILOT-forritsins"
+                        .into(),
+                )
+            })?;
+            std::fs::create_dir_all(&root)?;
+            // The pilot imports only its own namespace; it never reads the
+            // release or DEV roots (all of which are protected for this build).
+            import_legacy_if_absent(&root, legacy_app_data_dir, &protected);
+            Ok(root)
+        }
         Distribution::Portable => {
             if let Some(profile) = &env.user_profile {
                 let root = profile.join(APP_FOLDER_NAME);
@@ -681,7 +759,7 @@ pub(crate) fn engine_data_root_for_with(
         }
     }
     match dist {
-        Distribution::Installed | Distribution::InstalledDev => {
+        Distribution::Installed | Distribution::InstalledDev | Distribution::InstalledPilot => {
             // Defense in depth: even though `fallback` is normally
             // `<validated app_root>\engine`, never create an engine root inside
             // another distribution's data root.
@@ -980,16 +1058,23 @@ mod tests {
         let env = synthetic_env(&base);
         let installed = env.installed_root().unwrap();
         let dev = env.installed_dev_root().unwrap();
+        let pilot = env.installed_pilot_root().unwrap();
         assert_eq!(installed, base.join("LocalAppData").join("Teikningayfirferd"));
         assert_eq!(dev, base.join("LocalAppData").join("Teikningayfirferd-DEV"));
+        assert_eq!(pilot, base.join("LocalAppData").join("Teikningayfirferd-PILOT"));
         // Distinct from the release data root, the NSIS install directories
         // (product name) and the WebView2 profiles (identifier).
         assert_ne!(dev, installed);
+        assert_ne!(pilot, installed);
+        assert_ne!(pilot, dev);
         assert_ne!(dev, base.join("LocalAppData").join("Teikningayfirferd"));
         assert_ne!(dev, base.join("LocalAppData").join("Teikningayfirferð DEV"));
-        assert_ne!(dev, base.join("LocalAppData").join(RELEASE_IDENTIFIER));
-        assert_ne!(dev, base.join("LocalAppData").join(DEV_QUALIFICATION_IDENTIFIER));
+        assert_ne!(pilot, base.join("LocalAppData").join("Teikningayfirferð PILOT"));
+        assert_ne!(pilot, base.join("LocalAppData").join(RELEASE_IDENTIFIER));
+        assert_ne!(pilot, base.join("LocalAppData").join(DEV_QUALIFICATION_IDENTIFIER));
+        assert_ne!(pilot, base.join("LocalAppData").join(PILOT_IDENTIFIER));
         assert!(PathEnv::default().installed_dev_root().is_none());
+        assert!(PathEnv::default().installed_pilot_root().is_none());
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -997,11 +1082,16 @@ mod tests {
     fn distribution_variants_are_known_and_parse_strictly() {
         assert!(matches!(
             current_distribution(),
-            Distribution::Portable | Distribution::Installed | Distribution::InstalledDev
+            Distribution::Portable
+                | Distribution::Installed
+                | Distribution::InstalledDev
+                | Distribution::InstalledPilot
         ));
         assert_eq!(is_installed(), DISTRIBUTION == "installed");
         assert_eq!(is_installed_dev(), DISTRIBUTION == "installed-dev");
+        assert_eq!(is_installed_pilot(), DISTRIBUTION == "installed-pilot");
         assert_eq!(Distribution::parse("installed-dev"), Distribution::InstalledDev);
+        assert_eq!(Distribution::parse("installed-pilot"), Distribution::InstalledPilot);
         assert_eq!(Distribution::parse("installed"), Distribution::Installed);
         assert_eq!(Distribution::parse("portable"), Distribution::Portable);
         // An unknown token falls back to the least-privileged root.
@@ -1015,29 +1105,42 @@ mod tests {
         let env = synthetic_env(&base);
         let installed = env.installed_root().unwrap();
         let dev = env.installed_dev_root().unwrap();
+        let pilot = env.installed_pilot_root().unwrap();
         let portable = env.portable_root().unwrap();
 
         let for_dev = env.protected_roots(Distribution::InstalledDev);
         assert!(for_dev.contains(&installed));
+        assert!(for_dev.contains(&pilot));
         assert!(for_dev.contains(&portable));
         assert!(!for_dev.contains(&dev));
 
         let for_release = env.protected_roots(Distribution::Installed);
         assert!(for_release.contains(&dev));
+        assert!(for_release.contains(&pilot));
         assert!(for_release.contains(&portable));
         assert!(!for_release.contains(&installed));
+
+        let for_pilot = env.protected_roots(Distribution::InstalledPilot);
+        assert!(for_pilot.contains(&installed));
+        assert!(for_pilot.contains(&dev));
+        assert!(for_pilot.contains(&portable));
+        assert!(!for_pilot.contains(&pilot));
 
         let for_portable = env.protected_roots(Distribution::Portable);
         assert!(for_portable.contains(&installed));
         assert!(for_portable.contains(&dev));
+        assert!(for_portable.contains(&pilot));
         assert!(!for_portable.contains(&portable));
         let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
-    fn release_and_dev_identifiers_are_distinct() {
+    fn release_and_dev_and_pilot_identifiers_are_distinct() {
         assert_ne!(RELEASE_IDENTIFIER, DEV_QUALIFICATION_IDENTIFIER);
+        assert_ne!(RELEASE_IDENTIFIER, PILOT_IDENTIFIER);
+        assert_ne!(DEV_QUALIFICATION_IDENTIFIER, PILOT_IDENTIFIER);
         assert!(DEV_QUALIFICATION_IDENTIFIER.starts_with(RELEASE_IDENTIFIER));
+        assert!(PILOT_IDENTIFIER.starts_with(RELEASE_IDENTIFIER));
     }
 
     #[test]
@@ -1050,16 +1153,27 @@ mod tests {
         assert!(check_identifier_for(Distribution::InstalledDev, DEV_QUALIFICATION_IDENTIFIER).is_ok());
         assert!(check_identifier_for(Distribution::InstalledDev, RELEASE_IDENTIFIER).is_err());
         assert!(check_identifier_for(Distribution::InstalledDev, "is.bimreview.teikningar.dev ").is_ok());
+        assert!(check_identifier_for(Distribution::InstalledPilot, PILOT_IDENTIFIER).is_ok());
+        assert!(check_identifier_for(Distribution::InstalledPilot, RELEASE_IDENTIFIER).is_err());
+        assert!(check_identifier_for(Distribution::InstalledPilot, DEV_QUALIFICATION_IDENTIFIER).is_err());
+        assert!(check_identifier_for(Distribution::InstalledPilot, "is.bimreview.teikningar.pilot ").is_ok());
         // The current-distribution wrapper agrees with the explicit variant.
         match current_distribution() {
             Distribution::Portable => assert!(check_distribution_matches_identifier("anything").is_ok()),
             Distribution::Installed => {
                 assert!(check_distribution_matches_identifier(RELEASE_IDENTIFIER).is_ok());
                 assert!(check_distribution_matches_identifier(DEV_QUALIFICATION_IDENTIFIER).is_err());
+                assert!(check_distribution_matches_identifier(PILOT_IDENTIFIER).is_err());
             }
             Distribution::InstalledDev => {
                 assert!(check_distribution_matches_identifier(DEV_QUALIFICATION_IDENTIFIER).is_ok());
                 assert!(check_distribution_matches_identifier(RELEASE_IDENTIFIER).is_err());
+                assert!(check_distribution_matches_identifier(PILOT_IDENTIFIER).is_err());
+            }
+            Distribution::InstalledPilot => {
+                assert!(check_distribution_matches_identifier(PILOT_IDENTIFIER).is_ok());
+                assert!(check_distribution_matches_identifier(RELEASE_IDENTIFIER).is_err());
+                assert!(check_distribution_matches_identifier(DEV_QUALIFICATION_IDENTIFIER).is_err());
             }
         }
     }
@@ -1138,6 +1252,14 @@ mod tests {
             .expect("release app root");
         assert_eq!(release, env.installed_root().unwrap());
         assert_ne!(release, root);
+
+        let pilot = app_root_for_with(&env, Distribution::InstalledPilot, None, &legacy)
+            .expect("PILOT app root");
+        assert_eq!(pilot, env.installed_pilot_root().unwrap());
+        assert_ne!(pilot, release);
+        assert_ne!(pilot, root);
+        assert!(pilot.is_dir(), "the PILOT root is created");
+        assert!(!pilot.join("projects.json").exists());
         let _ = std::fs::remove_dir_all(&base);
     }
 

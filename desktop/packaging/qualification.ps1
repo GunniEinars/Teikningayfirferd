@@ -28,17 +28,20 @@ if (-not (Get-Command Assert-PathUnderRoot -ErrorAction SilentlyContinue)) {
 
 # Bumped whenever the packaging workflow's outputs/fields change, so a manifest
 # can be tied to the workflow version that produced it.
-$script:PackagingWorkflowVersion = '1.4.0'
-$script:Channels = @('release', 'qualification')
+$script:PackagingWorkflowVersion = '1.5.0'
+$script:Channels = @('release', 'qualification', 'pilot')
 $script:QualificationRootRelative = 'dist\qualification'
+$script:PilotRootRelative = 'dist\pilot'
 
 # Catalogue configuration files (relative to the repository root) that define
 # the installation identities. The release identity is the base Tauri config;
 # the install *bundle* configuration lives in the installer config. The isolated
-# DEV identity is the qualification installer config.
+# DEV identity is the qualification installer config; the isolated PILOT
+# technical-drafter identity is the pilot installer config.
 $script:BaseConfRelative = 'desktop\src-tauri\tauri.conf.json'
 $script:ReleaseInstallerConfRelative = 'desktop\src-tauri\tauri.installer.conf.json'
 $script:QualificationInstallerConfRelative = 'desktop\src-tauri\tauri.qualification.conf.json'
+$script:PilotInstallerConfRelative = 'desktop\src-tauri\tauri.pilot.conf.json'
 # A narrow merge overlay, applied *after* the channel installer config. It may
 # only change the WebView2 install mode; Assert-OfflineWebView2Config fails
 # closed if it carries any identity, bundle or application setting.
@@ -179,7 +182,7 @@ function Get-JsonProperty {
 function Get-EffectiveMainBinaryName {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][ValidateSet('release', 'qualification')][string]$Channel,
+        [Parameter(Mandatory)][ValidateSet('release', 'qualification', 'pilot')][string]$Channel,
         [Parameter(Mandatory)][ValidateSet('installed', 'portable')][string]$Mode
     )
     $base = Read-JsonFile (Join-Path $RepoRoot $script:BaseConfRelative)
@@ -190,6 +193,8 @@ function Get-EffectiveMainBinaryName {
     if ($Mode -eq 'installed') {
         $overrideRel = if ($Channel -eq 'qualification') {
             $script:QualificationInstallerConfRelative
+        } elseif ($Channel -eq 'pilot') {
+            $script:PilotInstallerConfRelative
         } else {
             $script:ReleaseInstallerConfRelative
         }
@@ -330,6 +335,12 @@ function Get-InstallationIsolation {
     $base = Read-JsonFile (Join-Path $RepoRoot $script:BaseConfRelative)
     $installer = Read-JsonFile (Join-Path $RepoRoot $script:ReleaseInstallerConfRelative)
     $qual = Read-JsonFile (Join-Path $RepoRoot $script:QualificationInstallerConfRelative)
+    # The pilot identity is only required when a pilot build is actually being
+    # resolved; the DEV isolation assertion must keep working on synthetic
+    # fixtures that predate it. A missing pilot config therefore yields $null
+    # here and `Assert-PilotInstallationIsolation` fails closed on its own.
+    $pilotPath = Join-Path $RepoRoot $script:PilotInstallerConfRelative
+    $pilot = if (Test-Path -LiteralPath $pilotPath) { Read-JsonFile $pilotPath } else { $null }
 
     $releaseWindows = Get-JsonProperty (Get-JsonProperty $installer 'bundle') 'windows'
     $releaseNsis = Get-JsonProperty $releaseWindows 'nsis'
@@ -347,6 +358,18 @@ function Get-InstallationIsolation {
     $targets = Get-JsonProperty $qualBundle 'targets'
     if ($targets) { $qualTargets = @($targets) }
 
+    $pilotBuild = Get-JsonProperty $pilot 'build'
+    $pilotFeatures = @()
+    $pilotFeatureValues = Get-JsonProperty $pilotBuild 'features'
+    if ($pilotFeatureValues) { $pilotFeatures = @($pilotFeatureValues) }
+
+    $pilotBundle = Get-JsonProperty $pilot 'bundle'
+    $pilotWindows = Get-JsonProperty $pilotBundle 'windows'
+    $pilotNsis = Get-JsonProperty $pilotWindows 'nsis'
+    $pilotTargets = @()
+    $pilotTargetValues = Get-JsonProperty $pilotBundle 'targets'
+    if ($pilotTargetValues) { $pilotTargets = @($pilotTargetValues) }
+
     return [pscustomobject]@{
         ReleaseProductName      = Get-JsonProperty $base 'productName'
         ReleaseIdentifier       = Get-JsonProperty $base 'identifier'
@@ -360,6 +383,14 @@ function Get-InstallationIsolation {
         DevAllowDowngrades      = Get-JsonProperty $qualWindows 'allowDowngrades'
         DevBundleTargets        = $qualTargets
         DevNsisInstallMode      = Get-JsonProperty $qualNsis 'installMode'
+        PilotProductName        = Get-JsonProperty $pilot 'productName'
+        PilotIdentifier         = Get-JsonProperty $pilot 'identifier'
+        PilotMainBinaryName     = Get-JsonProperty $pilot 'mainBinaryName'
+        PilotStartMenu          = Get-JsonProperty $pilotNsis 'startMenuFolder'
+        PilotFeatures           = $pilotFeatures
+        PilotAllowDowngrades    = Get-JsonProperty $pilotWindows 'allowDowngrades'
+        PilotBundleTargets      = $pilotTargets
+        PilotNsisInstallMode    = Get-JsonProperty $pilotNsis 'installMode'
     }
 }
 
@@ -438,13 +469,89 @@ function Assert-InstallationIsolation {
     return $i
 }
 
+# Prove, offline, that the PILOT identity is genuinely separate from BOTH the
+# release and the DEV identity. The pilot installer must never collide with,
+# upgrade, downgrade or share a WebView2 profile/data root with either of them.
+function Assert-PilotInstallationIsolation {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $i = Get-InstallationIsolation -RepoRoot $RepoRoot
+    if ([string]::IsNullOrWhiteSpace([string]$i.PilotProductName)) {
+        throw 'REFUSED: pilot product name is empty.'
+    }
+    if ($i.PilotProductName -eq $i.ReleaseProductName) {
+        throw ("REFUSED: pilot product name equals the release product name " +
+               "('$($i.ReleaseProductName)'); the installer would collide with the release application.")
+    }
+    if ($i.PilotProductName -eq $i.DevProductName) {
+        throw ("REFUSED: pilot product name equals the DEV product name " +
+               "('$($i.DevProductName)'); the installer would collide with the DEV application.")
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$i.PilotIdentifier)) {
+        throw 'REFUSED: pilot application identifier is empty.'
+    }
+    if ($i.PilotIdentifier -eq $i.ReleaseIdentifier) {
+        throw ("REFUSED: pilot identifier equals the release identifier " +
+               "('$($i.ReleaseIdentifier)'); the WebView2 profile and Tauri data directory would be shared.")
+    }
+    if ($i.PilotIdentifier -eq $i.DevIdentifier) {
+        throw ("REFUSED: pilot identifier equals the DEV identifier " +
+               "('$($i.DevIdentifier)'); the WebView2 profile and Tauri data directory would be shared.")
+    }
+    if ($i.PilotFeatures -notcontains 'pilot-qualification') {
+        throw 'REFUSED: pilot config does not enable the pilot-qualification feature (wrong runtime data root).'
+    }
+    if ($i.PilotFeatures -notcontains 'installed') {
+        throw 'REFUSED: pilot config does not enable the installed feature.'
+    }
+    if ($i.PilotFeatures -contains 'dev-qualification') {
+        throw 'REFUSED: pilot config must not also enable the DEV qualification feature.'
+    }
+    if ($i.PilotAllowDowngrades -ne $false) {
+        throw 'REFUSED: pilot config must set bundle.windows.allowDowngrades=false.'
+    }
+    if ($i.PilotBundleTargets -notcontains 'nsis') {
+        throw 'REFUSED: pilot config must target the nsis bundler.'
+    }
+    if ($i.PilotNsisInstallMode -ne 'currentUser') {
+        throw "REFUSED: pilot config must install per-user (currentUser), found '$($i.PilotNsisInstallMode)'."
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$i.PilotStartMenu)) {
+        throw ('REFUSED: pilot config must set an explicit, non-empty ' +
+               'start menu folder (bundle.windows.nsis.startMenuFolder).')
+    }
+    if ($i.PilotStartMenu -eq $i.ReleaseStartMenu) {
+        throw ("REFUSED: pilot start menu folder equals the release start menu folder " +
+               "('$($i.ReleaseStartMenu)'); shortcuts would collide.")
+    }
+    if ($i.PilotStartMenu -eq $i.DevStartMenu) {
+        throw ("REFUSED: pilot start menu folder equals the DEV start menu folder " +
+               "('$($i.DevStartMenu)'); shortcuts would collide.")
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$i.PilotMainBinaryName)) {
+        throw ('REFUSED: pilot config must set its own mainBinaryName ' +
+               '(the PILOT executable/process identity).')
+    }
+    $pilotBinary = Assert-MainBinaryNameToken ([string]$i.PilotMainBinaryName)
+    $releaseBinary = Get-EffectiveMainBinaryName -RepoRoot $RepoRoot -Channel release -Mode installed
+    $devBinary = Get-EffectiveMainBinaryName -RepoRoot $RepoRoot -Channel qualification -Mode installed
+    if ([string]::Equals($pilotBinary, $releaseBinary, [StringComparison]::OrdinalIgnoreCase)) {
+        throw ("REFUSED: pilot mainBinaryName equals the release executable name " +
+               "('$releaseBinary'); the pilot installer's running-process check would match the release application.")
+    }
+    if ([string]::Equals($pilotBinary, $devBinary, [StringComparison]::OrdinalIgnoreCase)) {
+        throw ("REFUSED: pilot mainBinaryName equals the DEV executable name " +
+               "('$devBinary'); the pilot installer's running-process check would match the DEV application.")
+    }
+    return $i
+}
+
 # Compute the output layout for a build and return a plan object. Performs no
-# filesystem mutation; every derived qualification path is containment-checked
-# against the repository and the qualification root before use.
+# filesystem mutation; every derived qualification/pilot path is
+# containment-checked against the repository and its own root before use.
 function Resolve-BuildChannel {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][ValidateSet('release', 'qualification')][string]$Channel,
+        [Parameter(Mandatory)][ValidateSet('release', 'qualification', 'pilot')][string]$Channel,
         [AllowEmptyString()][string]$QualificationId,
         [Parameter(Mandatory)][AllowEmptyString()][string]$AppVersion,
         [Parameter(Mandatory)][ValidateSet('installed', 'portable')][string]$Mode,
@@ -457,6 +564,8 @@ function Resolve-BuildChannel {
     $portableDir = Join-Path $releaseRoot 'portable'
 
     $isQualification = ($Channel -eq 'qualification')
+    $isPilot = ($Channel -eq 'pilot')
+    $isNonRelease = $isQualification -or $isPilot
     $id = ''
     # Derive the architecture from the target triple actually used, so the
     # manifest cannot silently misreport it if the triple ever changes.
@@ -466,53 +575,66 @@ function Resolve-BuildChannel {
                   else { ($Triple -split '-')[0] }
     $tauriConfig = if ($Mode -eq 'installed') {
         if ($isQualification) { 'src-tauri/tauri.qualification.conf.json' }
+        elseif ($isPilot) { 'src-tauri/tauri.pilot.conf.json' }
         else { 'src-tauri/tauri.installer.conf.json' }
     } else { $null }
 
-    if ($isQualification) {
+    if ($isNonRelease) {
         $id = Assert-QualificationId $QualificationId
-        $qualRoot = Get-NormalizedFullPath (Join-Path $root $script:QualificationRootRelative)
-        # The qualification root must itself be beneath the repository ...
-        [void](Assert-PathUnderRoot -Path $qualRoot -Root $root)
-        $qualDir = Get-NormalizedFullPath (Join-Path $qualRoot $id)
+        $label = if ($isPilot) { 'pilot' } else { 'qualification' }
+        $rootRelative = if ($isPilot) { $script:PilotRootRelative } else { $script:QualificationRootRelative }
+        $channelRoot = Get-NormalizedFullPath (Join-Path $root $rootRelative)
+        # The channel root must itself be beneath the repository ...
+        [void](Assert-PathUnderRoot -Path $channelRoot -Root $root)
+        $channelDir = Get-NormalizedFullPath (Join-Path $channelRoot $id)
         # ... and each build writes to a strict child of it (never the root).
-        [void](Assert-PathUnderRoot -Path $qualDir -Root $qualRoot)
-        # Defence in depth: a qualification build must never name anything inside
+        [void](Assert-PathUnderRoot -Path $channelDir -Root $channelRoot)
+        # Defence in depth: a non-release build must never name anything inside
         # the immutable production release namespace. The lexical check catches a
         # malicious id; the real-path check catches a reparse point placed at the
-        # qualification root (which the lexical check cannot see).
+        # channel root (which the lexical check cannot see).
         $releaseRootPrefix = $releaseRoot + [IO.Path]::DirectorySeparatorChar
-        if ($qualDir.StartsWith($releaseRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-            throw "REFUSED: qualification output '$qualDir' resolves inside the production release namespace '$releaseRoot'."
+        if ($channelDir.StartsWith($releaseRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "REFUSED: $label output '$channelDir' resolves inside the production release namespace '$releaseRoot'."
         }
         $realRepoRoot = Get-RealPath $root
         $realRepoPrefix = $realRepoRoot + [IO.Path]::DirectorySeparatorChar
         $realReleaseRoot = if (Test-Path -LiteralPath $releaseRoot) { Get-RealPath $releaseRoot } else { '' }
-        # Check both the qualification root AND the per-id directory: a junction
-        # could be planted at either level.
-        foreach ($candidate in @($qualRoot, $qualDir)) {
+        # Check both the channel root AND the per-id directory: a junction could
+        # be planted at either level.
+        foreach ($candidate in @($channelRoot, $channelDir)) {
             if (-not (Test-Path -LiteralPath $candidate)) { continue }
             $realCandidate = Get-RealPath $candidate
             if (-not $realCandidate.StartsWith($realRepoPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-                throw "REFUSED: qualification path '$candidate' resolves (through a reparse point) outside the repository '$realRepoRoot'."
+                throw "REFUSED: $label path '$candidate' resolves (through a reparse point) outside the repository '$realRepoRoot'."
             }
             if ($realReleaseRoot -ne '' -and
                 ([string]::Equals($realCandidate, $realReleaseRoot, [StringComparison]::OrdinalIgnoreCase) -or
                  $realCandidate.StartsWith($realReleaseRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase))) {
-                throw "REFUSED: qualification path '$candidate' resolves (through a reparse point) into the production release namespace '$realReleaseRoot'."
+                throw "REFUSED: $label path '$candidate' resolves (through a reparse point) into the production release namespace '$realReleaseRoot'."
             }
         }
-        $artifactDir = $qualDir
-        $manifestDir = $qualDir
-        $artifactName = if ($Mode -eq 'installed') {
-            "Teikningayfirferd-Setup-$version-qual-$id-x64.exe"
+        $artifactDir = $channelDir
+        $manifestDir = $channelDir
+        if ($isPilot) {
+            $artifactName = if ($Mode -eq 'installed') {
+                "Teikningayfirferd-Pilot-Setup-$version-pilot-$id-x64.exe"
+            } else {
+                "Teikningayfirferd-portable-$version-pilot-$id.zip"
+            }
+            $manifestName = "build-manifest-pilot-$id.json"
+            $buildId = "pilot-$id"
         } else {
-            "Teikningayfirferd-portable-$version-qual-$id.zip"
+            $artifactName = if ($Mode -eq 'installed') {
+                "Teikningayfirferd-Setup-$version-qual-$id-x64.exe"
+            } else {
+                "Teikningayfirferd-portable-$version-qual-$id.zip"
+            }
+            $manifestName = "build-manifest-qual-$id.json"
+            $buildId = "qual-$id"
         }
-        $manifestName = "build-manifest-qual-$id.json"
         $checksumName = 'SHA256SUMS.txt'
         $manifestKey = $id
-        $buildId = "qual-$id"
     } else {
         $artifactDir = if ($Mode -eq 'installed') { $releaseDir } else { $portableDir }
         $artifactName = if ($Mode -eq 'installed') {
@@ -529,8 +651,8 @@ function Resolve-BuildChannel {
 
     # Roots the publication journal may name. The (untrusted) journal is only
     # ever acted on inside these: for the release channel the artifact may live in
-    # portable/ while the manifest lives in release/; for qualification both live
-    # in the per-identifier directory.
+    # portable/ while the manifest lives in release/; for qualification/pilot both
+    # live in the per-identifier directory.
     # Force an array even when dedup collapses to one root (a scalar would
     # serialize differently in the plan JSON).
     $allowedRoots = @(@($manifestDir, $artifactDir) | Select-Object -Unique)
@@ -538,7 +660,9 @@ function Resolve-BuildChannel {
     return [pscustomobject]@{
         Channel                  = $Channel
         IsQualification          = $isQualification
-        QualificationId          = $id
+        IsPilot                  = $isPilot
+        QualificationId          = if ($isQualification) { $id } else { $null }
+        PilotId                  = if ($isPilot) { $id } else { $null }
         BuildId                  = $buildId
         Mode                     = $Mode
         AppVersion               = $version
@@ -560,12 +684,15 @@ function Resolve-BuildChannel {
 # overwrite an existing qualification artifact. Callers run this AFTER resolving
 # any interrupted publication, so only a genuinely-used identity remains.
 function Assert-QualificationDirAvailable {
-    param([Parameter(Mandatory)][string]$Dir)
+    param(
+        [Parameter(Mandatory)][string]$Dir,
+        [ValidateSet('qualification', 'pilot')][string]$Label = 'qualification'
+    )
     if (Test-Path -LiteralPath $Dir) {
         $entries = @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue)
         if ($entries.Count -gt 0) {
-            throw ("REFUSED: qualification output '$Dir' already exists and is in use; the qualification id was " +
-                   'already used. Choose a new -QualificationId (qualification artifacts are never overwritten).')
+            throw ("REFUSED: $Label output '$Dir' already exists and is in use; the build id was " +
+                   "already used. Choose a new -QualificationId ($Label artifacts are never overwritten).")
         }
     }
     return $Dir
@@ -638,6 +765,7 @@ function New-BuildManifest {
     $m.application_version = $AppVersion
     $m.build_id = $Plan.BuildId
     $m.qualification_id = if ($Plan.IsQualification) { $Plan.QualificationId } else { $null }
+    $m.pilot_id = if ($Plan.IsPilot) { $Plan.PilotId } else { $null }
     $m.target_arch = $Plan.TargetArch
     $m.source_canonical = $SourceCanonical
     $m.source_real_root = $SourceRealRoot

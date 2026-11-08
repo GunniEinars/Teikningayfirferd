@@ -18,6 +18,7 @@ $script:OcrBuildSwitch = '-QualificationOcr'
 $script:OcrReleaseBuildSwitch = '-ReleaseOcr'
 $script:OcrBuildSwitchByChannel = @{
     qualification = $script:OcrBuildSwitch
+    pilot         = $script:OcrBuildSwitch
     release       = $script:OcrReleaseBuildSwitch
 }
 $script:OcrModelManifestName = 'manifest.json'
@@ -174,7 +175,7 @@ function Write-OcrQualificationMarker {
         [Parameter(Mandatory)][string]$QualificationId,
         [Parameter(Mandatory)][string]$SourceCommit,
         [Parameter(Mandatory)][string]$BuildId,
-        [ValidateSet('qualification', 'release')][string]$Channel = 'qualification'
+        [ValidateSet('qualification', 'pilot', 'release')][string]$Channel = 'qualification'
     )
     $payload = Assert-OcrFrozenPayload -EngineDir $EngineDir
     $markerPath = Get-OcrMarkerPath -EngineDir $EngineDir
@@ -258,7 +259,7 @@ function Get-OcrQualificationEvidence {
 function Assert-OcrQualificationMarker {
     param(
         [Parameter(Mandatory)][string]$EngineDir,
-        [ValidateSet('', 'qualification', 'release')][string]$Channel = ''
+        [ValidateSet('', 'qualification', 'pilot', 'release')][string]$Channel = ''
     )
     $evidence = Get-OcrQualificationEvidence -EngineDir $EngineDir
     $marker = $evidence.marker

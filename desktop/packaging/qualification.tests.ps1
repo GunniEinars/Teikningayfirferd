@@ -1,4 +1,4 @@
-# Offline, non-destructive tests for the development qualification build channel.
+﻿# Offline, non-destructive tests for the development qualification build channel.
 #
 # These tests never build and never install. Most scenarios exercise the channel
 # helpers directly; the end-to-end scenarios run the real build_release.ps1 with
@@ -66,6 +66,7 @@ function Invoke-BuildScript {
 $base = Join-Path $env:TEMP ("kilo\qualification-tests-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $base | Out-Null
 $duplicateDir = $null
+$duplicatePilotDirForCleanup = $null
 try {
     # -- A. Qualification id validation -------------------------------------
     Write-Host 'Scenario A: qualification id validation'
@@ -217,6 +218,53 @@ try {
     $qualPlanG = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel qualification -QualificationId 'qual-tests-iso' -AppVersion '0.5.3' -Mode installed
     Assert-Equal $qualPlanG.TauriConfig 'src-tauri/tauri.qualification.conf.json' 'qualification installed build uses the DEV installer config'
 
+    # -- P. PILOT technical-drafter installation identity -------------------
+    Write-Host 'Scenario P: PILOT installation identity and output layout are isolated'
+    $pilotIso = Assert-PilotInstallationIsolation -RepoRoot $script:RepoRoot
+    Assert-True (-not [string]::IsNullOrWhiteSpace([string]$pilotIso.PilotProductName)) "PILOT product name is present ('$($pilotIso.PilotProductName)')"
+    Assert-True ($pilotIso.PilotProductName -ne $pilotIso.ReleaseProductName) 'PILOT product name differs from the release product name'
+    Assert-True ($pilotIso.PilotProductName -ne $pilotIso.DevProductName) 'PILOT product name differs from the DEV product name'
+    Assert-True ($pilotIso.PilotIdentifier -ne $pilotIso.ReleaseIdentifier) "PILOT identifier differs from the release identifier ('$($pilotIso.PilotIdentifier)')"
+    Assert-True ($pilotIso.PilotIdentifier -ne $pilotIso.DevIdentifier) 'PILOT identifier differs from the DEV identifier'
+    Assert-True ($pilotIso.PilotFeatures -contains 'pilot-qualification') 'PILOT enables the pilot-qualification feature'
+    Assert-True ($pilotIso.PilotFeatures -contains 'installed') 'PILOT enables the installed feature'
+    Assert-True ($pilotIso.PilotFeatures -notcontains 'dev-qualification') 'PILOT does not enable the DEV feature'
+    Assert-Equal $pilotIso.PilotAllowDowngrades $false 'PILOT sets allowDowngrades=false'
+    Assert-Equal $pilotIso.PilotNsisInstallMode 'currentUser' 'PILOT installs per-user'
+    Assert-True ($pilotIso.PilotStartMenu -ne $pilotIso.ReleaseStartMenu) 'PILOT start menu differs from the release start menu'
+    Assert-True ($pilotIso.PilotStartMenu -ne $pilotIso.DevStartMenu) 'PILOT start menu differs from the DEV start menu'
+    $pathsRsPilot = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $script:RepoRoot 'desktop\src-tauri\src\paths.rs')
+    Assert-True ($pathsRsPilot -match [regex]::Escape('pub const PILOT_IDENTIFIER: &str = "' + $pilotIso.PilotIdentifier + '";')) 'paths.rs PILOT identifier matches the pilot config'
+    Assert-True ($pathsRsPilot -match [regex]::Escape('const INSTALLED_PILOT_FOLDER_NAME: &str = "Teikningayfirferd-PILOT";')) 'paths.rs PILOT data root is the isolated folder'
+    $pilotBinaryP = Get-EffectiveMainBinaryName -RepoRoot $script:RepoRoot -Channel pilot -Mode installed
+    Assert-Equal $pilotBinaryP $pilotIso.PilotMainBinaryName 'the PILOT executable name resolves from the pilot installer config'
+    Assert-True (-not [string]::Equals($pilotBinaryP, $iso.ReleaseMainBinaryName, [StringComparison]::OrdinalIgnoreCase)) 'the PILOT executable name differs from the release executable name'
+    Assert-True (-not [string]::Equals($pilotBinaryP, $iso.DevMainBinaryName, [StringComparison]::OrdinalIgnoreCase)) 'the PILOT executable name differs from the DEV executable name'
+
+    $pilotTestId = 'pilot-tests-layout'
+    $pilotPlan = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel pilot -QualificationId $pilotTestId -AppVersion '0.5.3' -Mode installed
+    $expectedPilotDir = Join-Path $script:RepoRoot ("dist\pilot\" + $pilotTestId)
+    Assert-True $pilotPlan.IsPilot 'pilot is flagged'
+    Assert-Equal $pilotPlan.IsQualification $false 'pilot is not flagged as qualification'
+    Assert-Equal $pilotPlan.ArtifactDir $expectedPilotDir 'pilot output is dist\pilot\<id>'
+    Assert-Equal $pilotPlan.ManifestDir $expectedPilotDir 'pilot manifest is in the same per-id dir'
+    Assert-Equal $pilotPlan.ArtifactName "Teikningayfirferd-Pilot-Setup-0.5.3-pilot-$pilotTestId-x64.exe" 'pilot installer name is visibly qualified'
+    Assert-Equal $pilotPlan.ManifestName "build-manifest-pilot-$pilotTestId.json" 'pilot manifest name is qualified'
+    Assert-Equal $pilotPlan.ChecksumName 'SHA256SUMS.txt' 'pilot has a checksum sidecar'
+    Assert-Equal $pilotPlan.BuildId "pilot-$pilotTestId" 'pilot build identity is independent of the version'
+    Assert-Equal $pilotPlan.QualificationId $null 'pilot has no qualification id'
+    Assert-True (-not $pilotPlan.ArtifactDir.StartsWith((Join-Path $script:RepoRoot 'dist\phase6c'), [StringComparison]::OrdinalIgnoreCase)) 'pilot never resolves inside the release namespace'
+
+    $pilotManifest = New-BuildManifest -Plan $pilotPlan -ProductName $pilotIso.PilotProductName -AppVersion '0.5.3' `
+        -Triple 'x86_64-pc-windows-gnu' -SourceRoot $script:RepoRoot -SourceCommit 'abc1234' `
+        -SourceDirty $false -SourceOverride $false -SourceCanonical $true -SourceRealRoot $script:RepoRoot `
+        -Toolchain $toolchainStub -BuiltAtUtc '2026-11-08T00:00:00Z' `
+        -InstallationIdentifier $pilotIso.PilotIdentifier -MainBinaryName ($pilotIso.PilotMainBinaryName + '.exe')
+    Assert-Equal $pilotManifest.channel 'pilot' 'pilot manifest records the pilot channel'
+    Assert-Equal $pilotManifest.pilot_id $pilotTestId 'pilot manifest records the pilot id'
+    Assert-Equal $pilotManifest.qualification_id $null 'pilot manifest has no qualification id'
+    Assert-Equal $pilotManifest.installation.application_identifier $pilotIso.PilotIdentifier 'pilot manifest records the PILOT identifier'
+
     # -- H. Installation-identity negative controls -------------------------
     Write-Host 'Scenario H: installation-identity negative controls fail closed'
     $fakeRepoRoot = Join-Path $base 'identity-repo'
@@ -229,6 +277,7 @@ try {
         Set-FakeConfig 'tauri.conf.json' '{"productName":"P","mainBinaryName":"P","identifier":"id.release"}'
         Set-FakeConfig 'tauri.installer.conf.json' '{"bundle":{"windows":{"nsis":{"startMenuFolder":"P"}}}}'
         Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"PDEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+        Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"PPILOT","identifier":"id.release.pilot","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
     }
     Set-BaselineFakeConfigs
     Assert-True ($null -ne (Assert-InstallationIsolation -RepoRoot $fakeRepoRoot)) 'a well-isolated synthetic qualification config passes'
@@ -268,6 +317,41 @@ try {
     Set-BaselineFakeConfigs
     Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{}}'
     Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification config with an empty bundle object is refused cleanly' 'allowDowngrades'
+
+    # PILOT negative controls: a collision with either existing identity fails
+    # closed, and the pilot config must carry its own complete identity.
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"PPILOT","identifier":"id.release","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a PILOT identifier equal to the release identifier is refused' 'identifier'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"PPILOT","identifier":"id.release.dev","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a PILOT identifier equal to the DEV identifier is refused' 'identifier'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P","mainBinaryName":"PPILOT","identifier":"id.release.pilot","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a PILOT product name equal to the release product name is refused' 'product name'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"PPILOT","identifier":"id.release.pilot","build":{"features":["installed"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing pilot-qualification feature is refused' 'pilot-qualification'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"PPILOT","identifier":"id.release.pilot","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"PPILOT","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a PILOT executable name equal to the DEV executable name is refused' 'DEV executable'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","mainBinaryName":"P","identifier":"id.release.pilot","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a PILOT executable name equal to the release executable name is refused' 'release executable'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.pilot.conf.json' '{"productName":"P PILOT","identifier":"id.release.pilot","build":{"features":["installed","pilot-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P PILOT","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing PILOT mainBinaryName is refused' 'mainBinaryName'
+
+    Set-BaselineFakeConfigs
+    Remove-Item -LiteralPath (Join-Path $fakeTauri 'tauri.pilot.conf.json') -Force
+    Assert-Throws { Assert-PilotInstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing PILOT config fails closed' 'product name'
 
     # -- I. Executable / running-process identity isolation -----------------
     Write-Host 'Scenario I: DEV executable/process identity is isolated (NSIS running-process check)'
@@ -397,6 +481,53 @@ try {
     Assert-True ($null -ne $p2.manifest.toolchain) 'qualification plan manifest records the toolchain'
     Assert-True (-not (Test-Path -LiteralPath $p2.plan.artifact_dir)) 'validate-only created no qualification output directory'
 
+    # F2b. PILOT channel with a fresh id: isolated identity, layout and OCR
+    # authority (validate-only never freezes or builds).
+    $freshPilotId = 'pilot-tests-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $planPathP = Join-Path $planDir 'pilot.json'
+    $rp = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'pilot', '-QualificationId', $freshPilotId, '-ValidateOnly', '-PlanPath', $planPathP)
+    Assert-Equal $rp.ExitCode 0 'pilot validate-only succeeds'
+    $pp = (Get-Content -Raw -Encoding UTF8 -LiteralPath $planPathP | ConvertFrom-Json)
+    Assert-Equal $pp.plan.channel 'pilot' 'pilot plan channel is pilot'
+    Assert-Equal $pp.plan.is_pilot $true 'pilot plan is flagged'
+    Assert-Equal $pp.plan.is_qualification $false 'pilot plan is not a qualification'
+    Assert-Equal $pp.plan.pilot_id $freshPilotId 'pilot plan records the id'
+    Assert-Equal $pp.plan.qualification_id $null 'pilot plan has no qualification id'
+    Assert-Equal $pp.plan.artifact_dir (Join-Path $script:RepoRoot ("dist\pilot\" + $freshPilotId)) 'pilot plan writes to dist\pilot\<id>'
+    Assert-True (-not $pp.plan.artifact_dir.StartsWith((Join-Path $script:RepoRoot 'dist\phase6c'), [StringComparison]::OrdinalIgnoreCase)) 'pilot plan never targets the release namespace'
+    Assert-Equal $pp.plan.tauri_config 'src-tauri/tauri.pilot.conf.json' 'pilot plan uses the pilot installer config'
+    Assert-Equal $pp.plan.installation.isolated $true 'pilot plan records an isolated installation identity'
+    Assert-Equal $pp.plan.installation.product_name $pilotIso.PilotProductName 'pilot plan records the PILOT product name'
+    Assert-Equal $pp.plan.installation.application_identifier $pilotIso.PilotIdentifier 'pilot plan records the PILOT application identifier'
+    Assert-Equal $pp.plan.installation.main_binary_name ($pilotIso.PilotMainBinaryName + '.exe') 'pilot plan records the PILOT executable identity'
+    Assert-True ($pp.plan.installation.product_name -ne $iso.ReleaseProductName) 'pilot product name differs from the release identity'
+    Assert-True ($pp.plan.installation.application_identifier -ne $iso.ReleaseIdentifier) 'pilot identifier differs from the release identity'
+    Assert-True ($pp.plan.installation.application_identifier -ne $iso.DevIdentifier) 'pilot identifier differs from the DEV identity'
+    Assert-Equal $pp.manifest.installation.application_identifier $pilotIso.PilotIdentifier 'pilot manifest records the PILOT identifier'
+    Assert-Equal $pp.manifest.channel 'pilot' 'pilot plan manifest records the pilot channel'
+    Assert-Equal $pp.manifest.pilot_id $freshPilotId 'pilot plan manifest records the id'
+    Assert-Equal $pp.manifest.application_version $script:CommittedVersion 'pilot plan uses the committed version unchanged'
+    Assert-True (-not (Test-Path -LiteralPath $pp.plan.artifact_dir)) 'validate-only created no pilot output directory'
+
+    $freshPilotOcrId = 'pilot-tests-ocr-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $ocrVenv = Join-Path $script:RepoRoot '.venv-ocr\Scripts\python.exe'
+    $ocrPlanPath = Join-Path $planDir 'pilot-ocr.json'
+    if (Test-Path -LiteralPath $ocrVenv) {
+        $rpOcr = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'pilot', '-QualificationId', $freshPilotOcrId, '-QualificationOcr', '-ValidateOnly', '-PlanPath', $ocrPlanPath) -Env @{ PATH = (Join-Path $script:RepoRoot '.venv-ocr\Scripts') + ';' + $env:PATH }
+        Assert-Equal $rpOcr.ExitCode 0 'pilot validate-only accepts the qualification OCR authority'
+    } else {
+        Write-Host '  skip: no isolated OCR venv present to prove the pilot OCR authority'
+    }
+    $rpPortable = Invoke-BuildScript @('-Mode', 'portable', '-Channel', 'pilot', '-QualificationId', 'ok-id', '-ValidateOnly')
+    Assert-True ($rpPortable.ExitCode -ne 0) 'pilot is refused in portable mode'
+    Assert-True ($rpPortable.Output -match 'only valid with -Mode installed') 'the pilot portable refusal is explicit'
+    $rpVersion = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'pilot', '-QualificationId', 'ok-id', '-Version', '0.9.99', '-ValidateOnly')
+    Assert-True ($rpVersion.ExitCode -ne 0) 'Version is refused with the pilot channel'
+    Assert-True ($rpVersion.Output -match 'not allowed with -Channel pilot') 'the pilot Version refusal is explicit'
+    $rpReleaseOcr = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'pilot', '-QualificationId', 'ok-id', '-ReleaseOcr', '-ValidateOnly')
+    Assert-True ($rpReleaseOcr.ExitCode -ne 0) 'release OCR authority is refused for pilot'
+    Assert-True ($rpReleaseOcr.Output -match 'only valid with -Channel release') 'the pilot release OCR refusal is explicit'
+
     # F3. Duplicate qualification id fails closed and does not overwrite.
     $duplicateId = 'qual-tests-dup-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     $duplicateDir = Join-Path $script:RepoRoot ("dist\qualification\" + $duplicateId)
@@ -407,6 +538,18 @@ try {
     Assert-True ($r3.ExitCode -ne 0) 'a duplicate qualification id is refused'
     Assert-True ($r3.Output -match 'already exists') 'the refusal explains the duplicate identity'
     Assert-True (Test-Path -LiteralPath $dupSentinel) 'the existing qualification file is left untouched'
+
+    # F3b. Duplicate pilot identity fails closed and does not overwrite.
+    $duplicatePilotId = 'pilot-tests-dup-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $duplicatePilotDir = Join-Path $script:RepoRoot ("dist\pilot\" + $duplicatePilotId)
+    New-Item -ItemType Directory -Force -Path $duplicatePilotDir | Out-Null
+    $dupPilotSentinel = Join-Path $duplicatePilotDir 'existing.exe'
+    [IO.File]::WriteAllText($dupPilotSentinel, 'keep-me', (New-Object Text.UTF8Encoding($false)))
+    $rpDup = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'pilot', '-QualificationId', $duplicatePilotId, '-ValidateOnly', '-PlanPath', (Join-Path $planDir 'pilot-dup.json'))
+    Assert-True ($rpDup.ExitCode -ne 0) 'a duplicate pilot id is refused'
+    Assert-True ($rpDup.Output -match 'already exists') 'the pilot duplicate refusal explains the identity'
+    Assert-True (Test-Path -LiteralPath $dupPilotSentinel) 'the existing pilot file is left untouched'
+    $duplicatePilotDirForCleanup = $duplicatePilotDir
 
     # F4. Malformed ids and forbidden combinations are refused before building.
     $r4 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', '..\evil', '-ValidateOnly')
@@ -469,6 +612,14 @@ finally {
         if ((Test-Path -LiteralPath $qualParent) -and
             (@(Get-ChildItem -LiteralPath $qualParent -Force -ErrorAction SilentlyContinue).Count -eq 0)) {
             Remove-Item -Force -ErrorAction SilentlyContinue $qualParent
+        }
+    }
+    if ($duplicatePilotDirForCleanup -and (Test-Path -LiteralPath $duplicatePilotDirForCleanup)) {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $duplicatePilotDirForCleanup
+        $pilotParent = Split-Path -Parent $duplicatePilotDirForCleanup
+        if ((Test-Path -LiteralPath $pilotParent) -and
+            (@(Get-ChildItem -LiteralPath $pilotParent -Force -ErrorAction SilentlyContinue).Count -eq 0)) {
+            Remove-Item -Force -ErrorAction SilentlyContinue $pilotParent
         }
     }
 }

@@ -24,6 +24,12 @@ fn main() {
     //                   `%LOCALAPPDATA%\Teikningayfirferd-DEV`, distinct from
     //                   every other distribution's root, install directory and
     //                   WebView2 profile.
+    //   * "installed-pilot" — the isolated technical-drafter PILOT application,
+    //                   built only by the pilot packaging channel
+    //                   (`tauri.pilot.conf.json` enables the
+    //                   `pilot-qualification` feature). Mutable state lives under
+    //                   `%LOCALAPPDATA%\Teikningayfirferd-PILOT`, with its own
+    //                   install directory, identifier and WebView2 profile.
     //
     // The value is embedded as a compile-time constant (`paths::DISTRIBUTION`)
     // so it is visible in diagnostics and cannot be spoofed by a runtime env var.
@@ -32,7 +38,9 @@ fn main() {
     // selects the variant; `dev-qualification` takes precedence over `installed`
     // (the qualification config enables both). `BIM_DISTRIBUTION` remains a
     // documented override for direct `cargo`/`tauri` invocations.
-    let distribution = if std::env::var_os("CARGO_FEATURE_DEV_QUALIFICATION").is_some() {
+    let distribution = if std::env::var_os("CARGO_FEATURE_PILOT_QUALIFICATION").is_some() {
+        "installed-pilot"
+    } else if std::env::var_os("CARGO_FEATURE_DEV_QUALIFICATION").is_some() {
         "installed-dev"
     } else if std::env::var_os("CARGO_FEATURE_INSTALLED").is_some() {
         "installed"
@@ -40,6 +48,7 @@ fn main() {
         match std::env::var("BIM_DISTRIBUTION").as_deref() {
             Ok("installed") => "installed",
             Ok("installed-dev") => "installed-dev",
+            Ok("installed-pilot") => "installed-pilot",
             _ => "portable",
         }
     };

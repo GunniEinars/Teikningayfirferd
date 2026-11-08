@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Teikningayfirferð PILOT",
+  "mainBinaryName": "TeikningayfirferdPILOT",
+  "identifier": "is.bimreview.teikningar.pilot",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Teikningayfirferð PILOT — Þátttökumat",
+        "width": 1560,
+        "height": 980,
+        "minWidth": 1180,
+        "minHeight": 720,
+        "resizable": true,
+        "center": true,
+        "decorations": true
+      }
+    ]
+  },
+  "build": {
+    "features": ["installed", "pilot-qualification"]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "BIM Drawing Analysis",
+    "copyright": "© 2026 BIM Drawing Analysis. Öll réttindi áskilin.",
+    "category": "Productivity",
+    "shortDescription": "PILOT þátttökuútgáfa (aðskilin gagnarót) — ekki almenn útgáfa.",
+    "longDescription": "Teikningayfirferð PILOT er aðskilin, staðbundin þátttökuútgáfa fyrir tekniteiknara. Hún notar eigið auðkenni, eigin uppsetningarslóð, eigin Start-valmynd, eigin gagnarót (%LOCALAPPDATA%\\Teikningayfirferd-PILOT) og eigið WebView2-snið, svo hún lesi eða skrifi aldrei yfir hina uppsettu útgáfu. Hún flytur ekki inn núverandi verkefni, stillingar eða lykla og gerir engar utanaðkomandi beiðnir. Þetta er ekki almenn dreifingarútgáfa og ekki undirrituð vöruútgáfa.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "engine/": "engine/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      },
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Icelandic"],
+        "customLanguageFiles": {
+          "Icelandic": "nsis/Icelandic.nsh"
+        },
+        "installerHooks": "nsis/engine_upgrade_hooks.nsh",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Teikningayfirferð PILOT",
+        "compression": "lzma"
+      }
+    }
+  }
+}

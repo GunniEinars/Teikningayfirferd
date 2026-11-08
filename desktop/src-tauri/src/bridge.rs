@@ -196,11 +196,11 @@ impl Bridge {
             // ambient opt-in from the installed desktop process.
             cmd.env_remove("BIM_OCR_EXPERIMENTAL");
             cmd.env_remove("BIM_OCR_FUSION");
-        } else if crate::paths::is_installed_dev() {
-            // The isolated qualification distribution exercises the same local
-            // deterministic/offline engineering layer as the release, confined
-            // to its own resolved data root. The engine refuses a live consent
-            // and the provider seams in this runtime.
+        } else if crate::paths::is_installed_dev() || crate::paths::is_installed_pilot() {
+            // The isolated qualification and PILOT distributions exercise the
+            // same local deterministic/offline engineering layer as the
+            // release, confined to their own resolved data root. The engine
+            // refuses a live consent and the provider seams in this runtime.
             cmd.env(crate::v2_consent::ENV_V2_QUALIFICATION, "1");
             match &self.v2_qualification_root {
                 Some(root) => {

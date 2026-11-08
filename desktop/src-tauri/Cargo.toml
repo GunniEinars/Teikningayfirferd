@@ -42,6 +42,12 @@ installed = []
 # build selects; it takes precedence over `installed` and never affects the
 # release/portable identities.
 dev-qualification = []
+# Selects the isolated technical-drafter PILOT application (data root
+# `%LOCALAPPDATA%\Teikningayfirferd-PILOT`). Enabled only by
+# `tauri.pilot.conf.json`, which the `-Channel pilot` installer build selects.
+# It takes precedence over `installed` and `dev-qualification`, and never
+# affects the release, portable or DEV identities.
+pilot-qualification = []
 
 [dependencies]
 tauri = { version = "2", features = [] }
