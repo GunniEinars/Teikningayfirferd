@@ -64,6 +64,13 @@
   "status_text": "Lokið með takmörkunum",
   "v2_unresolved_questions": 43,
   "coherent_run_identity": true,
-  "note": "The first Results render after the direct shell resume still showed the previous stopped client state; a UI reload refreshed from the authoritative contract. The persisted run identity, V2 ledger and Results were coherent after reload. The direct shell command path, not a scripted click on the UI resume button, was used."
+  "note": "The first Results render after the direct shell resume still showed the previous stopped client state; a UI reload refreshed from the authoritative contract. The persisted run identity, V2 ledger and Results were coherent after reload. The direct shell command path, not a scripted click on the UI resume button, was used.",
+  "pages": 44,
+  "annotations_native": 2983,
+  "ocr_pages_completed": 4,
+  "comparisons": 13,
+  "findings": 1,
+  "visual_findings": 0,
+  "provider_requests": 0
  }
 }
