@@ -187,7 +187,10 @@ Contents:
 
 The package contains no PDF drawings. It works without Python, Git, an IDE, an
 API key, a network connection or administrator rights. The existing 0.9.5 USB
-package was not copied over, modified or touched.
+package was not copied over, modified or touched. The separately supplied
+authorized 44-PDF collection has combined source-set digest
+`6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45`, matching
+the G5A qualification package binding.
 
 ## 9. Remaining limitations
 

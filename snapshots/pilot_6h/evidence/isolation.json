@@ -56,5 +56,11 @@
   "main_key_files_before_after_identical": true,
   "main_executable_sha256": "1DE2196AFE1E933FA4F8EA4ED658A26202C354F12F3BAE7A729743B561DF43F4",
   "note": "Tree hashes were captured with the same local algorithm before and after this session; key files also match the PILOT-6 acceptance record."
+ },
+ "authorized_source_set": {
+  "pdf_count": 44,
+  "combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45",
+  "matches_g5a_package_source_set": true,
+  "note": "Computed from the authorized 44-PDF folder by sorting the per-file SHA-256 values and hashing their concatenation; the package binding uses the same digest."
  }
 }
