@@ -148,9 +148,10 @@ install/run/cleanup:
 | `Teikningayfirferd.exe` | `1DE2196A…DF43F4` unchanged |
 
 The pilot has a distinct product name, identifier, executable, install directory,
-data root, WebView2 profile and uninstall registration. It was installed and
-uninstalled side by side without touching MAIN. No production MAIN data was
-launched against or migrated.
+data root, WebView2 profile and uninstall registration. PILOT-6 installed and
+uninstalled it side by side without touching MAIN; PILOT-6H reinstalled the same
+artifact, re-verified the isolation and first-run state, and left it installed
+clean. No production MAIN data was launched against or migrated.
 
 ## 7. Pilot data cleanliness
 
