@@ -24,10 +24,12 @@ The preserved run in the pilot's copied engine database reports:
 
 - 44 registered pages; 2,983 native dimension annotations
   (1,485 supported / 1,113 ambiguous / 217 observed / 163 refused / 5 partial);
-- 13 current equal type-level comparisons and **0** visual finding rows;
+- 13 current equal type-level comparisons and **0** visual finding rows
+  (re-queried from the installed pilot database);
 - 1 stored deterministic drawing-set identifier inquiry (R-H1), not produced by
   the dimension comparator;
-- 5 distinct value claims represented by the 13 comparison records;
+- the preserved G4H evidence records 5 distinct value claims represented by the
+  13 comparison records (not re-counted in this session);
 - coverage model 1.8.0; V1 complete; V2 not applicable for this preserved run;
 - the Results page explicitly says that zero findings is not a clean engineering
   review, and that type-level equality does not establish the same physical
@@ -36,10 +38,10 @@ The preserved run in the pilot's copied engine database reports:
 Verified interactions:
 
 - Results opened and the comparison list loaded.
-- Comparison detail #1 (HEB160 190 mm) opened with both PDF panes and evidence
-  overlays; the marker step control worked.
-- Comparison detail #2 (U1 2000 mm) opened with `C50.131` / `C50.134`, both PDF
-  panes and overlays.
+- Comparison detail #1 opened with both PDF panes and evidence overlays; the
+  marker step control worked.
+- Comparison detail #2 opened with `C50.131` / `C50.134`, both PDF panes and
+  overlays.
 - Project switch to the empty control project and back worked.
 - Single finding review: accepted, revision 1, note recorded.
 - Bulk review: confirmation showed the exact 1 affected finding; cancel changed
