@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
+    "bim_engine/constants.py": "4070f8027a0017c1c258a1bd8a3d9a9db5e79f0977acea747945debbff40d885",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -594,6 +594,17 @@
       "old_sha256": "64dc3a8e2c1d99e76a4e519a3e809df2fde7bed1ce75865304b21d9171c169d1",
       "new_sha256": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
       "reason": "GENERALIZATION-4F localizes a printed callout's native pointer to source drawing geometry and persists region/assembly versus same-instance stage-F evidence. Existing indexes must re-queue so the new source-pointer evidence is rebuilt. Only the mutable Phase 5H constants.py registry hash changed; frozen Phase 5F/5G artifacts and the 11/16 result are unchanged."
+    },
+    {
+      "date": "2026-11-08",
+      "slice": "ADAPTIVE-ENGINE-1",
+      "file": "bim_engine/constants.py",
+      "field": "RULE_SET_VERSION",
+      "old_value": "3.2.0",
+      "new_value": "3.3.0",
+      "old_sha256": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
+      "new_sha256": "4070f8027a0017c1c258a1bd8a3d9a9db5e79f0977acea747945debbff40d885",
+      "reason": "ADAPTIVE-ENGINE-1 adds R-I1 (same measured extent must not carry two different printed values) and the evidence-driven adaptive analysis plan. The only tracked Phase 5H registry file changed is constants.py, because RULE_SET_VERSION advances from 3.2.0 to 3.3.0. No frozen Phase 5F/5G artifact, evaluation score, comparison admission rule, schema, provider, OCR/VLM path, preserved run, installed application, production database or release changed. The feature is unreleased and is not independently reviewed."
     }
   ],
   "code_registry_rebaselined_generalization_4d_leader_component": {
@@ -608,5 +619,18 @@
       "bim_engine/constants.py": "8334687a77b881276195183601ad970e3fb42f5c6969f567e562d6397c8b2692"
     },
     "reason": "GENERALIZATION-4D leader-bound component designation: the mutable Phase 5H constants.py registry is refreshed because INDEX_RULE_VERSION advanced from 2.9.7 to 2.9.8. Termination selection now ranks an extension line by its own anchor coordinate (the recorded boundary) before the old centre/length tie-break, and the A-G evidence layer adds the bounded leader-connected component-designation rule (stage E only when an explicit profile-size or material-thickness designation is connected by a real native leader to the exact closed footprint whose extent the admitted dimension measures). The real corpus keeps 82 stage-D-or-higher rows (80 D + 2 E), adds 2 real stage-E rows and 2 ambiguous leader refusals, and records no new comparison or finding. Frozen Phase 5F/5G artifacts, the 11/16 result, schema v18, provider/OCR/VLM paths and installed state are unchanged. The feature is unreleased and is not independently reviewed."
+  },
+  "code_registry_rebaselined_adaptive_engine_1": {
+    "phase": "ADAPTIVE-ENGINE-1 (2026-11-08)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "4070f8027a0017c1c258a1bd8a3d9a9db5e79f0977acea747945debbff40d885"
+    },
+    "reason": "ADAPTIVE-ENGINE-1 adds R-I1 (same measured extent must not carry two different printed values) and the evidence-driven adaptive analysis plan. The only tracked Phase 5H registry file changed is constants.py, because RULE_SET_VERSION advances from 3.2.0 to 3.3.0. No frozen Phase 5F/5G artifact, evaluation score, comparison admission rule, schema, provider, OCR/VLM path, preserved run, installed application, production database or release changed. The feature is unreleased and is not independently reviewed."
   }
 }

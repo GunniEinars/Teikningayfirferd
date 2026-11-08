@@ -53,7 +53,10 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.8.0"
+#: 1.9.0 (Adaptive Engine-1) additively carries the persisted adaptive plan
+#: limitations and the bounded duplicate-dimension check outcome in the coverage
+#: projection. No existing count or status changes meaning.
+COVERAGE_VERSION = "1.9.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"

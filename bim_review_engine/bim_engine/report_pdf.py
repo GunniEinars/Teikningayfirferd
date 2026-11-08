@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.11"
+REPORT_VERSION = "1.5.12"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -2557,6 +2557,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             "Núll tillögur er ekki hrein verkfræðileg yfirferð.",
             size=8.6, color=MUTED, gap=6,
         )
+        cov_limitations = analysis_cov.get("limitations") or []
+        if cov_limitations:
+            shown = "; ".join(
+                str(item).strip().rstrip(".") for item in cov_limitations[:5]
+            )
+            w.text(f"Takmarkanir greiningar: {shown}.", size=8.6, color=MUTED, gap=6)
 
     # Skýrslugerð og afmörkun
     w.heading("Skýrslugerð og afmörkun")

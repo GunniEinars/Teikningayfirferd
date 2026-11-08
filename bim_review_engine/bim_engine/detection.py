@@ -22,6 +22,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from .analysis_coverage import build_coverage_summary
+from .adaptive_analysis import (
+    PLAN_STATE_OUTCOME_RECORDED,
+    PLAN_STATE_PLANNED,
+    build_adaptive_plan,
+    outcome_summary as adaptive_outcome_summary,
+    plan_limitations_for_contract,
+    record_adaptive_plan,
+)
 from .config import Config
 from .constants import (
     DET_COMPLETED,
@@ -92,6 +100,9 @@ class DetectionOutcome:
     # status/counts (no provider and no OCR). `None` when the explicit
     # development flag is disabled.
     native_dimension_comparison: dict | None = None
+    # Adaptive Engine-1: the persisted evidence-driven plan and its real
+    # per-check outcome. `None` when planning failed; that absence is reported.
+    adaptive_analysis: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -117,6 +128,7 @@ class DetectionOutcome:
             # Additive optional field. ``None`` when the development-only
             # comparison was not enabled; otherwise the actual detection result.
             "native_dimension_comparison": self.native_dimension_comparison,
+            "adaptive_analysis": self.adaptive_analysis,
         }
 
 
@@ -243,6 +255,46 @@ class DetectionController:
             self._reset_rules_to_pending(detection_id, [r.rule_id for r in selected])
 
         ctx = self._build_context(run_id, detection_id)
+
+        # Adaptive Engine-1: classify the actual persisted evidence and select
+        # the supported checks *before* executing them. The plan is read-only;
+        # a planning failure never blocks detection, but it is reported as an
+        # explicit limitation rather than silently omitted.
+        adaptive_plan = None
+        adaptive_plan_payload: dict | None = None
+        adaptive_limitation = ""
+        try:
+            adaptive_plan = build_adaptive_plan(
+                self.db,
+                run_id,
+                engine_version=self.config.engine_version,
+                min_native_text_chars=self.config.min_native_text_chars,
+                ocr_requested=bool(
+                    getattr(self.config, "ocr_fusion_enabled", False)
+                ),
+                ocr_feature_requested=bool(
+                    getattr(self.config, "ocr_experimental_enabled", False)
+                    or getattr(self.config, "ocr_fusion_enabled", False)
+                ),
+            )
+            record_adaptive_plan(self.db, adaptive_plan, state=PLAN_STATE_PLANNED)
+            # The plan is the coordinator's selection. Rules may use it to
+            # bound their scope, but they must still re-validate their own
+            # evidence (the plan is never evidence by itself).
+            ctx.adaptive_plan = adaptive_plan.to_dict()
+        except Exception as exc:  # fail closed; never claim a plan was built
+            adaptive_plan = None
+            adaptive_limitation = (
+                "Aðlögunarstýring gat ekki greint sönnunargögn þessarar "
+                f"keyrslu ({type(exc).__name__}); þekja er ekki fullyrt."
+            )
+            self.db.add_error(
+                run_id,
+                "adaptive_analysis",
+                f"plan_{type(exc).__name__}",
+                str(exc) or type(exc).__name__,
+                traceback_text=traceback.format_exc(limit=5),
+            )
 
         comparison_report = None
         comparison_ok = True
@@ -381,6 +433,61 @@ class DetectionController:
             and comparison_ok
             and evidence_compatible
         )
+        adaptive_limitations: tuple[str, ...] = ()
+        if adaptive_plan is not None:
+            try:
+                summary = adaptive_outcome_summary(self.db, run_id, detection_id)
+                summary["rule_execution"] = {
+                    "rule_set_version": RULE_SET_VERSION,
+                    "selected_rules": sorted(selected_set),
+                    "all_supported_rules_evaluated": bool(all_rules_evaluated),
+                    "completed_rules": sorted(
+                        state["rule_id"]
+                        for state in selected_states
+                        if state["status"] == DET_RULE_COMPLETED
+                    ),
+                    "failed_rules": sorted(
+                        state["rule_id"]
+                        for state in selected_states
+                        if state["status"] == DET_RULE_FAILED
+                    ),
+                    "pending_rules": sorted(
+                        state["rule_id"]
+                        for state in selected_states
+                        if state["status"] in (DET_RULE_PENDING, DET_RULE_RUNNING)
+                    ),
+                    "not_applicable_rules": sorted(
+                        rid
+                        for rid in selected_set
+                        if eval_counts.get(rid)
+                        and set(eval_counts[rid]) == {EVAL_NOT_APPLICABLE}
+                    ),
+                    "findings_created": findings_created,
+                }
+                adaptive_plan_payload = record_adaptive_plan(
+                    self.db,
+                    adaptive_plan,
+                    state=PLAN_STATE_OUTCOME_RECORDED,
+                    outcome=summary,
+                )
+                adaptive_limitations = plan_limitations_for_contract(
+                    adaptive_plan_payload
+                )
+                outcome.adaptive_analysis = adaptive_plan_payload
+            except Exception as exc:  # fail closed; the plan stays "planned"
+                adaptive_limitations = (
+                    "Aðlögunarstýring gat ekki skráð niðurstöður sínar "
+                    f"({type(exc).__name__}); þekja er ekki fullyrt.",
+                )
+                self.db.add_error(
+                    run_id,
+                    "adaptive_analysis",
+                    f"outcome_{type(exc).__name__}",
+                    str(exc) or type(exc).__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
+        if adaptive_limitation:
+            adaptive_limitations = adaptive_limitations + (adaptive_limitation,)
         coverage = build_coverage_summary(
             self.db,
             run_id,
@@ -420,6 +527,7 @@ class DetectionController:
                     == "no_comparable_subjects"
                     else ()
                 )
+                + adaptive_limitations
             ),
         )
         outcome.analysis_coverage = coverage.to_dict()

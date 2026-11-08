@@ -1180,6 +1180,7 @@ const is: Record<string, string> = {
   "category.numbering_reference_consistency": "Samræmi númera og vísana",
   "category.drawing_set_consistency": "Samræmi teikningasafns",
   "category.conflicting_dimension": "Misræmi í vídd",
+  "category.conflicting_duplicate_dimension": "Sama mælda bil víddarmerkt með ólíkum gildum",
   "category.revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
   "category.conflicting_technical_note": "Misræmi í tækniskýringu",
   "category.inconsistent_representation": "Ósamræmd framsetning",

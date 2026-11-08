@@ -30,6 +30,11 @@ from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from .discovery import sha256_file
+from .adaptive_analysis import (
+    contract_projection as adaptive_contract_projection,
+    latest_adaptive_plan,
+    plan_limitations_for_contract,
+)
 from .drawing_evidence import (
     CONTRACT_VERSION as EVIDENCE_CONTRACT_VERSION,
     EVIDENCE_SEMANTICS,
@@ -102,7 +107,11 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: stage-D geometric spans, stage-E semantic subjects) and a page-independent
 #: ``distinct_current_claims`` count with comparison authority/scope classes.
 #: The contract shape is additive; no existing count changes meaning.
-CONTRACT_VERSION = "1.37.0"
+#: 1.38.0 (Adaptive Engine-1) adds the persisted, versioned adaptive analysis
+#: plan/outcome: the per-page evidence strategy, the supported-check selection,
+#: the checks that are unsupported/deferred and why, and the bounded R-I1
+#: duplicate-dimension outcome. The projection is additive and read-only.
+CONTRACT_VERSION = "1.38.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -4239,6 +4248,24 @@ def build_review_contract(
         results_stale=v2_results_stale or bool(source_freshness.get("stale")),
         visual_gap_limitations=v1_visual_gap_limitations,
     )
+    # Adaptive Engine-1: the persisted plan/outcome is a read-only projection.
+    # A run that predates the layer has no plan and says so explicitly; a missing
+    # plan is never presented as a complete adaptive review.
+    persisted_adaptive_plan = latest_adaptive_plan(db, run_id)
+    adaptive_projection = adaptive_contract_projection(persisted_adaptive_plan)
+    adaptive_limitations = plan_limitations_for_contract(persisted_adaptive_plan)
+    detection_coverage = dict(detection_coverage)
+    detection_coverage["adaptive_analysis"] = adaptive_projection
+    if adaptive_limitations:
+        cov_limitations = list(detection_coverage.get("limitations") or [])
+        cov_limitations.extend(adaptive_limitations)
+        detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
+    if not adaptive_projection.get("available"):
+        notes.append(
+            "Þessi keyrsla er eldri en aðlögunarstýringin: ekkert varðveitt "
+            "aðlögunarplan er til. Það er ekki jákvæð staðfesting á því að allar "
+            "viðeigandi athuganir hafi verið framkvæmdar."
+        )
     if source_freshness.get("stale"):
         detection_coverage = dict(detection_coverage)
         detection_coverage["overall_status"] = "partially_analyzed"
@@ -4938,6 +4965,7 @@ def build_review_contract(
         },
         "coverage": coverage,
         "analysis_coverage": detection_coverage,
+        "adaptive_analysis": adaptive_projection,
         "uncertainty": uncertainty,
         "inventory": inventory,
         "analysis_mode": analysis_mode,

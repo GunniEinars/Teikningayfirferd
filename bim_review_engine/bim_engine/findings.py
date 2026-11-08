@@ -188,6 +188,11 @@ class RuleContext:
     collection_prefixes: set
     canonical_arity: int
     manifest_fingerprint: str | None = None
+    #: Adaptive Engine-1: the persisted evidence-driven plan for this detection
+    #: pass. ``None`` when planning failed or the rule is evaluated directly.
+    #: A rule must treat this as advisory selection, not as evidence; the rule's
+    #: own fail-closed gates remain authoritative.
+    adaptive_plan: Any = None
 
     # -- convenience lookups ------------------------------------------------
     def rel_path(self, page_uid: str | None) -> str | None:

@@ -2444,6 +2444,7 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
             "analysis_coverage": None,
             "coverage_status": None,
             "native_dimension_comparison": comparison,
+            "adaptive_analysis": None,
         }
     else:
         outcome = controller.detect(run_id)
@@ -2462,6 +2463,7 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
         "native_dimension_comparison": getattr(
             outcome, "native_dimension_comparison", None
         ),
+        "adaptive_analysis": getattr(outcome, "adaptive_analysis", None),
     }
 
 

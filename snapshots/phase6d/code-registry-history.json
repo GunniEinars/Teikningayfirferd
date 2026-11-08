@@ -281,6 +281,14 @@
       "superseded_sha256": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf",
       "replacement_sha256": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934",
       "reason": "CORE-Q2 subject-association correctness: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.1 to 2.7.2 (dimension-annotation rule 2.8.0). The printed-mark rule now refuses a measured closed footprint that admits more than one different printed element mark instead of promoting the label nearest the dimension line; containment, scale, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The reference 44-sheet collection produces identical annotation and subject counts. The feature is unreleased and is not independently reviewed."
+    },
+    {
+      "phase": "ADAPTIVE-ENGINE-1 evidence-driven planning and R-I1",
+      "version": "0.9.5+adaptive-engine-1-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "0adf8a75d23881afd65992a5f919f5a70e682ab830ca8fac9c2a23f8cd834cb5",
+      "replacement_sha256": "4070f8027a0017c1c258a1bd8a3d9a9db5e79f0977acea747945debbff40d885",
+      "reason": "ADAPTIVE-ENGINE-1 adds R-I1 (same measured extent must not carry two different printed values) and the evidence-driven adaptive analysis plan. The only tracked Phase 5H registry file changed is constants.py, because RULE_SET_VERSION advances from 3.2.0 to 3.3.0. No frozen Phase 5F/5G artifact, evaluation score, comparison admission rule, schema, provider, OCR/VLM path, preserved run, installed application, production database or release changed. The feature is unreleased and is not independently reviewed."
     }
   ],
   "manifest_transitions": [

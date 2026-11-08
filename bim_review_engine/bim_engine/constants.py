@@ -153,7 +153,10 @@ INDEX_RULE_VERSION = "2.9.10"
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
 # is preserved per detection pass.
-RULE_SET_VERSION = "3.2.0"
+# 3.3.0 adds R-I1: a supported dimension over the same closed footprint, view,
+# orientation and explicit scale must not carry two different printed values.
+# The change is additive; existing rules and their identity are unchanged.
+RULE_SET_VERSION = "3.3.0"
 
 # ---------------------------------------------------------------------------
 # Run lifecycle states

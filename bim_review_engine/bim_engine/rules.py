@@ -65,6 +65,7 @@ from .findings import (
     join_is,
     make_candidate,
 )
+from .duplicate_dimension import DuplicateDimensionConsistency
 from .index_store import stable_hash
 from .profiles import norm_identifier
 
@@ -1054,6 +1055,10 @@ ALL_RULES: list[Rule] = [
     ReciprocalMarkerMismatch(),
     NumberingConsistency(),
     DrawingSetIdentityConvention(),
+    # Adaptive Engine-1: the same measured extent must not carry two different
+    # printed values. This is a general, geometry-grounded documentary check; it
+    # is not a discipline-specific rule and does not need an element mark.
+    DuplicateDimensionConsistency(),
 ]
 
 RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in ALL_RULES}
