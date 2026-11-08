@@ -1,0 +1,28 @@
+{
+    "captured_at_utc":  "2026-11-08T02:32:59.6308245Z",
+    "main_install":  {
+                         "root":  "%LOCALAPPDATA%\\Teikningayfirferð",
+                         "files":  131,
+                         "bytes":  326948826,
+                         "tree_sha256":  "478CF4F64943662BE221E6283A114F3CB2373FE72BA4EEE926E15B63F07812E2"
+                     },
+    "main_data":  {
+                      "root":  "%LOCALAPPDATA%\\Teikningayfirferd",
+                      "files":  2855,
+                      "bytes":  664631018,
+                      "tree_sha256":  "8037E388C27B4FEFF37B07321B2C0A4F004F29E5CD0AD3BD0C4EA0E7ED2810E6"
+                  },
+    "main_webview_profile":  {
+                                 "root":  "%LOCALAPPDATA%\\is.bimreview.teikningar",
+                                 "files":  815,
+                                 "bytes":  150948892,
+                                 "tree_sha256":  "9112F48E0FC57E8A05ECD12E4745974A82392AEAD03C93F77E2B4247C5A280AC"
+                             },
+    "key_files":  {
+                      "projects.json":  "0E9B6D30041F96F193D8FB4BC844EB5090332442B85E33DEEB11913B143CF1A1",
+                      "settings.json":  "CD05C32E22C5251646BA78E35C8E10152060E94DDCA680F96A1A0161B7C29533",
+                      "pending-deletions.json":  "31C3F8FE93FA54309B6126C4F08AFC2C9877B8C89456BF37EB8433AA4CEBE33F",
+                      "Teikningayfirferd.exe":  "1DE2196AFE1E933FA4F8EA4ED658A26202C354F12F3BAE7A729743B561DF43F4",
+                      "uninstall.exe":  "87CA69E644CDD63992C5BFE0206F5AF988A4F607DA32893B10DD64E5F94BFA14"
+                  }
+}

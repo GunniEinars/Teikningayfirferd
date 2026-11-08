@@ -47,6 +47,25 @@ internally, but promoting it to a release requires building it again on the
 release channel with a new immutable version (never re-using the qualification
 artifact or tag).
 
+## Pilot builds are not releases
+
+`build_release.ps1 -Channel pilot` produces an **isolated technical-drafter
+pilot** installer under `dist/pilot/<pilot-id>/`. A pilot build:
+
+- has its own product name, application identifier, executable name, per-user
+  install directory, data root, WebView2 profile, start-menu folder and
+  uninstall registration;
+- never consumes a production release number (`-Version` is refused) and never
+  writes into `dist/phase6c/release/`;
+- is never signed, tagged or published unless a separate release decision and a
+  real signing/acceptance process authorize it;
+- does not validate the MAIN release and must never be installed over MAIN.
+
+The 2026-11-08 pilot artifact is recorded in `PILOT_6_BUILD_ACCEPTANCE.md`,
+`PILOT_6_ISOLATION_VERIFICATION.md`, `PILOT_6_FROZEN_APP_ACCEPTANCE.md` and
+`PILOT_6_RELEASE_DECISION.md`. It is an unsigned controlled pilot, not a general
+signed distribution release.
+
 ## Pre-release gates
 
 Run and record:
@@ -138,7 +157,8 @@ Each release writes `dist/phase6c/release/build-manifest-<ver>.json`:
 
 Both channels also append the provenance keys documented in `BUILD.md` →
 "Build manifest and integrity": `channel`, `application_version`, `build_id`,
-`qualification_id` (`null` for a release), `target_arch`, `source_canonical`,
+`qualification_id` (`null` for a release or pilot), `pilot_id` (`null` for a
+release or qualification), `target_arch`, `source_canonical`,
 `source_real_root`, `packaging_workflow_version`, `build_configuration` and
 `toolchain`. Older readers that ignore unknown keys continue to work.
 

@@ -1,0 +1,78 @@
+{
+  "scope": "PILOT-6 regression evidence",
+  "generated_at_utc": "2026-11-08T03:26:00Z",
+  "python_isolated": {
+    "runner": "bim_review_engine/tools/run_suite_isolated.py",
+    "python": "3.12.10",
+    "files": 257,
+    "passed": 3069,
+    "skipped": 9,
+    "failed": 3,
+    "errors": 0,
+    "crashed_files": [],
+    "timed_out_files": [],
+    "seconds": 1551.3,
+    "single_process_suite_run": false,
+    "single_process_note": "The historical long-single-process native access violation (0xc0000005) risk is unchanged. Partitioned isolated coverage is not reported as a single-process green suite.",
+    "known_baseline_failures": [
+      {
+        "file": "tests/test_detection.py",
+        "test": "test_package_has_no_network_or_ai_imports",
+        "classification": "known pre-existing audit failure",
+        "detail": "run_liveness.py imports socket for the run-liveness audit; not a pilot regression and not a new network path."
+      },
+      {
+        "file": "tests/test_real_drawing_verkis_regression.py",
+        "test": "test_merged_ocr_verkis_label_recovers_project_metadata",
+        "classification": "known pre-existing OCR title-block identity failure",
+        "detail": "OCR title-block identity does not meet the authority policy in this test fixture."
+      },
+      {
+        "file": "tests/test_real_drawing_verkis_regression.py",
+        "test": "test_rotated_ocr_verkis_rows_use_mirrored_reading_frame",
+        "classification": "known pre-existing OCR rotated title-block identity failure",
+        "detail": "Rotated OCR title-block identity does not meet the authority policy in this test fixture."
+      }
+    ],
+    "new_failures": 0,
+    "environment_gated_no_test_files": [
+      "tests/test_installer_phase1_frozen_ocr.py",
+      "tests/test_installer_phase1s_frozen_authority.py",
+      "tests/test_ocr_stage3_real.py",
+      "tests/test_offline_core1_real.py",
+      "tests/test_offline_core2_real.py",
+      "tests/test_wp1_project_metadata_ocr_real.py"
+    ],
+    "environment_gated_note": "These files require the isolated .venv-ocr stack and/or BIM_FROZEN_ENGINE; the system-Python runner recorded them as no-tests (exit 5), not failures. A bounded .venv-ocr run of the three real OCR tests did not complete in the 15-minute window and is NOT claimed as passed; the installed pilot performed real local OCR directly (see frozen-app-acceptance.json)."
+  },
+  "rust": {
+    "unit_passed": 177,
+    "unit_ignored": 1,
+    "integration_passed": 3,
+    "failed": 0
+  },
+  "desktop": {
+    "typecheck": "passed",
+    "layout": "146/146 passed",
+    "analysis": "5 states OK",
+    "analysis_copy": "11 exact strings / 20 neutral labels OK",
+    "assistant_context": "passed"
+  },
+  "packaging": {
+    "qualification_channel_scenarios": "all passed (including pilot identity, layout, duplicate, OCR authority, portable/version/release-OCR refusals)",
+    "workspace_paths_scenarios": "all passed",
+    "release_publish_scenarios": "all passed",
+    "toolchain_scenarios": "all passed"
+  },
+  "security_observation": {
+    "defender_custom_scan": "completed",
+    "new_detections_for_pilot_output": 0,
+    "historical_wp9_detections_are_a_different_engine_hash": true,
+    "not_a_vendor_determination": true
+  },
+  "verdict": {
+    "no_new_python_failure": true,
+    "known_failures_classified_separately": true,
+    "rust_desktop_packaging_pass": true
+  }
+}

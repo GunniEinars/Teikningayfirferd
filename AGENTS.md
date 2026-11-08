@@ -2095,6 +2095,36 @@ speculative engineering slice. See
 human evidence, do not release/install over MAIN, and do not begin a later
 slice automatically.
 
+**PILOT-6 (2026-11-08) is implemented in source, built locally, installed
+side-by-side and verified; it is unreleased, not pushed, unsigned and not
+independently reviewed.** It adds a third build channel (`pilot`) and a fourth
+runtime distribution (`installed-pilot`): product `Teikningayfirferð PILOT`,
+identifier `is.bimreview.teikningar.pilot`, executable
+`TeikningayfirferdPILOT.exe`, data root
+`%LOCALAPPDATA%\Teikningayfirferd-PILOT`, its own WebView2 profile, start-menu
+folder and uninstall registration. The packaging gate refuses collisions with the
+release or DEV identity; `paths.rs` fails closed on an identifier mismatch; the
+pilot refuses V2 live consent and hides the DEV controls. The built installer
+`Teikningayfirferd-Pilot-Setup-0.5.3-pilot-20261108-01-x64.exe` (343,512,214
+bytes, SHA-256 `A77086FF…9860B5`) is unsigned and includes the offline WebView2
+runtime and approved OCR payload. MAIN 0.9.5 install, data and WebView2 trees
+were byte-identical before/after pilot install, uninstall and reinstall; MAIN was
+not uninstalled. The installed pilot reproduced 44/44 pages, 2,983 annotations,
+13 equal type-level comparisons, 0 visual findings and 1 stored R-H1 inquiry;
+single/bulk review, restart persistence, both PDFs through the real native Save
+As dialog and the offline assistant (0 provider responses) passed. The six G5A
+cases opened with evidence; synthetic drafts, a corrected decision and a trial
+were isolated and excluded from human totals; the genuine sidecar stayed empty.
+Known limitations: unsigned; no real human reviewer; Q4 had no overlay marker;
+the assistant has no dedicated unresolved-view-reference intent; the preserved
+run is legacy V1 so the installed UI truthfully refuses automatic resume and
+directs the operator to a new full review; the G4A 1445 mm archive pair is outside
+the pilot fixture. See `PILOT_6_BUILD_ACCEPTANCE.md`,
+`PILOT_6_ISOLATION_VERIFICATION.md`, `PILOT_6_FROZEN_APP_ACCEPTANCE.md`,
+`PILOT_6_DRAFTER_GUIDE_IS.md`, `PILOT_6_RELEASE_DECISION.md` and
+`snapshots/pilot_6/`. Do not push, tag, distribute, install over MAIN or begin a
+later slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

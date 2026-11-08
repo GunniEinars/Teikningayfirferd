@@ -6,15 +6,17 @@ repository scripts; do not invent alternates.
 
 ## Distribution modes (read this first)
 
-The project has two buildable channels and three runtime *distributions*. They
-use the **same freshly frozen Python engine** but keep **separate per-user data
-roots**, so one can never overwrite the other's data.
+The project has three buildable channels (`release`, `qualification`, `pilot`)
+and four runtime *distributions* (`portable`, `installed`, `installed-dev`,
+`installed-pilot`). They use the **same freshly frozen Python engine** but keep
+**separate per-user data roots**, so one can never overwrite the other's data.
 
 | Mode | Produced by | Artifact | Data root |
 |---|---|---|---|
 | **SOURCE DEV** | `npm run dev` / `cargo tauri dev` in `desktop/` | none (runs from source) | source tree |
 | **INSTALLED DEV** | `./build_release.ps1 -Mode installed` | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd` |
 | **DEV QUALIFICATION INSTALLED** | `./build_release.ps1 -Mode installed -Channel qualification -QualificationId <id>` | `dist/qualification/<id>/Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
+| **PILOT INSTALLED** | `./build_release.ps1 -Mode installed -Channel pilot -QualificationId <id>` | `dist/pilot/<id>/Teikningayfirferd-Pilot-Setup-<ver>-pilot-<id>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd-PILOT` |
 | **SELF-CONTAINED OFFLINE TEST** | `./build_release.ps1 -Mode installed -Version <ver> -OfflineWebView2` | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` (bundled WebView2) | `%LOCALAPPDATA%\Teikningayfirferd` |
 | **FUTURE USER DISTRIBUTION** | **not built / not available** | — | — |
 
@@ -26,6 +28,17 @@ roots**, so one can never overwrite the other's data.
 > overwrites, upgrades, uninstalls, registers in place or otherwise modifies the
 > release application or its data. See "Side-by-side DEV qualification
 > installation" below.
+
+> The **PILOT INSTALLED** build is the separately identified technical-drafter
+> application (product `Teikningayfirferð PILOT`, identifier
+> `is.bimreview.teikningar.pilot`, install dir
+> `%LOCALAPPDATA%\Teikningayfirferð PILOT`, WebView2 profile
+> `%LOCALAPPDATA%\is.bimreview.teikningar.pilot`, data root
+> `%LOCALAPPDATA%\Teikningayfirferd-PILOT`, executable
+> `TeikningayfirferdPILOT.exe`). It installs and uninstalls side-by-side without
+> touching the release or DEV identity, and its packaging gate refuses any
+> product-name, identifier, executable-name, start-menu or install-mode
+> collision. See `PILOT_6_ISOLATION_VERIFICATION.md`.
 
 > A **USER** installer does **not** exist and must not be claimed as ready. Only
 > the Installed DEV NSIS setup is produced. A portable ZIP mode exists in the
@@ -106,7 +119,7 @@ default build.
   runtime, ONNX Runtime CPU binaries, OpenCV, Pillow and the three verified
   ONNX models, and writes the OCR qualification marker **only into the staged
   engine**. It is never implied by a normal build and is refused outside
-  `-Channel qualification`.
+  `-Channel qualification` or `-Channel pilot`.
 - **`-ReleaseOcr`** is the distinct release-channel authority for the same
   approved payload. It is valid only with `-Channel release` and `-Mode
   installed`; it writes the marker with the `-ReleaseOcr` build switch. A
@@ -228,7 +241,8 @@ root *is* the git repository itself.
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
 | **Release artifacts** | `<repo>\dist\phase6c\release\` | current 0.9.5 and previous 0.9.4 installers + all `build-manifest-<ver>.json` records |
 | **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt`; historical records are archived, not kept as active output |
-| **Qualification evidence** | `<repo>\snapshots\` | immutable, versioned |
+| **Pilot artifacts** | `<repo>\dist\pilot\<pilot-id>\` | isolated technical-drafter installer + `build-manifest-pilot-<id>.json` + `SHA256SUMS.txt`; never a release asset |
+| **Qualification / pilot evidence** | `<repo>\snapshots\` | immutable, versioned |
 | **Historical archive** | `%USERPROFILE%\Build\_archive\teikningayfirferd\workspace-cleanup-2026-11-06` | local-only; **never** publish |
 
 The stale, similarly named sibling folders that used to exist beside the
@@ -286,22 +300,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\offline_installer.tests.ps1
 ```
 
-## Build channels: release and qualification
+## Build channels: release, qualification and pilot
 
-A build belongs to exactly one **channel** (`-Channel`). The two channels are
+A build belongs to exactly one **channel** (`-Channel`). The three channels are
 isolated by output namespace and by identity.
 
-| | release (default) | qualification |
-|---|---|---|
-| Purpose | immutable production release | development qualification |
-| Identity | the semantic version | a validated qualification id |
-| Output | `<repo>\dist\phase6c\release\` (+ `portable\`) | `<repo>\dist\qualification\<id>\` |
-| Installer name | `Teikningayfirferd-Setup-<ver>-x64.exe` | `Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` |
-| Manifest | `build-manifest-<ver>.json` | `build-manifest-qual-<id>.json` |
-| Checksums | — | `SHA256SUMS.txt` |
-| Duplicate identity | refuse a published version | refuse a used qualification id |
-| Version stamp | optional (`-Version`) | never (committed version used unchanged) |
-| Tag / publication | by the release procedure | **never** |
+| | release (default) | qualification | pilot |
+|---|---|---|---|
+| Purpose | immutable production release | development qualification | isolated technical-drafter pilot |
+| Identity | the semantic version | a validated qualification id | a validated pilot id |
+| Output | `<repo>\dist\phase6c\release\` (+ `portable\`) | `<repo>\dist\qualification\<id>\` | `<repo>\dist\pilot\<id>\` |
+| Installer name | `Teikningayfirferd-Setup-<ver>-x64.exe` | `Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` | `Teikningayfirferd-Pilot-Setup-<ver>-pilot-<id>-x64.exe` |
+| Manifest | `build-manifest-<ver>.json` | `build-manifest-qual-<id>.json` | `build-manifest-pilot-<id>.json` |
+| Checksums | — | `SHA256SUMS.txt` | `SHA256SUMS.txt` |
+| Duplicate identity | refuse a published version | refuse a used qualification id | refuse a used pilot id |
+| Version stamp | optional (`-Version`) | never (committed version used unchanged) | never (committed version used unchanged) |
+| Tag / publication | by the release procedure | **never** | **never** |
+
+The pilot channel is installed mode only. It validates a distinct product,
+identifier, executable, start-menu folder, per-user install directory, data root
+and WebView2 profile before building, and refuses collisions with the release or
+DEV identity. Its source tree must be clean, like a release.
 
 **Development qualification is not production release publication.** A
 qualification build must have a traceable build identity without forcing an
@@ -326,6 +345,8 @@ A qualification build is produced with:
 
 ```powershell
 ./build_release.ps1 -Mode installed -Channel qualification -QualificationId <id>
+# Isolated technical-drafter pilot (clean tree; per-user NSIS):
+./build_release.ps1 -Mode installed -Channel pilot -QualificationId <id>
 ```
 
 - If `-QualificationId` is omitted, an id is derived from the UTC time and the

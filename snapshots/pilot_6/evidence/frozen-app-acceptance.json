@@ -1,0 +1,210 @@
+{
+  "scope": "PILOT-6 installed frozen-application acceptance",
+  "generated_at_utc": "2026-11-08T02:56:00Z",
+  "application": {
+    "distribution": "installed-pilot",
+    "capability_pilot": true,
+    "capability_synthetic_test": false,
+    "available": true,
+    "app_version": "0.5.3",
+    "app_data_dir": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT",
+    "engine_data_root": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT\\engine",
+    "engine_importable": true,
+    "startup_ok": true,
+    "startup_message_is": "Greiningarvélin er tiltæk.",
+    "debug_build": false,
+    "window_title": "Teikningayfirferð PILOT — Þátttökumat",
+    "visible_pilot_badge": true,
+    "visible_pilot_banner": true,
+    "driven_by": "real installed TeikningayfirferdPILOT.exe through an isolated WebView2 automation profile; no source-development launcher"
+  },
+  "preserved_review_fixture": {
+    "project": "G4H Authority Audit",
+    "pages": 44,
+    "registered_pages": 44,
+    "native_annotations": 2983,
+    "annotation_status_counts": {
+      "supported": 1485,
+      "ambiguous": 1113,
+      "observed": 217,
+      "refused": 163,
+      "partial": 5
+    },
+    "current_equal_type_level_comparisons": 13,
+    "distinct_value_claims": 5,
+    "dimension_findings": 0,
+    "visual_finding_rows": 0,
+    "stored_findings": 1,
+    "stored_finding_kind": "drawing_set_consistency identifier inquiry (R-H1)",
+    "v1_engineering_status": "Lokið",
+    "v2_engineering_status": "Á ekki við for this preserved run",
+    "coverage_model_version": "1.8.0",
+    "zero_findings_is_not_clean_note_present": true,
+    "type_level_scope_disclaimer_present": true,
+    "same_instance_claim_refuted": true
+  },
+  "core_review_workflows": {
+    "results_loaded": true,
+    "comparison_list_loaded": true,
+    "comparison_count": 13,
+    "comparison_detail_opened": true,
+    "comparison_detail_pdf_panes": 2,
+    "comparison_detail_canvases": 2,
+    "comparison_detail_evidence_overlay_present": true,
+    "evidence_marker_step_ok": true,
+    "second_comparison_opened": true,
+    "second_comparison_drawings": ["C50.131", "C50.134"],
+    "project_switch_to_control": true,
+    "project_switch_back": true,
+    "single_finding_review": {
+      "decision": "accepted",
+      "review_revision": 1,
+      "note_recorded": true,
+      "reviewed_by_local_account": true
+    },
+    "bulk_review": {
+      "mode_enabled": true,
+      "selected_all_visible": true,
+      "confirmation_dialog_showed_count": 1,
+      "cancel_changed_nothing": true,
+      "applied_decision": "deferred",
+      "review_revision": 2,
+      "per_finding_note_recorded": true
+    },
+    "restart_persistence": {
+      "application_restarted": true,
+      "review_status": "deferred",
+      "review_revision": 2,
+      "review_note_preserved": true,
+      "reviewed_by_preserved": true
+    },
+    "fresh_analysis": {
+      "project": "PILOT-6 small review",
+      "input_pdfs": 3,
+      "created_through_installed_app_create_project_command": true,
+      "run_id": "run-20261108-025318-15f1ed1e",
+      "extract_index_pages": 3,
+      "engineering": "V2 offline full review",
+      "offline_engineering_tasks_planned": 6,
+      "offline_engineering_tasks_completed": 6,
+      "v1_status": "Lokið",
+      "v2_status": "Að hluta",
+      "open_conditional_questions": 83,
+      "provider_requests": 0,
+      "completed_with_limitations": true,
+      "stop_captured": true,
+      "stopped_phase": "Stöðvað",
+      "resume_after_stop": {
+        "enabled": false,
+        "reason": "The run is recorded as a legacy V1 run; automatic resume in the current full review is not supported. The UI tells the operator to start a new full review.",
+        "truthful_refusal": true
+      }
+    }
+  },
+  "reports": {
+    "native_save_as_dialog_used": true,
+    "management": {
+      "pages": 8,
+      "bytes": 334588,
+      "sha256": "8AB8DDE2F91573639477A813BA6F4D04BB66B55695EDB6B3A3392C8527BED49B",
+      "contains_type_level_and_coverage_limitations": true,
+      "contains_confirmed_only_scope_disclaimer": true
+    },
+    "detailed": {
+      "pages": 34,
+      "bytes": 1361396,
+      "sha256": "C3A3C137E68F4ECAFAE013F9EB8EAEA676E74E6871E6CC1F833175BE29F3E070",
+      "contains_type_level_and_coverage_limitations": true,
+      "contains_deferred_finding_and_zero_confirmed": true
+    },
+    "cancel_no_file": true,
+    "saved_only_to_explicit_temp_destination": true,
+    "no_new_file_written_to_default_documents": true
+  },
+  "assistant": {
+    "offline_deterministic": true,
+    "answer_comparison_summary": "1 stored finding; 13 comparisons, all equal; 44 of 44 pages assessed; equal values confirm only the compared measurements, not the design as a whole.",
+    "answer_open_items": "1 drawing has open or unreviewed items (1 item total).",
+    "answer_unresolved_view_reference_question": "The question was classified as an open-items question and answered truthfully as 1 drawing / 1 item. The deterministic assistant has no dedicated unresolved-view-reference intent; the authoritative view-reference projection carries that evidence.",
+    "view_reference_projection": {
+      "references_total": 744,
+      "view_links_admitted": 289,
+      "view_links_unresolved": 408,
+      "view_links_refused": 45,
+      "view_links_ambiguous": 0,
+      "distinct_view_pairs": 244,
+      "distinct_target_drawings": 10,
+      "distinct_target_views": 104,
+      "native_subject_bindings_admitted": 0,
+      "native_comparisons_admitted": 0,
+      "navigation_only": true
+    }
+  },
+  "ocr_check": {
+    "input": "one image-only scanned drawing (no native text layer)",
+    "project": "PILOT-6 OCR check",
+    "run_id": "run-20261108-030923-e329852b",
+    "pages_requiring_ocr": 1,
+    "pages_ocr_completed": 1,
+    "pages_ocr_incomplete": 0,
+    "ocr_regions_total": 14,
+    "ocr_regions_completed": 14,
+    "ocr_regions_unread": 0,
+    "annotations_ocr": 11,
+    "annotations_native": 0,
+    "geometry_corroborated": 0,
+    "comparison_admitted": 0,
+    "ocr_annotations_observed_advisory": 11,
+    "coverage_status": "partially_analyzed",
+    "limitations_truthful": true,
+    "provider_requests": 0,
+    "v2_terminal_task_failures": 1,
+    "open_conditional_questions": 1,
+    "note": "Local RapidOCR/ONNX inference ran in the frozen pilot. OCR-only values remained advisory and produced no comparison or finding. The image-only page is truthfully reported as partial coverage."
+  },
+  "provider_and_network": {
+    "provider_accounting_available": true,
+    "configured": false,
+    "attempted_external": false,
+    "used_external": false,
+    "total_provider_responses": 0,
+    "external_provider_responses": 0,
+    "scripted_provider_responses": 0,
+    "local_refused_provider_responses": 0,
+    "non_loopback_established_connections": 0,
+    "loopback_cdp_listener_only": true
+  },
+  "engineering_integrity": {
+    "navigation_is_not_subject_correspondence": true,
+    "stage_d_spans_not_findings": true,
+    "stage_e_semantic_labels_not_findings": true,
+    "stage_f_region_links_not_findings": true,
+    "type_level_equality_not_same_instance": true,
+    "ocr_advisory_not_comparison_eligible": true,
+    "unresolved_revision_navigation_not_a_defect": true,
+    "no_new_confirmed_findings_created_by_acceptance": true,
+    "g4a_1445_equality": "preserved in source/tests; the archive pair is outside this pilot fixture and was not re-indexed in the installed pilot",
+    "g4b_g4c_g4d_g4e_g4f_g4g_g4h_g5a": "preserved in the frozen engine and exercised through the preserved run where present"
+  },
+  "errors": {
+    "application_console_errors_observed": 0,
+    "javascript_errors_during_view_navigation": 0,
+    "unhandled_rejections_during_view_navigation": 0,
+    "native_stdout_bytes": 0,
+    "native_stderr_bytes": 0,
+    "windows_application_error_events_for_pilot": 0,
+    "fresh_run_analysis_job_error": null,
+    "fresh_run_processing_errors": 0,
+    "bridge_errors_observed": 0,
+    "failed_requests_observed": 0,
+    "native_save_as_cancel_observed": true
+  },
+  "verdict": {
+    "core_review_workflows_passed": true,
+    "qualification_workflow_passed_separately": true,
+    "assistant_offline_passed": true,
+    "reports_passed": true,
+    "stop_captured": true,
+    "resume_not_supported_for_legacy_v1_run": true
+  }
+}

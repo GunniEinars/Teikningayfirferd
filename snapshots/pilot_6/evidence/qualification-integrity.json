@@ -1,0 +1,97 @@
+{
+  "scope": "PILOT-6 G5A qualification integrity in the installed frozen pilot",
+  "generated_at_utc": "2026-11-08T02:56:00Z",
+  "capability": {
+    "available": true,
+    "distribution": "installed-pilot",
+    "pilot": true,
+    "attribution": "self_declared",
+    "synthetic_test": false,
+    "pilot_badge_visible": true,
+    "pilot_banner_visible": true,
+    "synthetic_badge_visible_in_real_session": false
+  },
+  "package": {
+    "source_pages": 44,
+    "source_set_sha256_prefix": "6e553d311163",
+    "task_asset_version": "1.0.0",
+    "qualification_version": "1.0.0",
+    "package_sha256": "f19d72639658e179525c46db1b73a4362416e457349c198126b4e929d02cfade",
+    "six_cases_present": true,
+    "six_trials_present": true,
+    "source_set_and_run_mismatch_fails_closed": true,
+    "authorized_folder_recomputed_combined_source_sha256": "6e553d311163cfb1edb41211289fe543bd05a4794e400a4fb3c8aca65c248a45",
+    "authorized_folder_matches_package_source_set": true,
+    "authorized_folder_pdf_count": 44,
+    "fresh_import_content_binding_proven": true,
+    "fresh_44_sheet_full_review_in_pilot_not_run": true
+  },
+  "real_session": {
+    "human_decisions": 0,
+    "human_trials": 0,
+    "drafts": 0,
+    "genuine_sidecar_created": false,
+    "reviewer_fields_blank_until_entered": true,
+    "os_account_is_only_a_hint": true
+  },
+  "evidence_opening": {
+    "cases_opened": 6,
+    "all_opened_from_installed_pilot": true,
+    "each_opened_two_pdf_panes": true,
+    "canvas_counts": [2, 2, 2, 2, 2, 2],
+    "evidence_overlay_child_counts": [1, 1, 1, 0, 1, 0],
+    "q4_has_no_overlay_marker": true,
+    "neutral_question_visible_before_interpretation": true,
+    "interpretation_warning_hidden_before_reveal": true,
+    "interpretation_warning_shown_after_reveal": true,
+    "reveal_is_explicit": true
+  },
+  "synthetic_session": {
+    "isolated_session": true,
+    "app_root": "%TEMP%\\kilo\\pilot6\\synthetic\\app",
+    "engine_root": "%TEMP%\\kilo\\pilot6\\synthetic\\engine",
+    "webview_profile": "%TEMP%\\kilo\\pilot6\\synthetic\\webview",
+    "synthetic_test_flag_visible": true,
+    "records": [
+      {"type": "qualification_draft", "task": "G5-Q1", "record_class": "synthetic_test", "counts_as_human": false},
+      {"type": "qualification_decision", "task": "G5-Q2", "record_class": "synthetic_test", "counts_as_human": false, "decision": "valid"},
+      {"type": "qualification_decision", "task": "G5-Q2", "record_class": "synthetic_test", "counts_as_human": false, "decision": "invalid", "supersedes": "7ceedaa8ac101ea9ccd5"},
+      {"type": "qualification_draft", "task": "G5-Q3", "record_class": "synthetic_test", "counts_as_human": false},
+      {"type": "trial_measurement", "task": "G5-T1", "record_class": "synthetic_test", "counts_as_human": false, "decision": "valid"}
+    ],
+    "supersession_preserves_original": true,
+    "draft_text_survived_restart": true,
+    "decision_correction_survived_restart": true,
+    "trial_survived_restart": true
+  },
+  "export": {
+    "format": "sanitized summary JSON",
+    "human_completed_decisions": 0,
+    "drafts": 2,
+    "no_record": 3,
+    "pending_human_decisions": 6,
+    "synthetic_decisions_excluded": 1,
+    "synthetic_trials_excluded": 1,
+    "trials_completed_human": 0,
+    "pairs_completed": 0,
+    "time_saving_claimed": false,
+    "free_text_exported": false,
+    "file_paths_exported": false,
+    "provenance_recorded": true,
+    "engine_evidence_modified": false,
+    "human_judgement_prefilled": false,
+    "status": "pending_human_reviewer",
+    "attribution": "self_declared",
+    "independently_authenticated": false
+  },
+  "isolation": {
+    "genuine_pilot_dataset_not_written_by_automation": true,
+    "synthetic_session_used_isolated_app_and_engine_roots": true,
+    "synthetic_session_env_not_inherited_by_real_session": true,
+    "synthetic_sidecar_removed_after_acceptance": true
+  },
+  "human_qualification": {
+    "real_human_reviewer_completed": false,
+    "note": "No human decision exists. All automated records are synthetic_test and are excluded from human totals."
+  }
+}

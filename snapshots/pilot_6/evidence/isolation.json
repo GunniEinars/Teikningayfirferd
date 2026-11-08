@@ -1,0 +1,121 @@
+{
+  "scope": "PILOT-6 MAIN/PILOT isolation verification",
+  "generated_at_utc": "2026-11-08T02:56:00Z",
+  "main_release": {
+    "version": "0.9.5",
+    "install_directory": "%LOCALAPPDATA%\\Teikningayfirferð",
+    "data_root": "%LOCALAPPDATA%\\Teikningayfirferd",
+    "webview_profile": "%LOCALAPPDATA%\\is.bimreview.teikningar",
+    "application_identifier": "is.bimreview.teikningar",
+    "uninstall_display_name": "Teikningayfirferð",
+    "uninstall_registration": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Teikningayfirferð",
+    "main_executable_sha256": "1DE2196AFE1E933FA4F8EA4ED658A26202C354F12F3BAE7A729743B561DF43F4"
+  },
+  "pilot": {
+    "version": "0.5.3",
+    "install_directory": "%LOCALAPPDATA%\\Teikningayfirferð PILOT",
+    "data_root": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT",
+    "webview_profile": "%LOCALAPPDATA%\\is.bimreview.teikningar.pilot",
+    "application_identifier": "is.bimreview.teikningar.pilot",
+    "main_binary_name": "TeikningayfirferdPILOT.exe",
+    "executable_sha256": "8907002FDDBC8F5607FF8423910EF986C4F5736EF978D9351FBE220726580C89",
+    "start_menu_folder": "Teikningayfirferð PILOT",
+    "uninstall_display_name": "Teikningayfirferð PILOT",
+    "uninstall_registration": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Teikningayfirferð PILOT"
+  },
+  "required_distinctions": {
+    "product_name_differs_from_main": true,
+    "application_identifier_differs_from_main_and_dev": true,
+    "install_directory_differs_from_main": true,
+    "data_root_differs_from_main_and_dev": true,
+    "webview_profile_differs_from_main_and_dev": true,
+    "executable_name_differs_from_main_and_dev": true,
+    "start_menu_folder_differs_from_main_and_dev": true,
+    "uninstall_registration_differs_from_main": true,
+    "installer_filename_is_pilot_qualified": true
+  },
+  "main_tree_hashes": {
+    "before_pilot_install": {
+      "install": {
+        "files": 131,
+        "bytes": 326948826,
+        "tree_sha256": "478CF4F64943662BE221E6283A114F3CB2373FE72BA4EEE926E15B63F07812E2"
+      },
+      "data": {
+        "files": 2855,
+        "bytes": 664631018,
+        "tree_sha256": "8037E388C27B4FEFF37B07321B2C0A4F004F29E5CD0AD3BD0C4EA0E7ED2810E6"
+      },
+      "webview_profile": {
+        "files": 815,
+        "bytes": 150948892,
+        "tree_sha256": "9112F48E0FC57E8A05ECD12E4745974A82392AEAD03C93F77E2B4247C5A280AC"
+      }
+    },
+    "after_pilot_install": {
+      "install_tree_sha256": "478CF4F64943662BE221E6283A114F3CB2373FE72BA4EEE926E15B63F07812E2",
+      "data_tree_sha256": "8037E388C27B4FEFF37B07321B2C0A4F004F29E5CD0AD3BD0C4EA0E7ED2810E6",
+      "webview_profile_tree_sha256": "9112F48E0FC57E8A05ECD12E4745974A82392AEAD03C93F77E2B4247C5A280AC",
+      "all_unchanged": true
+    },
+    "after_pilot_uninstall": {
+      "install_tree_sha256": "478CF4F64943662BE221E6283A114F3CB2373FE72BA4EEE926E15B63F07812E2",
+      "data_tree_sha256": "8037E388C27B4FEFF37B07321B2C0A4F004F29E5CD0AD3BD0C4EA0E7ED2810E6",
+      "webview_profile_tree_sha256": "9112F48E0FC57E8A05ECD12E4745974A82392AEAD03C93F77E2B4247C5A280AC",
+      "all_unchanged": true
+    }
+  },
+  "main_key_file_hashes": {
+    "projects.json": "0E9B6D30041F96F193D8FB4BC844EB5090332442B85E33DEEB11913B143CF1A1",
+    "settings.json": "CD05C32E22C5251646BA78E35C8E10152060E94DDCA680F96A1A0161B7C29533",
+    "pending-deletions.json": "31C3F8FE93FA54309B6126C4F08AFC2C9877B8C89456BF37EB8433AA4CEBE33F",
+    "main_uninstall.exe": "87CA69E644CDD63992C5BFE0206F5AF988A4F607DA32893B10DD64E5F94BFA14"
+  },
+  "install_and_uninstall": {
+    "pilot_install_exit_code": 0,
+    "pilot_install_created_independent_directory": true,
+    "pilot_install_registered_distinct_uninstall_entry": true,
+    "pilot_uninstall_exit_code": 0,
+    "pilot_install_directory_removed": true,
+    "pilot_data_root_preserved": true,
+    "pilot_uninstall_registration_removed": true,
+    "main_uninstall_registration_preserved": true,
+    "main_install_directory_preserved": true,
+    "main_data_root_preserved": true
+  },
+  "reinstall": {
+    "pilot_reinstall_exit_code": 0,
+    "same_executable_sha256": true,
+    "pilot_data_root_preserved": true,
+    "pilot_projects_preserved": ["G4H Authority Audit", "G4H Isolation Control", "PILOT-6 small review"],
+    "pilot_review_decision_preserved": true,
+    "main_unchanged": true
+  },
+  "main_usability_after_pilot_cycle": {
+    "launch_method": "MAIN executable launched with isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2_USER_DATA_FOLDER under %TEMP%",
+    "process_alive": true,
+    "main_window_title": "Teikningayfirferð — Yfirferð teikninga",
+    "responding": true,
+    "production_main_data_touched": false,
+    "note": "A live launch against the real MAIN data root was deliberately not performed; the production data tree is proven byte-unchanged by the content hashes above."
+  },
+  "data_scope": {
+    "pilot_sidecar_root": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT\\qualification",
+    "genuine_pilot_sidecar_created_by_real_session": false,
+    "synthetic_sidecar_location": "%TEMP%\\kilo\\pilot6\\synthetic\\app\\qualification",
+    "synthetic_sidecar_removed_after_acceptance": true
+  },
+  "post_acceptance_cleanup": {
+    "acceptance_projects_and_copied_engine_data_removed": true,
+    "genuine_qualification_sidecar_absent": true,
+    "pilot_clean_first_run_verified": true,
+    "pilot_clean_first_run_project_count": 0,
+    "main_still_installed": true,
+    "pilot_still_installed": true
+  },
+  "verdict": {
+    "safe_side_by_side_installation_proven": true,
+    "main_unmodified_by_content_hash": true,
+    "pilot_uninstall_does_not_remove_main": true
+  }
+}

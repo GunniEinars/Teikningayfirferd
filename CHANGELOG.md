@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## PILOT-6 - ISOLATED WINDOWS PILOT INSTALLER AND FROZEN-APP ACCEPTANCE (2026-11-08, UNRELEASED)
+
+Records: `PILOT_6_BUILD_ACCEPTANCE.md`, `PILOT_6_ISOLATION_VERIFICATION.md`,
+`PILOT_6_FROZEN_APP_ACCEPTANCE.md`, `PILOT_6_DRAFTER_GUIDE_IS.md`,
+`PILOT_6_RELEASE_DECISION.md`; evidence: `snapshots/pilot_6/`.
+
+- Adds a third build channel, `pilot`, and a fourth runtime distribution,
+  `installed-pilot`, with its own product name `Teikningayfirferð PILOT`,
+  identifier `is.bimreview.teikningar.pilot`, executable
+  `TeikningayfirferdPILOT.exe`, per-user install directory, data root
+  `%LOCALAPPDATA%\Teikningayfirferd-PILOT`, WebView2 profile, start-menu folder
+  and uninstall registration. The packaging gate refuses any collision with the
+  release or DEV identity, and `paths.rs` fails closed on a mismatched identifier.
+- Adds `tauri.pilot.conf.json`, the `pilot-qualification` Cargo feature, the
+  `dist\pilot\<id>\` output namespace, pilot manifest/checksum records and the
+  pilot OCR authority mapping to `-QualificationOcr`. The pilot is installed-mode
+  only and requires a clean source tree.
+- Exposes the existing G5A qualification workflow in the installed pilot and adds
+  a visible PILOT badge/banner. The pilot refuses V2 live consent and the DEV
+  runtime controls, and confines V2 to the pilot root.
+- Builds the unsigned pilot installer
+  `Teikningayfirferd-Pilot-Setup-0.5.3-pilot-20261108-01-x64.exe`
+  (343,512,214 bytes, SHA-256 `A77086FF…9860B5`) from clean commit `bf9407b`
+  with the offline WebView2 runtime and the approved OCR payload.
+- Verifies side-by-side installation, uninstall and reinstall. MAIN 0.9.5 install,
+  data and WebView2 trees were byte-identical before/after; MAIN was not
+  uninstalled and its uninstall registration remained. The pilot data root
+  persisted across reinstall.
+- Verifies the installed frozen app on the preserved 44-sheet run: 44/44 pages,
+  2,983 annotations, 13 equal type-level comparisons, 0 visual findings, 1 stored
+  R-H1 inquiry; single review, bulk review with cancel/confirm, restart
+  persistence, both PDF reports through the real native Save As dialog, and the
+  offline deterministic assistant (0 provider responses, 0 non-loopback
+  connections).
+- Verifies the qualification integrity in the frozen app: six cases with evidence,
+  neutral question before interpretation, drafts, a corrected decision with
+  supersession, a timed trial, sanitized export, synthetic records excluded from
+  human totals, and restart persistence. The genuine pilot sidecar stayed empty;
+  synthetic data used isolated app/engine roots and was removed afterwards.
+- Known limitations: the pilot installer is **unsigned**; no real human reviewer
+  has completed the qualification; Q4 had no overlay marker; the assistant has no
+  dedicated unresolved-view-reference intent; the preserved run is recorded as
+  legacy V1, so the installed UI truthfully refuses automatic resume and directs
+  the operator to a new full review; the G4A 1445 mm archive pair is not in the
+  pilot fixture.
+- No push, tag, distribution, MAIN upgrade, schema/comparator/engineering change
+  or provider/OCR/VLM runtime change is included. The pilot remains a controlled
+  internal handoff, not a general signed release.
+
 ## GENERALIZATION-5A - IN-APP DRAFTER QUALIFICATION AND PILOT EXECUTION READINESS (2026-11-07, UNRELEASED)
 
 Record: `GENERALIZATION_5A_IN_APP_PILOT_ACCEPTANCE.md`,

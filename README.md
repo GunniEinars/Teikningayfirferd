@@ -30,6 +30,18 @@ previous 0.9.4 installer (SHA-256
 as the rollback artifact. See `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md` and
 `REPORT_PERF_RELEASE_ACCEPTANCE.md`.
 
+**PILOT-6 technical-drafter pilot (2026-11-08, unsigned, unreleased).** A
+separately identified per-user pilot application (`Teikningayfirferð PILOT`,
+identifier `is.bimreview.teikningar.pilot`, data root
+`%LOCALAPPDATA%\Teikningayfirferd-PILOT`) was built and installed side-by-side.
+MAIN 0.9.5 and its data were proven byte-unchanged by content hashes across
+pilot install, uninstall and reinstall. The installed pilot was exercised against
+the preserved 44-sheet run and the six G5A qualification cases; synthetic records
+were isolated and excluded from human totals, and no real human reviewer has
+completed the pilot. See `PILOT_6_BUILD_ACCEPTANCE.md`,
+`PILOT_6_ISOLATION_VERIFICATION.md`, `PILOT_6_FROZEN_APP_ACCEPTANCE.md`,
+`PILOT_6_DRAFTER_GUIDE_IS.md` and `PILOT_6_RELEASE_DECISION.md`.
+
 **Canonical development workspace.** The only active repository is
 `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`. Historical
 sibling copies and the original bare-repository backup were archived under
