@@ -32,7 +32,7 @@ No installer, MAIN upgrade, USB change, tag, push or distribution.
 
 ## 2. PROVEN (observed from code/runtime/tests)
 
-* The original V1 detection ran all 10 deterministic rules unconditionally and
+* The original V1 detection ran all 9 deterministic rules (10 after R-I1) unconditionally and
   had no cross-capability plan.
 * The normal full review enables extraction, indexing, V1 detection, OCR (in the
   offline full-review profile), native comparison and the V2 stage.

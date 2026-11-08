@@ -32,11 +32,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
-from .duplicate_dimension import (
-    DUPLICATE_DIMENSION_RULE_ID,
-    DuplicateDimensionResult,
-    candidate_pages,
-)
+from .duplicate_dimension import DUPLICATE_DIMENSION_RULE_ID, candidate_pages
 from .index_store import stable_hash
 
 ADAPTIVE_ANALYSIS_VERSION = "1.0.0"
@@ -70,13 +66,6 @@ ESCALATION_FAILED = "failed"
 ESCALATION_NOT_APPLICABLE = "not_applicable"
 ESCALATION_NOT_IMPLEMENTED = "not_implemented"
 
-_MM_UNIT_STATUSES = frozenset(
-    {
-        "inferred_construction_mm_convention",
-        "explicit_drawing_declaration",
-        "explicit_note_notation",
-    }
-)
 
 #: The explicit supported-check registry. Every entry names a real owner in the
 #: current engine. A check is never listed as supported merely because a future
