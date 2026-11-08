@@ -3546,3 +3546,38 @@ and schema v18 are unchanged. This is not arbitrary drawing-set
 generalization. See `GENERALIZATION_4A_INTEGRATION_ACCEPTANCE.md`,
 `GENERALIZATION_4A_COMPARISON_EVIDENCE.json` and
 `snapshots/generalization_4a/`.
+
+## Adaptive Engine-1 analysis orchestration (unreleased, 2026-11-08)
+
+`bim_engine/adaptive_analysis.py` adds a read-only, versioned
+(`ADAPTIVE_ANALYSIS_VERSION` 1.0.0) plan over the evidence the existing pipeline
+already persisted. It classifies each page's real evidence strategy (native
+geometry, native documentary, mixed, raster/OCR, unreadable), records an explicit
+supported-check registry, and persists planned/outcome-recorded records as append-only
+`run_events` (`adaptive_analysis_plan`) with no schema change. Each record states
+which checks were selected, eligible, not applicable, deferred for missing
+evidence or unsupported, and which escalation route was applied, available,
+disabled, failed or not implemented. The plan is never evidence by itself: every
+existing check keeps its fail-closed admission gates.
+
+`bim_engine/duplicate_dimension.py` adds rule `R-I1`: the same measured extent
+must not carry two different printed values. The extent is selected from page,
+grounded view, explicit scale and a closed native footprint (never from the
+printed value). The measured axis is derived from the footprint geometry, so a
+rotated sheet is handled correctly. A non-scale-consistent reading is only
+attached when its dimension line is near the anchored footprint; a far
+same-coordinate reading is not a conflict. Equal values are a completed
+corroboration, not a finding; conflicting values are one advisory inquiry, never a
+confirmed defect. R-I1 is run by the canonical `DetectionController` and uses the
+ordinary finding/review lifecycle.
+
+The review contract exposes `adaptive_analysis` and
+`analysis_coverage.adaptive_analysis`; the adaptive limitation lines are rendered
+by the Results coverage card and both PDF kinds. The normal full review requires
+no developer-only command. Versions: `RULE_SET_VERSION` 3.3.0,
+`CONTRACT_VERSION` 1.38.0, `COVERAGE_VERSION` 1.9.0, `REPORT_VERSION` 1.5.12;
+`INDEX_RULE_VERSION` 2.9.10 and schema v18 are unchanged. See
+`ADAPTIVE_ENGINE_1_ARCHITECTURE_AUDIT.md`,
+`ADAPTIVE_ENGINE_1_IMPLEMENTATION.md`,
+`ADAPTIVE_ENGINE_1_REAL_WORLD_EVALUATION.md`,
+`ADAPTIVE_ENGINE_1_ACCEPTANCE.md` and `snapshots/adaptive_engine_1/`.

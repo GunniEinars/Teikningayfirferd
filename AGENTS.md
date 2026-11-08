@@ -2150,6 +2150,33 @@ and no PDF drawings. See `PILOT_6H_HANDOFF_ACCEPTANCE.md` and
 `snapshots/pilot_6h/`. Do not push, tag, distribute, install over MAIN, alter the
 0.9.5 USB or hand off automatically without owner approval.
 
+**ADAPTIVE ENGINE-1 (2026-11-08) is implemented in source, unreleased and not
+independently reviewed.** It adds a read-only, versioned evidence-driven analysis
+plan (`bim_engine/adaptive_analysis.py`, `ADAPTIVE_ANALYSIS_VERSION` 1.0.0) and
+one general geometry-grounded check, R-I1 (`bim_engine/duplicate_dimension.py`,
+`DUPLICATE_DIMENSION_VERSION` 1.0.0): the same measured closed-footprint extent
+must not carry two different printed values. The plan classifies each page's real
+strategy, records which supported checks are selected/skipped/deferred/unsupported
+and why, and persists planned/outcome-recorded records as append-only `run_events`; it is
+never evidence by itself and every existing gate remains authoritative. R-I1
+corroborates equal duplicates (no finding) and emits one advisory inquiry for a
+genuine conflict; it is not a confirmed defect and never chooses which value is
+correct. The plan drives R-I1's scope, is exposed in the review contract and both
+PDF kinds, and is rendered through the existing coverage limitations; the normal
+full review needs no developer-only command. Versions: `RULE_SET_VERSION` 3.3.0,
+`CONTRACT_VERSION` 1.38.0, `COVERAGE_VERSION` 1.9.0, `REPORT_VERSION` 1.5.12;
+`INDEX_RULE_VERSION` 2.9.10 and schema v18 unchanged; no comparator, provider,
+OCR/VLM, scheduler, installer or installed-data change. Evaluation is **non-blind**
+(the preserved 44/116 collections are known; no untouched real family was
+available) and includes eight independent production-shaped synthetic families.
+The audit still records no discipline-specific architecture/plumbing/electrical
+checks and no raster line/termination detector. See
+`ADAPTIVE_ENGINE_1_ARCHITECTURE_AUDIT.md`,
+`ADAPTIVE_ENGINE_1_IMPLEMENTATION.md`,
+`ADAPTIVE_ENGINE_1_REAL_WORLD_EVALUATION.md`,
+`ADAPTIVE_ENGINE_1_ACCEPTANCE.md` and `snapshots/adaptive_engine_1/`. Do not
+install, release, push, tag or alter MAIN/USB from this slice.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

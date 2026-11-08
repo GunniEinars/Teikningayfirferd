@@ -1,0 +1,515 @@
+{
+  "type": "adaptive_engine_1.synthetic_families",
+  "note": "Production-shaped synthetic sheets; not client drawings. Each sheet is extracted and indexed by the canonical controllers and analysed by the canonical detection planner.",
+  "results": [
+    {
+      "family": "native_duplicate_equal",
+      "extract_index_seconds": 0.03,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 10,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "selected",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 1,
+      "duplicate_check": {
+        "corroborated_groups": 1,
+        "conflicting_groups": 0,
+        "pages_applicable": 1,
+        "readings_examined": 2
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "native_duplicate_conflict",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 10,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "selected",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 1,
+      "duplicate_check": {
+        "corroborated_groups": 0,
+        "conflicting_groups": 1,
+        "pages_applicable": 1,
+        "readings_examined": 2
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {
+        "conflicting_duplicate_dimension": 1
+      },
+      "new_conflicting_dimension_findings": 1,
+      "detection_complete": true
+    },
+    {
+      "family": "native_far_coincidence",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 10,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "selected",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 1,
+      "duplicate_check": {
+        "corroborated_groups": 0,
+        "conflicting_groups": 0,
+        "pages_applicable": 0,
+        "readings_examined": 0
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "native_no_scale",
+      "extract_index_seconds": 0.01,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 9,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "not_applicable",
+        "v1_cross_revision_comparison": "not_applicable",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "not_applicable",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 0,
+      "duplicate_check": {
+        "corroborated_groups": 0,
+        "conflicting_groups": 0,
+        "pages_applicable": 0,
+        "readings_examined": 0
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "native_no_footprint",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 10,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "not_applicable",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a closed native footprint for the measured extent"
+          ],
+          "reason": "1 supported printed dimension(s) had no closed footprint association; the measured line and terminations are still available as located evidence",
+          "route": "termination_geometric_association",
+          "status": "applied"
+        },
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 0,
+      "duplicate_check": {
+        "corroborated_groups": 0,
+        "conflicting_groups": 0,
+        "pages_applicable": 0,
+        "readings_examined": 0
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "unusual_titleblock",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 13,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "selected",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "eligible",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 1,
+      "duplicate_check": {
+        "corroborated_groups": 1,
+        "conflicting_groups": 0,
+        "pages_applicable": 1,
+        "readings_examined": 2
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "rotated_native",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "extracted",
+        "requires_alternative": false,
+        "span_count": 10,
+        "image_block_count": 0
+      },
+      "identity": {
+        "resolved": true,
+        "source": "titleblock",
+        "agreement": "titleblock_only",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "native_geometry": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "selected",
+        "R-E1": "selected",
+        "R-E2": "selected",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "selected",
+        "R-I1": "selected",
+        "v1_cross_revision_comparison": "eligible",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "eligible",
+        "v1_native_frame_comparison": "eligible",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 1,
+      "duplicate_check": {
+        "corroborated_groups": 1,
+        "conflicting_groups": 0,
+        "pages_applicable": 1,
+        "readings_examined": 2
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    },
+    {
+      "family": "scanned_raster_only",
+      "extract_index_seconds": 0.02,
+      "detection_seconds": 0.0,
+      "page": {
+        "extraction_status": "alternative_required",
+        "requires_alternative": true,
+        "span_count": 0,
+        "image_block_count": 1
+      },
+      "identity": {
+        "resolved": false,
+        "source": "none",
+        "agreement": "none",
+        "discipline": null
+      },
+      "plan_strategies": {
+        "raster_ocr": 1
+      },
+      "plan_state": "outcome_recorded",
+      "plan_page_checks": {
+        "R-A1": "not_applicable",
+        "R-B1": "not_applicable",
+        "R-C1": "unsupported",
+        "R-D1": "not_applicable",
+        "R-E1": "not_applicable",
+        "R-E2": "not_applicable",
+        "R-F1": "not_applicable",
+        "R-G1": "unsupported",
+        "R-H1": "not_applicable",
+        "R-I1": "not_applicable",
+        "v1_cross_revision_comparison": "not_applicable",
+        "v1_cross_view_comparison": "not_applicable",
+        "v1_duplicate_submission_comparison": "not_applicable",
+        "v1_native_frame_comparison": "not_applicable",
+        "v1_view_reference_binding": "not_applicable"
+      },
+      "plan_page_escalations": [
+        {
+          "evidence": null,
+          "missing": [
+            "reliable native text or a completed local OCR read"
+          ],
+          "reason": "the page needs an alternative read but local OCR is not enabled",
+          "route": "local_ocr_recovery",
+          "status": "disabled"
+        },
+        {
+          "evidence": null,
+          "missing": [
+            "authoritative printed drawing identity"
+          ],
+          "reason": "the page carries text/raster evidence; the title block has not yet been read",
+          "route": "adaptive_titleblock_inspection",
+          "status": "available"
+        },
+        {
+          "evidence": null,
+          "missing": [
+            "a discipline-specific implemented check"
+          ],
+          "reason": "no discipline-specific engineering check is implemented for discipline unknown; generic documentary and deterministic geometry checks still apply",
+          "route": "discipline_specific_checks",
+          "status": "not_implemented"
+        }
+      ],
+      "r_i1_selected_pages": 0,
+      "duplicate_check": {
+        "corroborated_groups": 0,
+        "conflicting_groups": 0,
+        "pages_applicable": 0,
+        "readings_examined": 0
+      },
+      "findings_before_r_i1": {},
+      "findings_after": {},
+      "new_conflicting_dimension_findings": 0,
+      "detection_complete": true
+    }
+  ]
+}

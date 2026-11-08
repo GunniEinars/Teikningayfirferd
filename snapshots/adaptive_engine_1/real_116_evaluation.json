@@ -1,0 +1,245 @@
+{
+  "type": "adaptive_engine_1.evaluation",
+  "label": "preserved-116-structural",
+  "db_sha256": "0ac78949e0b3bc9b5d8e9f8d64faebd78e85d2dafcba105fa8fcc3256698e4f1",
+  "run_id_present": true,
+  "plan_seconds": 0.063,
+  "check_seconds": 0.11,
+  "plan": {
+    "version": "1.0.0",
+    "page_strategies": {
+      "native_geometry": 116
+    },
+    "checks": [
+      {
+        "check_id": "R-A1",
+        "title_is": "Ósamræmi í auðkenni teikningar (skráarnafn á móti titilblokkar)",
+        "implemented": true,
+        "selected": 116,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-B1",
+        "title_is": "Sama merki vísar á fleiri en eina markteikningu",
+        "implemented": true,
+        "selected": 99,
+        "eligible": 0,
+        "not_applicable": 17,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-C1",
+        "title_is": "Samanburður merkis og séð/sniðs á markteikningu",
+        "implemented": false,
+        "selected": 0,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 116
+      },
+      {
+        "check_id": "R-D1",
+        "title_is": "Óleyst eða ytri tilvísun í markteikningu",
+        "implemented": true,
+        "selected": 116,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-E1",
+        "title_is": "Tvö blöð bera sama auðkenni teikningar",
+        "implemented": true,
+        "selected": 116,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-E2",
+        "title_is": "Tilvísun leysist í fleiri en eina nákvæma markteikningu",
+        "implemented": true,
+        "selected": 116,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-F1",
+        "title_is": "Gagnkvæmt sniðmerki vísar á aðra teikningu",
+        "implemented": true,
+        "selected": 99,
+        "eligible": 0,
+        "not_applicable": 17,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-G1",
+        "title_is": "Samræmi númera og tilvísana milli tengdra blaða",
+        "implemented": false,
+        "selected": 0,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 116
+      },
+      {
+        "check_id": "R-H1",
+        "title_is": "Ósamræmi í auðkennavenju innan safns",
+        "implemented": true,
+        "selected": 116,
+        "eligible": 0,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "R-I1",
+        "title_is": "Sama mælda bil er víddarmerkt með ólíkum gildum",
+        "implemented": true,
+        "selected": 38,
+        "eligible": 0,
+        "not_applicable": 78,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "v1_cross_revision_comparison",
+        "title_is": "CORE 3B cross-revision comparison",
+        "implemented": true,
+        "selected": 0,
+        "eligible": 96,
+        "not_applicable": 20,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "v1_cross_view_comparison",
+        "title_is": "CORE 3A same-sheet cross-view comparison",
+        "implemented": true,
+        "selected": 0,
+        "eligible": 52,
+        "not_applicable": 64,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "v1_duplicate_submission_comparison",
+        "title_is": "GENERALIZATION-4A duplicate-submission comparison",
+        "implemented": true,
+        "selected": 0,
+        "eligible": 116,
+        "not_applicable": 0,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "v1_native_frame_comparison",
+        "title_is": "V1 deterministic type-level dimension comparison",
+        "implemented": true,
+        "selected": 0,
+        "eligible": 96,
+        "not_applicable": 20,
+        "deferred": 0,
+        "unsupported": 0
+      },
+      {
+        "check_id": "v1_view_reference_binding",
+        "title_is": "CORE-Q5 printed view-reference subject scope",
+        "implemented": true,
+        "selected": 0,
+        "eligible": 99,
+        "not_applicable": 17,
+        "deferred": 0,
+        "unsupported": 0
+      }
+    ],
+    "unsupported_checks": [
+      "R-C1",
+      "R-G1"
+    ],
+    "pages_selected_for_duplicate_check": 38
+  },
+  "duplicate_dimension": {
+    "version": "1.0.0",
+    "pages_examined": 106,
+    "pages_applicable": 7,
+    "readings_examined": 16,
+    "corroborated_groups": 8,
+    "conflicting_groups": 0
+  },
+  "limitations": [
+    "Aðlögunarstýring: 116 blaðsíður greindar (native rúmfræði 116, native texti 0, raster/OCR 0, blönduð 0). 2 studdar athuganir eru ekki útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki.",
+    "Á 96 blaðsíðu/-síðum eru studdar víddarmerkingar án lokaðs rúmfræðilegs viðfangs; sams-stæðu-/tvítektarathugun gat ekki verið framkvæmd fyrir þær.",
+    "R-C1 og R-G1 (einhleyp merki-til-sýnar- og númerasamræmisathugun) eru ekki studdar í þessari útgáfu; aðeins vélræna undirmengið (R-B1/R-F1/R-D1) er metið og sjálfstæð sýnarsamsvörun er ekki fullyrt."
+  ],
+  "detection": {
+    "seconds": 0.378,
+    "status": "completed",
+    "complete": true,
+    "rules_total": 10,
+    "rules_completed": 10,
+    "rules_failed": 0,
+    "findings_before": {
+      "conflicting_marker_target": 20,
+      "missing_or_unresolved_target": 18
+    },
+    "findings_after": {
+      "conflicting_marker_target": 20,
+      "missing_or_unresolved_target": 18
+    },
+    "new_r_i1_category_findings": 0,
+    "persisted_state": "outcome_recorded",
+    "persisted_outcome": {
+      "duplicate_dimension": {
+        "conflicting_groups": 0,
+        "corroborated_groups": 8,
+        "findings": 0,
+        "pages_applicable": 7,
+        "pages_examined": 116,
+        "readings_examined": 16,
+        "version": "1.0.0"
+      },
+      "rule_execution": {
+        "all_supported_rules_evaluated": true,
+        "completed_rules": [
+          "R-A1",
+          "R-B1",
+          "R-C1",
+          "R-D1",
+          "R-E1",
+          "R-E2",
+          "R-F1",
+          "R-G1",
+          "R-H1",
+          "R-I1"
+        ],
+        "failed_rules": [],
+        "findings_created": 38,
+        "not_applicable_rules": [],
+        "pending_rules": [],
+        "rule_set_version": "3.3.0",
+        "selected_rules": [
+          "R-A1",
+          "R-B1",
+          "R-C1",
+          "R-D1",
+          "R-E1",
+          "R-E2",
+          "R-F1",
+          "R-G1",
+          "R-H1",
+          "R-I1"
+        ]
+      }
+    }
+  }
+}

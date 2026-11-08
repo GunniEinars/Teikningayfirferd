@@ -4,6 +4,49 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## ADAPTIVE ENGINE-1 — EVIDENCE-DRIVEN ANALYSIS ORCHESTRATION (2026-11-08, UNRELEASED)
+
+Records: `ADAPTIVE_ENGINE_1_ARCHITECTURE_AUDIT.md`,
+`ADAPTIVE_ENGINE_1_IMPLEMENTATION.md`,
+`ADAPTIVE_ENGINE_1_REAL_WORLD_EVALUATION.md`,
+`ADAPTIVE_ENGINE_1_ACCEPTANCE.md`; evidence:
+`snapshots/adaptive_engine_1/`.
+
+- Adds `bim_engine/adaptive_analysis.py` (`ADAPTIVE_ANALYSIS_VERSION` 1.0.0): a
+  read-only, versioned plan over persisted evidence that classifies each page's
+  real strategy, records an explicit supported-check registry, and persists
+  planned/outcome-recorded decisions and escalation reasons as append-only `run_events`.
+  No schema change; the plan is never evidence by itself.
+- Adds `bim_engine/duplicate_dimension.py` (R-I1,
+  `DUPLICATE_DIMENSION_VERSION` 1.0.0): the same measured extent must not carry
+  two different printed values. The extent is selected from page, grounded view,
+  explicit scale and a closed native footprint, never from the printed value. The
+  measured axis is derived from the footprint geometry (rotated sheets are
+  handled). Equal values are a completed corroboration; conflicting values are
+  one advisory inquiry, not a confirmed defect. A far same-coordinate reading is
+  rejected by a 60 pt proximity guard.
+- Wires the plan into canonical V1 detection: plan before rules, plan-driven R-I1
+  scope, real outcome summary, `adaptive_analysis` on the detection outcome, and
+  adaptive limitation lines in `analysis_coverage`. A planning failure is
+  fail-closed and reported, never presented as a complete adaptive review.
+- Exposes the bounded plan/outcome in the review contract and both PDF kinds; the
+  management report now renders coverage limitations. The bridge forwards
+  `adaptive_analysis`; the desktop gains the Icelandic category label. The
+  normal full review needs no developer-only command.
+- Versions: `RULE_SET_VERSION` 3.3.0, `CONTRACT_VERSION` 1.38.0,
+  `COVERAGE_VERSION` 1.9.0, `REPORT_VERSION` 1.5.12. `INDEX_RULE_VERSION` 2.9.10
+  and schema v18 are unchanged; no comparator, provider, OCR/VLM, scheduler,
+  installer or installed-data change.
+- Evaluation is **non-blind**: no truly untouched real family was available. On
+  disposable copies of the preserved 44/116 collections the new check completed 1
+  and 8 corroborated duplicate-extent checks respectively with 0 conflicts and 0
+  new findings; eight independent production-shaped synthetic families produced
+  one genuine conflict inquiry, correct corroborations, correct refusals for
+  no-scale/no-footprint, a rotated-sheet corroboration, and a truthful
+  raster-only limitation. No fabricated comparison or discrepancy was produced.
+- Not independently reviewed. No installer, MAIN upgrade, USB change, tag, push
+  or distribution.
+
 ## PILOT-6H - FINAL PILOT RECONCILIATION AND CONTROLLED HANDOFF (2026-11-08, UNRELEASED)
 
 Record: `PILOT_6H_HANDOFF_ACCEPTANCE.md`; evidence: `snapshots/pilot_6h/`.
