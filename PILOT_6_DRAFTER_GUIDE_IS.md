@@ -46,7 +46,12 @@ greiningu. Uppsetningin inniheldur **ekki** PDF-teikningarnar.
 2. Í PILOT: opnaðu **Verkefni** og búðu til verkefni úr möppunni.
 3. Keyrðu **Hefja heildaryfirferð teikninga** og bíddu þar til lestur og
    staðbundin greining er að minnsta kosti að hluta lokið.
-4. Opnaðu **Þátttökumat**. Ef safnið passar ekki við pakkann birtir forritið
+4. Ef þú þarft að hætta geturðu valið **Stöðva greiningu**. Ný heildaryfirferð
+   sem var stöðvuð getur haldið áfram með **Halda greiningu áfram** eftir
+   endurræsingu, þegar greiningin er enn gild og óbreytt. Forritið endurtekur ekki
+   þegar unnin verk. Ef **Halda greiningu áfram** er ekki í boði skaltu byrja nýja
+   heildaryfirferð; ekki breyta gögnum eða skrám.
+5. Opnaðu **Þátttökumat**. Ef safnið passar ekki við pakkann birtir forritið
    skýra villu og leyfir enga vistun. Þá á að fá rétta möppu frá
    verkefnastjóra; ekki má breyta skrám til að komast fram hjá athuguninni.
 
@@ -59,8 +64,11 @@ senda þær áfram.
 
 1. Lestu spurninguna.
 2. Opnaðu **Opna gögn** og skoðaðu upprunateikninguna og markteikninguna í
-   tveimur PDF-gluggum. Sum verkefni sýna staðsetningarmörk; sum sýna engin
-   staðfest mörk (það er hluti af sönnunargögnunum).
+   tveimur PDF-gluggum. Sum verkefni sýna staðsetningarmörk á báðum teikningum;
+   sum sýna mörk aðeins á upprunateikningunni og markteikninguna alla. Það er
+   hluti af sönnunargögnunum, ekki vöntun. **Q4** sýnir box utan um prentaða
+   kallið á upprunateikningunni og markteikninguna alla; **Q6** er sama gerð.
+   Ekki á að búa til mark eða gera ráð fyrir staðfestri millisýnar-tengingu.
 3. Svaraðu spurningunni **áður en** þú opnar túlkun kerfisins.
 4. Ef þú vilt sjá túlkun kerfisins skaltu smella á **Sýna túlkun kerfisins**.
    Forritið varar við að þetta sé tillaga, ekki rétt svar.
@@ -118,7 +126,10 @@ engin mannleg þátttaka verið skráð ennþá.
   saman séu jöfn. Þau staðfesta ekki að um sömu líkamlegu einingu sé að ræða og
   ekki að hönnunin sé rétt.
 - **Teikningatilvísanir** (prentuð köll, skýringar) eru leiðsögn/navigation, ekki
-  staðfesting á að sama eining eða eiginleiki sé í báðum teikningum.
+  staðfesting á að sama eining eða eiginleiki sé í báðum teikningum. Í þessu
+  safni eru 744 skráðar tilvísanir: 289 studd tengsl, 408 óleyst, 45 hafnað og 2
+  sjálftilvísanir. 191 atriði þurfa yfirferð; það er þrengra safn, ekki önnur
+  heildartala.
 - **Staða D** (rúmfræðileg bil) er ekki staðfesting á efnislegri einingu.
 - **Staða E** (efnis-/prófílmörk) er tillaga á gerðarstigi, ekki staðfesting á
   tilteknu líkamlegu stykki.

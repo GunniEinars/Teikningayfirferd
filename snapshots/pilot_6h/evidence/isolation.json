@@ -1,0 +1,60 @@
+{
+ "scope": "PILOT-6H installer, identity and first-run recheck",
+ "installer": {
+  "path": "dist/pilot/20261108-01/Teikningayfirferd-Pilot-Setup-0.5.3-pilot-20261108-01-x64.exe",
+  "bytes": 343512214,
+  "sha256": "A77086FFACF7555DBD09AF5D2FFBDD39A7752E48D3A5F8FF17E7A1CF429860B5",
+  "unsigned": true
+ },
+ "source_provenance": {
+  "source_commit": "bf9407b1e192f6cd34c44dd44121d0ed7ab23185",
+  "source_dirty": false,
+  "source_override": false,
+  "source_canonical": true,
+  "code_difference_to_current_head": "documentation/snapshot/tooling commits only; no production source change"
+ },
+ "identity": {
+  "distribution": "installed-pilot",
+  "installed": false,
+  "installed_pilot": true,
+  "installed_dev": false,
+  "app_version": "0.5.3",
+  "app_data_dir": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT",
+  "engine_data_root": "%LOCALAPPDATA%\\Teikningayfirferd-PILOT\\engine",
+  "qualification_capability": {
+   "attribution": "self_declared",
+   "available": true,
+   "distribution": "installed-pilot",
+   "note_is": "Þátttökumat er aðskilið frá venjulegri yfirferð athugasemda. Ákvarðanir eru vistaðar í viðbótarskrá, ekki í gagnagrunninum.",
+   "pilot": true,
+   "reason_is": null,
+   "synthetic_test": false
+  },
+  "uninstall_registration": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Teikningayfirferð PILOT",
+  "display_name": "Teikningayfirferð PILOT",
+  "display_version": "0.5.3"
+ },
+ "first_run": {
+  "empty_project_list": true,
+  "body_contains": "Engin verkefni ennþá",
+  "pilot_badge_present": true,
+  "genuine_qualification_sidecar_absent": true,
+  "synthetic_records_excluded_from_human_totals": true
+ },
+ "frozen_payload": {
+  "engine_files": 129,
+  "engine_sha256": "A299EED572E1505327B4EECE3F69E4665195D4D6F165533FECAD7726FE4AB2E7",
+  "qualification_asset_present": true,
+  "ocr_marker_present": true,
+  "ocr_models": 3,
+  "offline_webview2": "1.3.315.17"
+ },
+ "main_isolation": {
+  "main_install_tree_before_after_identical": true,
+  "main_data_tree_before_after_identical": true,
+  "main_webview_tree_before_after_identical": true,
+  "main_key_files_before_after_identical": true,
+  "main_executable_sha256": "1DE2196AFE1E933FA4F8EA4ED658A26202C354F12F3BAE7A729743B561DF43F4",
+  "note": "Tree hashes were captured with the same local algorithm before and after this session; key files also match the PILOT-6 acceptance record."
+ }
+}

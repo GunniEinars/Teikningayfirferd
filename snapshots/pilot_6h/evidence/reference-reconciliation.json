@@ -1,0 +1,47 @@
+{
+ "scope": "PILOT-6H reference count reconciliation",
+ "run_id": "run-20261107-192413-b4a6eff2",
+ "pages": 44,
+ "total_references": 744,
+ "status_counts": {
+  "admitted": 289,
+  "unresolved": 408,
+  "refused": 45,
+  "self_reference": 2,
+  "ambiguous": 0
+ },
+ "status_sum": 744,
+ "status_sum_equals_total": true,
+ "unresolved_breakdown": {
+  "target_view_not_located_callout": 158,
+  "not_a_printed_callout": 250,
+  "not_a_printed_callout_by_type": {
+   "title_block_identity": 44,
+   "body_standalone": 154,
+   "note_reference": 52
+  }
+ },
+ "refused_breakdown": {
+  "source_view_unresolved": 45
+ },
+ "review_layer": {
+  "references_needing_review": 191,
+  "review_groups": 26,
+  "target_view_not_located": 158,
+  "source_view_unresolved": 33,
+  "unresolved_in_review": 158,
+  "unresolved_not_in_review": 250,
+  "refused_in_review": 33,
+  "refused_not_in_review": 12
+ },
+ "drawing_set_reconciliation": {
+  "evaluated_reference_records": 744,
+  "accounted_reference_records": 744,
+  "title_block_identity_records": 44,
+  "self_reference_records": 121,
+  "view_references_resolved": 288,
+  "document_references_resolved": 100,
+  "references_needing_review": 191
+ },
+ "explanation": "The 744 total is the view-reference link population. 289 admitted + 408 unresolved + 45 refused + 2 self = 744. The 191 drawing-set review questions are a different, narrower layer: 158 of the 408 unresolved callouts (target view not located) plus 33 of the 45 refused callouts (source view not grounded). The remaining 250 unresolved records are not printed callouts (44 title-block identities + 154 body/standalone + 52 note references) and are not view questions. The remaining 12 refused callouts are resolved at document level or self and need no view review. The drawing-set reconciliation accounts for all 744 records (44 title block + 121 self references + 288 view-resolved + 100 document-resolved + 191 review)."
+}

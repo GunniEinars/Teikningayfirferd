@@ -2115,15 +2115,40 @@ single/bulk review, restart persistence, both PDFs through the real native Save
 As dialog and the offline assistant (0 provider responses) passed. The six G5A
 cases opened with evidence; synthetic drafts, a corrected decision and a trial
 were isolated and excluded from human totals; the genuine sidecar stayed empty.
-Known limitations: unsigned; no real human reviewer; Q4 had no overlay marker;
-the assistant has no dedicated unresolved-view-reference intent; the preserved
-run is legacy V1 so the installed UI truthfully refuses automatic resume and
-directs the operator to a new full review; the G4A 1445 mm archive pair is outside
-the pilot fixture. See `PILOT_6_BUILD_ACCEPTANCE.md`,
+Known limitations at PILOT-6 time: unsigned; no real human reviewer; Q4 appeared
+to have no overlay marker (superseded by PILOT-6H: it is present); the assistant
+has no dedicated unresolved-view-reference intent; the preserved run is legacy
+V1 so the installed UI truthfully refuses automatic resume (superseded for a
+fresh V2 run by PILOT-6H); the G4A 1445 mm archive pair is outside the pilot
+fixture. See `PILOT_6_BUILD_ACCEPTANCE.md`,
 `PILOT_6_ISOLATION_VERIFICATION.md`, `PILOT_6_FROZEN_APP_ACCEPTANCE.md`,
 `PILOT_6_DRAFTER_GUIDE_IS.md`, `PILOT_6_RELEASE_DECISION.md` and
 `snapshots/pilot_6/`. Do not push, tag, distribute, install over MAIN or begin a
 later slice automatically.
+
+**PILOT-6H (2026-11-08) is the final pilot reconciliation and controlled handoff
+record; it is unreleased, not pushed, unsigned and not independently reviewed.**
+It retains the unchanged qualified installer
+`Teikningayfirferd-Pilot-Setup-0.5.3-pilot-20261108-01-x64.exe` (SHA-256
+`A77086FF…9860B5`; source `bf9407b`; no rebuild). The 744 reference records
+reconcile exactly as 289 admitted + 408 unresolved + 45 refused + 2
+self-references; the 191 drawing-set review occurrences are a narrower layer (158
+target-view-not-located + 33 source-view-unresolved), not a second total. The
+in-product status badges omit the 2 self-references; the package block reconciles
+744/744. The original Q4 "no marker" reading was an automation timing artifact:
+Q4's source pane carries an evidence box and its target pane is sheet-only by
+design; Q6 has the same shape. A fresh 44-sheet V2 run was stopped at 88 planned
+tasks, the app was restarted, and the same run resumed to 88/88 completed tasks
+(one attempt each, one run id, no duplicate work), ending `insufficient`/
+`Lokið með takmörkunum` with 43 open questions, 13 comparisons, 1 R-H1 inquiry and
+0 visual findings; the preserved legacy-V1 run still refuses resume. MAIN
+remained byte-identical, the pilot was left in a clean first-run state with no
+genuine sidecar, and the local handoff directory
+`dist/pilot/20261108-01/handoff/` contains the unchanged installer, hashes,
+Icelandic installation/six-case/measurement/export/limitations/uninstall guides,
+and no PDF drawings. See `PILOT_6H_HANDOFF_ACCEPTANCE.md` and
+`snapshots/pilot_6h/`. Do not push, tag, distribute, install over MAIN, alter the
+0.9.5 USB or hand off automatically without owner approval.
 
 ## Documentation is a release gate
 

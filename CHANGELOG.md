@@ -4,6 +4,42 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## PILOT-6H - FINAL PILOT RECONCILIATION AND CONTROLLED HANDOFF (2026-11-08, UNRELEASED)
+
+Record: `PILOT_6H_HANDOFF_ACCEPTANCE.md`; evidence: `snapshots/pilot_6h/`.
+Retains the unchanged qualified installer
+`Teikningayfirferd-Pilot-Setup-0.5.3-pilot-20261108-01-x64.exe` (SHA-256
+`A77086FF…9860B5`, source `bf9407b`, no rebuild).
+
+- Reconciles the 744 view-reference records exactly: 289 admitted + 408
+  unresolved + 45 refused + 2 self-references. The earlier 742 sum omitted the
+  two self-links. The 191 drawing-set review occurrences are a narrower layer
+  (158 target-view-not-located + 33 source-view-unresolved), not a second total;
+  the package block accounts for all 744 records. The status badges omit the 2
+  self-links; the documentation/evidence now state the missing 2. No production
+  code or installer change was made for this presentation omission.
+- Corrects the Q4 evidence reading: all six source panes carry an evidence box;
+  Q4's target pane is sheet-only by design because the case has no target-view
+  bbox, and Q6 has the same shape. The original "no marker" observation was an
+  automation timing artifact, not a product state.
+- Verifies a fresh 44-sheet V2 stop/restart/resume in the installed pilot: the
+  visual step was stopped after planning 88 tasks, the application was restarted,
+  and the same run resumed to 88/88 completed tasks (0 failed, 0 uncertain, one
+  attempt per task, one run id). The V2 outcome is `insufficient`/`Lokið með
+  takmörkunum` with 43 open mandatory questions, 13 equal type-level comparisons,
+  one stored R-H1 inquiry, zero visual findings and zero provider requests.
+- Re-verifies the installer hash and source provenance, PILOT identity, frozen
+  qualification asset/OCR marker, MAIN byte-identical isolation and the clean
+  first-run state (empty project list, no genuine sidecar, synthetic records
+  excluded from human totals).
+- Adds the local handoff directory `dist/pilot/20261108-01/handoff/` with the
+  unchanged installer, checksums/manifest and Icelandic installation, six-case,
+  measurement, export/defect, limitations and uninstall guides. No PDF drawings
+  are included and the 0.9.5 USB package was not touched.
+- No push, tag, distribution, MAIN upgrade, schema/comparator/engineering change,
+  provider/OCR/VLM runtime change or installer rebuild is included. The artifact
+  remains unsigned and is ready only for an owner-authorized controlled pilot.
+
 ## PILOT-6 - ISOLATED WINDOWS PILOT INSTALLER AND FROZEN-APP ACCEPTANCE (2026-11-08, UNRELEASED)
 
 Records: `PILOT_6_BUILD_ACCEPTANCE.md`, `PILOT_6_ISOLATION_VERIFICATION.md`,
@@ -44,11 +80,13 @@ Records: `PILOT_6_BUILD_ACCEPTANCE.md`, `PILOT_6_ISOLATION_VERIFICATION.md`,
   human totals, and restart persistence. The genuine pilot sidecar stayed empty;
   synthetic data used isolated app/engine roots and was removed afterwards.
 - Known limitations: the pilot installer is **unsigned**; no real human reviewer
-  has completed the qualification; Q4 had no overlay marker; the assistant has no
-  dedicated unresolved-view-reference intent; the preserved run is recorded as
-  legacy V1, so the installed UI truthfully refuses automatic resume and directs
-  the operator to a new full review; the G4A 1445 mm archive pair is not in the
-  pilot fixture.
+  has completed the qualification; Q4 appeared to have no overlay marker
+  (superseded by PILOT-6H: the source box is present and the target pane is
+  sheet-only by design); the assistant has no dedicated
+  unresolved-view-reference intent; the preserved run is recorded as legacy V1,
+  so the installed UI truthfully refuses automatic resume and directs the
+  operator to a new full review (superseded for a fresh V2 run by PILOT-6H); the
+  G4A 1445 mm archive pair is not in the pilot fixture.
 - No push, tag, distribution, MAIN upgrade, schema/comparator/engineering change
   or provider/OCR/VLM runtime change is included. The pilot remains a controlled
   internal handoff, not a general signed release.

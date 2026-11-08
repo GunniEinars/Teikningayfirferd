@@ -1,0 +1,69 @@
+{
+ "scope": "PILOT-6H fresh V2 stop/resume verification",
+ "application": "installed TeikningayfirferdPILOT.exe 0.5.3, installed-pilot",
+ "isolation": "disposable project under %LOCALAPPDATA%\\Teikningayfirferd-PILOT\\engine-v2test; isolated app root and WebView2 profile; MAIN untouched",
+ "source_set": {
+  "pages": 44,
+  "kind": "authorized 44-PDF native collection"
+ },
+ "stop": {
+  "run_id": "run-20261108-075227-1827c6a7",
+  "job_step": "visual",
+  "planned_tasks": 88,
+  "completed_before_stop": 0,
+  "pending_before_stop": 88,
+  "status_before_stop": "running",
+  "stop_invoked": true,
+  "status_after_stop": "stopped",
+  "durable_status_after_stop": "stopped",
+  "resumable": true,
+  "task_states_after_stop": {
+   "blocked": 0,
+   "cancelled": 0,
+   "completed": 0,
+   "failed": 0,
+   "pending": 88,
+   "running": 0,
+   "skipped": 0,
+   "uncertain": 0
+  }
+ },
+ "application_restart": {
+  "restarted": true,
+  "project_restored": true,
+  "run_id": "run-20261108-075227-1827c6a7",
+  "status_after_restart": "stopped",
+  "pending_tasks_after_restart": 88,
+  "resumable_after_restart": true
+ },
+ "resume": {
+  "run_id_before": "run-20261108-075227-1827c6a7",
+  "run_id_after": "run-20261108-075227-1827c6a7",
+  "same_run_id": true,
+  "completed_tasks": 88,
+  "planned_tasks": 88,
+  "failed_tasks": 0,
+  "uncertain_tasks": 0,
+  "pending_tasks": 0,
+  "durable_status": "insufficient",
+  "execution_status": "completed",
+  "engineering_complete": false,
+  "open_mandatory_questions": 43,
+  "durable_attempt_distribution": {
+   "1": 88
+  },
+  "requirement_rows": 88,
+  "distinct_requirement_ids": 88,
+  "duplicate_requirement_rows": 0,
+  "live_provider_requests": 0,
+  "comparisons": 13,
+  "findings": 1,
+  "visual_findings": 0
+ },
+ "results_after_reload": {
+  "status_text": "Lokið með takmörkunum",
+  "v2_unresolved_questions": 43,
+  "coherent_run_identity": true,
+  "note": "The first Results render after the direct shell resume still showed the previous stopped client state; a UI reload refreshed from the authoritative contract. The persisted run identity, V2 ledger and Results were coherent after reload. The direct shell command path, not a scripted click on the UI resume button, was used."
+ }
+}

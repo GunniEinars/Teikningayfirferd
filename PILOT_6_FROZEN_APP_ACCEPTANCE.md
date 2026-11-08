@@ -69,7 +69,14 @@ started from the installed UI.
   in the current full review is not supported; it directs the operator to start a
   new full review. This is a truthful, fail-closed refusal, not a silent
   fallback. A successful stop→resume cycle on this legacy run is therefore
-  **NOT VERIFIED**.
+  **NOT VERIFIED** and remains refused.
+- **PILOT-6H fresh-V2 proof:** a deliberately fresh 44-sheet V2 review was stopped
+  after the durable ledger had planned 88 tasks, the application was restarted,
+  and the same run resumed to 88/88 completed tasks (0 failed, 0 uncertain, one
+  attempt per task, one run identity). Results then reported the run as
+  `Lokið með takmörkunum` with 43 open conditional questions, 13 equal type-level
+  comparisons, one stored R-H1 inquiry and zero visual findings. The fresh V2
+  stop/resume claim is separate from the preserved legacy-V1 refusal.
 
 ## 3b. Local OCR runtime
 
@@ -97,11 +104,14 @@ task asset 1.0.0).
 
 - All six neutral question cards were opened.
 - Each evidence modal opened two PDF panes (2 canvases per case).
-- Evidence overlays contained a marker in 5 of 6 cases; Q4 (the
-  uncertain/withheld relationship case) had no overlay marker. The modal still
-  displayed both PDFs. This is recorded as an evidence-presentation limitation,
-  not a confirmed marker.
-- The neutral question and the   “Sýna túlkun kerfisins” reveal were separate; the
+- **PILOT-6H recheck:** all six source panes carry an evidence box. Q4 (the
+  uncertain/withheld relationship case) shows a box around the printed callout on
+  SHEET-014; its target pane is sheet-only because the case has no target-view
+  bbox. Q6 is the same shape. The original PILOT-6 "Q4 had no overlay marker"
+  reading was a timing/measurement artifact in the automation, not a product
+  state. The corrected per-case observation is in
+  `snapshots/pilot_6h/evidence/q4-evidence.json`.
+- The neutral question and the “Sýna túlkun kerfisins” reveal were separate; the
   engine interpretation warning was absent before the explicit reveal and present
   after it.
 - The real session left all human decision/trial fields empty and created no
@@ -155,10 +165,14 @@ contract. No model, provider, API key or network connection is used.
 - Unresolved view-reference question: the deterministic intent classifier treated
   it as an open-items question and answered as above. The assistant has **no
   dedicated unresolved-view-reference intent**; the authoritative view-reference
-  projection reports 744 references, 289 admitted navigation links, 408
-  unresolved, 45 refused, 244 distinct view pairs, 10 target drawings, 104 target
-  views, and 0 native subject bindings/comparisons. Navigation is not
-  correspondence.
+  projection reports 744 references: 289 admitted navigation links, 408
+  unresolved, 45 refused and **2 self-references** (289 + 408 + 45 + 2 = 744),
+  plus 244 distinct view pairs, 10 target drawings, 104 target views, and 0 native
+  subject bindings/comparisons. Navigation is not correspondence. The separate
+  drawing-set review reports **191** review occurrences in 26 groups (158
+  target-view-not-located + 33 source-view-unresolved); that is a narrower
+  evidence layer, not a second total. See
+  `snapshots/pilot_6h/evidence/reference-reconciliation.json`.
 
 Provider accounting was available and showed: configured false,
 attempted_external false, used_external false, 0 total provider responses.
@@ -203,10 +217,13 @@ owner to inspect; the installer itself never contains acceptance data.
 
 ## 9. Limitations
 
-- One evidence case (Q4) had no overlay marker.
+- Q4's source pane carries an evidence box; its target pane is sheet-only by
+  design. The earlier "no overlay marker" reading was an automation timing
+  artifact, corrected by the PILOT-6H recheck.
 - The assistant has no dedicated unresolved-view-reference intent.
-- Resume is refused for the legacy V1 run; successful stop→resume is not
-  verified in the installed pilot.
+- Resume is refused for the legacy V1 preserved run; that fail-closed refusal is
+  preserved. A fresh V2 run's stop/restart/resume was verified separately in
+  PILOT-6H (88/88 tasks, one run identity, no duplicate work).
 - The G4A archive pair is not in the pilot fixture.
 - No real human reviewer decision exists; all automated records are synthetic.
 - The installer is unsigned.

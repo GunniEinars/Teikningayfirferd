@@ -1,0 +1,57 @@
+{
+ "scope": "PILOT-6H six-case evidence overlay verification",
+ "application": "installed TeikningayfirferdPILOT.exe 0.5.3, installed-pilot",
+ "isolation": "isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/BIM_ENGINE_DATA_ROOT copy of the preserved 44-sheet run; isolated WebView2 profile; tauri.localhost CDP target only",
+ "method": "clicked each card's Opna gögn button; waited for the source pane to render; counted .evidence-box children in each .pdf-overlay",
+ "cases": [
+  {
+   "task_id": "G5-Q1",
+   "source_overlay_children": 1,
+   "target_overlay_children": 0,
+   "source_canvas": "8762x6190",
+   "target_canvas": "309x218"
+  },
+  {
+   "task_id": "G5-Q2",
+   "source_overlay_children": 1,
+   "target_overlay_children": 1,
+   "source_canvas": "8095x5718",
+   "target_canvas": "9002x6359"
+  },
+  {
+   "task_id": "G5-Q3",
+   "source_overlay_children": 1,
+   "target_overlay_children": 1,
+   "source_canvas": "2773x1959",
+   "target_canvas": "9535x6735"
+  },
+  {
+   "task_id": "G5-Q4",
+   "source_overlay_children": 1,
+   "target_overlay_children": 0,
+   "source_canvas": "8762x6190",
+   "target_canvas": "309x218"
+  },
+  {
+   "task_id": "G5-Q5",
+   "source_overlay_children": 1,
+   "target_overlay_children": 1,
+   "source_canvas": "9535x6735",
+   "target_canvas": "7485x5287"
+  },
+  {
+   "task_id": "G5-Q6",
+   "source_overlay_children": 1,
+   "target_overlay_children": 0,
+   "source_canvas": "9254x6537",
+   "target_canvas": "309x218"
+  }
+ ],
+ "q4": {
+  "source_overlay_children": 1,
+  "target_overlay_children": 0,
+  "source_evidence_present": true,
+  "classification": "available evidence present; the original PILOT-6 acceptance recorded a timing/measurement artifact, not a product state",
+  "explanation": "Q4's source pane shows the printed callout evidence box on SHEET-014. The target pane is sheet-only by design because the case has no target-view bbox; the modal still shows both PDFs. No marker is fabricated and no UI change is required."
+ }
+}

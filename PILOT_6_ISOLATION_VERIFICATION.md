@@ -124,7 +124,24 @@ data root. MAIN remained installed and unchanged. The acceptance data is retaine
 only as hash/count evidence in `snapshots/pilot_6/evidence/`; no client drawing
 database is kept in the pilot data root.
 
-## 7. Verdict
+## 7. PILOT-6H recheck
+
+The unchanged installer was installed again in this session to reproduce the
+fresh-V2 and Q4 evidence. The artifact hash remained
+`A77086FFACF7555DBD09AF5D2FFBDD39A7752E48D3A5F8FF17E7A1CF429860B5`; the
+installed executable remained `8907002F…6580C89`; the frozen engine remained
+`A299EED5…2B2E7` with 129 files, the qualification asset and the OCR marker.
+
+The pilot was exercised with isolated app/engine roots and a disposable project
+under its own data root. MAIN's install, data and WebView2 trees and its key
+files were identical before and after. The disposable project data was removed,
+the pilot was launched once against its real root, it showed
+`Engin verkefni ennþá` with `installed-pilot`, and no genuine qualification
+sidecar exists. Synthetic records remain excluded from human totals.
+
+See `snapshots/pilot_6h/evidence/isolation.json`.
+
+## 8. Verdict
 
 **PASS — safe side-by-side installation is proven.** The pilot uses an
 independently scoped installation, data, cache/log, WebView2, executable and

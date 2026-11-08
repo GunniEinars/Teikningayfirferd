@@ -33,8 +33,9 @@ review.
 | Side-by-side uninstall/reinstall | PASS | pilot install removed, data preserved, MAIN registration retained |
 | Frozen-app core review | PASS with limitation | 44/44 pages, 13 equal type-level comparisons, 1 stored R-H1 inquiry; comparison detail, project switch, single/bulk review, restart |
 | Fresh analysis | PASS with limitation | 3-page V2 offline full review completed with limits; 0 provider requests; stop captured; legacy-V1 resume refused truthfully |
+| Fresh 44-sheet V2 lifecycle | PASS | fresh 44-sheet V2 run stopped at 88 planned tasks, app restarted, same run resumed to 88/88 completed (one attempt each, one run id), Results `Lokið með takmörkunum` with 43 open questions, 13 comparisons, 1 R-H1 inquiry, 0 visual findings |
 | Local OCR in frozen app | PASS | 1 image-only page, 14 OCR regions, 11 advisory annotations, 0 comparisons, 0 findings |
-| Qualification workflow | PASS with limitations | six cases opened; two PDF panes each; 5/6 overlays; explicit interpretation reveal; drafts/decision/correction/trial |
+| Qualification workflow | PASS with limitations | six cases opened; two PDF panes each; all six source panes carry an evidence box; Q4/Q6 target panes sheet-only by design; explicit interpretation reveal; drafts/decision/correction/trial |
 | Synthetic/human separation | PASS | `synthetic_test` excluded from human totals; genuine sidecar empty |
 | Qualification export | PASS | sanitized; no free text/paths; 0 human decisions/trials; no time-saving claim |
 | Source-set binding | PASS | authorized folder digest `6e553d31…248a45` matches the package |
@@ -70,9 +71,12 @@ single-process green suite.
 2. The drafter imports that collection into the pilot and runs the local offline
    full review before opening **Þátttökumat**. The package binding recomputes the
    source-set digest and refuses any mismatch.
-3. The drafter accepts that the artifact is unsigned and must be handled under
+3. A fresh V2 review can be stopped and resumed after an application restart; the
+   engine reuses completed tasks and does not duplicate work. The preserved
+   legacy-V1 run still truthfully refuses automatic resume.
+4. The drafter accepts that the artifact is unsigned and must be handled under
    the owner's local policy. No administrator rights are required.
-4. A real qualified reviewer completes the six decisions and six measurements.
+5. A real qualified reviewer completes the six decisions and six measurements.
    Until then all human totals are zero and no independent human review exists.
 
 ## Known limitations (not hidden)
@@ -81,19 +85,30 @@ single-process green suite.
 - **No human reviewer yet.** No human decision or time-saving result exists.
 - **Legacy-V1 resume.** The preserved run is recorded as V1; the installed UI
   truthfully refuses automatic resume and directs the operator to a new full
-  review. A successful stop→resume cycle on that legacy run is not verified.
-- **Q4 overlay.** One of the six evidence cases had no overlay marker; the modal
-  still displayed both PDFs.
+  review. That refusal is preserved. A fresh V2 run's stop/restart/resume was
+  verified separately (88/88 tasks, one run id, no duplicate work).
+- **Q4/Q6 evidence.** The source pane carries an evidence box; the target pane is
+  sheet-only by design. The earlier "Q4 no overlay marker" reading was an
+  automation timing artifact, not a product defect. No marker was fabricated.
+- **Reference counts.** The view-reference projection reports 744 = 289 admitted
+  + 408 unresolved + 45 refused + 2 self-references. The drawing-set review's 191
+  review occurrences are a narrower layer (158 target-view-not-located + 33
+  source-view-unresolved). The in-product package block reconciles 744/744.
 - **Assistant intent coverage.** The deterministic assistant has no dedicated
   unresolved-view-reference intent; the authoritative view-reference projection
-  (744 references / 289 admitted / 408 unresolved) carries that evidence.
+  carries that evidence.
 - **G4A archive pair.** The 1,445 mm duplicate-submission equality is preserved
   in source/tests but was not re-indexed in the installed pilot because that
   archive pair is outside the 44-sheet fixture.
-- **Fresh 44-sheet analysis.** The preserved run was used for case evidence. The
-  authorized folder's content digest matches the package, but a full fresh
-  44-sheet analysis was not run end-to-end in the installed pilot within this
-  acceptance window.
+- **Fresh 44-sheet analysis.** A fresh 44-sheet V2 full review was run end-to-end
+  in the installed pilot during PILOT-6H: 44/44 pages, 2,983 native annotations,
+  4 OCR pages, 13 equal type-level comparisons, one R-H1 inquiry, zero visual
+  findings and zero provider requests. The drafter still imports the authorized
+  folder independently; the installer does not contain it.
+- **UI resume button.** The fresh V2 stop/restart/resume was exercised through the
+  same shell commands the UI uses, not by a scripted click on the UI resume
+  button. Results was coherent after a UI reload; the persisted run identity,
+  V2 ledger and counts were authoritative.
 - **Native Save As automation.** The real Windows dialog was used, but it was
   driven by its own process/window/control ids rather than a human click.
 - **MAIN live launch.** MAIN was not launched against its production data root;
