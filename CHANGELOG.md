@@ -9,17 +9,29 @@ the report file is named.
 Builds the accumulated CR1–CR34 source on the canonical non-administrator
 development computer into the two intended channels (`Teikningayfirferð DEV`
 and `Teikningayfirferð`). No engineering rule, comparator, schema, provider,
-OCR/VLM model, scheduler or installed data changed. Both installers carry the
-same OCR-qualified 129-file frozen engine (`bim_bridge.exe` SHA-256
-`FDCC3E8CC3DCA0C20A5F9F1780876B584C0410384C1CBBF65048CC16381BA270`) and the
-bundled offline WebView2 runtime (1.3.315.17).
+OCR/VLM model, scheduler or installed data changed. Both installers carry an
+OCR-qualified 129-file frozen engine with the same approved OCR models and the
+bundled offline WebView2 runtime (1.3.315.17). The engine executable hash
+differs between the two builds because PyInstaller pins archive timestamps to
+each build's source commit (DEV pre-commit `dab60c9`, production `95f96a2`).
 
 - **DEV (qualification).** `dist/qualification/dev-20261111/Teikningayfirferd-Setup-0.5.3-qual-dev-20261111-x64.exe`;
   344,953,007 bytes; SHA-256 `5ACD1EA95E8E0741D965B256C2D5C0C273E5BB8D6270DAA87F7C5FA720ACB735`.
   Product `Teikningayfirferð DEV`, identifier `is.bimreview.teikningar.dev`,
   executable `TeikningayfirferdDEV.exe`, data root
   `%LOCALAPPDATA%\Teikningayfirferd-DEV`; no collision with production.
-- **Production.** (recorded after the release-channel build in this change)
+  Frozen engine `FDCC3E8CC3DCA0C20A5F9F1780876B584C0410384C1CBBF65048CC16381BA270`
+  (`-QualificationOcr` marker); app executable
+  `BE8E785B86CCD74BEFBB24CB59F54E5DBA84349D6FE70A298D8936E6DAC41EF2`.
+- **Production.** `dist/phase6c/release/Teikningayfirferd-Setup-0.9.6-x64.exe`;
+  344,960,848 bytes; SHA-256 `1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA`.
+  Product `Teikningayfirferð`, identifier `is.bimreview.teikningar`,
+  executable `Teikningayfirferd.exe`, data root
+  `%LOCALAPPDATA%\Teikningayfirferd`, built from clean source commit
+  `95f96a2ce011ec6690e972c5024311b5a15a9b90` (`source_dirty=false`). Frozen
+  engine `E23959A0FC206AE9F6EC412C78176149222D2E7F9955F196B7AA58F0ABBB2963`
+  (129 files, `-ReleaseOcr` marker); app executable
+  `3E460A2420B14636903C915927807984B36EBE3F55346788F21FC10BA39C067B`.
 - Both artifacts are **unsigned**. Neither was installed; no existing
   installation, WebView2 tree or installed data was modified. Installed-app
   acceptance (native Save As, upgrade, stop/resume, restart) remains **NOT
