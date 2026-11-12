@@ -40,18 +40,34 @@ internal development/testing designations only.
 
 See `RELEASING.md`, `BUILD.md` and `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
 
-**Current production release (2026-11-06): 0.9.5, unsigned, release channel.**
-It is installed on MAIN and delivered to the technical drafter. 0.9.5 unifies
-single and bulk review visibility under `Virkar` / `Allar` / `Hafnað` without
-changing the review backend, status vocabulary, schema, provider, OCR/VLM or
-engineering evidence. It was built from clean source `541caf1` with the final
-evidence/docs commit `1f04229`. The installer is
-`dist/phase6c/release/Teikningayfirferd-Setup-0.9.5-x64.exe` (SHA-256
-`51E62304815F3512B51C1EE30DC2BAC8A5945AA05ECCDDC47CCF522891B6F90F`). The
-previous 0.9.4 installer (SHA-256
-`CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`) is retained
-as the rollback artifact. See `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md` and
-`REPORT_PERF_RELEASE_ACCEPTANCE.md`.
+**Current installed production release: 0.9.6 (2026-11-12), unsigned, release
+channel.** It is installed on the owner's computer with 16 registered projects
+and 18 intact SQLite project databases; that installation and its data are
+production state and must not be replaced or modified without a separate owner
+decision. The installer is
+`dist/phase6c/release/Teikningayfirferd-Setup-0.9.6-x64.exe` (344,960,848 bytes,
+SHA-256
+`1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA`), built from
+clean release source `95f96a2` with `-ReleaseOcr -OfflineWebView2`. 0.9.5
+(2026-11-06, SHA-256
+`51E62304815F3512B51C1EE30DC2BAC8A5945AA05ECCDDC47CCF522891B6F90F`) and 0.9.4
+(SHA-256
+`CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`) remain
+retained historical rollback/evidence installers. See
+`REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`,
+`REPORT_PERF_RELEASE_ACCEPTANCE.md` and `CHANGELOG.md`.
+
+**Post-install finishing (0.9.7 source).** Two issues observed in the installed
+0.9.6 application are corrected in the current source: legacy runs whose
+pass-scoped read coverage was never recorded are described as **not evaluated**
+instead of a fabricated `0 of N`, and old comparison records are kept as
+**history** and distinguished from current, evidence-qualified comparisons. The
+Review-history arrow and the opening-property check title were double-decoded
+Icelandic strings and are now correct UTF-8. The corrections are
+presentation-only plus the localized title; no comparator, evidence-admission
+rule, schema, provider, OCR/VLM model or installed data changed. See
+`POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md` and `CHANGELOG.md` for the
+production build and delivery record.
 
 **CONSTRUCTION REVIEW-33 (2026-11-11, uncommitted, unreleased).** The
 missing-drawing workflow is now complete in the actual desktop application. The

@@ -39,6 +39,32 @@ build with a new immutable version greater than 0.9.5, signing/vendor
 determination and the isolated installed acceptance. See
 `CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
 
+**Successor (2026-11-12).** The release-channel 0.9.6 build and the follow-up
+0.9.7 build were produced from clean source and installed/verified as recorded
+below. The CR34-R1 signing/vendor determination remains outstanding for general
+signed distribution; 0.9.7 is an unsigned production build for the owner's
+controlled installation decision and USB delivery.
+
+## Release record: 0.9.6 and 0.9.7 (2026-11-12)
+
+| Field | 0.9.6 (installed) | 0.9.7 (built, not installed) |
+|---|---|---|
+| Application version | 0.9.6 | 0.9.7 |
+| Source commit | `95f96a2` | recorded in `build-manifest-0.9.7.json` |
+| Installer | `Teikningayfirferd-Setup-0.9.6-x64.exe` | `Teikningayfirferd-Setup-0.9.7-x64.exe` |
+| Installer SHA-256 | `1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA` | in the manifest and `CHANGELOG.md` |
+| Bytes | 344,960,848 | in the manifest |
+| Channel / mode | release / installed, `-ReleaseOcr -OfflineWebView2` | release / installed, `-ReleaseOcr -OfflineWebView2` |
+| Installed on the owner's computer | **yes** (16 projects / 18 databases preserved) | **no** (owner installation approval pending) |
+| USB delivery | historical | recorded in `CHANGELOG.md` after SHA-256 verification |
+
+0.9.7 contains no engineering-rule, schema, comparator, provider, OCR-model or
+data change. It delivers the post-install presentation corrections only: truthful
+legacy coverage wording, current-vs-history comparison presentation, and the
+Icelandic arrow/en-dash/opening-property title fix. The exact artifact facts are
+in `dist/phase6c/release/build-manifest-0.9.7.json`, `CHANGELOG.md` and
+`POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md`.
+
 ## Versioning
 
 - Semantic versioning `MAJOR.MINOR.PATCH`.
@@ -55,7 +81,10 @@ determination and the isolated installed acceptance. See
   release; live DeepSeek **not** authorized in this milestone). Later controlled
   pilot releases 0.8.x–0.9.x are recorded in `CHANGELOG.md`; 0.9.3 was the
   accepted bulk-review pilot and **0.9.4** (2026-11-05) is the report-performance
-  release delivered to USB `D:\Teikningayferd-0.9.4`.
+  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.9.6** (2026-11-12) is
+  the installed production build; **0.9.7** (2026-11-12) is the post-install
+  presentation follow-up built for owner installation approval and USB delivery.
+  0.9.5 (2026-11-06) is the retained review-visibility production release.
   `0.6.13` is **not** in this list: it is a retained, unapproved development
   qualification artifact, not an accepted release (see `BUILD.md` → "Retained
   non-release artifact: 0.6.13").
@@ -212,8 +241,9 @@ rights**. Installing over an existing version upgrades the app in place.
 
 ## Rollback precautions
 
-- Keep the previous installer so a rollback is possible. The current 0.9.5
-  and previous 0.9.4 installers are retained in `dist\phase6c\release\`.
+- Keep the previous installer so a rollback is possible. The 0.9.6 (installed),
+  0.9.7 (built) and retained 0.9.5/0.9.4 installers are in
+  `dist\phase6c\release\`.
 - Older installers (0.7.6–0.9.3) were removed in PROJECT-HYGIENE-1 after their
   SHA-256 hashes and build manifests were preserved in the deletion manifest
   and the per-version manifests. Do not treat a missing historical installer as

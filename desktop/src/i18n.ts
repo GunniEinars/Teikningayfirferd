@@ -520,7 +520,7 @@ const is: Record<string, string> = {
     "Samanburðargögn eru ekki tiltæk í þessari vörpun. Ekki er hægt að fullyrða að engir samanburðir séu til; opnaðu nýrri greiningu eða endurgreindu verkefnið.",
   "results.comparison.subtitle":
     "Vistaðir samanburðir úr V1/V2-greiningu. „Samanburði lokið — gildi samsvara“ staðfestir samræmi tilgreindra skráðra gilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
-  "results.comparison.total": "Samanburðir samtals",
+  "results.comparison.total": "Núverandi samanburðir",
   "results.comparison.distinctClaims":
     "{records} samanburðarfærslur byggja á {claims} ólíkum gildisviðföngum. Sama gerð, eiginleiki, stefna og gildi geta endurtekið sig milli blaða og teljast þá ekki sem sjálfstæð verkfræðileg niðurstaða.",
   "results.comparison.authorityScope": "Heimildarflokkur: {scope}",
@@ -591,6 +591,8 @@ const is: Record<string, string> = {
   "results.comparison.history": "Saga (úrelt)",
   "results.comparison.historyPreserved":
     "{count} eldri samanburður er varðveittur sem saga en er ekki talinn með í núverandi niðurstöðum.",
+  "results.comparison.historyNeedsFreshReview":
+    "Enginn samanburður er í gildi fyrir núverandi heimildir; eldri keyrsla hefur ekki gildandi sönnunargögn fyrir samanburðinum. Ný yfirferð á sömu teikningum getur endurreist gilda samanburði; eldri færslur haldast sem saga.",
   "results.comparison.staleNote":
     "Þessi samanburður er eldri vélræn niðurstaða sem hefur verið leyst af hólmi eða gildir ekki fyrir núverandi heimildir. Hann er varðveittur sem saga og er ekki talinn með í núverandi tölum.",
   "results.comparison.notComparable": "Ekki sambærilegt",
@@ -908,7 +910,10 @@ const is: Record<string, string> = {
   "results.coverage.details": "Sundurliðun þekju",
   "results.coverage.version": "Þekjumódel {v}",
   "results.coverage.summary": "{done} af {total} síðum metnar",
+  "results.coverage.summaryNotEvaluated":
+    "Þekja ekki metin í þessari keyrslu ({total} síður skráðar)",
   "results.coverage.pages": "Metnar síður",
+  "results.coverage.pagesNotEvaluated": "Ekki metið ({total} síður skráðar)",
   "results.coverage.ocrRequired": "Síður sem þurftu staðbundna OCR",
   "results.coverage.ocrCompleted": "OCR lokið með nothæfum texta",
   "results.coverage.ocrRegions": "OCR svæði lesin",

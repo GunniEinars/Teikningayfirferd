@@ -149,6 +149,27 @@ check(
   "dimension clause wording is wrong",
 );
 
+const reviewViewSource = readFileSync(
+  join(here, "..", "src", "views", "teikningayfirferd.ts"),
+  "utf8",
+);
+check(
+  reviewViewSource.includes('text: "\u2192"'),
+  "review history must render the real arrow character",
+);
+check(
+  !/(?:\u00e2\u2020\u2019|\u00e2\u20ac\u201c)/.test(reviewViewSource),
+  "review UI literals must not contain double-decoded UTF-8 mojibake",
+);
+const i18nSource = readFileSync(join(here, "..", "src", "i18n.ts"), "utf8");
+for (const key of [
+  "results.coverage.summaryNotEvaluated",
+  "results.coverage.pagesNotEvaluated",
+  "results.comparison.historyNeedsFreshReview",
+]) {
+  check(i18nSource.includes(`"${key}"`), `missing truthful legacy-state label: ${key}`);
+}
+
 if (failures.length > 0) {
   console.error("Localization contract failures:");
   for (const failure of failures) console.error(`- ${failure}`);

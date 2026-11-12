@@ -2002,6 +2002,21 @@ def _coverage_label(status: str) -> str:
     return _COVERAGE_STATUS_LABELS.get(status, status)
 
 
+def _coverage_pages_phrase(status: str, evaluated: int, total: int) -> str:
+    """Truthful page-coverage phrase for modern and legacy runs.
+
+    A legacy run can have processed pages before pass-scoped coverage rows
+    existed. Reporting "0 of N evaluated" would falsely suggest the drawings were
+    never read; the honest fact is that reading coverage was not recorded.
+    """
+
+    if total > 0 and evaluated == 0 and status == "not_evaluated":
+        return (
+            f"{_n(total)} síður skráðar; lestrarþekja þessarar keyrslu er ekki metin"
+        )
+    return f"{_n(evaluated)} af {_n(total)} síðum metnar"
+
+
 def _review_status_is(status: str) -> str:
     return _REVIEW_STATUS_LABELS.get(status, status)
 
@@ -2211,6 +2226,12 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
 
     if comparison_total == 0:
         second = "Engir samanburðir eru skráðir í gildandi niðurstöðu."
+        stale_comparisons = _int(comparisons.get("stale"))
+        if stale_comparisons:
+            second += (
+                f" {_n(stale_comparisons)} eldri samanburðarfærslur eru "
+                "varðveittar sem saga en teljast ekki með í gildandi niðurstöðu."
+            )
     elif comparison_total == 1:
         second = f"Skráður er 1 samanburður: {_comparison_breakdown_text(comparisons)}."
     else:
@@ -2231,7 +2252,7 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     )
     third = (
         f"Þekja: {_coverage_label(coverage_status)} "
-        f"({_n(coverage.get('pages_evaluated'))} af {_n(coverage.get('pages_total'))} síðum metnar)."
+        f"({_coverage_pages_phrase(coverage_status, _int(coverage.get('pages_evaluated')), _int(coverage.get('pages_total')))})."
     )
     measurement = _mapping(coverage.get("measurement_subjects"))
     grid_subjects = _int(measurement.get("grid_axis_span"))
@@ -2663,14 +2684,18 @@ def _comparison_answer(
         return f"{prefix}{sentence[0].lower()}{sentence[1:]}"
 
     if total == 0:
-        return (
-            scope(
-                "Engir samanburðir eru skráðir í gildandi niðurstöðu. "
-                "Það staðfestir ekki að teikningasafnið sé gallalaust."
-            )
-            + opening_note(),
-            [],
+        sentence = (
+            "Engir samanburðir eru skráðir í gildandi niðurstöðu. "
+            "Það staðfestir ekki að teikningasafnið sé gallalaust."
         )
+        stale = _int(comparisons.get("stale"))
+        if stale:
+            sentence += (
+                f" {_n(stale)} eldri samanburðarfærslur eru varðveittar sem "
+                "saga en teljast ekki með í gildandi niðurstöðu. Ný yfirferð á "
+                "sömu teikningum getur endurreist gilda samanburði."
+            )
+        return scope(sentence) + opening_note(), []
     if mode == "count":
         if total == 1:
             sentence = (
@@ -3011,8 +3036,8 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
 
     # coverage.limitations
     parts = [
-        f"Þekja: {_coverage_label(status)} ({_n(pages_evaluated)} af "
-        f"{_n(pages_total)} síðum metnar)."
+        f"Þekja: {_coverage_label(status)} "
+        f"({_coverage_pages_phrase(status, pages_evaluated, pages_total)})."
     ]
     if _int(extraction.get("alternative_required")):
         alternative = _int(extraction.get("alternative_required"))

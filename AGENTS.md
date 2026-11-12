@@ -48,6 +48,29 @@ internal development/testing designations only.
 See `README.md`, `RELEASING.md`, `BUILD.md` and
 `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
 
+## Current release state (2026-11-12)
+
+- **Installed production: 0.9.6**, unsigned, release channel, 16 projects / 18
+  project databases. It is the owner's live application. Do not uninstall,
+  replace, migrate or edit it or `%LOCALAPPDATA%\Teikningayfirferd` without a
+  separate explicit owner decision.
+- **0.9.7** is the follow-up production build containing only the post-install
+  presentation corrections (truthful legacy coverage wording, current-vs-
+  history comparison presentation, Icelandic arrow/en-dash and opening-property
+  title). A verified pre-release backup of the installed data exists.
+  Installation over 0.9.6 is **not** authorized by the build task; only the
+  installer build, artifact verification and the owner-approved USB delivery are.
+- **Two intended channels only:** `Teikningayfirferð DEV` (internal development,
+  separate identity/data root) and `Teikningayfirferð` (real production).
+  `BETA`, `PILOT`, `RC` and `Qualification` are never production user-facing
+  identities.
+- **Documentation is a completion gate.** Every implementation, UI, packaging or
+  release change must leave `README.md`, `ARCHITECTURE.md`, `BUILD.md`,
+  `RELEASING.md`, `TESTING.md`, `CHANGELOG.md` and this file accurate. Preserve
+  historical evidence rather than rewriting it; add a successor note instead.
+  Never mark a version INSTALLED unless it was actually installed, or a USB
+  delivery COMPLETE until the copied bytes are SHA-256 verified.
+
 Historical phase reports (`PHASE*.md`, `snapshots/**`) are **evidence**: preserve
 them. If an instruction is superseded, mark the current authoritative replacement
 rather than deleting history.

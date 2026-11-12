@@ -302,6 +302,11 @@ ok(
       '"results.coverage.status.partially_analyzed"',
     ),
 );
+ok(
+  "assistant coverage details never report a fabricated 0 of N for a legacy run",
+  /results\.coverage\.pagesNotEvaluated/.test(nidurstodurTs) &&
+    /coverage_status[\s\S]{0,80}not_evaluated/.test(nidurstodurTs),
+);
 
 console.log("opt-in V2 analysis-mode connection contract");
 ok(

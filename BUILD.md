@@ -62,10 +62,10 @@ and four runtime *distributions* (`portable`, `installed`, `installed-dev`,
 > product-name, identifier, executable-name, start-menu or install-mode
 > collision. See `PILOT_6_ISOLATION_VERIFICATION.md`.
 
-> A **USER** installer does **not** exist and must not be claimed as ready. Only
-> the Installed DEV NSIS setup is produced. A portable ZIP mode exists in the
-> script (`-Mode portable`) but is not the Installed DEV distribution and must
-> not be presented as a user release.
+> A production installer **does exist** and is the normal release-channel
+> artifact: 0.9.6 is installed and 0.9.7 was built from clean source on
+> 2026-11-12 (see "Verified production build 0.9.7" below). The portable ZIP mode
+> (`-Mode portable`) is not a user release.
 >
 > The **SELF-CONTAINED OFFLINE TEST** build is a private packaging variant, not a
 > commercial distribution. It uses the normal release identity and therefore
@@ -261,7 +261,7 @@ root *is* the git repository itself.
 | **Authoritative source** | `%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða` | the only repository; contains `.git` |
 | **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
-| **Release artifacts** | `<repo>\dist\phase6c\release\` | current 0.9.5 and previous 0.9.4 installers + all `build-manifest-<ver>.json` records |
+| **Release artifacts** | `<repo>\dist\phase6c\release\` | current 0.9.7 and installed 0.9.6 installers, retained 0.9.5/0.9.4 rollback artifacts + all `build-manifest-<ver>.json` records |
 | **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt`; historical records are archived, not kept as active output |
 | **Pilot artifacts** | `<repo>\dist\pilot\<pilot-id>\` | isolated technical-drafter installer + `build-manifest-pilot-<id>.json` + `SHA256SUMS.txt`; never a release asset |
 | **Qualification / pilot evidence** | `<repo>\snapshots\` | immutable, versioned |
@@ -656,6 +656,51 @@ A `-Channel qualification` build produces the same kind of installer but writes
 it (with its manifest and `SHA256SUMS.txt`) under
 `dist/qualification/<qualification-id>/` and never advances the version; see
 "Build channels" above.
+
+### Verified production build 0.9.7 (2026-11-12)
+
+This is the working, non-administrator release procedure actually used for
+0.9.7, recorded so it can be repeated without the earlier CR34 investigation.
+It requires no Hyper-V, VM, IT authorization or elevation.
+
+Prerequisites (all already present on this workstation):
+
+- `.venv-ocr` at the repository root (Python 3.12.10, PyInstaller 6.22.3,
+  pyinstaller-hooks-contrib 2026.9, PyMuPDF 1.27.2.3, Shapely 2.2.0/GEOS
+  3.14.1, NumPy 2.5.4 and the exact `requirements-ocr.txt` OCR pins). This is
+  the freeze interpreter; the OCR packages are required for `-ReleaseOcr`.
+- MinGW `C:\msys64\mingw64\bin` on `PATH` (provides `windres.exe`, `gcc` and
+  `dlltool.exe` for the `x86_64-pc-windows-gnu` target).
+- Node/npm, Cargo, the Tauri CLI and NSIS as listed under developer setup.
+
+```powershell
+# From the authoritative repository root, clean tree.
+$env:PATH = "C:\msys64\mingw64\bin;$PWD\.venv-ocr\Scripts;" + $env:PATH
+.\build_release.ps1 -Mode installed -Channel release -Version 0.9.7 `
+    -OfflineWebView2 -ReleaseOcr
+```
+
+Notes proven by this build:
+
+- `-OfflineWebView2` embeds Microsoft's signed Evergreen Standalone Installer;
+  `-ReleaseOcr` bundles the approved three-model OCR payload and writes the
+  release qualification marker. Both are bound into the manifest.
+- The release-channel clean-tree gate requires every source change to be
+  committed first. Build in the ASCII workspace (`%USERPROFILE%\Build\bim-pkg`,
+  `%USERPROFILE%\Build\bim-target`); do not attempt to run GNU tools on the
+  Icelandic repository path.
+- Run **one** Tauri/NSIS bundling process at a time. Concurrent bundling can
+  collide in the shared target/NSIS directories; do not start a second build
+  while the first is freezing or bundling.
+- Release and DEV identities come from the checked-in configuration and the
+  channel overlays; do not hand-edit `tauri.conf.json` for a production build.
+  The script stamps and restores the version itself.
+- The installer is per-user NSIS (`currentUser`) and does not require
+  administrator rights. It installs under the user profile and never writes the
+  engine data root.
+- Build/verify/atomically publish the installer and its manifest; the installed
+  0.9.6 application and `%LOCALAPPDATA%\Teikningayfirferd` are not touched by the
+  build. See `RELEASING.md` for the 0.9.7 artifact hashes and delivery record.
 
 ### Build manifest and integrity
 

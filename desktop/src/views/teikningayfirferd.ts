@@ -1056,7 +1056,7 @@ function renderDetailsPanel(container: HTMLElement): void {
   const sourceId =
     sources.join("; ") ||
     finding.evidence.source?.drawing_identifier ||
-    (finding.evidence.source?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.source.pdf.rel_path)) : "â€“");
+    (finding.evidence.source?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.source.pdf.rel_path)) : "–");
   const refs = targetReferences(finding);
   const targetId =
     (refs.length ? targetReferenceLabel(finding) : "") ||
@@ -1108,8 +1108,8 @@ function renderDetailsPanel(container: HTMLElement): void {
       h(
         "div",
         { class: "kv-list" },
-        kv(t("review.detail.evidenceContract"), finding.evidence.source_locations[0]?.location.provenance?.origin as string || "â€“"),
-        kv(t("review.detail.pageUid"), (finding.evidence.source?.page_uid || "â€“").slice(0, 16)),
+        kv(t("review.detail.evidenceContract"), finding.evidence.source_locations[0]?.location.provenance?.origin as string || "–"),
+        kv(t("review.detail.pageUid"), (finding.evidence.source?.page_uid || "–").slice(0, 16)),
         kv(t("review.detail.fingerprint"), finding.fingerprint.slice(0, 16)),
       ),
     ),
@@ -1202,7 +1202,7 @@ function renderHistory(host: HTMLElement): void {
           "div",
           { class: "row wrap" },
           reviewStatusBadge(ev.previous_status),
-          h("span", { class: "hint", text: "â†’" }),
+          h("span", { class: "hint", text: "→" }),
           reviewStatusBadge(ev.new_status),
           h("span", { class: "hint", text: formatDateTime(ev.reviewed_at) }),
         ),

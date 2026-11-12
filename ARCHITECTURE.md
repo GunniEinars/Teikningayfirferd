@@ -4743,3 +4743,74 @@ native comparison report adds a read-only
 subject or a comparison. Schema v18, the comparator, `INDEX_RULE_VERSION`
 2.9.19 and the provider/OCR/scheduler paths are unchanged. See
 `CONSTRUCTION_REVIEW_31_ACCEPTANCE.md`.
+
+## CURRENT 0.9.6 / 0.9.7: presentation truth and user workflow
+
+This section records the state delivered by the installed 0.9.6 production build
+and the 0.9.7 follow-up. It adds no engineering rule.
+
+### Comparison currentness versus history
+
+A persisted `visual_comparisons` row is not current merely because it exists.
+`review_contract` classifies each row against the current derived evidence:
+
+- a legacy row with no `evidence_dependencies` snapshot and no current
+  pass-scoped page evidence is stale (`source_dependency_page_missing:<page>`);
+- a row whose consumed chains came from an incompatible extractor/evidence
+  generation is stale (`source_evidence_incompatible:<page>`);
+- only a row whose required pages, chains and value-specific claim signature are
+  current is counted in `current_count` and `distinct_current_claims`.
+
+The contract exposes both totals. Results names the current number
+**Núverandi samanburðir** and preserves the rest as **Saga (úrelt)**; a legacy
+comparison row keeps its identity and human review but is labelled history. No
+migration engine, reclassification or silent promotion exists. A fresh ordinary
+V1 analysis produces new qualified current rows; the old rows remain history.
+
+### Truthful legacy coverage
+
+Read coverage is known only when the run recorded pass-scoped coverage rows. For
+a legacy run those rows may not exist although the pages were processed. Results,
+the deterministic assistant and both PDF report kinds therefore say that reading
+coverage is **not evaluated** and report the registered page count, instead of a
+fabricated `0 of N`. A single helper phrase is shared by the UI, the assistant
+and `report_pdf` so the three surfaces cannot disagree.
+
+### Review history
+
+Human review remains append-only. Status decisions, reviewer identity, notes and
+timestamps are read from the existing review ledger and rendered in Review as
+`previous → new`. The arrow and the falling-back en-dashes are stored as the
+actual Unicode characters; no reviewer event or stored row was rewritten by the
+0.9.7 presentation fix.
+
+### Missing drawings and adding drawings
+
+An absent referenced drawing is classified as `document_completeness`, not an
+engineering defect and not suppressed. Results exposes **Teikningar sem vantar í
+safnið** from the existing findings, with the identifier, resolution status,
+source drawings and occurrence count. **Bæta við teikningum…** opens a native PDF
+picker; the user confirms an explicit copy into the project's registered source
+collection (or verified relink root), files are staged and renamed, and any
+failure rolls back every file added by that call. Originals are only read, an
+existing name is never overwritten, and an active/paused job blocks the action.
+Re-analysis is the ordinary existing local review, not a second pipeline.
+
+### OCR runtime containment
+
+Offline OCR inference runs in a persistent child process launched as the real
+interpreter, created suspended, assigned to an owned Windows Job before it can
+run, and verified with `IsProcessInJob`. The parent terminates the Job on timeout,
+on handle close and on parent death; the child receives a strict environment
+allowlist and no database handle or provider credential. A terminated inference
+is never accepted as a read.
+
+### Current contract facts
+
+Schema **v18**; `INDEX_RULE_VERSION` **2.9.19**; `RULE_SET_VERSION` **3.14.0**;
+`CONTRACT_VERSION` **1.60.0**; `COVERAGE_VERSION` **1.25.0**; `REPORT_VERSION`
+**1.5.35**; `ASSISTANT_VERSION` **1.3.18**; `NATIVE_DIMENSION_COMPARISON_VERSION`
+**1.22.0**; `VIEW_REFERENCE_VERSION` **view-reference/1.5.0**. The 0.9.7 changes
+are confined to presentation and one localized check title; no version was
+advanced by that slice.
+

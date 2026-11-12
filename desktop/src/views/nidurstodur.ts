@@ -520,6 +520,32 @@ function coverageStatusLabel(status: string): string {
   return label === key ? t("results.coverage.status.not_evaluated") : label;
 }
 
+/**
+ * Reading coverage is only known when the run recorded pass-scoped coverage.
+ * A legacy run can have processed pages without those rows, and "0 of N" would
+ * wrongly suggest the drawings were never read. Say that coverage is not
+ * evaluated instead of showing a fabricated zero.
+ */
+function coveragePagesNotEvaluated(coverage: AnalysisCoverage): boolean {
+  const total = Number(coverage.pages_total ?? 0);
+  const evaluated = Number(coverage.pages_evaluated ?? 0);
+  const status = String(coverage.overall_status ?? coverage.status ?? "");
+  return total > 0 && evaluated === 0 && status === "not_evaluated";
+}
+
+function coveragePageSummary(coverage: AnalysisCoverage): string {
+  const total = Number(coverage.pages_total ?? 0);
+  if (coveragePagesNotEvaluated(coverage)) {
+    return t("results.coverage.summaryNotEvaluated", {
+      total: formatNumber(total),
+    });
+  }
+  return t("results.coverage.summary", {
+    done: formatNumber(Number(coverage.pages_evaluated ?? 0)),
+    total: formatNumber(total),
+  });
+}
+
 function vlmStatusLabel(status: string): string {
   const key = `results.assistant.vlmStatus.${status}`;
   const label = t(key);
@@ -544,10 +570,16 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
   const measurement = coverage.measurement_subject_coverage ?? {};
   const extraction = coverage.extraction ?? {};
   const limitations = Array.isArray(coverage.limitations) ? coverage.limitations : [];
+  const coverageTotal = Number(coverage.pages_total ?? 0);
+  const coverageEvaluated = Number(coverage.pages_evaluated ?? 0);
   const rows: [string, string][] = [
     [
       t("results.coverage.pages"),
-      `${formatNumber(Number(coverage.pages_evaluated ?? 0))} / ${formatNumber(Number(coverage.pages_total ?? 0))}`,
+      coveragePagesNotEvaluated(coverage)
+        ? t("results.coverage.pagesNotEvaluated", {
+            total: formatNumber(coverageTotal),
+          })
+        : `${formatNumber(coverageEvaluated)} / ${formatNumber(coverageTotal)}`,
     ],
     [
       t("results.coverage.alternativeRequired"),
@@ -1078,10 +1110,27 @@ function assistantSection(
         rows.push([label, text]);
       };
       if (item.pages_evaluated !== undefined && item.pages_total !== undefined) {
-        push(
-          t("results.coverage.pages"),
-          `${formatNumber(Number(item.pages_evaluated))} / ${formatNumber(Number(item.pages_total))}`,
-        );
+        // A legacy run whose pass-scoped coverage was never recorded must not
+        // report a fabricated "0 / N" in the answer details either.
+        const answerTotal = Number(item.pages_total);
+        const answerEvaluated = Number(item.pages_evaluated);
+        if (
+          answerTotal > 0 &&
+          answerEvaluated === 0 &&
+          String(item.coverage_status ?? "") === "not_evaluated"
+        ) {
+          push(
+            t("results.coverage.pages"),
+            t("results.coverage.pagesNotEvaluated", {
+              total: formatNumber(answerTotal),
+            }),
+          );
+        } else {
+          push(
+            t("results.coverage.pages"),
+            `${formatNumber(answerEvaluated)} / ${formatNumber(answerTotal)}`,
+          );
+        }
       }
       push(t("results.coverage.ocrAnnotations"), item.ocr_annotations);
       push(
@@ -1450,10 +1499,7 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
   // alternative_required page was not read and must never be counted as covered.
   const coverageText =
     coverage && Number(coverage.pages_total ?? 0) > 0
-      ? t("results.coverage.summary", {
-          done: formatNumber(Number(coverage.pages_evaluated ?? 0)),
-          total: formatNumber(Number(coverage.pages_total ?? 0)),
-        })
+      ? coveragePageSummary(coverage)
       : run && totalPages > 0
         ? t("results.covered", { done: formatNumber(Number(pages.extracted ?? 0)), total: formatNumber(totalPages) })
         : t("results.coverageUnavailable");
@@ -3127,10 +3173,24 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
           }),
         })
       : null;
+  const historyNeedsFreshReview =
+    currentItems.length === 0 && staleCount > 0
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", {
+            text: t("results.comparison.historyNeedsFreshReview"),
+          }),
+        )
+      : null;
   const stats = h(
     "div",
     { class: "grid cols-4" },
     statCard(t("results.comparison.total"), formatNumber(currentItems.length)),
+    staleCount > 0
+      ? statCard(t("results.comparison.history"), formatNumber(staleCount))
+      : null,
     statCard(t("results.comparison.equal"), formatNumber(equal)),
     statCard(t("results.comparison.different"), formatNumber(different)),
     statCard(
@@ -3422,6 +3482,7 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
       stats,
       revisionChangeNote,
       staleNote,
+      historyNeedsFreshReview,
       coverageLine,
       typeLevelNote,
       claimLine,

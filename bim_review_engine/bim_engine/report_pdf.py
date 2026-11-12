@@ -1863,6 +1863,26 @@ def _cmp_text(value) -> str:
     return "" if value is None else str(value)
 
 
+def _coverage_page_text(analysis_cov: dict) -> str:
+    """Truthful page coverage text for modern and legacy runs.
+
+    A legacy run can predate pass-scoped coverage rows. "0 of N" would falsely
+    suggest the pages were never read; report the unrecorded coverage instead.
+    """
+
+    status = str(
+        analysis_cov.get("overall_status") or analysis_cov.get("status") or ""
+    )
+    total = int(analysis_cov.get("pages_total") or 0)
+    evaluated = int(analysis_cov.get("pages_evaluated") or 0)
+    if total > 0 and evaluated == 0 and status == "not_evaluated":
+        return (
+            f"{total} blaðsíður skráðar; lestrarþekja þessarar keyrslu er ekki "
+            "metin"
+        )
+    return f"{evaluated} af {total} blaðsíðum metnar"
+
+
 def _cmp_number(value) -> str | None:
     if value is None or value == "":
         return None
@@ -2643,8 +2663,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     if analysis_cov:
         w.heading("Lesþekja og verkfræðileg mæligögn", size=11)
         w.text(
-            f"Metnar síður: {int(analysis_cov.get('pages_evaluated') or 0)} af "
-            f"{int(analysis_cov.get('pages_total') or 0)}. "
+            f"Metnar síður: {_coverage_page_text(analysis_cov)}. "
             f"Innbyggður native-texti: "
             f"{max(0, int(extraction_cov.get('extracted') or 0) - int(extraction_cov.get('alternative_required') or 0))} "
             f"síður; aðra lestur þurftu "
@@ -4586,8 +4605,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         ocr_completed = int(analysis_cov.get("ocr_completed_pages") or 0)
         extraction_cov = analysis_cov.get("extraction") or {}
         w.text(
-            f"Lesþekja: {int(analysis_cov.get('pages_evaluated') or 0)} af "
-            f"{int(analysis_cov.get('pages_total') or 0)} blaðsíðum metnar. "
+            f"Lesþekja: {_coverage_page_text(analysis_cov)}. "
             f"Innbyggður native-texti: "
             f"{max(0, int(extraction_cov.get('extracted') or 0) - int(extraction_cov.get('alternative_required') or 0))} "
             f"síður; aðra lestur þurftu "

@@ -310,7 +310,7 @@ CHECK_REGISTRY: tuple[dict[str, Any], ...] = (
     },
     {
         "check_id": OPENING_PROPERTY_RULE_ID,
-        "title_is": "HurÃ°a- eÃ°a gluggategund ber ekki sama eiginleika Ã­ tveimur sÃ½num",
+        "title_is": "Hurða- eða gluggategund ber ekki sama eiginleika í tveimur sýnum",
         "scope": "collection",
         "implemented": True,
         "owner": "bim_engine.opening_property_consistency.OpeningPropertyConsistency",

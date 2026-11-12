@@ -4,6 +4,36 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## POST-INSTALL PRODUCT FINISHING (2026-11-12, UNRELEASED)
+
+Presentation and localized-title corrections for two issues observed in the
+installed 0.9.6 production application. Records:
+`POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md`. No schema, comparator,
+evidence-admission rule, provider, OCR/VLM model, scheduler, bridge/installer or
+installed-data change. The installed 0.9.6 application and its data were not
+modified.
+
+- **Legacy comparison freshness explained (no migration).** The historical
+  116-sheet run has 330 preserved V2 comparison records but no dependency
+  snapshots or pass-scoped coverage rows; 324 are
+  `source_dependency_page_missing` and 6 are `source_evidence_incompatible`
+  because their chains came from extractor 2.0.0. A disposable fresh review of
+  the same 116 PDFs produced 24 current comparison records / 22 distinct value
+  claims and preserved the old run's 38 findings, 23 review events and decisions.
+- **Truthful legacy wording.** Results, the deterministic assistant and both PDF
+  report kinds no longer say `0 af 116 síðum metnar` for a legacy run whose read
+  coverage was never recorded; they report that coverage is not evaluated and
+  give the registered page count. The comparison card distinguishes
+  **Núverandi samanburðir** from **Saga (úrelt)** and tells the reviewer that a
+  fresh review can re-establish current comparisons.
+- **Icelandic encoding fix.** The Review history arrow was a double-decoded
+  UTF-8 literal (U+00E2 U+2020 U+2019) instead of `→` (U+2192); three en-dash
+  fallbacks in the same UI file and a double-decoded opening-property check title
+  were corrected in source. No reviewer event or stored data was rewritten.
+
+A single normal follow-up release (e.g. 0.9.7) is justified for these display
+and wording corrections; no migration engine is required.
+
 ## TEIKNINGAYFIRFERÐ 0.9.6 — PRODUCTION AND DEV INSTALLERS (2026-11-11, UNRELEASED)
 
 Builds the accumulated CR1–CR34 source on the canonical non-administrator
