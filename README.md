@@ -57,17 +57,28 @@ retained historical rollback/evidence installers. See
 `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`,
 `REPORT_PERF_RELEASE_ACCEPTANCE.md` and `CHANGELOG.md`.
 
-**Post-install finishing (0.9.7 source).** Two issues observed in the installed
-0.9.6 application are corrected in the current source: legacy runs whose
-pass-scoped read coverage was never recorded are described as **not evaluated**
-instead of a fabricated `0 of N`, and old comparison records are kept as
-**history** and distinguished from current, evidence-qualified comparisons. The
-Review-history arrow and the opening-property check title were double-decoded
-Icelandic strings and are now correct UTF-8. The corrections are
-presentation-only plus the localized title; no comparator, evidence-admission
-rule, schema, provider, OCR/VLM model or installed data changed. See
-`POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md` and `CHANGELOG.md` for the
-production build and delivery record.
+**Teikningayfirferð 0.9.7 (2026-11-12, built and USB-delivered; not installed).**
+This presentation release corrects two issues observed in 0.9.6: legacy runs
+whose pass-scoped read coverage was never recorded are described as **not
+evaluated** instead of a fabricated `0 of N`, and old comparison records are kept
+as **history** and distinguished from current, evidence-qualified comparisons.
+The Review-history arrow, the en-dash fallbacks and the opening-property check
+title are now correct UTF-8. The assistant coverage-details row was also corrected
+during the native UI check. The installer is
+`dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe` (345,599,526 bytes,
+SHA-256
+`0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527`), built on
+the release channel from clean source `943586d` with `-ReleaseOcr
+-OfflineWebView2`. It was verified by launching the extracted production
+executable on isolated roots against a disposable legacy 116-sheet database and
+a fresh V1 run (24 current / 0 stale comparisons, 22 claims; legacy Run 0 current
+/ 330 history). Both frozen-engine PDF kinds carried the corrected wording. The
+installer is placed at
+`D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe` (copy SHA-256
+verified) with `LESTU_MIG.txt`. It is **unsigned**, was **not installed over
+0.9.6**, and remains subject to the owner's installation approval. No comparator,
+evidence-admission rule, schema, provider, OCR/VLM model or installed data
+changed. See `POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md` and `CHANGELOG.md`.
 
 **CONSTRUCTION REVIEW-33 (2026-11-11, uncommitted, unreleased).** The
 missing-drawing workflow is now complete in the actual desktop application. The

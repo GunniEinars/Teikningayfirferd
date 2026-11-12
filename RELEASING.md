@@ -39,31 +39,38 @@ build with a new immutable version greater than 0.9.5, signing/vendor
 determination and the isolated installed acceptance. See
 `CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
 
-**Successor (2026-11-12).** The release-channel 0.9.6 build and the follow-up
-0.9.7 build were produced from clean source and installed/verified as recorded
-below. The CR34-R1 signing/vendor determination remains outstanding for general
-signed distribution; 0.9.7 is an unsigned production build for the owner's
-controlled installation decision and USB delivery.
+**Successor (2026-11-12).** The release-channel 0.9.6 build was produced from
+clean source and installed; the follow-up 0.9.7 build was produced from clean
+source and verified but was **not installed**. The CR34-R1 signing/vendor
+determination remains outstanding for general signed distribution; 0.9.7 is an
+unsigned production build for the owner's controlled installation decision and
+USB delivery.
 
 ## Release record: 0.9.6 and 0.9.7 (2026-11-12)
 
 | Field | 0.9.6 (installed) | 0.9.7 (built, not installed) |
 |---|---|---|
 | Application version | 0.9.6 | 0.9.7 |
-| Source commit | `95f96a2` | recorded in `build-manifest-0.9.7.json` |
+| Source commit | `95f96a2` | `943586d` (build input; later docs commit is the release record) |
 | Installer | `Teikningayfirferd-Setup-0.9.6-x64.exe` | `Teikningayfirferd-Setup-0.9.7-x64.exe` |
-| Installer SHA-256 | `1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA` | in the manifest and `CHANGELOG.md` |
-| Bytes | 344,960,848 | in the manifest |
+| Installer SHA-256 | `1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA` | `0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527` |
+| Bytes | 344,960,848 | 345,599,526 |
+| Manifest SHA-256 | — | `4B2531E7F21C3336C271A7E1C336147FBC8CF0B0982DD6AE734A9135B1078BA9` |
+| Main executable `Teikningayfirferd.exe` | `3E460A2420B14636903C915927807984B36EBE3F55346788F21FC10BA39C067B` | `3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531` |
+| Engine `bim_bridge.exe` | `E23959A0FC206AE9F6EC412C78176149222D2E7F9955F196B7AA58F0ABBB2963` | `3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73` |
+| Engine tree / files | `12fa7c45…` / 129 | `c827177e9525a91bec25f200dca7c228743a7f5b0e16d4f9752944f52b51bc74` / 129 |
 | Channel / mode | release / installed, `-ReleaseOcr -OfflineWebView2` | release / installed, `-ReleaseOcr -OfflineWebView2` |
 | Installed on the owner's computer | **yes** (16 projects / 18 databases preserved) | **no** (owner installation approval pending) |
-| USB delivery | historical | recorded in `CHANGELOG.md` after SHA-256 verification |
+| USB delivery | historical | **COMPLETE** — `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe`, copy SHA-256 and size verified; `LESTU_MIG.txt` SHA-256 `545F99C9115684C9CB8BA00EF2B97BB91E6E590209F575F5F65A81AC14AB719D`; 194 pre-existing USB files unchanged |
+| Verification | installed 0.9.6, data hash unchanged | extracted 0.9.7 executable on isolated roots: legacy UI/assistant/Review history, fresh V1 24 current / 0 stale / 22 claims, both PDF kinds from the frozen engine, 162 Python / 147 layout / 191+3 Rust |
 
 0.9.7 contains no engineering-rule, schema, comparator, provider, OCR-model or
 data change. It delivers the post-install presentation corrections only: truthful
-legacy coverage wording, current-vs-history comparison presentation, and the
-Icelandic arrow/en-dash/opening-property title fix. The exact artifact facts are
-in `dist/phase6c/release/build-manifest-0.9.7.json`, `CHANGELOG.md` and
-`POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md`.
+legacy coverage wording, current-vs-history comparison presentation, the
+Icelandic arrow/en-dash/opening-property title fix, and the honest assistant
+coverage-details row. It is **unsigned** and was **not installed**. The exact
+artifact facts are in `dist/phase6c/release/build-manifest-0.9.7.json`,
+`CHANGELOG.md` and `POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md`.
 
 ## Versioning
 

@@ -702,6 +702,33 @@ Notes proven by this build:
   0.9.6 application and `%LOCALAPPDATA%\Teikningayfirferd` are not touched by the
   build. See `RELEASING.md` for the 0.9.7 artifact hashes and delivery record.
 
+Verified 0.9.7 result (the build this section documents):
+
+| Artifact | Value |
+|---|---|
+| Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe` |
+| Bytes | 345,599,526 |
+| Installer SHA-256 | `0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527` |
+| Manifest SHA-256 | `4B2531E7F21C3336C271A7E1C336147FBC8CF0B0982DD6AE734A9135B1078BA9` |
+| Main executable SHA-256 | `3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531` |
+| Frozen engine | 129 files, `bim_bridge.exe` `3FB89CDD…`, tree `c827177e…` |
+| Source commit | `943586d`, `source_dirty=false`, `source_override=false` |
+| OCR / WebView2 | `-ReleaseOcr` approved payload; offline WebView2 `1.3.315.17` |
+
+**Observed bundling failure and its resolution (recorded so it is not
+re-investigated).** Two runs failed in the Tauri step after a successful release
+compile with the generic message `failed to build app: failed to build app`, and
+no installer was published. Running the same Tauri command directly showed the
+real cause: the local Tauri NSIS directory contained mis-hashed files; the
+bundler re-downloaded and hash-validated `nsis_tauri_utils-0.5.2.dll`, after
+which the installer built successfully and the subsequent script run also
+succeeded (same source, same engine hash). If this recurs, let the Tauri
+bundler repair its NSIS cache once (network required for that repair), then
+rerun; do not disable a guard or bypass the hash check. The warning
+`Failed to add bundler type to the binary: __TAURI_BUNDLE_TYPE variable not found`
+is a tauri-crate/CLI version warning and was present in the successful build; it
+did not block the installer, and no updater plugin is used.
+
 ### Build manifest and integrity
 
 The manifest records: product, mode, version, target triple, source root, source

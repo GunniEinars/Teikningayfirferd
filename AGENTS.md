@@ -54,12 +54,18 @@ See `README.md`, `RELEASING.md`, `BUILD.md` and
   project databases. It is the owner's live application. Do not uninstall,
   replace, migrate or edit it or `%LOCALAPPDATA%\Teikningayfirferd` without a
   separate explicit owner decision.
-- **0.9.7** is the follow-up production build containing only the post-install
-  presentation corrections (truthful legacy coverage wording, current-vs-
-  history comparison presentation, Icelandic arrow/en-dash and opening-property
-  title). A verified pre-release backup of the installed data exists.
-  Installation over 0.9.6 is **not** authorized by the build task; only the
-  installer build, artifact verification and the owner-approved USB delivery are.
+- **0.9.7 is built, artifact-verified and USB-delivered; it is NOT installed.**
+  It contains only the post-install presentation corrections (truthful legacy
+  coverage wording, current-vs-history comparison presentation, Icelandic
+  arrow/en-dash and opening-property title, and the honest assistant
+  coverage-details row). Installer
+  `dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe`, 345,599,526
+  bytes, SHA-256
+  `0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527`; the
+  SHA-256-verified copy is at
+  `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe`. Installation
+  over 0.9.6 requires a separate explicit owner decision, and the installer is
+  unsigned. A verified pre-release backup of the installed data exists.
 - **Two intended channels only:** `Teikningayfirferð DEV` (internal development,
   separate identity/data root) and `Teikningayfirferð` (real production).
   `BETA`, `PILOT`, `RC` and `Qualification` are never production user-facing
