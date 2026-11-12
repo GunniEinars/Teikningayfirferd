@@ -331,5 +331,13 @@ def test_stage_d_requires_terminations_to_bound_the_recorded_span():
 def test_versions_mark_the_new_layer():
     # GENERALIZATION-4F advanced the annotation evidence layer and re-queued
     # indexes for source-pointer localization; the G4D leader rule is unchanged.
-    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
-    assert INDEX_RULE_VERSION == "2.9.10"
+    # CONSTRUCTION REVIEW-4 re-queued indexes again for native body-text
+    # references (2.9.12); the annotation/leader evidence is unchanged.
+    # CONSTRUCTION REVIEW-18 advances both (2.19.0 / 2.9.16) with independent
+    # candidate-selection evidence; the leader/component rule is unchanged.
+    # CONSTRUCTION REVIEW-19 advances both (2.20.0 / 2.9.17) with the additive
+    # geometry-first correspondence record; the leader/component rule is unchanged.
+    # CONSTRUCTION REVIEW-21 advances both (2.21.0 / 2.9.18) only for scale-cue
+    # recognition; the leader/component rule is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
+    assert INDEX_RULE_VERSION == "2.9.19"

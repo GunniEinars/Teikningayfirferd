@@ -81,6 +81,10 @@ def apply_full_review_config(config: Any) -> Any:
     config.ocr_engineering_comparison_enabled = True
     config.ocr_experimental_enabled = True
     config.ocr_fusion_enabled = True
+    # CONSTRUCTION REVIEW-27: the bounded advisory raster apparatus pass is part
+    # of the OCR-required full review. It never enables OCR by itself and never
+    # changes native detection, comparison or finding authority.
+    config.raster_apparatus_enabled = True
     return config
 
 def full_review_capabilities(config: Any) -> dict[str, Any]:

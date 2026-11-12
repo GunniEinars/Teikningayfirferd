@@ -30,6 +30,12 @@ from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from .discovery import sha256_file
+from .bulk_review import (
+    FINDING_ISSUE_GROUPING_VERSION,
+    SOURCE_DOCUMENT_ROLE_VERSION,
+    build_document_roles,
+    build_issue_groups,
+)
 from .adaptive_analysis import (
     contract_projection as adaptive_contract_projection,
     latest_adaptive_plan,
@@ -76,7 +82,9 @@ from .native_dimension_comparison import (
     cross_revision_engineering_gap,
     cross_view_engineering_gap,
     duplicate_submission_engineering_gap,
+    grid_correspondence_engineering_gap,
     latest_native_dimension_comparison,
+    project_property_engineering_gap,
 )
 from .orchestration import ADVISORY_QUESTION_ORIGINS
 from .storage import Database
@@ -111,7 +119,50 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: plan/outcome: the per-page evidence strategy, the supported-check selection,
 #: the checks that are unsupported/deferred and why, and the bounded R-I1
 #: duplicate-dimension outcome. The projection is additive and read-only.
-CONTRACT_VERSION = "1.38.0"
+#: 1.39.0 (ADAPTIVE ENGINE-2A) exposes additive `measurement_subject_coverage`
+#: (qualified native grid-axis span subjects and the explicit comparison-authority
+#: gap). No existing count changes meaning.
+#: 1.40.0 (CONSTRUCTION REVIEW-1) exposes the cross-page grid-axis-span pass.
+#: 1.41.0 (CONSTRUCTION REVIEW-2) additively distinguishes value-agreement and
+#: value-independent structural grid correspondences, the pairs compared inside
+#: them and the pairs whose printed values differ. Existing counts keep their
+#: meaning; a different value is an advisory inquiry, not an analysis gap.
+#: 1.42.0 (CONSTRUCTION REVIEW-3) exposes project-scoped explicit-property
+#: consistency and its documentary identity inquiries.
+#: 1.43.0 (CONSTRUCTION REVIEW-5) exposes read-only advisory OCR drawing-body
+#: documentary candidates. It creates no reference, relationship, finding or
+#: comparison, and an unmatched OCR code is never a confirmed missing drawing.
+#: 1.45.0 (CONSTRUCTION REVIEW-7) exposes the completed consecutive dimension-
+#: chain arithmetic check. It is additive; a disagreement remains an advisory
+#: inquiry and the printed-value equality is never used to qualify the chain.
+#: 1.48.0 (CONSTRUCTION REVIEW-10) exposes `opening_schedule_coverage` inside
+#: `analysis_coverage`: the printed H/G door/window type marks referenced on a
+#: plan/elevation and whether the project's door/window schedule defines them.
+#: The check is type-level and value-independent; an undefined mark is an
+#: advisory documentary inquiry, not a confirmed defect, a comparison of measured
+#: values or a physical opening instance.
+#: 1.49.0 (CONSTRUCTION REVIEW-11) exposes `opening_property_coverage`: the same
+#: door/window type mark compared across independent views within one compatible
+#: measurement basis. Fabrication and hole readings are refused as incompatible
+#: bases; no undocumented transformation is applied and the observed numeric
+#: difference is never presented as a discrepancy.
+#: 1.53.0 (CONSTRUCTION REVIEW-20) exposes `page_relationship` on a comparison:
+#: the printed drawing reference or shared-section/edge evidence that joins the
+#: two compared pages. It is deliberately separate from the CORE-Q7
+#: `relationship` block, establishes no view-to-view correspondence and never
+#: claims a physical-instance identity or a value-derived correspondence.
+#: 1.55.0 (CONSTRUCTION REVIEW-24) exposes `revision_basis` and
+#: `cross_drawing_revision` on a comparison admitted across two distinct,
+#: explicitly cross-referenced drawings whose revision histories are independent.
+#: It is a type-level comparison, not a revision claim, not a physical-instance
+#: identity and not a value-derived correspondence.
+#: 1.56.0 (CONSTRUCTION REVIEW-25) narrows that admission to a subject-local
+#: printed-callout/view binding. A page-level note/mention remains available as
+#: `page_relationship` provenance but is refused as subject identity with the
+#: explicit `cross_drawing_subject_local_reference_unproven` admission reason.
+#: The cross-drawing evidence also records `relationship_authority`,
+#: `revision_claim=false` and the independent-revision-history semantics.
+CONTRACT_VERSION = "1.60.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -1908,6 +1959,7 @@ def _visual_findings(
                     index=index,
                 ),
                 "duplicate_submission": comparison.get("duplicate_submission"),
+                "grid_correspondence": comparison.get("grid_correspondence"),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -2557,6 +2609,10 @@ def _comparisons(
                     "correspondence_basis"
                 ),
                 "relationship": deterministic.get("relationship"),
+                # CR20: page-level provenance that explains *why* two drawings
+                # are comparable. It is not a view relationship and never
+                # claims a physical-instance identity.
+                "page_relationship": deterministic.get("page_relationship"),
                 "source_view_key": view_authority["source_view_key"],
                 "target_view_key": view_authority["target_view_key"],
                 "source_observation_view_key": view_authority[
@@ -2570,7 +2626,15 @@ def _comparisons(
                 ],
                 "revision_pair": deterministic.get("revision_pair"),
                 "revision_pair_refusal": deterministic.get("revision_pair_refusal"),
+                # CR24: a type-level comparison across two distinct, explicitly
+                # cross-referenced drawings whose revision histories are
+                # independent. This is never a revision claim.
+                "revision_basis": deterministic.get("revision_basis"),
+                "cross_drawing_revision": deterministic.get(
+                    "cross_drawing_revision"
+                ),
                 "duplicate_submission": deterministic.get("duplicate_submission"),
+                "grid_correspondence": deterministic.get("grid_correspondence"),
                 "ocr_assisted": bool(deterministic.get("ocr_assisted")),
                 "ocr_corroborated_sides": list(
                     deterministic.get("ocr_corroborated_sides") or ()
@@ -2622,17 +2686,22 @@ def _comparisons(
                 "provenance_variants": provenance_variants,
             }
         )
+    # Pair coverage is derived from *every* persisted comparison row, including a
+    # V2 row that is later folded into the V1 canonical item as provenance. Using
+    # the post-dedupe list would make a V2 pair disappear from the pair coverage
+    # and report the V1 fallback pair set as if it were the V2 plan.
+    all_items = list(items)
+    pair_records: dict[frozenset[str], list[dict]] = {}
+    for item in all_items:
+        src, tgt = item.get("source_page_uid"), item.get("target_page_uid")
+        if src and tgt and src != tgt:
+            pair_records.setdefault(frozenset((src, tgt)), []).append(item)
     for item in items:
         item["_subject_signature"] = _comparison_subject_signature(item)
     items = _dedupe_v2_duplicate_comparisons(items)
     by_outcome = _count_projection(items, "outcome")
     by_state = _count_projection(items, "comparison_state")
     by_kind = _count_projection(items, "comparison_kind")
-    pair_records: dict[frozenset[str], list[dict]] = {}
-    for item in items:
-        src, tgt = item.get("source_page_uid"), item.get("target_page_uid")
-        if src and tgt and src != tgt:
-            pair_records.setdefault(frozenset((src, tgt)), []).append(item)
     pairs_compared = pairs_refused = pairs_unexamined_with_record = 0
     for recs in pair_records.values():
         states = {str(r.get("comparison_state") or "") for r in recs}
@@ -2663,21 +2732,35 @@ def _comparisons(
                 planned_pairs.add(frozenset((str(src), str(tgt))))
     except sqlite3.OperationalError:
         planned_requirement_count = 0
-    if not planned_pairs:
+    # The combined comparison projection contains both the V1 comparison work and
+    # the V2 plan. A V2-planned pair that produced a record is already in
+    # ``pair_records``; a pair that was planned but produced no record is added
+    # here so it is reported as unexamined rather than "not eligible". A V1 pair
+    # with a record remains visible even when it is outside the V2 plan.
+    planned_pairs = set(planned_pairs) | set(pair_records)
+    if not planned_requirement_count:
         # Legacy durable rows predate the explicit scope projection. Fall back to
         # the pairs that actually produced a comparison record; never invent an
         # eligibility classification for an unknown plan.
-        planned_pairs = set(pair_records)
-        if not planned_requirement_count:
-            planned_requirement_count = len(planned_pairs)
+        planned_requirement_count = len(planned_pairs)
     pairs_unexamined = len(planned_pairs - set(pair_records)) + pairs_unexamined_with_record
+    graph_pairs: set[frozenset[str]] = set()
     try:
         from .cross_drawing import build_cross_drawing_graph
 
-        candidate_pairs_total = len(build_cross_drawing_graph(db, run_id).candidate_pairs())
+        graph_pairs = {
+            frozenset(pair)
+            for pair in build_cross_drawing_graph(db, run_id).candidate_pairs()
+        }
     except Exception:  # pragma: no cover - graph is an optional projection
-        candidate_pairs_total = 0
-    candidate_pairs_total = max(candidate_pairs_total, len(planned_pairs))
+        graph_pairs = set()
+    # The V2 router also admits the independently derived, subject-bounded
+    # shared-section sibling pairs. They are real candidate pairs even though the
+    # stored graph does not contain an edge for them, so a planned sibling pair
+    # must not be misreported as "not eligible".
+    candidate_pairs_total = len(
+        graph_pairs | {frozenset(pair) for pair in planned_pairs}
+    )
     return {
         "count": len(items),
         "by_outcome": by_outcome,
@@ -3428,6 +3511,31 @@ def _v1_visual_coverage_limitations(v1: Mapping[str, Any] | None) -> tuple[str, 
     return ()
 
 
+def _v2_uncertain_external_requests(v2_record: Mapping[str, Any]) -> int:
+    """Count only *external provider* requests whose dispatch is uncertain.
+
+    A deferred V2 task (for example missing local visual evidence) is local
+    work, never a possibly-transmitted external request. The durable provider
+    accounting is authoritative when present; a legacy record without it falls
+    back to the explicit ``uncertain`` task state, which the V2 ledger defines as
+    an external paid request whose outcome is unknown.
+    """
+
+    usage = v2_record.get("provider_usage")
+    if isinstance(usage, Mapping) and "unresolved_uncertain_requests" in usage:
+        try:
+            return max(0, int(usage.get("unresolved_uncertain_requests") or 0))
+        except (TypeError, ValueError):
+            return 0
+    states = v2_record.get("task_states")
+    if isinstance(states, Mapping):
+        try:
+            return max(0, int(states.get("uncertain") or 0))
+        except (TypeError, ValueError):
+            return 0
+    return 0
+
+
 def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     """The run's explicit analysis mode and (for V2) its honest coverage.
 
@@ -3545,6 +3653,12 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             "pending_tasks": pending_tasks,
             "running_tasks": running_tasks,
             "failed_tasks": failed_tasks,
+            # The V2 pass's own comparison accounting (records inserted /
+            # deduplicated and their outcomes). This is the V2 execution record,
+            # distinct from the combined current-comparison projection below:
+            # a V2 row that restates a V1 claim is attached to the canonical row
+            # as provenance and is never counted twice.
+            "comparisons": dict(record.get("comparisons") or {}),
             "provider_live": bool(record.get("provider_live")),
             "live_requests": int(record.get("live_requests") or 0),
             "provider_usage": dict(record.get("provider_usage") or {}),
@@ -3624,6 +3738,14 @@ def _detection_coverage_projection(
                 native_comparison.get("duplicate_submission_pairs_admitted") or 0
             )
             > 0
+            or int(
+                native_comparison.get("grid_correspondence_pairs_admitted") or 0
+            )
+            > 0
+            or int(
+                native_comparison.get("project_property_pairs_admitted") or 0
+            )
+            > 0
         )
         no_subject_gap = (
             not has_comparison
@@ -3660,6 +3782,18 @@ def _detection_coverage_projection(
                 native_comparison.get("duplicate_submission_pairs_refused") or 0
             )
             == 0
+            # A failed grid-correspondence pass or a refused grid candidate is a
+            # genuine coverage gap, not agreement.
+            and grid_correspondence_engineering_gap(native_comparison) is None
+            and int(
+                native_comparison.get("grid_correspondence_pairs_refused") or 0
+            )
+            == 0
+            # A project-scope conflict or an incompatible explicit-property
+            # candidate is a coverage gap, not agreement.
+            and project_property_engineering_gap(native_comparison) is None
+            and int(native_comparison.get("project_property_incompatible_comparisons") or 0)
+            == 0
         )
         additional = (
             int(native_comparison.get("advisory_candidates") or 0)
@@ -3670,6 +3804,12 @@ def _detection_coverage_projection(
             )
             + int(
                 native_comparison.get("duplicate_submission_findings_refreshed") or 0
+            )
+            + int(
+                native_comparison.get("project_property_findings_inserted") or 0
+            )
+            + int(
+                native_comparison.get("project_property_findings_refreshed") or 0
             )
             if not native_stale and status == "completed"
             else 0
@@ -3687,6 +3827,8 @@ def _detection_coverage_projection(
             _cross_revision_coverage_limitations,
             _cross_view_coverage_limitations,
             _duplicate_submission_coverage_limitations,
+            _grid_correspondence_coverage_limitations,
+            _project_property_coverage_limitations,
             _view_reference_coverage_limitations,
         )
     except Exception:  # pragma: no cover - defensive
@@ -3700,6 +3842,12 @@ def _detection_coverage_projection(
             return ()
 
         def _view_reference_coverage_limitations(_status):
+            return ()
+
+        def _grid_correspondence_coverage_limitations(_status):
+            return ()
+
+        def _project_property_coverage_limitations(_status):
             return ()
     summary = build_coverage_summary(
         db,
@@ -3719,6 +3867,12 @@ def _detection_coverage_projection(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + _duplicate_submission_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + _grid_correspondence_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + _project_property_coverage_limitations(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + tuple(str(text) for text in visual_gap_limitations if str(text).strip())
@@ -4033,6 +4187,31 @@ def build_review_contract(
     run = db.get_run(run_id)
     if run is None:
         raise KeyError(f"run not found: {run_id}")
+    # CONSTRUCTION REVIEW-5: read-only advisory OCR drawing-body documentary
+    # candidates. Computed lazily so this module never imports the OCR runtime at
+    # import time, and a legacy/incomplete database yields an explicit limited
+    # projection rather than an exception.
+    try:
+        from .ocr_documentary_evidence import build_ocr_documentary_evidence
+
+        ocr_documentary_evidence = build_ocr_documentary_evidence(
+            db, run_id, include_candidates=True
+        )
+    except Exception:
+        ocr_documentary_evidence = None
+    # CONSTRUCTION REVIEW-6: the stricter repeat-observation qualification over
+    # the advisory candidates. This stays a read-only projection; the actionable
+    # reviewer item is the R-D2 finding in the ordinary findings lifecycle.
+    try:
+        from .ocr_documentary_qualification import (
+            build_ocr_documentary_qualification,
+        )
+
+        ocr_documentary_qualification = build_ocr_documentary_qualification(
+            db, run_id
+        )
+    except Exception:
+        ocr_documentary_qualification = None
     index = page_file_index(db, run_id)
     source_freshness = _source_freshness(db, run_id, run, index)
     phase3 = _phase3_findings(db, run_id, index, _latest_detection_id(db, run_id))
@@ -4202,6 +4381,18 @@ def build_review_contract(
             ids.update(page_to_inputs.get(uid, ()))
         finding["input_occurrences"] = sorted(ids)
         finding["source_input_ids"] = sorted(ids)
+    # CONSTRUCTION REVIEW-9: a read-only distinct-issue projection and a
+    # source-document role classification. Neither changes any finding, review
+    # event, evidence row, comparison or rule; no source file is excluded.
+    document_roles = build_document_roles(db, run_id)
+    inventory["document_roles"] = document_roles.get("files", [])
+    inventory["document_role_summary"] = document_roles.get("summary", {})
+    inventory["document_role_limitations"] = document_roles.get("limitations", [])
+    inventory["document_role_version"] = SOURCE_DOCUMENT_ROLE_VERSION
+    inventory["limitations"] = list(inventory.get("limitations") or []) + list(
+        document_roles.get("limitations") or []
+    )
+    issue_projection = build_issue_groups(db, run_id, findings, document_roles)
     v2_comparisons_stale = any(
         item.get("machine_stale")
         for item in comparisons["items"]
@@ -4340,6 +4531,13 @@ def build_review_contract(
                 == 0
                 and native_comparison.get("view_reference_status")
                 not in ("failed", "evidence_stale")
+                and grid_correspondence_engineering_gap(native_comparison) is None
+                and int(
+                    native_comparison.get("grid_correspondence_pairs_refused")
+                    or 0
+                )
+                == 0
+                and project_property_engineering_gap(native_comparison) is None
             ),
             "stale_index": native_stale_index,
             "stale_version": native_stale_version,
@@ -4532,6 +4730,199 @@ def build_review_contract(
                     )
                     or 0
                 )
+            ),
+            # CONSTRUCTION REVIEW-1: cross-page grid-axis-span correspondence.
+            # A confirmed correspondence is type-level evidence, not a physical
+            # grid-line instance and not engineering sign-off.
+            "grid_correspondence_status": native_comparison.get(
+                "grid_correspondence_status"
+            ),
+            "grid_correspondence_engineering_gap": (
+                grid_correspondence_engineering_gap(native_comparison)
+            ),
+            "grid_correspondence_version": native_comparison.get(
+                "grid_correspondence_version"
+            ),
+            "grid_correspondence_reason": native_comparison.get(
+                "grid_correspondence_reason"
+            ),
+            "grid_correspondence_systems_confirmed": int(
+                native_comparison.get("grid_correspondence_systems_confirmed") or 0
+            ),
+            "grid_correspondence_value_agreement_systems_confirmed": int(
+                native_comparison.get(
+                    "grid_correspondence_value_agreement_systems_confirmed"
+                )
+                or 0
+            ),
+            "grid_correspondence_value_independent_systems_confirmed": int(
+                native_comparison.get(
+                    "grid_correspondence_value_independent_systems_confirmed"
+                )
+                or 0
+            ),
+            "grid_correspondence_value_independent": bool(
+                int(
+                    native_comparison.get(
+                        "grid_correspondence_value_independent_systems_confirmed"
+                    )
+                    or 0
+                )
+                > 0
+            ),
+            "grid_correspondence_page_pairs_confirmed": int(
+                native_comparison.get("grid_correspondence_page_pairs_confirmed")
+                or 0
+            ),
+            "grid_correspondence_pairs_considered": int(
+                native_comparison.get("grid_correspondence_pairs_considered") or 0
+            ),
+            "grid_correspondence_pairs_admitted": int(
+                native_comparison.get("grid_correspondence_pairs_admitted") or 0
+            ),
+            "grid_correspondence_value_independent_pairs_admitted": int(
+                native_comparison.get(
+                    "grid_correspondence_value_independent_pairs_admitted"
+                )
+                or 0
+            ),
+            "grid_correspondence_pairs_with_value_difference": int(
+                native_comparison.get(
+                    "grid_correspondence_pairs_with_value_difference"
+                )
+                or 0
+            ),
+            "grid_correspondence_pairs_refused": int(
+                native_comparison.get("grid_correspondence_pairs_refused") or 0
+            ),
+            "grid_correspondence_distinct_axis_pairs": int(
+                native_comparison.get("grid_correspondence_distinct_axis_pairs")
+                or 0
+            ),
+            "grid_correspondence_equal_comparisons": int(
+                native_comparison.get("grid_correspondence_equal_comparisons") or 0
+            ),
+            "grid_correspondence_different_comparisons": int(
+                native_comparison.get(
+                    "grid_correspondence_different_comparisons"
+                )
+                or 0
+            ),
+            "grid_correspondence_incompatible_comparisons": int(
+                native_comparison.get(
+                    "grid_correspondence_incompatible_comparisons"
+                )
+                or 0
+            ),
+            "grid_correspondence_findings": int(
+                native_comparison.get("grid_correspondence_findings_inserted")
+                or 0
+            )
+            + int(
+                native_comparison.get("grid_correspondence_findings_refreshed")
+                or 0
+            ),
+            "grid_correspondence_refusal_counts": dict(
+                native_comparison.get("grid_correspondence_refusal_counts") or {}
+            ),
+            "grid_correspondence_correspondence_contract_version": (
+                native_comparison.get(
+                    "grid_correspondence_correspondence_contract_version"
+                )
+            ),
+            "grid_correspondence_limited": bool(
+                grid_correspondence_engineering_gap(native_comparison) is not None
+                or int(
+                    native_comparison.get("grid_correspondence_pairs_refused")
+                    or 0
+                )
+            ),
+            "project_property_status": native_comparison.get(
+                "project_property_status"
+            ),
+            "project_property_version": native_comparison.get(
+                "project_property_version"
+            ),
+            "project_property_reason": native_comparison.get(
+                "project_property_reason"
+            ),
+            "project_property_engineering_gap": (
+                project_property_engineering_gap(native_comparison)
+            ),
+            "project_property_limited": bool(
+                project_property_engineering_gap(native_comparison) is not None
+                or native_comparison.get("project_property_limited")
+            ),
+            "project_property_pages_total": int(
+                native_comparison.get("project_property_pages_total") or 0
+            ),
+            "project_property_pages_resolved": int(
+                native_comparison.get("project_property_pages_resolved") or 0
+            ),
+            "project_property_pages_unresolved": int(
+                native_comparison.get("project_property_pages_unresolved") or 0
+            ),
+            "project_property_pages_conflict": int(
+                native_comparison.get("project_property_pages_conflict") or 0
+            ),
+            "project_property_scopes": int(
+                native_comparison.get("project_property_scopes") or 0
+            ),
+            "project_property_project_numbers": list(
+                native_comparison.get("project_property_project_numbers") or []
+            ),
+            "project_property_identity_conflicts": int(
+                native_comparison.get("project_property_identity_conflicts") or 0
+            ),
+            "project_property_candidate_pages": int(
+                native_comparison.get("project_property_candidate_pages") or 0
+            ),
+            "project_property_pages_read": int(
+                native_comparison.get("project_property_pages_read") or 0
+            ),
+            "project_property_readings": int(
+                native_comparison.get("project_property_readings") or 0
+            ),
+            "project_property_subjects": int(
+                native_comparison.get("project_property_subjects") or 0
+            ),
+            "project_property_pairs_considered": int(
+                native_comparison.get("project_property_pairs_considered") or 0
+            ),
+            "project_property_pairs_admitted": int(
+                native_comparison.get("project_property_pairs_admitted") or 0
+            ),
+            "project_property_equal_comparisons": int(
+                native_comparison.get("project_property_equal_comparisons") or 0
+            ),
+            "project_property_different_comparisons": int(
+                native_comparison.get("project_property_different_comparisons")
+                or 0
+            ),
+            "project_property_incompatible_comparisons": int(
+                native_comparison.get("project_property_incompatible_comparisons")
+                or 0
+            ),
+            "project_property_unpaired_subjects": int(
+                native_comparison.get("project_property_unpaired_subjects") or 0
+            ),
+            "project_property_findings": int(
+                native_comparison.get("project_property_findings") or 0
+            ),
+            "project_property_same_page_conflicts": int(
+                native_comparison.get("project_property_same_page_conflicts") or 0
+            ),
+            "project_property_identity_findings": int(
+                native_comparison.get("project_property_identity_findings") or 0
+            ),
+            "project_property_findings_inserted": int(
+                native_comparison.get("project_property_findings_inserted") or 0
+            ),
+            "project_property_findings_refreshed": int(
+                native_comparison.get("project_property_findings_refreshed") or 0
+            ),
+            "project_property_refusal_counts": dict(
+                native_comparison.get("project_property_refusal_counts") or {}
             ),
             "reason": native_comparison.get("reason"),
         }
@@ -4853,6 +5244,9 @@ def build_review_contract(
                 "uncertain_tasks": int(
                     (v2_record.get("task_states") or {}).get("uncertain") or 0
                 ),
+                "uncertain_external_requests": _v2_uncertain_external_requests(
+                    v2_record
+                ),
             },
         )
         inventory = dict(inventory)
@@ -4898,6 +5292,15 @@ def build_review_contract(
             ),
         },
         "findings": findings,
+        # Distinct review issues vs their finding occurrences. The flat
+        # ``findings`` list remains authoritative and complete; this projection
+        # never replaces or suppresses it.
+        "finding_issue_groups": issue_projection.get("groups", []),
+        "issue_grouping": {
+            "version": FINDING_ISSUE_GROUPING_VERSION,
+            "method": issue_projection.get("method"),
+            **dict(issue_projection.get("summary") or {}),
+        },
         "comparisons": comparisons,
         "observations": observation_summary,
         "questions": durable_questions,
@@ -4941,6 +5344,17 @@ def build_review_contract(
             "declared_questions": durable_questions["total"],
             "by_review_status": _counts(findings, "review_status"),
             "by_severity": _counts(findings, "severity"),
+            # Occurrences remain ``total``; this is the grouped-issue count and
+            # is never a replacement for the raw finding count.
+            "distinct_issue_groups": int(
+                (issue_projection.get("summary") or {}).get("distinct_issues") or 0
+            ),
+            "finding_occurrences": int(
+                (issue_projection.get("summary") or {}).get("occurrences") or 0
+            ),
+            "distinct_issue_groups_by_class": dict(
+                (issue_projection.get("summary") or {}).get("by_issue_class") or {}
+            ),
             # Current (non-stale) counts are the only ones that may be read as
             # validated engineering results. Historical review state remains in
             # ``by_review_status`` and in the full finding list for traceability.
@@ -4966,6 +5380,10 @@ def build_review_contract(
         "coverage": coverage,
         "analysis_coverage": detection_coverage,
         "adaptive_analysis": adaptive_projection,
+        # Additive, read-only advisory evidence. Nothing in this section is an
+        # admitted reference, relationship, finding or comparison.
+        "ocr_documentary_evidence": ocr_documentary_evidence,
+        "ocr_documentary_qualification": ocr_documentary_qualification,
         "uncertainty": uncertainty,
         "inventory": inventory,
         "analysis_mode": analysis_mode,
@@ -5004,3 +5422,4 @@ __all__ = [
     "VIEWER_CONTRACT",
     "build_review_contract",
 ]
+

@@ -25,7 +25,8 @@
     "test:assistant": "node scripts/assistant_contract_test.mjs",
     "test:assistant-context": "node --experimental-strip-types scripts/assistant_context_test.mjs",
     "test:assistant-state": "node --experimental-strip-types scripts/assistant_state_test.mjs",
-    "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs"
+    "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs",
+    "test:missing-drawings": "node --experimental-strip-types scripts/missing_drawings_test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",

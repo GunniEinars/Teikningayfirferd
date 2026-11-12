@@ -26,6 +26,7 @@ import {
   resetFilters,
   setFilters,
   selectedProject,
+  startAnalysis,
   state,
   toast,
 } from "../state";
@@ -41,7 +42,9 @@ import type {
   DrawingSetReviewResponse,
   DrawingSetReviewSide,
   EvidenceSide,
+  DocumentRole,
   Finding,
+  FindingIssueGroup,
   ReportRequest,
   ReportResult,
   ReviewAssistantAnswer,
@@ -60,6 +63,7 @@ import {
   uniqueDrawings,
   uniqueValues,
 } from "../findings";
+import { buildMissingDrawingRows } from "../missing_drawings";
 import {
   comparisonAuthorityLabel,
   comparisonGroupKey,
@@ -92,6 +96,7 @@ import {
 import {
   categoryBadge,
   confidenceBadge,
+  confirmDialog,
   emptyState,
   openModal,
   reviewStatusBadge,
@@ -422,6 +427,8 @@ export function mountNidurstodur(container: HTMLElement): void {
     const inventory = inventorySection(contract);
     if (inventory) page.appendChild(inventory);
     page.appendChild(comparisonsSection(contract));
+    const missingDrawings = missingDrawingsSection(contract);
+    if (missingDrawings) page.appendChild(missingDrawings);
     // The two evidence projections are keyed by the materialized contract
     // object, not by this render. A settle emit or status poll therefore
     // re-appends the existing section instead of spawning another bridge
@@ -438,7 +445,10 @@ export function mountNidurstodur(container: HTMLElement): void {
     if (inspectorSections.references) page.appendChild(inspectorSections.references);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
-    const findings = findingsSection(contract.findings);
+    const findings = findingsSection(
+      contract.findings,
+      contract.finding_issue_groups ?? [],
+    );
     page.appendChild(findings.element);
     refreshFindings = findings.refresh;
     syncFindingSelection = findings.syncSelection;
@@ -531,6 +541,7 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
   const identity = coverage.identity_coverage ?? {};
   const engineering = coverage.engineering_evidence ?? {};
   const ocrEngineering = coverage.ocr_engineering_evidence ?? {};
+  const measurement = coverage.measurement_subject_coverage ?? {};
   const extraction = coverage.extraction ?? {};
   const limitations = Array.isArray(coverage.limitations) ? coverage.limitations : [];
   const rows: [string, string][] = [
@@ -572,6 +583,26 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
     [t("results.coverage.pagesWithGeometric"), formatNumber(Number(engineering.pages_with_qualified_geometric_span ?? 0))],
     [t("results.coverage.ocrAnnotations"), formatNumber(Number(ocrEngineering.annotations_total ?? 0))],
   ];
+  const gridSubjects = Number(measurement.subject_class_counts?.["grid_axis_span"] ?? 0);
+  const featureSubjects = Number(measurement.subject_class_counts?.["feature_span"] ?? 0);
+  if (gridSubjects > 0) {
+    rows.push([
+      t("results.coverage.gridSubjects"),
+      formatNumber(gridSubjects),
+    ]);
+  }
+  if (featureSubjects > 0) {
+    rows.push([
+      t("results.coverage.featureSubjects"),
+      formatNumber(featureSubjects),
+    ]);
+  }
+  if (gridSubjects > 0 || featureSubjects > 0) {
+    rows.push([
+      t("results.coverage.subjectIdentities"),
+      formatNumber(Number(measurement.qualified_distinct_identities ?? 0)),
+    ]);
+  }
   if (Number(ocrEngineering.annotations_stale ?? 0) > 0) {
     rows.push([
       t("results.coverage.ocrStale"),
@@ -588,6 +619,169 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
     rows.push([
       t("results.coverage.ocrComparisonAdmitted"),
       formatNumber(Number(ocrEngineering.comparison_admitted ?? 0)),
+    ]);
+  }
+  const documentary = (coverage.ocr_documentary_coverage ?? {}) as Record<string, unknown>;
+  if (Number(documentary.candidates_total ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.ocrDocumentary"),
+      formatNumber(Number(documentary.candidates_total ?? 0)),
+    ]);
+    if (Number(documentary.corroborated_total ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.ocrDocumentaryCorroborated"),
+        formatNumber(Number(documentary.corroborated_total ?? 0)),
+      ]);
+    }
+  }
+  const documentaryQualification = (coverage.ocr_documentary_qualification ??
+    {}) as Record<string, unknown>;
+  if (Number(documentaryQualification.qualified_total ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.ocrDocumentaryQualified"),
+      formatNumber(Number(documentaryQualification.qualified_total ?? 0)),
+    ]);
+  }
+  const chain = coverage.dimension_chain_coverage ?? {};
+  if (Number(chain.qualified_chains ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.dimensionChains"),
+      formatNumber(Number(chain.qualified_chains ?? 0)),
+    ]);
+    if (Number(chain.raster_qualified_chains ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.dimensionChainsRaster"),
+        formatNumber(Number(chain.raster_qualified_chains ?? 0)),
+      ]);
+    }
+    rows.push([
+      t("results.coverage.dimensionChainsExact"),
+      formatNumber(Number(chain.consistent_exact ?? 0)),
+    ]);
+    if (Number(chain.consistent_within_rounding ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.dimensionChainsRounding"),
+        formatNumber(Number(chain.consistent_within_rounding ?? 0)),
+      ]);
+    }
+    if (Number(chain.arithmetic_disagreements ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.dimensionChainsDifferent"),
+        formatNumber(Number(chain.arithmetic_disagreements ?? 0)),
+      ]);
+    }
+  }
+  const chainRefused = Object.values(chain.refused_candidates ?? {}).reduce(
+    (sum, value) => sum + Number(value ?? 0),
+    0,
+  );
+  if (chainRefused > 0) {
+    rows.push([
+      t("results.coverage.dimensionChainsRefused"),
+      formatNumber(chainRefused),
+    ]);
+  }
+  const foundation = coverage.foundation_pad_coverage ?? {};
+  if (Number(foundation.type_definitions ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.foundationTypes"),
+      formatNumber(Number(foundation.type_definitions ?? 0)),
+    ]);
+  }
+  if (Number(foundation.occurrences ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.foundationOccurrences"),
+      formatNumber(Number(foundation.occurrences ?? 0)),
+    ]);
+  }
+  if (Number(foundation.completed_checks ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.foundationChecks"),
+      formatNumber(Number(foundation.completed_checks ?? 0)),
+    ]);
+    rows.push([
+      t("results.coverage.foundationConsistent"),
+      formatNumber(Number(foundation.consistent ?? 0)),
+    ]);
+    if (Number(foundation.inconsistent ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.foundationDifferent"),
+        formatNumber(Number(foundation.inconsistent ?? 0)),
+      ]);
+    }
+  }
+  const foundationRefused = Object.values(foundation.refused_candidates ?? {}).reduce(
+    (sum, value) => sum + Number(value ?? 0),
+    0,
+  );
+  if (foundationRefused > 0) {
+    rows.push([
+      t("results.coverage.foundationRefused"),
+      formatNumber(foundationRefused),
+    ]);
+  }
+  const opening = coverage.opening_schedule_coverage ?? {};
+  if (Number(opening.schedule_pages ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingSchedules"),
+      formatNumber(Number(opening.schedule_pages ?? 0)),
+    ]);
+  }
+  if (Number(opening.types_defined ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingTypesDefined"),
+      formatNumber(Number(opening.types_defined ?? 0)),
+    ]);
+  }
+  if (Number(opening.completed_checks ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingChecks"),
+      formatNumber(Number(opening.completed_checks ?? 0)),
+    ]);
+    rows.push([
+      t("results.coverage.openingConsistent"),
+      formatNumber(Number(opening.consistent ?? 0)),
+    ]);
+    if (Number(opening.inconsistent ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.openingDifferent"),
+        formatNumber(Number(opening.inconsistent ?? 0)),
+      ]);
+    }
+  }
+  if (Number(opening.excluded_pages ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingExcluded"),
+      formatNumber(Number(opening.excluded_pages ?? 0)),
+    ]);
+  }
+  const property = coverage.opening_property_coverage ?? {};
+  if (Number(property.observations ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingPropertyObservations"),
+      formatNumber(Number(property.observations ?? 0)),
+    ]);
+  }
+  if (Number(property.completed_checks ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingPropertyChecks"),
+      formatNumber(Number(property.completed_checks ?? 0)),
+    ]);
+    rows.push([
+      t("results.coverage.openingPropertyConsistent"),
+      formatNumber(Number(property.consistent ?? 0)),
+    ]);
+    if (Number(property.inconsistent ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.openingPropertyDifferent"),
+        formatNumber(Number(property.inconsistent ?? 0)),
+      ]);
+    }
+  }
+  if (Number(property.incompatible_basis_pairs ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.openingPropertyBasisRefusals"),
+      formatNumber(Number(property.incompatible_basis_pairs ?? 0)),
     ]);
   }
 
@@ -1535,7 +1729,7 @@ function reconciliationSection(
           t("results.reconciliation.v2"),
           contract.analysis_mode?.mode === "v2_engineering"
             ? v2Text
-            : t("results.reconciliation.notApplicable"),
+            : t("results.reconciliation.v2NotRun"),
         ),
       ),
       h(
@@ -1612,8 +1806,13 @@ function inventorySection(contract: NonNullable<typeof state.contract>): HTMLEle
         )
       : null;
 
+  const roleByPath = new Map(
+    (inv.document_roles ?? []).map((role) => [role.rel_path, role]),
+  );
+  const roleSummary = inv.document_role_summary ?? {};
+  const compiledRoleCount = Number(roleSummary.compiled_or_repeated_candidate ?? 0);
   const list = h("div", { class: "inventory-list" });
-  for (const file of files) list.appendChild(inventoryRow(file));
+  for (const file of files) list.appendChild(inventoryRow(file, roleByPath));
 
   return h(
     "div",
@@ -1622,6 +1821,15 @@ function inventorySection(contract: NonNullable<typeof state.contract>): HTMLEle
       "div",
       { class: "card-head" },
       h("h2", { text: t("results.inventory.title") }),
+        compiledRoleCount > 0
+          ? h("p", {
+              class: "hint",
+              text: t("results.inventory.documentRoles", {
+                individual: formatNumber(Number(roleSummary.individual_drawing ?? 0)),
+                compiled: formatNumber(compiledRoleCount),
+              }),
+            })
+          : null,
       h("div", { class: "spacer" }),
       h("span", { class: "hint", text: summary }),
     ),
@@ -1636,7 +1844,11 @@ function inventoryStatusLabel(status: string | null | undefined): string {
   return label === key ? t("common.unknown") : label;
 }
 
-function inventoryRow(file: RunInventoryFile): HTMLElement {
+function inventoryRow(
+  file: RunInventoryFile,
+  roles: Map<string, DocumentRole> = new Map(),
+): HTMLElement {
+  const role = roles.get(file.rel_path);
   const label = file.drawing_identifier || stripPdfExtension(file.rel_path);
   // A file whose page(s) carry no native text is extracted but still needs an
   // alternative (visual) read; it must never be shown as fully processed.
@@ -1661,6 +1873,13 @@ function inventoryRow(file: RunInventoryFile): HTMLElement {
       "div",
       { class: "inventory-main" },
       h("span", { class: "inventory-name", text: label }),
+      role && role.role !== "individual_drawing"
+        ? h("span", {
+            class: "badge sev-inquiry",
+            title: t("results.inventory.roleHelp"),
+            text: t(`results.inventory.role.${role.role}`),
+          })
+        : null,
       h("span", { class: "hint", text: file.rel_path }),
     ),
     h("span", {
@@ -1761,12 +1980,26 @@ function selectField(
   return { element: h("div", { class: "field" }, h("label", { text: label }), select), select };
 }
 
-function findingsSection(all: Finding[]): {
+function findingsSection(
+  all: Finding[],
+  groups: FindingIssueGroup[] = [],
+): {
   element: HTMLElement;
   refresh: () => void;
   syncSelection: () => void;
 } {
   const initial = state.filters;
+  let groupedView = groups.length > 0 && groups.length < all.length;
+  const toggle = h("button", {
+    class: "btn ghost sm",
+    attrs: { type: "button" },
+    on: {
+      click: () => {
+        groupedView = !groupedView;
+        refresh();
+      },
+    },
+  });
 
   const searchInput = h("input", {
     class: "input",
@@ -1860,19 +2093,50 @@ function findingsSection(all: Finding[]): {
     availability.select.value = current.availability === "all" ? "" : current.availability;
 
     const filtered = applyFilters(all, current);
+    const grouped = groups
+      .map((group) => ({
+        group,
+        members: all.filter((item) => item.issue_key === group.issue_key),
+      }))
+      .map((entry) => ({
+        group: entry.group,
+        members: applyFilters(entry.members, current),
+      }))
+      .filter((entry) => entry.members.length > 0);
     clear(body);
+    toggle.textContent = groupedView
+      ? t("results.issues.showOccurrences", { n: formatNumber(filtered.length) })
+      : t("results.issues.showIssues", { n: formatNumber(groups.length) });
     if (all.length === 0) {
       body.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
     } else if (filtered.length === 0) {
       body.appendChild(emptyState("search", t("results.emptyFiltered.title"), t("results.emptyFiltered.body")));
+    } else if (groupedView && grouped.length > 0) {
+      body.appendChild(issueGroupsPanel(grouped));
     } else {
       body.appendChild(findingsTable(filtered));
     }
     syncSelection();
-    countHint.textContent = t("results.findingsFiltered", {
-      shown: formatNumber(filtered.length),
-      total: formatNumber(all.length),
-    });
+    if (groupedView && grouped.length > 0) {
+      const pending = filtered.filter(
+        (finding) =>
+          finding.review_status === "unreviewed" ||
+          finding.review_status === "deferred",
+      ).length;
+      countHint.textContent =
+        t("results.issues.summary", {
+          groups: formatNumber(grouped.length),
+          occurrences: formatNumber(filtered.length),
+        }) +
+        (pending > 0
+          ? ` · ${t("results.issues.pending", { n: formatNumber(pending) })}`
+          : "");
+    } else {
+      countHint.textContent = t("results.findingsFiltered", {
+        shown: formatNumber(filtered.length),
+        total: formatNumber(all.length),
+      });
+    }
   };
   refresh();
 
@@ -1886,6 +2150,7 @@ function findingsSection(all: Finding[]): {
         h("h2", { text: t("results.findings") }),
         h("div", { class: "spacer" }),
         countHint,
+        groups.length > 0 ? toggle : null,
       ),
       filterBar,
       body,
@@ -1893,6 +2158,181 @@ function findingsSection(all: Finding[]): {
     refresh,
     syncSelection,
   };
+}
+
+function severityBadgeClass(severity: string): string {
+  return severity === "critical"
+    ? "sev-critical"
+    : severity === "warning"
+      ? "sev-warning"
+      : "sev-inquiry";
+}
+
+function reviewStateLabel(value: string): string {
+  if (!value || value === "mixed") return t("results.issues.mixed");
+  return vocab("reviewStatus", value);
+}
+
+function issueClassLabel(value: string): string {
+  return t(`results.issues.class.${value || "documentary"}`);
+}
+
+function issueGroupsPanel(
+  entries: Array<{ group: FindingIssueGroup; members: Finding[] }>,
+): HTMLElement {
+  const wrapper = h("div", { class: "issue-groups" });
+  for (const { group, members } of entries) {
+    const statusCounts: Record<string, number> = {};
+    for (const member of members) {
+      const status = member.review_status || "unreviewed";
+      statusCounts[status] = (statusCounts[status] ?? 0) + 1;
+    }
+    const liveReviewState =
+      Object.keys(statusCounts).length === 1
+        ? Object.keys(statusCounts)[0]
+        : "mixed";
+    const staleCount = members.filter((member) => member.machine_stale).length;
+    const body = h("div", { class: "issue-group-body" });
+    let rendered = 0;
+    let opened = false;
+    const renderMore = () => {
+      const slice = members.slice(rendered, rendered + 25);
+      if (slice.length === 0) return;
+      const table = h(
+        "table",
+        { class: "table compact issue-members" },
+        h(
+          "thead",
+          {},
+          h(
+            "tr",
+            {},
+            h("th", { text: t("results.table.id") }),
+            h("th", { text: t("results.table.source") }),
+            h("th", { text: t("results.table.target") }),
+            h("th", { text: t("results.table.status") }),
+          ),
+        ),
+        h(
+          "tbody",
+          {},
+          ...slice.map((finding) => {
+            const source =
+              sourceDrawings(finding).join("; ") ||
+              finding.evidence.source?.pdf?.rel_path ||
+              "–";
+            const target =
+              targetReferenceLabel(finding) ||
+              finding.evidence.target?.drawing_identifier ||
+              "–";
+            return h(
+              "tr",
+              {
+                dataset: { findingKey: findingKey(finding.kind, finding.finding_id) },
+                on: {
+                  click: () => openFindingInReview(finding.kind, finding.finding_id),
+                },
+                title: t("results.openInReview"),
+              },
+              h(
+                "td",
+                {},
+                h("span", { class: "cell-id", text: `#${finding.finding_id}` }),
+                finding.rule_id
+                  ? h("div", { class: "cell-sub", text: finding.rule_id })
+                  : null,
+              ),
+              h("td", {}, h("div", { class: "cell-title", text: stripPdfExtension(source) })),
+              h("td", {}, h("div", { class: "cell-sub", text: stripPdfExtension(target) })),
+              h(
+                "td",
+                {},
+                h("span", { class: "cell-sub", text: reviewStateLabel(finding.review_status) }),
+                finding.machine_stale
+                  ? h("span", {
+                      class: "badge sev-warning",
+                      title: t("results.review.staleHelp"),
+                      text: t("results.review.stale"),
+                    })
+                  : null,
+              ),
+            );
+          }),
+        ),
+      );
+      body.insertBefore(table, moreButton);
+      rendered += slice.length;
+      if (rendered >= members.length) moreButton.remove();
+      else moreButton.textContent = t("results.issues.showMore", {
+        n: formatNumber(members.length - rendered),
+      });
+    };
+    const moreButton = h("button", {
+      class: "btn ghost sm",
+      attrs: { type: "button" },
+      text: t("results.issues.showMore", { n: formatNumber(members.length) }),
+      on: { click: () => renderMore() },
+    });
+    body.appendChild(moreButton);
+    const details = h(
+      "details",
+      {
+        class: "issue-group",
+        on: {
+          toggle: () => {
+            if ((details as HTMLDetailsElement).open && !opened) {
+              opened = true;
+              renderMore();
+            }
+          },
+        },
+      },
+      h(
+        "summary",
+        {},
+        h("span", {
+          class: `badge ${severityBadgeClass(group.severity)}`,
+          text: vocab("severity", group.severity),
+        }),
+        h("span", { class: "issue-title", text: group.subject_is || group.title_is }),
+        h("span", {
+          class: "issue-meta",
+          text: t("results.issues.counts", {
+            occurrences: formatNumber(members.length),
+            drawings: formatNumber(group.affected_drawing_count),
+          }),
+        }),
+        staleCount > 0
+          ? h("span", {
+              class: "badge sev-warning",
+              title: t("results.review.staleHelp"),
+              text: t("results.issues.stale", { n: formatNumber(staleCount) }),
+            })
+          : null,
+        h("span", { class: "issue-state", text: reviewStateLabel(liveReviewState) }),
+      ),
+      h(
+        "div",
+        { class: "issue-meta-line" },
+        h("span", {
+          class: "hint",
+          text: `${issueClassLabel(group.issue_class)} · ${vocab("category", group.category)}`,
+        }),
+        group.package_context === "repeated_or_compiled_source_representation"
+          ? h("span", { class: "hint", text: t("results.issues.compiledSource") })
+          : null,
+        group.related_issues?.length
+          ? h("span", {
+              class: "hint",
+              text: t("results.issues.related", { n: formatNumber(group.related_issues.length) }),
+            })
+          : null,
+      ),
+      body,
+    );
+    wrapper.appendChild(details);
+  }
+  return wrapper;
 }
 
 function findingsTable(findings: Finding[]): HTMLElement {
@@ -2208,12 +2648,290 @@ function comparisonBadge(group: ComparisonGroup): HTMLElement {
   return h("span", { class: `badge ${cls}`, text: comparisonGroupLabel(group) });
 }
 
+/**
+ * CR32 user-centred missing-drawing workflow.
+ *
+ * A reference to a drawing outside the supplied collection is documentary
+ * completeness evidence, never an engineering defect and never proof that the
+ * reference is wrong. The engine already persists the exact per-occurrence
+ * evidence (source page, target identifier, bbox, resolution class), so this
+ * card surfaces it and offers a practical, honest next step: open the source
+ * drawing folder, add the drawing there, and re-run the normal full review.
+ *
+ * It deliberately adds no file-copy manager and no automatic retrieval: the
+ * user keeps control of which drawings enter the collection, and the existing
+ * review history is preserved by the normal re-analysis path.
+ */
+function missingDrawingsSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement | null {
+  const ordered = buildMissingDrawingRows(contract.findings);
+  if (ordered.length === 0) return null;
+  const occurrenceTotal = ordered.reduce((sum, row) => sum + row.occurrences, 0);
+  const project = selectedProject();
+  const reviewLabel = (states: string[]): string => {
+    if (states.length === 0) return vocab("reviewStatus", "unreviewed");
+    if (states.length > 1) return t("results.issues.mixed");
+    return vocab("reviewStatus", states[0]);
+  };
+
+  // One explicit local re-analysis path, shared by the ordinary reanalyse
+  // action and the add-drawing completion flow. It never silently opts into a
+  // cloud provider from a completeness action.
+  const runReanalysis = async (): Promise<void> => {
+    if (state.v2Available) {
+      await startAnalysis("heild", {
+        analysis_mode: "v2_engineering",
+        offline_full_review: true,
+        ocr: true,
+      });
+    } else {
+      await startAnalysis("grunn");
+    }
+  };
+
+  const reanalyze = project
+    ? h("button", {
+        class: "btn sm",
+        attrs: { type: "button" },
+        text: t("results.missing.reanalyze"),
+        on: {
+          click: () => {
+            void (async () => {
+              const ok = await confirmDialog({
+                title: t("results.missing.reanalyzeTitle"),
+                message: t("results.missing.reanalyzeConfirm"),
+                confirmLabel: t("results.missing.reanalyze"),
+              });
+              if (!ok) return;
+              await runReanalysis();
+            })();
+          },
+        },
+      })
+    : null;
+  // The concrete way to supply the missing sheet from inside the application.
+  // It copies the user's chosen PDFs into the project's registered source
+  // collection (never modifying the originals), then offers the ordinary full
+  // re-analysis. The add itself is the missing link CR32 only described.
+  const addDrawings = project
+    ? h("button", {
+        class: "btn sm",
+        attrs: { type: "button" },
+        text: t("results.missing.add"),
+        on: {
+          click: () => {
+            void (async () => {
+              let files: string[] = [];
+              try {
+                files = await api.choosePdfFiles();
+              } catch (err) {
+                toast(errorMessage(err), "error");
+                return;
+              }
+              if (files.length === 0) return;
+              const ok = await confirmDialog({
+                title: t("results.missing.addTitle"),
+                message: t("results.missing.addConfirm", {
+                  count: formatNumber(files.length),
+                }),
+                confirmLabel: t("results.missing.add"),
+              });
+              if (!ok) return;
+              let result;
+              try {
+                result = await api.addSourceDrawings(project.id, files);
+              } catch (err) {
+                toast(errorMessage(err), "error");
+                return;
+              }
+              if (result.refused.length > 0) {
+                toast(
+                  t("results.missing.addRefused", {
+                    count: formatNumber(result.refused.length),
+                    reason: result.refused[0].reason_is,
+                  }),
+                  "info",
+                );
+              }
+              if (result.added.length === 0) {
+                toast(
+                  t("results.missing.addNothing", {
+                    skipped: formatNumber(result.skipped_existing.length),
+                    refused: formatNumber(result.refused.length),
+                  }),
+                  "info",
+                );
+                return;
+              }
+              toast(
+                t("results.missing.added", {
+                  count: formatNumber(result.added.length),
+                  total: formatNumber(result.pdf_count),
+                }),
+                "success",
+              );
+              const rerun = await confirmDialog({
+                title: t("results.missing.reanalyzeTitle"),
+                message: t("results.missing.addedReanalyze"),
+                confirmLabel: t("results.missing.reanalyze"),
+              });
+              if (rerun) await runReanalysis();
+            })();
+          },
+        },
+      })
+    : null;
+  const openFolder = project
+    ? h("button", {
+        class: "btn ghost sm",
+        attrs: { type: "button" },
+        text: t("results.missing.openFolder"),
+        on: {
+          click: () => {
+            void api
+              .revealFolder(project.folder)
+              .catch((err) => toast(errorMessage(err), "error"));
+          },
+        },
+      })
+    : null;
+
+  const table = h(
+    "table",
+    { class: "table compact missing-drawings" },
+    h(
+      "thead",
+      {},
+      h(
+        "tr",
+        {},
+        h("th", { text: t("results.missing.target") }),
+        h("th", { text: t("results.missing.source") }),
+        h("th", { text: t("results.missing.occurrences") }),
+        h("th", { text: t("results.table.status") }),
+      ),
+    ),
+    h(
+      "tbody",
+      {},
+      ...ordered.map((row) => {
+        const sources = row.sourceDrawings;
+        return h(
+          "tr",
+          {
+            title: t("results.openInReview"),
+            dataset: {
+              findingKey: findingKey(
+                row.representativeKind,
+                row.representativeFindingId,
+              ),
+            },
+            on: {
+              click: () =>
+                openFindingInReview(
+                  row.representativeKind,
+                  row.representativeFindingId,
+                ),
+            },
+          },
+          h(
+            "td",
+            {},
+            h("div", { class: "cell-title", text: row.identifier }),
+            row.resolutionStatus
+              ? h("div", {
+                  class: "cell-sub",
+                  text: referenceStatusLabel(row.resolutionStatus),
+                })
+              : null,
+          ),
+          h(
+            "td",
+            {},
+            ...(sources.length > 0
+              ? sources.slice(0, 4).map((source) =>
+                  h("div", { class: "cell-sub", text: stripPdfExtension(source) }),
+                )
+              : [h("div", { class: "cell-sub", text: "–" })]),
+          ),
+          h("td", {}, h("span", { class: "cell-sub", text: String(row.occurrences) })),
+          h(
+            "td",
+            {},
+            h("span", {
+              class: "cell-sub",
+              text: reviewLabel(row.reviewStates),
+            }),
+          ),
+        );
+      }),
+    ),
+  );
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.missing.title") }),
+      h("div", { class: "spacer" }),
+      h("span", {
+        class: "hint",
+        text: t("results.missing.count", {
+          targets: formatNumber(ordered.length),
+          occurrences: formatNumber(occurrenceTotal),
+        }),
+      }),
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("span", { text: t("results.missing.intro") }),
+      ),
+      h("div", { class: "hint", text: t("results.missing.impact") }),
+      h("div", { class: "hint", text: t("results.missing.howTo") }),
+      table,
+      h(
+        "div",
+        { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
+        addDrawings,
+        openFolder,
+        reanalyze,
+      ),
+    ),
+  );
+}
+
 function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLElement {
   // Reset only when the selected project actually changed. The filter controls
   // are rebuilt with this section, so ordinary same-project renders keep the
   // current filter and paging state.
   syncComparisonProject();
   const data = contract.comparisons;
+  if (!data) {
+    // A legacy or partial projection may omit the comparison block entirely;
+    // render an honest empty state instead of throwing on a missing field.
+    return h(
+      "div",
+      { class: "card" },
+      h(
+        "div",
+        { class: "card-head" },
+        h("h2", { text: t("results.comparison.title") }),
+      ),
+      h(
+        "div",
+        { class: "card-body" },
+        h("div", { class: "hint", text: t("results.comparison.unavailable") }),
+      ),
+    );
+  }
   const items = data?.items ?? [];
   const pc = data?.pair_coverage;
   const groupCounts: Record<ComparisonGroup, number> = {
@@ -2517,6 +3235,110 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
         t("results.comparison.why.viewReferenceReason"),
         localizeReason(nativeCmp.view_reference_reason),
       ]);
+    }
+    if (
+      Number(nativeCmp.grid_correspondence_systems_confirmed ?? 0) > 0 ||
+      Number(nativeCmp.grid_correspondence_pairs_admitted ?? 0) > 0 ||
+      Number(nativeCmp.grid_correspondence_pairs_refused ?? 0) > 0
+    ) {
+      whyRows.push(
+        [
+          t("results.comparison.why.gridSystems"),
+          formatNumber(Number(nativeCmp.grid_correspondence_systems_confirmed ?? 0)),
+        ],
+        [
+          t("results.comparison.why.gridValueIndependentSystems"),
+          formatNumber(
+            Number(nativeCmp.grid_correspondence_value_independent_systems_confirmed ?? 0),
+          ),
+        ],
+        [
+          t("results.comparison.why.gridPairs"),
+          formatNumber(Number(nativeCmp.grid_correspondence_pairs_admitted ?? 0)),
+        ],
+        [
+          t("results.comparison.why.gridValueIndependentPairs"),
+          formatNumber(
+            Number(nativeCmp.grid_correspondence_value_independent_pairs_admitted ?? 0),
+          ),
+        ],
+        [
+          t("results.comparison.why.gridEqual"),
+          formatNumber(Number(nativeCmp.grid_correspondence_equal_comparisons ?? 0)),
+        ],
+      );
+      if (Number(nativeCmp.grid_correspondence_different_comparisons ?? 0) > 0) {
+        whyRows.push([
+          t("results.comparison.why.gridDifferent"),
+          formatNumber(Number(nativeCmp.grid_correspondence_different_comparisons ?? 0)),
+        ]);
+      }
+      if (Number(nativeCmp.grid_correspondence_pairs_refused ?? 0) > 0) {
+        whyRows.push([
+          t("results.comparison.why.gridRefused"),
+          formatNumber(Number(nativeCmp.grid_correspondence_pairs_refused ?? 0)),
+        ]);
+      }
+      if (
+        nativeCmp.grid_correspondence_reason &&
+        nativeCmp.grid_correspondence_reason !== "not_applicable"
+      ) {
+        whyRows.push([
+          t("results.comparison.why.gridReason"),
+          localizeReason(nativeCmp.grid_correspondence_reason),
+        ]);
+      }
+    }
+    if (
+      Number(nativeCmp.project_property_pairs_admitted ?? 0) > 0 ||
+      Number(nativeCmp.project_property_identity_conflicts ?? 0) > 0 ||
+      Number(nativeCmp.project_property_readings ?? 0) > 0
+    ) {
+      whyRows.push(
+        [
+          t("results.comparison.why.projectPropertyScopes"),
+          formatNumber(Number(nativeCmp.project_property_scopes ?? 0)),
+        ],
+        [
+          t("results.comparison.why.projectPropertyReadings"),
+          formatNumber(Number(nativeCmp.project_property_readings ?? 0)),
+        ],
+        [
+          t("results.comparison.why.projectPropertySubjects"),
+          formatNumber(Number(nativeCmp.project_property_subjects ?? 0)),
+        ],
+        [
+          t("results.comparison.why.projectPropertyPairs"),
+          formatNumber(Number(nativeCmp.project_property_pairs_admitted ?? 0)),
+        ],
+        [
+          t("results.comparison.why.projectPropertyEqual"),
+          formatNumber(Number(nativeCmp.project_property_equal_comparisons ?? 0)),
+        ],
+      );
+      if (Number(nativeCmp.project_property_different_comparisons ?? 0) > 0) {
+        whyRows.push([
+          t("results.comparison.why.projectPropertyDifferent"),
+          formatNumber(
+            Number(nativeCmp.project_property_different_comparisons ?? 0),
+          ),
+        ]);
+      }
+      if (Number(nativeCmp.project_property_identity_conflicts ?? 0) > 0) {
+        whyRows.push([
+          t("results.comparison.why.projectPropertyIdentityConflicts"),
+          formatNumber(Number(nativeCmp.project_property_identity_conflicts ?? 0)),
+        ]);
+      }
+      if (
+        nativeCmp.project_property_reason &&
+        nativeCmp.project_property_reason !== "not_applicable"
+      ) {
+        whyRows.push([
+          t("results.comparison.why.projectPropertyReason"),
+          localizeReason(nativeCmp.project_property_reason),
+        ]);
+      }
     }
   }
   const whyNotCompared =
@@ -2838,6 +3660,10 @@ function openComparisonDetail(item: ComparisonRecord): void {
     pairSource?.revision && pairTarget?.revision
       ? `${pairSource.revision} → ${pairTarget.revision}`
       : null;
+  const revisionRefusalReason =
+    typeof item.revision_pair_refusal?.reason === "string"
+      ? item.revision_pair_refusal.reason
+      : null;
   const rawElement =
     [item.element_identifier, item.property_name ? propertyLabel(item.property_name) : ""]
       .filter(Boolean)
@@ -2912,6 +3738,14 @@ function openComparisonDetail(item: ComparisonRecord): void {
           h("span", { text: t("results.comparison.staleNote") }),
         )
       : null,
+    revisionRefusalReason === "cross_drawing_subject_local_reference_unproven"
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", { text: t("results.comparison.subjectLocalRefusalNote") }),
+        )
+      : null,
     comparisonAiSupported(item)
       ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.comparison.aiNote") }))
       : null,
@@ -2981,6 +3815,9 @@ function openComparisonDetail(item: ComparisonRecord): void {
           h("div", { class: "kv" }, h("span", { text: "skill_id" }), h("b", { text: item.skill_id || "–" })),
           h("div", { class: "kv" }, h("span", { text: "skill_version" }), h("b", { text: item.skill_version || "–" })),
           h("div", { class: "kv" }, h("span", { text: "reason" }), h("b", { text: item.reason || "–" })),
+          revisionRefusalReason
+            ? h("div", { class: "kv" }, h("span", { text: "revision_pair_refusal" }), h("b", { text: revisionRefusalReason }))
+            : null,
         ),
       ),
     ),

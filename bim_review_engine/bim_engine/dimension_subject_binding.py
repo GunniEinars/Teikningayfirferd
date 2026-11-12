@@ -60,12 +60,19 @@ from .source_pointer import (
 )
 
 #: 1.3.0 adds GENERALIZATION-4F source-pointer localization and the explicit
-#: region/assembly stage-F outcome.
-SUBJECT_BINDING_VERSION = "1.3.0"
+#: region/assembly stage-F outcome. 1.4.0 adds the ADAPTIVE ENGINE-2A
+#: measurement-subject representation: a stage-D span may additionally carry a
+#: value-independent non-rectangular engineering subject (a native grid-axis
+#: pair). 1.5.0 adds the CONSTRUCTION REVIEW-17 native feature-line span subject
+#: (a value-independent *geometric* subject, never a building-element identity).
+#: It never writes a comparison.
+SUBJECT_BINDING_VERSION = "1.5.0"
 #: Evidence-stage schema version. 1.2.0 added the explicit printed-callout view
 #: relationship and the component-instance key; 1.3.0 adds the source-pointer
-#: localization and the region/assembly outcome. A-D never imply E/F.
-EVIDENCE_STAGE_VERSION = "1.3.0"
+#: localization and the region/assembly outcome; 1.4.0 adds the additive
+#: ``measurement_subject`` payload; 1.5.0 adds the ``feature_span`` class. A-D
+#: never imply E/F.
+EVIDENCE_STAGE_VERSION = "1.5.0"
 
 #: Points-to-millimetres conversion for a printed 1:N drawing scale.
 MM_PER_PT_PER_SCALE = 25.4 / 72.0
@@ -97,6 +104,27 @@ SUBJECT_CATEGORY_MEMBER_PROFILE = "member_profile_transverse_extent"
 SUBJECT_CATEGORY_VIEW_OVERALL = "view_overall_extent"
 SUBJECT_CATEGORY_NOTE_BOUND = "note_bound_local_type"
 SUBJECT_CATEGORY_LEADER_COMPONENT = "leader_bound_component_extent"
+#: ADAPTIVE ENGINE-2A: the engineering subject is the distance between two
+#: identified native grid axes. The identity is the canonical axis pair, not the
+#: printed value, and it is page-scoped until a cross-page grid identity exists.
+SUBJECT_CATEGORY_GRID_AXIS_SPAN = "grid_axis_span"
+PROPERTY_GRID_SPAN_LENGTH = "grid_span_length"
+IDENTITY_SCOPE_PAGE_GRID_AXIS_PAIR = "page_grid_axis_pair"
+#: CONSTRUCTION REVIEW-17: the subject is the distance between two independently
+#: reconstructed native feature lines at the measured boundaries. It is a
+#: *geometric* subject, not a building-element identity: no wall/opening/duct
+#: label is invented. The identity contains the two boundary coordinates and the
+#: reconstructed feature extents, never the printed value.
+SUBJECT_CATEGORY_FEATURE_SPAN = "feature_span"
+PROPERTY_FEATURE_SPACING = "feature_to_feature_spacing"
+IDENTITY_SCOPE_PAGE_FEATURE_PAIR = "page_feature_pair"
+
+#: Subject classes this module knows how to describe at stage E. An unknown class
+#: stays documentary evidence and never becomes an engineering property by
+#: accident.
+MEASUREMENT_SUBJECT_CATEGORIES = frozenset(
+    {SUBJECT_CATEGORY_GRID_AXIS_SPAN, SUBJECT_CATEGORY_FEATURE_SPAN}
+)
 
 SEMANTIC_WITHHELD = "withheld"
 SEMANTIC_QUALIFIED = "qualified"
@@ -138,6 +166,51 @@ REASON_CROSS_VIEW = (
 )
 REASON_COMPARISON = (
     "comparison admission remains owned by the native dimension comparison pass"
+)
+REASON_GRID_CROSS_PAGE = (
+    "the grid-axis subject is page-scoped. Cross-page grid-system identity is "
+    "not established by this slice; the native grid-axis classifier and the "
+    "cross-page grid correspondence remain read-only evidence. A shared axis "
+    "label or an equal printed value is never treated as the same grid axis"
+)
+REASON_GRID_COMPARISON = (
+    "a qualified grid-axis span is subject evidence, not a comparison. The "
+    "existing comparison contracts cannot consume it safely without an "
+    "independently admitted cross-page grid-system correspondence and a "
+    "comparison-partner authority; none is established here"
+)
+REASON_GRID_COMPETING_SUBJECT = (
+    "a native grid-axis span was classified for this annotation, but an existing "
+    "value-independent element subject already owns the annotation. The two "
+    "subject classes describe different engineering properties, so the grid "
+    "identity is preserved as competing evidence rather than promoting both"
+)
+REASON_GRID_STAGE_D = (
+    "the grid-axis classification is affirmative, but the measured geometric "
+    "span (stage D) is not qualified; the subject is withheld rather than "
+    "borrowing a measurement it did not establish"
+)
+REASON_FEATURE_CROSS_PAGE = (
+    "the feature-span subject is page-scoped. A second drawing's feature line at "
+    "the same coordinate or with the same printed value is never the same "
+    "feature; no cross-page feature correspondence is established by this slice"
+)
+REASON_FEATURE_COMPARISON = (
+    "a qualified native feature-span subject is evidence, not a comparison. The "
+    "subject class deliberately does not assert a building-element identity, and "
+    "no validated cross-view/cross-page feature correspondence or "
+    "comparison-partner authority exists"
+)
+REASON_FEATURE_COMPETING_SUBJECT = (
+    "a native feature-span subject was reconstructed for this annotation, but an "
+    "existing value-independent element subject already owns the annotation. The "
+    "feature identity is preserved as competing evidence rather than promoting "
+    "both"
+)
+REASON_FEATURE_STAGE_D = (
+    "the native feature lines were reconstructed, but the measured geometric span "
+    "(stage D) is not qualified; the subject is withheld rather than borrowing a "
+    "measurement it did not establish"
 )
 
 
@@ -386,6 +459,72 @@ def _semantic_subject(
                 ),
             }
     return None
+
+
+def _measurement_semantic_subject(
+    measurement_subject: Mapping[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Project an admitted generalized measurement subject onto stage E.
+
+    The subject class is explicit. This function deliberately accepts only the
+    subject classes this module knows how to describe at stage E; an unknown
+    class stays evidence and never becomes an engineering property by accident.
+    """
+
+    if not isinstance(measurement_subject, Mapping):
+        return None
+    if str(measurement_subject.get("admission") or "") != ADMISSION_ADMITTED:
+        return None
+    if not bool(measurement_subject.get("value_independent")):
+        return None
+    subject_class = str(measurement_subject.get("subject_class") or "")
+    if subject_class not in MEASUREMENT_SUBJECT_CATEGORIES:
+        return None
+    identifier = str(measurement_subject.get("identifier") or "").strip()
+    prop = str(measurement_subject.get("property") or "").strip()
+    identity_key = str(measurement_subject.get("identity_key") or "").strip()
+    if not identifier or not prop or not identity_key:
+        return None
+    is_feature = subject_class == SUBJECT_CATEGORY_FEATURE_SPAN
+    return {
+        "category": subject_class,
+        "identifier": identifier,
+        "type_label": str(
+            measurement_subject.get("type_label") or identifier
+        ).strip(),
+        "property": prop,
+        "direction": measurement_subject.get("direction"),
+        "identity_scope": str(
+            measurement_subject.get("identity_scope")
+            or (
+                IDENTITY_SCOPE_PAGE_FEATURE_PAIR
+                if is_feature
+                else IDENTITY_SCOPE_PAGE_GRID_AXIS_PAIR
+            )
+        ),
+        "source": str(
+            measurement_subject.get("source")
+            or (
+                "native_feature_line_reconstruction"
+                if is_feature
+                else "native_grid_axis_classification"
+            )
+        ),
+        "element_type": None,
+        "value_independent": True,
+        "identity_key": identity_key,
+        "subject_class": subject_class,
+        "measurement_subject_version": measurement_subject.get(
+            "measurement_subject_version"
+        ),
+        "scope": measurement_subject.get("scope"),
+        "cross_page_identity": measurement_subject.get("cross_page_identity"),
+        "authority": measurement_subject.get("authority"),
+        "comparison_admitted": False,
+        "comparison_authority": (
+            REASON_FEATURE_COMPARISON if is_feature else REASON_GRID_COMPARISON
+        ),
+    }
 
 
 def _competing_spans(
@@ -748,10 +887,13 @@ def build_subject_evidence(
     page_rotation: int | None,
     evidence_origin: str | None = "native",
     leader_component_refusal: Mapping[str, Any] | None = None,
+    measurement_subject: Mapping[str, Any] | None = None,
+    geometry_first_qualified: bool = False,
 ) -> dict[str, Any]:
     """Build the persisted geometric-subject evidence for one annotation."""
 
     evidence_origin_value = str(evidence_origin or "native")
+    geometry_first_value = bool(geometry_first_qualified)
 
     termination = termination if isinstance(termination, Mapping) else {}
     ends = tuple(termination.get("ends") or ())
@@ -861,10 +1003,13 @@ def build_subject_evidence(
     qualified_d = bool(
         qualified_c
         and evidence_origin_value == "native"
-        and str(status or "") == "supported"
+        and (
+            str(status or "") == "supported"
+            or geometry_first_value
+        )
         and len(anchors) == 2
         and termination_anchors_bound
-        and scale_agrees
+        and (scale_agrees or geometry_first_value)
         and denominator is not None
         and denominator in {int(value) for value in applicable_scales or ()}
         and not competing
@@ -884,6 +1029,11 @@ def build_subject_evidence(
             "the termination-bounded drawn span agrees with the assigned "
             "view-local printed scale; the span is recorded in points and "
             "millimetres"
+            if scale_agrees
+            else "the termination-bounded extent is independently fixed by "
+            "text-layout/vector geometry; the printed value contradicts it at "
+            "the declared scale, so the span is recorded without treating the "
+            "number as the measurement"
         )
     elif competing:
         stage_d_reason = REASON_COMPETING_SPANS
@@ -908,18 +1058,51 @@ def build_subject_evidence(
         "scale_denominator": denominator,
         "scale_error": _round(scale_error, 6),
         "scale_agrees": scale_agrees,
+        "printed_value_corroborated": bool(scale_agrees and not geometry_first_value),
+        "geometry_first_qualified": geometry_first_value,
         "termination_anchors_bound": termination_anchors_bound,
         "boundary_basis": termination.get("boundary_basis"),
         "reason": stage_d_reason,
     }
 
-    semantic = _semantic_subject(
+    explicit_semantic = _semantic_subject(
         mark_association,
         property_name=property_name,
         element_type=element_type,
         identity_scope=identity_scope,
         note_binding=note_binding,
     )
+    measurement_semantic = _measurement_semantic_subject(measurement_subject)
+    subject_class = str(
+        (measurement_subject or {}).get("subject_class") or ""
+    )
+    is_feature_subject = subject_class == SUBJECT_CATEGORY_FEATURE_SPAN
+    semantic = explicit_semantic
+    selected_measurement: dict[str, Any] | None = None
+    competing_measurements: list[dict[str, Any]] = []
+    if measurement_semantic is not None:
+        candidate = dict(measurement_subject or {})
+        if not qualified_d:
+            candidate["admission"] = "withheld"
+            candidate["admission_reason"] = (
+                REASON_FEATURE_STAGE_D if is_feature_subject else REASON_GRID_STAGE_D
+            )
+            selected_measurement = candidate
+        elif explicit_semantic is not None:
+            candidate["admission"] = "withheld_competing_explicit_subject"
+            candidate["admission_reason"] = (
+                REASON_FEATURE_COMPETING_SUBJECT
+                if is_feature_subject
+                else REASON_GRID_COMPETING_SUBJECT
+            )
+            competing_measurements.append(candidate)
+        else:
+            semantic = measurement_semantic
+            selected_measurement = candidate
+    elif isinstance(measurement_subject, Mapping):
+        # A refused or withheld classification is preserved as explicit evidence.
+        selected_measurement = dict(measurement_subject)
+
     semantic_withheld_reason = None
     if semantic is None:
         semantic_withheld_reason = REASON_GENERIC_SUBJECT
@@ -934,6 +1117,30 @@ def build_subject_evidence(
         and semantic is not None
         and bool(semantic.get("value_independent"))
     )
+    if qualified_e and semantic is not None and (
+        str(semantic.get("category") or "") == SUBJECT_CATEGORY_GRID_AXIS_SPAN
+    ):
+        stage_e_reason = (
+            "a native grid-axis classification binds this measured span to a "
+            "value-independent grid-axis pair identity; the printed value is "
+            "documentary and did not select or rank the subject"
+        )
+    elif qualified_e and semantic is not None and (
+        str(semantic.get("category") or "") == SUBJECT_CATEGORY_FEATURE_SPAN
+    ):
+        stage_e_reason = (
+            "both measured boundaries coincide with independently reconstructed "
+            "native feature lines; the subject is the value-independent geometric "
+            "spacing between those lines. No building-element class is asserted "
+            "and the printed value did not select the feature lines"
+        )
+    else:
+        stage_e_reason = (
+            "an explicit existing subject rule binds this measured span to a "
+            "value-independent identifier/property identity"
+            if qualified_e
+            else semantic_withheld_reason
+        )
     stages["E_engineering_property_subject_qualified"] = {
         "stage": STAGE_E,
         "qualified": qualified_e,
@@ -941,12 +1148,7 @@ def build_subject_evidence(
             semantic.get("category") if semantic else SUBJECT_CATEGORY_GENERIC
         ),
         "semantic_status": SEMANTIC_QUALIFIED if qualified_e else SEMANTIC_WITHHELD,
-        "reason": (
-            "an explicit existing subject rule binds this measured span to a "
-            "value-independent identifier/property identity"
-            if qualified_e
-            else semantic_withheld_reason
-        ),
+        "reason": stage_e_reason,
     }
 
     stages["F_cross_view_subject_correspondence_qualified"] = {
@@ -1043,7 +1245,51 @@ def build_subject_evidence(
     # validated view/section relationship or a second value-independent
     # same-component subject. A matching printed label or an equal value is
     # never correspondence.
-    if qualified_e and semantic is not None:
+    if (
+        qualified_e
+        and semantic is not None
+        and str(semantic.get("category") or "") == SUBJECT_CATEGORY_GRID_AXIS_SPAN
+    ):
+        cross_view_correspondence = {
+            "stage": STAGE_F,
+            "status": "withheld_grid_axis_cross_page_identity_not_established",
+            "subject_class": SUBJECT_CATEGORY_GRID_AXIS_SPAN,
+            "subject_identity_key": semantic.get("identity_key"),
+            "observation_view_key": view_key,
+            "page_uid": page_uid,
+            "correspondence_admitted": False,
+            "comparison_admitted": False,
+            "required_evidence": [
+                "an independently admitted cross-page grid-system correspondence "
+                "covering both mounted axes",
+                "and an accepted comparison-partner authority for the same "
+                "canonical axis pair and orientation",
+            ],
+            "reason": REASON_GRID_CROSS_PAGE,
+        }
+    elif (
+        qualified_e
+        and semantic is not None
+        and str(semantic.get("category") or "") == SUBJECT_CATEGORY_FEATURE_SPAN
+    ):
+        cross_view_correspondence = {
+            "stage": STAGE_F,
+            "status": "withheld_feature_span_cross_page_identity_not_established",
+            "subject_class": SUBJECT_CATEGORY_FEATURE_SPAN,
+            "subject_identity_key": semantic.get("identity_key"),
+            "observation_view_key": view_key,
+            "page_uid": page_uid,
+            "correspondence_admitted": False,
+            "comparison_admitted": False,
+            "required_evidence": [
+                "an independently validated view/section correspondence between "
+                "the two observations",
+                "and a comparison-partner authority for the same feature pair and "
+                "property",
+            ],
+            "reason": REASON_FEATURE_CROSS_PAGE,
+        }
+    elif qualified_e and semantic is not None:
         cross_view_correspondence = {
             "stage": STAGE_F,
             "status": "withheld_no_validated_view_relationship",
@@ -1128,6 +1374,8 @@ def build_subject_evidence(
             "association": dict(association) if isinstance(association, Mapping) else None,
         },
         "semantic_subject": semantic,
+        "measurement_subject": selected_measurement,
+        "competing_measurement_subjects": competing_measurements,
         "competing_geometric_spans": competing,
         "competing_semantic_subjects": competing_semantic,
         "admission": admission,
@@ -1160,9 +1408,22 @@ __all__ = [
     "SUBJECT_CATEGORY_MEMBER_PROFILE",
     "SUBJECT_CATEGORY_VIEW_OVERALL",
     "SUBJECT_CATEGORY_NOTE_BOUND",
+    "SUBJECT_CATEGORY_GRID_AXIS_SPAN",
+    "SUBJECT_CATEGORY_FEATURE_SPAN",
+    "PROPERTY_GRID_SPAN_LENGTH",
+    "PROPERTY_FEATURE_SPACING",
+    "IDENTITY_SCOPE_PAGE_GRID_AXIS_PAIR",
+    "IDENTITY_SCOPE_PAGE_FEATURE_PAIR",
+    "MEASUREMENT_SUBJECT_CATEGORIES",
+    "REASON_FEATURE_CROSS_PAGE",
+    "REASON_FEATURE_COMPARISON",
+    "REASON_FEATURE_COMPETING_SUBJECT",
+    "REASON_FEATURE_STAGE_D",
     "ADMISSION_ADMITTED",
     "ADMISSION_REFUSED",
     "REASON_COMPETING_SPANS",
+    "REASON_GRID_CROSS_PAGE",
+    "REASON_GRID_COMPARISON",
     "build_subject_evidence",
     "termination_anchor",
     "extension_far_point",

@@ -178,3 +178,87 @@ def test_coverage_upsert(tmp_path):
     store.set_coverage("vis-1", "run-x", "page", "p2", "not_covered")
     assert store.coverage_counts("vis-1") == {"covered": 1, "not_covered": 1}
     db.close()
+
+def _cmp(outcome="equal_comparable"):
+    return SimpleNamespace(
+        outcome=outcome,
+        confidence="high",
+        explanation_is="test",
+        source_value=190.0,
+        target_value=190.0,
+        limitations_is="",
+    )
+
+
+def test_v1_native_comparison_is_generation_scoped_but_replay_dedupes(tmp_path):
+    """A re-index supersedes the old comparison run; the re-admitted V1 claim
+    must be current under the new run, while a replay inside one run stays one
+    row and V2/provider cross-run dedupe is unchanged."""
+    db = _db(tmp_path)
+    store = VisualStore(db)
+    _create_run(store, vrid="vis-old", phase="v1_native_dimension_comparison")
+    _create_run(store, vrid="vis-new", phase="v1_native_dimension_comparison")
+    deterministic = {"comparison_key": "claim-1", "scope": "cross_page_grid_system"}
+
+    first_id, inserted, run = store.record_comparison_once(
+        "vis-old", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="v1_native_dimension_consistency",
+        deterministic=deterministic,
+    )
+    assert inserted is True and run == "vis-old"
+
+    replay_id, replay_inserted, replay_run = store.record_comparison_once(
+        "vis-old", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="v1_native_dimension_consistency",
+        deterministic=deterministic,
+    )
+    assert replay_inserted is False and replay_id == first_id and replay_run == "vis-old"
+
+    new_id, new_inserted, new_run = store.record_comparison_once(
+        "vis-new", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="v1_native_dimension_consistency",
+        deterministic=deterministic,
+    )
+    assert new_inserted is True and new_run == "vis-new" and new_id != first_id
+    rows = db.conn.execute(
+        "SELECT visual_run_id FROM visual_comparisons "
+        "WHERE run_id = 'run-x' AND comparison_kind = 'v1_native_dimension_consistency' "
+        "ORDER BY comparison_id"
+    ).fetchall()
+    assert [str(r[0]) for r in rows] == ["vis-old", "vis-new"]
+
+    # A replay in the NEW run must dedupe against the newest row, not insert
+    # again because the oldest identical claim lives in the old run.
+    same_id, same_inserted, same_run = store.record_comparison_once(
+        "vis-new", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="v1_native_dimension_consistency",
+        deterministic=deterministic,
+    )
+    assert same_inserted is False and same_id == new_id and same_run == "vis-new"
+
+    # V2/provider rows keep cross-run dedupe: a replay under another run does
+    # not append a second row.
+    v2_det = {"comparison_key": "v2-claim"}
+    v2_first, v2_inserted, _ = store.record_comparison_once(
+        "vis-old", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="cross_drawing", deterministic=v2_det,
+    )
+    assert v2_inserted is True
+    v2_again, v2_again_inserted, v2_again_run = store.record_comparison_once(
+        "vis-new", "run-x",
+        source_page_uid="p1", target_page_uid="p2", relationship_edge_id=None,
+        both_sides_examined=True, cmp=_cmp(), observation_id=None,
+        comparison_kind="cross_drawing", deterministic=v2_det,
+    )
+    assert v2_again_inserted is False and v2_again == v2_first and v2_again_run == "vis-old"
+    db.close()

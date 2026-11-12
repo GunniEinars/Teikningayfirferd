@@ -119,10 +119,18 @@ def test_scene_matches_its_evidenced_role_ground_truth(tmp_path, scene):
 
 
 def test_versions_record_the_core_q3_rule_set():
-    # GENERALIZATION-4F advanced the annotation evidence layer and re-queued
-    # indexes (2.14.0 / 2.9.10); the CORE-Q3 view-label rule is unchanged.
-    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
-    assert INDEX_RULE_VERSION == "2.9.10"
+    # GENERALIZATION-4F advanced the annotation evidence layer; the CORE-Q3
+    # view-label rule is unchanged. CONSTRUCTION REVIEW-4 re-queued indexes for
+    # native body-text references (2.9.12); annotation geometry is unchanged.
+    # CONSTRUCTION REVIEW-18 advances both (2.19.0 / 2.9.16) with independent
+    # candidate-selection evidence; the view-label rule is unchanged.
+    # CONSTRUCTION REVIEW-19 advances both (2.20.0 / 2.9.17) with the additive
+    # geometry-first correspondence record; the view-label rule is unchanged.
+    # CONSTRUCTION REVIEW-21 advances both (2.21.0 / 2.9.18) only so a scale
+    # label with an explicit printed cue is recognised; the view-label rule is
+    # unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
+    assert INDEX_RULE_VERSION == "2.9.19"
 
 
 # ---------------------------------------------------------------------------

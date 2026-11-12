@@ -181,9 +181,17 @@ def test_v2_materialization_then_v1_preserves_producer_evidence_and_review(tmp_p
         finding["origin"] == "native_dimension_comparison"
         for finding in contract["findings"]
     )
-    # One logical comparison per evidence pair, with both producers preserved.
-    assert contract["comparisons"]["count"] == 2
-    for item in contract["comparisons"]["items"]:
+    # One logical type-level comparison per evidence pair, with both
+    # producers preserved. CONSTRUCTION REVIEW-3 may add a separate
+    # project-property comparison in the same run; it is not part of this
+    # V1/V2 dimension claim.
+    type_level = [
+        item
+        for item in contract["comparisons"]["items"]
+        if item.get("scope") == "type_level"
+    ]
+    assert len(type_level) == 2
+    for item in type_level:
         assert set(item["provenance_kinds"]) == {
             "v1_native_dimension_consistency",
             "v2_dimension_consistency",
@@ -503,8 +511,19 @@ def test_inapplicable_pairs_do_not_downgrade_completed_coverage(tmp_path):
     native = contract["coverage"]["native_dimension_comparison"]
     assert native["pairs_refused"] == 0
     assert native["engineering_complete"] is True
-    assert outcome.analysis_coverage["overall_status"] == (
-        "analyzed_with_no_reportable_findings"
+    # CR29 reconciliation: the pre-CR26 expectation asserted the *overall* status
+    # as clean. The current authoritative coverage contract (CR26/CR28) truthfully
+    # reports this fixture as partially analyzed because it also has supported
+    # but unevaluated rule families (R-C1/R-G1) and no discipline-specific check.
+    # The invariant this test protects is the native comparison, which is still
+    # complete and was not downgraded by the inapplicable pairs. Assert the
+    # explicit limitation rather than silently accepting a partial status.
+    coverage = outcome.analysis_coverage
+    assert coverage["engineering_rules"] == "complete"
+    assert coverage["overall_status"] == "partially_analyzed"
+    assert any(
+        "R-C1/R-G1" in str(text) or "not evaluated" in str(text).lower()
+        for text in coverage.get("limitations", [])
     )
     db.conn.close()
 

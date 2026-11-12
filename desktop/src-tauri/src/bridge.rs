@@ -262,8 +262,9 @@ impl Bridge {
             })?;
         // Track the child in the process-wide crash-cleanup job: if this desktop
         // process terminates unexpectedly, the job handle closes and the child is
-        // terminated rather than left orphaned.
-        job_object::assign_child(&child);
+        // terminated rather than left orphaned. A child that exited immediately
+        // is reported truthfully instead of as a failed assignment.
+        job_object::assign_child(&mut child);
 
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
@@ -341,14 +342,14 @@ impl Bridge {
 
     /// Spawn a bridge command without waiting (used by the analysis job runner).
     pub fn spawn(&self, args: &[&str]) -> AppResult<Child> {
-        let child = self
+        let mut child = self
             .base_command()
             .args(args)
             .spawn()
             .map_err(|e| AppError::Message(format!("gat ekki ræst Python-brúna ({e})")))?;
         // Assign immediately, before the engine can spawn any descendant, so the
         // whole process tree is covered by the crash-cleanup job.
-        job_object::assign_child(&child);
+        job_object::assign_child(&mut child);
         Ok(child)
     }
 }

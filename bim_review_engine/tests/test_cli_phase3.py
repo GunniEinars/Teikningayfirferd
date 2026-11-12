@@ -12,6 +12,11 @@ from tests._seed import callout_spans, seed_run, title_block_spans
 A41 = "77031-TC-902-20000-1-00-A41"
 ZZ1 = "77031-TC-902-20000-3-ZZ-001"
 ZZ2 = "77031-TC-902-20000-3-ZZ-002"
+# CR31 changed R-B1 so an unrecognised marker kind is insufficient evidence and
+# produces no finding. The CLI fixture therefore keeps a resolvable-callout rule
+# that is still emitted: a callout to a drawing that is absent from the supplied
+# collection is documentary completeness (R-D1), not an R-B1 warning.
+ZZ3 = "77031-TC-902-20000-3-ZZ-003"
 
 
 def _page(rel, number, extra=None):
@@ -25,7 +30,9 @@ def _seed(tmp_path):
     db.init_schema()
     run_id, _ = seed_run(db, [
         _page("src.pdf", A41,
-              callout_spans(ZZ1, "1") + callout_spans(ZZ2, "1", marker_x=300, marker_y=800, block_no=3)),
+              callout_spans(ZZ1, "1")
+              + callout_spans(ZZ2, "1", marker_x=300, marker_y=800, block_no=3)
+              + callout_spans(ZZ3, "1", marker_x=500, marker_y=700, block_no=4)),
         _page("z1.pdf", ZZ1),
         _page("z2.pdf", ZZ2),
     ], run_id="run-cli3", source_root="C:/cli")
@@ -58,7 +65,9 @@ def test_cli_detect_findings_finding_coverage_export(tmp_path, capsys):
     assert main(["--data-dir", dd, "findings", "--run-id", run_id]) == 0
     findings_out = capsys.readouterr().out
     assert "finding(s):" in findings_out
-    assert "R-B1" in findings_out
+    # Unknown-marker R-B1 is intentionally not emitted since CR31; the absent
+    # callout target still produces the documentary R-D1 finding.
+    assert "R-D1" in findings_out
 
     # grab a finding id
     report = json.loads((data_dir / "reports" / f"{run_id}_finding_candidates.json").read_text(encoding="utf-8"))

@@ -223,7 +223,7 @@ formal certification.
 
 The **upgrade test** surfaced a genuine defect: the version-bump step in `build_release.ps1`
 read `tauri.conf.json` through PowerShell 5.1's ANSI default, corrupting the UTF-8 product name
-`Teikningayfirferð` → `TeikningayfirferÃ°`. The resulting 0.5.1 installer registered as a
+`Teikningayfirferð` → `Teikningayfirferð`. The resulting 0.5.1 installer registered as a
 *different* product and would not upgrade the existing install (duplicate ARP entry + shortcut).
 Fix: read/write the config files explicitly as UTF-8. The mis-encoded installation was removed
 and the upgrade re-proven. This is exactly the class of failure the mission's real-upgrade

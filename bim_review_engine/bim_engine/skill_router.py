@@ -279,6 +279,9 @@ class SkillRouter:
         *,
         max_pairs: int | None = None,
         require_subject_gate: bool = False,
+        additional_pair_subjects: (
+            Mapping[frozenset[str], frozenset[tuple[str, str, str]]] | None
+        ) = None,
     ) -> list[SkillDecision]:
         """Targeted cross-drawing decisions for each candidate page pair.
 
@@ -286,14 +289,25 @@ class SkillRouter:
         established from stored evidence, and only when both endpoints' page
         decisions already selected the skill. No pair is added speculatively.
 
+        ``additional_pair_subjects`` admits an independently derived, bounded
+        pair set (currently the shared section/detail sibling relation) **together
+        with the exact value-independent subject slots that pair may compare**.
+        The subject filter is mandatory: the pair relation alone never widens a
+        comparison to every note the two pages happen to share.
+
         No valid pair is dropped by an arbitrary cap: by default the full
         evidence-bounded candidate set is scheduled. ``max_pairs`` exists only so
         a caller can deliberately bound a pathological graph, and it is never
         applied implicitly (the candidate set is already bounded by the stored
         relationship edges, so iterating it costs no extra memory).
         """
-        if graph is None:
+        if graph is None and not additional_pair_subjects:
             return []
+        extra_pair_subjects = {
+            frozenset(pair): frozenset(subjects)
+            for pair, subjects in (additional_pair_subjects or {}).items()
+            if len(pair) == 2 and subjects
+        }
         page_selected: dict[str, set[str]] = {}
         subjects_by_page: dict[str, frozenset[tuple[str, str, str]]] = {}
         for ctx in contexts_by_page.values():
@@ -305,18 +319,26 @@ class SkillRouter:
                 )
         out: list[SkillDecision] = []
         pair_relationships: dict[frozenset[str], list[Any]] = {}
-        for rel in getattr(graph, "relationships", ()) or ():
+        for rel in (getattr(graph, "relationships", ()) if graph is not None else ()):
             if not getattr(rel, "is_resolved", False):
                 continue
             src = getattr(rel, "source_page_uid", None)
             dst = getattr(rel, "target_page_uid", None)
             if src and dst:
                 pair_relationships.setdefault(frozenset((src, dst)), []).append(rel)
-        pairs = graph.candidate_pairs()
+        candidates: set[tuple[str, str]] = set()
+        if graph is not None:
+            candidates.update(tuple(pair) for pair in graph.candidate_pairs())
+        candidates.update(
+            tuple(sorted(pair)) for pair in extra_pair_subjects
+        )
+        pairs = tuple(sorted(candidates))
         for a, b in (pairs if max_pairs is None else pairs[:max_pairs]):
             if not a or not b:
                 continue
-            pair_rels = pair_relationships.get(frozenset((a, b)), [])
+            pair_key = frozenset((a, b))
+            admitted_subjects = extra_pair_subjects.get(pair_key)
+            pair_rels = pair_relationships.get(pair_key, [])
             shared_marks = {
                 str((rel.evidence or {}).get("element_mark"))
                 for rel in pair_rels
@@ -332,21 +354,21 @@ class SkillRouter:
                 getattr(rel, "edge_type", None) != EDGE_SHARED_ELEMENT_MARK
                 for rel in pair_rels
             )
-            allowed_subjects = (
-                frozenset(
-                    norm_identifier(
-                        str(
-                            (rel.evidence or {}).get("subject_identifier")
-                            or f"COLUMN TYPE {(rel.evidence or {}).get('element_mark')}"
-                        )
+            allowed_subject_ids = {
+                norm_identifier(
+                    str(
+                        (rel.evidence or {}).get("subject_identifier")
+                        or f"COLUMN TYPE {(rel.evidence or {}).get('element_mark')}"
                     )
-                    for rel in pair_rels
-                    if getattr(rel, "edge_type", None) == EDGE_SHARED_ELEMENT_MARK
-                    and (rel.evidence or {}).get("element_mark")
                 )
-                if only_mark_relationship
-                else frozenset()
-            )
+                for rel in pair_rels
+                if getattr(rel, "edge_type", None) == EDGE_SHARED_ELEMENT_MARK
+                and (rel.evidence or {}).get("element_mark")
+            } if only_mark_relationship else set()
+            if admitted_subjects:
+                # Exact, value-independent subject slots the independently derived
+                # pair is allowed to compare.
+                allowed_subject_ids |= {subject[0] for subject in admitted_subjects}
             for skill in self.registry.skills():
                 if not getattr(skill, "relationship_scope", False):
                     # Only skills that declare relationship-scope applicability
@@ -367,9 +389,13 @@ class SkillRouter:
                     if a not in subjects_by_page or b not in subjects_by_page:
                         continue
                     shared_subjects = subjects_by_page[a] & subjects_by_page[b]
-                    if allowed_subjects:
+                    if admitted_subjects is not None:
+                        # Only the exact admitted shared-section subject slots.
+                        shared_subjects = shared_subjects & admitted_subjects
+                    if allowed_subject_ids:
                         shared_subjects = frozenset(
-                            s for s in shared_subjects if s[0] in allowed_subjects
+                            s for s in shared_subjects
+                            if s[0] in allowed_subject_ids
                         )
                     if not shared_subjects:
                         continue
@@ -382,6 +408,13 @@ class SkillRouter:
                     "both drawings are related by a stored relationship and carry "
                     "comparable evidence; schedule a targeted cross-drawing comparison"
                 )
+                if admitted_subjects:
+                    reason = (
+                        "both drawings are sibling parts of one plan that call out "
+                        "the same section/detail sheet and carry the same admitted "
+                        "printed-mark subject; schedule a targeted type-level "
+                        "comparison"
+                    )
                 if shared_subjects:
                     reason += (
                         f" of {len(shared_subjects)} shared element/property slot(s)"
@@ -401,11 +434,12 @@ class SkillRouter:
                             "skillroute", run_id, skill.skill_id, skill.skill_version,
                             ROUTE_SCOPE_RELATIONSHIP, a, b, digest,
                         ),
-                        subject_filter=tuple(sorted(allowed_subjects)),
+                        subject_filter=tuple(sorted(allowed_subject_ids)),
                     )
                 )
         out.sort(key=lambda d: (d.page_uid or "", d.target_page_uid or "", d.skill_id))
         return out
+
 
     def route(
         self,
@@ -414,6 +448,9 @@ class SkillRouter:
         *,
         graph: Any = None,
         require_subject_gate: bool = False,
+        additional_pair_subjects: (
+            Mapping[frozenset[str], frozenset[tuple[str, str, str]]] | None
+        ) = None,
     ) -> RoutingPlan:
         """Build the full routing plan for a run (pure, deterministic).
 
@@ -442,6 +479,7 @@ class SkillRouter:
             self._relationship_decisions(
                 run_id, contexts_by_page, graph,
                 require_subject_gate=require_subject_gate,
+                additional_pair_subjects=additional_pair_subjects,
             )
         )
         decisions.sort(

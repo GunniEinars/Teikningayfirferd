@@ -1,4 +1,4 @@
-﻿# Teikningayfirferð (Drawing Review)
+# Teikningayfirferð (Drawing Review)
 
 Teikningayfirferð is a Windows desktop application for **engineering drawing
 review**. It ingests a collection of structural engineering drawings (PDF),
@@ -17,6 +17,29 @@ visible in Settings and in the detailed consent interaction.
 > This file is the authoritative entry point. If any other document disagrees
 > with the code, the code wins; please correct the document.
 
+## Product identity and release channel policy (permanent)
+
+Teikningayfirferð is a **real professional engineering application**, not a
+permanently beta-labelled tool. `BETA`, `PILOT`, `RC` and `Qualification` are
+internal development/testing designations only.
+
+- Internal qualification and pilot builds may carry a testing-channel identity,
+  but they must stay isolated and must never be installed over the owner's
+  installed application or production data.
+- The application installed for the owner and delivered to the technical drafter
+  must use the normal production identity: **Teikningayfirferð**, normal
+  semantic versioning, professional installer metadata, shortcuts, window titles
+  and About information, with **no** `BETA`, `PILOT`, `RC`, `Qualification` or
+  developer-test branding.
+- A successful internal qualification does **not** authorize a production
+  release. The owner must separately approve the production release and its
+  installation.
+- An internal candidate is never promoted by renaming it or changing only its
+  version string. A production release is rebuilt on the release channel from
+  clean source with a new immutable version and full acceptance.
+
+See `RELEASING.md`, `BUILD.md` and `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
+
 **Current production release (2026-11-06): 0.9.5, unsigned, release channel.**
 It is installed on MAIN and delivered to the technical drafter. 0.9.5 unifies
 single and bulk review visibility under `Virkar` / `Allar` / `Hafnað` without
@@ -30,6 +53,231 @@ previous 0.9.4 installer (SHA-256
 as the rollback artifact. See `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md` and
 `REPORT_PERF_RELEASE_ACCEPTANCE.md`.
 
+**CONSTRUCTION REVIEW-33 (2026-11-11, uncommitted, unreleased).** The
+missing-drawing workflow is now complete in the actual desktop application. The
+**“Teikningar sem vantar í safnið”** card gains **„Bæta við teikningum…“**: the
+user selects PDFs in a native picker, confirms an explicit copy into the
+project's registered source collection, and is offered the ordinary re-analysis.
+Originals are only read, nothing is overwritten, and a failed copy rolls back
+every file added by that call; an active or paused analysis blocks the action.
+A fresh UI journey registered 115 PDFs, reviewed them (19 findings, 24 equal
+comparisons, **14 missing targets / 89 occurrences**), opened the real source
+evidence, deferred the finding, supplied the omitted 116th sheet through the new
+action, and re-analysed from the UI to **13 targets / 68 occurrences**, 18
+findings and 24 equal comparisons. The resolved item disappeared while the old
+run and its deferred review were preserved, and no new engineering comparison
+became eligible (0). Management (9 pages) and detailed (113 pages) PDFs saved
+through the native Save As dialog; cancel created no file; restart, duplicate
+input deduplication and an unchanged repeat review held. The CR32
+`could not assign bridge child ... Access is denied` warning was explained: it
+came from assigning an **already-exited** child (Win32 5), not from a live child
+escaping; the diagnostic now reports that truthfully and still reports a genuine
+live failure with the enclosing-job detail. A forced app kill during a live
+report bridge call terminated the child within 8 s with no orphan or partial
+file. The frozen candidate remains **not released**; see
+`CONSTRUCTION_REVIEW_33_ACCEPTANCE.md` and
+`snapshots/construction_review_33/`.
+
+**CONSTRUCTION REVIEW-34 (2026-11-11, internal qualification only).** One
+unsigned **Teikningayfirferð DEV** candidate was constructed from the verified
+CR1–CR33 working tree and frozen OCR payload:
+`dist/qualification/cr34-qual-01/Teikningayfirferd-Setup-0.5.3-qual-cr34-qual-01-x64.exe`,
+SHA-256 `925DE29B931566466E3B388CC31675D7B04BADE55333059F72547884B06C6E6C`
+(344,967,239 bytes). The frozen engine is 129 files (`bim_bridge.exe`
+`FDCC3E8C…`), with the approved three-model OCR bundle and marker; frozen OCR
+acceptance passed 20 / 2 expected native-only skips and real local OCR ran
+through the packaged worker. The file-import preflight added a reparse-point
+guard against junction cycles in the recursive PDF count and executable rollback
+tests; the stale accented-sibling packaging assertion was fixed by extending a
+deny list only. **The candidate was not installed and no installed workflow was
+verified**, because this host has no genuinely isolated disposable Windows
+environment (no Windows Sandbox, Hyper-V VM, VirtualBox/VMware/QEMU, WSL or
+Docker, and MAIN/PILOT installations are live). Freeze/installed lifecycle,
+native Save As in an installed app, database upgrade, uninstall and genuine
+upgrade remain **NOT VERIFIED / BLOCKED**. The internal qualification is
+**NO-GO for distribution**; see
+`CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`,
+`CONSTRUCTION_REVIEW_34_ISOLATION_AND_INSTALLED_BOUNDARIES.md` and
+`snapshots/construction_review_34/`. Do not install over MAIN/PILOT, distribute,
+push, tag or promote this candidate to production without a separate owner
+decision and a release-channel rebuild.
+
+**CONSTRUCTION REVIEW-34-R1 (2026-11-11, internal closeout only).** The CR34
+candidate was re-verified intact (`925DE29B…`, 344,967,239 bytes; manifest,
+checksums and 129-file engine match). The production identity is the correct
+`Teikningayfirferð` (the `Teikningayfirð` spelling appears only in a historical
+typo warning). Frozen OCR containment is now independently verified: the frozen
+parent owns a Windows Job, `bim_bridge.exe --ocr-inference-worker` is inside it
+and the parent is not, and the worker is terminated on the 90 s deadline, on Job
+handle close and on parent death with no orphan. Tauri/NSIS failed twice before
+succeeding; the exact error was not retained and packaging determinism remains
+**NOT PROVEN**. The candidate is still **not installed**: no isolated disposable
+Windows environment exists, so installed acceptance, native Save As, restart,
+uninstall and genuine upgrade remain **NOT VERIFIED / BLOCKED**. Production
+release readiness is **NO-GO**. See
+`CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md` and
+`CONSTRUCTION_REVIEW_34_R1_ISOLATED_WINDOWS_ACCEPTANCE_HANDOFF.md`. Do not
+install over MAIN/PILOT, distribute, push, tag or promote the candidate.
+
+**CONSTRUCTION REVIEW-32 (2026-11-11, uncommitted, unreleased).** The permanent
+user-centred missing-source principle is documented and implemented in Results:
+a referenced drawing outside the supplied collection is documentary completeness,
+never an engineering defect. The new **“Teikningar sem vantar í safnið”** card
+shows the exact target identifier, source drawings, occurrence count and reviewer
+state, and offers real **Opna teikningamöppu** and **Endurgreina eftir viðbót**
+actions without a second file manager or automatic retrieval. On a disposable
+SET-A copy, removing one referenced sheet produced 14 document-completeness
+references and adding it back resolved the target (13), preserving the prior run
+and its accepted review and inserting no duplicate comparison. The independent
+SET-A adjudication found **0 new same-subject cross-drawing checks** admissible:
+the column-schedule type labels are separate declaration-anchor views with no
+region, so binding a label to its section would require a forbidden
+layout/similarity guess. The normal Windows source app (isolated roots/profile,
+CDP target) rendered the card with 13 real missing targets, navigated a row to
+Review and opened/cancelled the reanalysis confirmation. AEC-Bench correction:
+the claimed printed `3 / L7-05` callout is not present in the extractable native
+text of the 27-page Lear Theater asset; CR31’s “parser missed it” statement is not
+reproducible as a text callout. No schema, comparator, provider, OCR/VLM,
+scheduler or installer change; `CONTRACT_VERSION` 1.60.0 and
+`INDEX_RULE_VERSION` 2.9.19 are unchanged. Native Save As, full folder-to-review,
+reports, restart and the installed/frozen app remain **NOT VERIFIED**. See
+`CONSTRUCTION_REVIEW_32_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-31 (2026-11-11, uncommitted, unreleased).** R-J6 now
+requires defensible project authority and states that its levels are
+**numerically rank-correlated**, not independently identified storeys; a bounded
+compatible-subgroup pass recovered the CR30-R1 `13-05`/`13-10` pair and the real
+`13-07`/`13-09` −20 mm advisory is preserved. Finding precision is measured on the
+authorized 116-sheet Verkís structural set: 20 unknown-marker R-B1 rows are
+retained only as stale history (0 current), 13 absent-target R-D1 rows are
+document-completeness information (2 groups, not defects), and 5 malformed/foreign
+references remain reference-quality questions (7 current issue groups; 0 current
+actionable engineering groups). Overlapping compiled submissions are one
+document context, not one warning per identifier. Cross-drawing measurement on
+the same set: 304 related page pairs, 208 navigation references, 4 type-level +
+20 project-property equal checks, and 301 pairs without a subject (284 both
+absent, 17 one side absent, 0 both-present-no-shared-identity); no subject was
+invented. `CONTRACT_VERSION` 1.60.0, `COVERAGE_VERSION` 1.25.0,
+`REPORT_VERSION` 1.5.35, `ASSISTANT_VERSION` 1.3.18 and
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.22.0; `INDEX_RULE_VERSION` 2.9.19 and
+schema v18 are unchanged. Installed/frozen GUI, native Save As and a genuine
+upgrade remain **NOT VERIFIED**. See `CONSTRUCTION_REVIEW_31_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-28 (2026-11-10, uncommitted, unreleased).** A narrow
+read-side raster authority now lets the existing R-J1 dimension-chain check
+consume a corroborated CR27 apparatus only when the line, both terminations, one
+declared scale, an explicit view scale, a millimetre unit and a value-independent
+text association all hold. On verified image-only derivatives (0 native text, 0
+native paths) of a 300 + 200 + 300 = 800 mm / 1:10 sheet, the real local OCR path
+produces one exact raster chain; the native counterpart produces the same 800.
+A changed overall 810 becomes one advisory inquiry (−10 mm); ambiguous scale,
+missing termination, interrupted line, decoy line and OCR glyph error are refused
+safely. The persisted annotation stays `observed` and advisory; native and raster
+readings never mix. OCR reliability was exercised with a near-zero page budget
+(interrupted with 6 pending regions, no crash) and a fresh-process resume
+(attempts 2/1, both pages completed). The actual isolated Tauri/WebView2 source
+app shows the raster coverage row, the advisory evidence, the deterministic
+assistant's 2-chain/1-disagreement/2-raster answer, both PDFs through native Save
+As, and a persisted accepted review; 0 provider responses. Genuine archival
+scanned-chain generalization and a hard per-region ONNX timeout remain **NOT
+VERIFIED**. Engineering BETA is **PARTIAL** for scanned drawings with reduced
+functionality. See `CONSTRUCTION_REVIEW_28_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-29 (2026-11-10, uncommitted, unreleased).** The production
+OCR engine now runs in one persistent child process with a hard per-inference
+wall clock (default 90 s). A controlled stall at the exact backend `recognize`
+boundary proves that the parent terminates the actual child process through an
+owned Windows Job object (`TerminateJobObject`; no bare child PID is kill
+authority), reaps the tree, records `inference_timeout`, and never accepts the
+terminated region as a read. A later region starts a fresh child and completes;
+all start attempts are bounded per page/run, and every terminated attempt stops
+further rotation/deskew work for that region. A retained earlier valid read is
+distinguished from a withheld region. The child has no database handle, provider
+credential or network transport (the redaction secret vocabulary and consent
+flags are scrubbed) and exits if its parent/launcher dies. The native-only fast
+path and warm-cache hits never start it. Same-page A/B on the controlled clean
+raster page measured 14.5 s isolated vs 12.9 s direct (12.3 % overhead; 1.53 s
+startup; earlier runs 8.3 %), with a ~687 MiB combined peak working set. A
+naturally occurring ONNX hang and a frozen/installed build were **NOT VERIFIED**;
+the page budget and engineering evidence are unchanged, and timeout pages are
+partial with explicit limitations. Both production PDF kinds now carry the exact
+hard-timeout limitation (`REPORT_VERSION` 1.5.33), and the real source app shows
+the partial coverage, the 3-chain/1-disagreement evidence and an accepted review
+that survives reload. See `CONSTRUCTION_REVIEW_29_ACCEPTANCE.md`.
+
+**CR29-R3 CONTAINMENT CORRECTION (2026-11-11, uncommitted, unreleased, not
+independently reviewed).** An independent review rejected the earlier
+launcher-only claim: the venv/Store launcher was in the Windows Job but the real
+interpreter was not. The worker now launches the actual base interpreter
+directly, creates it **suspended**, assigns it to the owned Job before it can
+run or spawn, and resumes it only after verified assignment. Job creation,
+assignment, membership and resume failure are fail-closed (`backend_unavailable`,
+no inference). The ready handshake reports the interpreter PID, Windows creation
+FILETIME and actual image path; the parent verifies identity and
+`IsProcessInJob` before accepting work. `job_object` is true only for the actual
+interpreter; `launcher_in_job`, `interpreter_in_job`, `termination_authority`
+and the termination outcome are reported separately. A GIL-holding native stall
+proves the parent can terminate the interpreter even when no Python watcher can
+run. The child environment is a strict allowlist, so dynamically configured
+credentials (`MY_PROVIDER_CREDENTIAL`, `GOOGLE_APPLICATION_CREDENTIALS`,
+`MY_PROVIDER_AUTH`, `AWS_ACCESS_KEY_ID`) and app/V2 values never reach it. Win32
+Handles use pointer-sized declarations. The focused file has **21 tests**;
+the actual source Tauri/WebView2 app passed on a freshly rebuilt R3 run
+(4/4 pages, exact `job_object` timeout limitation, accepted R-J1 inquiry,
+assistant, reload and control project, 0 console/page/request errors). Frozen
+execution, installed GUI, native Save As and a natural ONNX hang remain
+**NOT VERIFIED**. See `CONSTRUCTION_REVIEW_29_R3_CONTAINMENT_CORRECTION.md`.
+
+**CONSTRUCTION REVIEW-30 (2026-11-11, uncommitted, unreleased, not independently
+reviewed).** The small CR29-R4 follow-ups are closed: the OCR worker now fails
+closed when the direct base interpreter is missing (no silent venv/Store
+redirector), resumes only the intended primary thread and checks the
+`ResumeThread` `0xFFFFFFFF` sentinel, verifies process identity and terminates
+through one retained kernel handle, exercises the real poisoned-PID guard, and
+produces a complete CR29-R3 recovery manifest with the four previously omitted
+nested evidence `manifest.json` files (2,721 entries, 0 mismatches). CR29 source
+containment is conditionally accepted; frozen-runtime acceptance remains
+outstanding.
+
+The new engineering workflow is **R-J6 cross-drawing storey-level consistency**.
+Explicit native `GK` finished-floor levels on independently identified drawings
+of one set/series are paired by **ascending level rank**, corroborated by every
+level except at most one agreeing within 5 mm and the datum level agreeing; the
+printed elevation is the property compared, never the identity. On the real
+75-page architectural set (`case-USK23070155`) this yields 3 completed checks,
+2 consistent and one real advisory inquiry: `13-09` prints `GK +40,27` (40.270 m)
+where `13-07` prints `GK +40,25` (40.250 m), a −20 mm cross-drawing difference.
+The finding is an advisory type-level coordination item, not a confirmed design
+defect, revision chronology or physical-instance claim. R-J3 (128/128) and R-J4
+(2/2 same-basis) are preserved. `RULE_SET_VERSION` 3.13.0, `COVERAGE_VERSION`
+1.24.0, `CONTRACT_VERSION` 1.59.0, `REPORT_VERSION` 1.5.34,
+`ASSISTANT_VERSION` 1.3.15; schema v18 and `INDEX_RULE_VERSION` 2.9.19 are
+unchanged. The full isolated suite is **289 files / 3,491 passed / 37 skipped /
+3 failed / 0 errors / 1 crashed-and-timed-out file**; the three failures are the
+pre-fix CR29 count assertion (now 22/22) and the two known Verkís OCR baselines,
+and the crash/timeout is the known `test_phase9_evidence_identity.py` native
+boundary. The actual isolated Tauri/WebView2 source app shows Results, the
+two-pane marked evidence, a UI review decision (`Samþykkt → Hafnað`, revision 2)
+that survives a full app-process restart, and the assistant's GK narration. The
+native Save As dialog was not automated; installed/frozen acceptance and a
+genuine upgrade remain **NOT VERIFIED**. See
+`CONSTRUCTION_REVIEW_30_ACCEPTANCE.md`,
+`CONSTRUCTION_REVIEW_30_LEVEL_COORDINATION_WORKFLOW.md` and
+`snapshots/construction_review_30/`.
+
+**CONSTRUCTION REVIEW-27 (2026-11-10, uncommitted, unreleased).** The OCR-required
+full-review profile now records one bounded **advisory** raster
+dimension-apparatus class: a dimension line is segmented at real tick/extension
+crossings and the OCR text is associated by projection, never by its printed
+value. On a genuine 200 dpi HABS scan it recovers 12/12 adjudicated apparatus
+spans within 0.44% of the declared scale; a changed printed value leaves the
+geometry unchanged and only flips corroboration to withheld. The annotation
+remains `observed`, `comparison_eligible=false`, and no subject, comparison or
+finding is created. The installed/native GUI, a completed scanned engineering
+check and native Save As remain **NOT VERIFIED**; Engineering BETA remains
+**NO-GO** for a general engineering claim. See
+`CONSTRUCTION_REVIEW_27_ACCEPTANCE.md`.
+
 **PILOT-6 technical-drafter pilot (2026-11-08, unsigned, unreleased).** A
 separately identified per-user pilot application (`Teikningayfirferð PILOT`,
 identifier `is.bimreview.teikningar.pilot`, data root
@@ -41,6 +289,786 @@ were isolated and excluded from human totals, and no real human reviewer has
 completed the pilot. See `PILOT_6_BUILD_ACCEPTANCE.md`,
 `PILOT_6_ISOLATION_VERIFICATION.md`, `PILOT_6_FROZEN_APP_ACCEPTANCE.md`,
 `PILOT_6_DRAFTER_GUIDE_IS.md` and `PILOT_6_RELEASE_DECISION.md`.
+
+**ADAPTIVE ENGINE-2A generalized measurement subject (2026-11-08, source only,
+unreleased).** A reusable, value-independent **measurement-subject** representation
+now admits the first non-rectangular subject class: a native **grid-axis span**
+between two identified printed axes. The identity is the page-scoped canonical
+axis pair, not the printed value; equal values on different pairs stay distinct
+and a conflicting value on one pair cannot displace the geometry-confirmed
+reading. On the known 44-sheet reference collection the new layer qualifies **75
+subjects (69 distinct identities) on 19 pages**; stage E rises from 2 to 77 while
+the 13 equal comparisons and the stored finding are unchanged. A confirmed grid
+span whose existing stage-D measurement is not qualified, an inset/face reading,
+an ambiguous axis/geometry and a competing explicit element subject are all
+withheld with explicit reasons. At that slice no grid subject was compared because
+cross-page grid identity was not established; CONSTRUCTION REVIEW-1 (below) now
+compares a grid subject only inside a *confirmed* cross-page grid-system
+correspondence. The subject is exposed through the review contract,
+Results coverage, both PDFs and the deterministic assistant. `MEASUREMENT_SUBJECT_VERSION`
+1.0.0, `INDEX_RULE_VERSION` 2.9.11, contract 1.39.0, coverage 1.10.0, PDF 1.5.13;
+schema v18, the comparator, provider, OCR/VLM and installed applications are
+unchanged. The evaluation is non-blind and the 32 confirmed spans withheld for
+stage-D reasons are an explicit limitation. See
+`ADAPTIVE_ENGINE_2A_DESIGN.md`, `ADAPTIVE_ENGINE_2A_IMPLEMENTATION.md`,
+`ADAPTIVE_ENGINE_2A_REAL_WORLD_EVALUATION.md` and
+`ADAPTIVE_ENGINE_2A_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-17 value-independent feature-span subject (2026-11-09,
+source only, unreleased).** CR17 first establishes what CR16's "244 supported /
+39 geometric associations" actually mean: 244 supported = 178 no-footprint/D + 16
+no-footprint/C + 10 ambiguous-footprint/D + 1 ambiguous/C + 38 associated/D + 1
+associated/E; the 39 associations are 38 D + 1 E; every supported row has
+`comparison_eligible = 0`. It then adds one reusable, value-independent subject
+class, `feature_span`: for a supported native linear dimension with no closed
+footprint, the native line at each measured boundary is reconstructed from strokes
+perpendicular to the dimension line, and the subject is admitted only when exactly
+one independent line meets each boundary. The identity contains the page, view,
+orientation, the two boundaries, the two feature extents and the scale, and **no
+printed value**. The property is the generic `feature_to_feature_spacing`; the
+subject is a *geometric* subject (no wall/opening/duct class) and never writes a
+comparison or finding. On the real 49-page WCU set the layer adds **132 admitted
+feature-span subjects (132 distinct identities; 72 withheld)** across 16 pages and
+both orientations, raising subject-grounded supported rows from 39 to 171 of 244,
+with 0 new comparisons and the 3 documentary findings unchanged. R-J1 also
+completes **8 real imperial chains, all consistent exact** because the chain and
+duplicate-extent checks now accept CR16-normalised imperial lengths. The real
+metric `case-USK24030047` is annotation-row-identical to CR16 (43 supported) and
+gains 11 admitted feature subjects and 2 consistent chains. The subject is a
+geometric prerequisite, not a building-element identity; the upstream candidate
+line remains value-influenced; cross-view correspondence is not established;
+evaluation is non-blind. `MEASUREMENT_SUBJECT_VERSION` 1.1.0,
+`FEATURE_SPAN_SUBJECT_VERSION` 1.0.0, `INDEX_RULE_VERSION` 2.9.15,
+`RULE_SET_VERSION` 3.11.0, contract 1.51.0, coverage 1.19.0, PDF 1.5.25; schema v18,
+the comparator, provider, OCR/VLM and installed applications are unchanged. See
+`CONSTRUCTION_REVIEW_17_SCOPE_AND_BASELINE.md`,
+`CONSTRUCTION_REVIEW_17_GEOMETRY_ASSOCIATION_AUDIT.md`,
+`CONSTRUCTION_REVIEW_17_TECHNOLOGY_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_17_SUBJECT_BINDING_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_17_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_17_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-18 value-independent candidate geometry (2026-11-09,
+source only, unreleased).** CR17 stated that the feature-span identity contains no
+printed value but that the upstream candidate line is value-influenced. A
+byte-identical WCU A/B demonstrates that changing only the number can select a
+different real parallel line and extent. CR18 therefore does not treat the
+value-blind serialized identity as proof of a value-independent subject. The
+annotation keeps its established value-validated line/status and records
+`candidate_selection` (plausible extents, selected/value-preferred line and
+boundaries, `geometry_stable`); a `feature_span` subject is admitted only when
+every plausible line (two real terminations) measures the same extent. A
+value-selected extent is withheld with
+`annotation_geometry_selection_value_dependent` and is never described as
+value-independent, a comparison or a building element. On the real 49-page WCU
+set the annotations and 244 supported rows are unchanged with **zero**
+line/boundary changes; feature subjects move 132 → **111**, withheld 72 → **94**
+(26 value-dependent), and subject-grounded supported rows 171 → **150**; 0 new
+comparisons/findings. The real metric `case-USK24030047` keeps 43 supported rows
+and 10 feature subjects (27 withheld, 1 value-dependent). Results coverage and
+both PDFs (1.5.26) name the feature-span class, the withheld count and the fact
+that a feature span is a geometric spacing rather than a wall/opening/column/
+pipe/duct. `DIMENSION_ANNOTATION_VERSION` 2.19.0, `INDEX_RULE_VERSION` 2.9.16,
+`FEATURE_SPAN_SUBJECT_VERSION` 1.1.0, `MEASUREMENT_SUBJECT_VERSION` 1.2.0,
+`REPORT_VERSION` 1.5.26; schema v18, the comparator, provider, OCR/VLM and
+installed applications are unchanged. New Icelandic metric multi-discipline
+acquisition is **BLOCKED** by permission/unavailable files; no cross-discipline
+claim is made. The actual isolated Tauri/WebView2 app showed 111 admitted / 94
+withheld subjects, 244 supported, 0 comparisons, and generated both PDFs through
+the native Save As dialog. See
+`CONSTRUCTION_REVIEW_18_SCOPE_AND_EXISTING_CAPABILITIES.md`,
+`CONSTRUCTION_REVIEW_18_VALUE_INDEPENDENCE_AUDIT.md`,
+`CONSTRUCTION_REVIEW_18_METRIC_MULTIDISCIPLINE_SOURCES.md`,
+`CONSTRUCTION_REVIEW_18_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_18_NATIVE_INTEGRATION.md` and
+`CONSTRUCTION_REVIEW_18_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-19 geometry-first correspondence (2026-11-09/10, source
+only, unreleased).** CR18 correctly stopped promoting a subject whose measured
+extent could be switched by the printed value, but it did not fix the selection
+itself. CR19 adds a value-free layout/vector cue in the existing
+`dimension_annotations` candidate set: the printed text centre must lie over the
+extent midpoint, the line must be on the text's reading/baseline side, the
+candidate must have two real terminations and a stable reconstruction, and it
+must beat every competing extent by a clear alignment margin. When that holds,
+the termination-anchored extent is used independently of the number; the value
+is then only corroboration. A contradictory value keeps the same subject and is
+recorded as `contradicted` (advisory, never a confirmed defect). The real
+49-page WCU A/B keeps 1,073 annotations and 244 supported rows, changes only 9
+annotation rows, loses **0** of the 111 CR18 subjects and recovers **18** new
+ones (16 corroborated, 2 recorded contradictions); value-dependent withheld
+subjects fall 26 → 8. Both PDFs (1.5.27) state the recovered geometry-first and
+contradiction counts. CR19 also acquired and validated the CC BY-SA 4.0
+BIM4LCA Office Timber BuildingPermit ARCH/STRUCTURAL/HVAC/ELE IFC models outside
+Git, generated a model-derived 1:150 plan PDF (2 printed dimensions corroborated
+by the production engine) with a separate hidden oracle, and produced a
+product-wide coverage matrix. The actual source Tauri/WebView2 app verified
+Results, accepted-review persistence across restart, the deterministic assistant,
+and both PDF report kinds through the native Save As dialog; fresh folder intake,
+full review, stop/resume and the installed shell remain **NOT VERIFIED**.
+Versions: `GEOMETRY_CORRESPONDENCE_VERSION` 1.0.0,
+`DIMENSION_ANNOTATION_VERSION` 2.20.0, `INDEX_RULE_VERSION` 2.9.17,
+`FEATURE_SPAN_SUBJECT_VERSION` 1.2.0, `MEASUREMENT_SUBJECT_VERSION` 1.3.0,
+`COVERAGE_VERSION` 1.20.0, `CONTRACT_VERSION` 1.52.0, `REPORT_VERSION` 1.5.27;
+`RULE_SET_VERSION` 3.11.0, `ASSISTANT_VERSION` 1.3.13, schema v18 and the
+comparator are unchanged. See
+`CONSTRUCTION_REVIEW_19_SCOPE_AND_EXISTING_CAPABILITIES.md`,
+`CONSTRUCTION_REVIEW_19_GEOMETRY_INDEPENDENCE.md`,
+`CONSTRUCTION_REVIEW_19_OPEN_METRIC_BENCHMARK.md`,
+`CONSTRUCTION_REVIEW_19_ENGINEERING_COVERAGE.md`,
+`CONSTRUCTION_REVIEW_19_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_19_NATIVE_ACCEPTANCE.md` and
+`CONSTRUCTION_REVIEW_19_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-20 existing comparison integration (2026-11-10, source
+only, unreleased).** CR20 found and corrected two integration gaps rather than
+adding another engine. The V1 `heild` detect step did not forward
+`--native-dimension-comparison` while the V2 local offline-full-review path
+already did. The first V2-disabled UI project was a **grunn** run (3 findings,
+0 comparisons), which is the expected basic path; with `BIM_V2_DEV=1` the V2
+local full review produced 18 comparisons. The V1 detect step now also invokes
+the existing comparison pass (unit-verified; the V1 cloud path was not UI-run);
+the V2 and `grunn` paths are unchanged. A comparison joined by a printed drawing
+reference now records a
+separate `page_relationship` block (reference type, resolution, target
+identifier, edge type) while the CORE-Q7 `relationship` block stays empty: page
+navigation is never presented as a view relationship, physical instance or
+value-derived match. The real 44-sheet structural set yields 13 type-level + 5
+grid equal comparisons, and the actual source Tauri/WebView2 app with
+`BIM_V2_DEV=1` produces the same 18 comparisons from a fresh folder review
+(a V2-disabled project falls back to `grunn` with 0 comparisons), accepts and
+persists an R-I1 decision across restart, answers the deterministic assistant,
+and exports both PDFs through native Save As. The model-derived CC BY-SA 4.0
+BIM4LCA Office Timber
+ARCH/STRUCT pair is **VERIFIED** aligned at Level_02 (48/48 column centres within
+0.001 mm, no fitted transform) and produces a production-path `TYPELEVEL:K1`
+equal comparison (495 = 495); a changed value produces one advisory inquiry,
+while a different mark, an unrelated equal value and no reference produce none.
+The nine real WCU geometry/print disagreements are individually adjudicated and
+**none** is a confirmed design defect; the CR18/CR19 candidate denominators
+reconcile as 18 reclassified plus 8 newly generated candidates. Versions:
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.19.0, `CONTRACT_VERSION` 1.53.0; all
+other versions, schema v18 and the comparator are unchanged. Real cross-
+discipline correspondence remains PARTIAL/BLOCKED BY SOURCE EVIDENCE: the WCU set
+has no value-independent target subject and produces 0 comparisons. See
+`CONSTRUCTION_REVIEW_20_SCOPE_AND_EXISTING_CAPABILITIES.md`,
+`CONSTRUCTION_REVIEW_20_CORRESPONDENCE_AUDIT.md`,
+`CONSTRUCTION_REVIEW_20_BIM4LCA_ALIGNMENT.md`,
+`CONSTRUCTION_REVIEW_20_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_20_NATIVE_ACCEPTANCE.md`,
+`CONSTRUCTION_REVIEW_20_ACCEPTANCE.md` and
+`snapshots/construction_review_20/`.
+
+**CONSTRUCTION REVIEW-21 unfamiliar real source and scale-cue correction
+(2026-11-10, source only, unreleased).** CR21 independently acquired a 25-page
+architectural set expressly licensed **CC BY-SA 3.0** (Wikimedia/Amatect
+farmhouse; SHA-1 matches Wikimedia). Every sheet printed its scale as one run,
+`SCALE: 1/4" =1'-0"`, so all 25 views were `unresolved` and no scale-dependent
+dimension could be supported. The shared parser now accepts one explicit leading
+scale cue (English/Icelandic, ASCII variants, optional `@A1`) before a complete
+metric/imperial label, plus the hyphenated mixed inch `1-1/2"`; a ratio embedded
+in prose is still refused. Real result: views 25 → 50, explicit 45, supported
+dimensions **0 → 9** (exact or ≤0.17 % error), with **0** comparisons and **0**
+findings preserved; the 44-sheet metric regression is row-identical (3 040
+annotations, 293 views). A re-index exposed a currentness defect: the 5
+deduplicated grid comparisons stayed in the superseded comparison run (13
+current / 5 stale). `record_comparison_once` is now generation-scoped for V1
+native rows and selects the newest matching dedupe row, so the re-admitted
+claim is current under the new run; a fresh copy gives 18 inserted on the first
+pass, 0 inserted / 18 deduplicated on a repeat, and 18 current / 0 stale / 10
+distinct claims. V2/provider cross-run dedupe is unchanged. The preserved CR20 GUI run is
+audited as a **V1** run (no `analysis_mode` event, no `v2_*` table,
+`analysis_mode.v2 = null`): `V2 Á ekki við` is the absence of a V2 record, not a
+planner verdict, and the unauthorized-V2 refusal was reproduced. Findings
+reconcile exactly as 7 findings / 6 unreviewed / 1 accepted / 7 distinct issue
+groups; the current annotation total is **3 040** (the older 2 983 is a previous
+generation). Versions: `SCALE_CONVENTION_VERSION` 1.1.0,
+`VIEW_DETECTION_VERSION` 1.6.0, `DIMENSION_ANNOTATION_VERSION` 2.21.0,
+`INDEX_RULE_VERSION` 2.9.18; schema v18 and every comparison/subject/finding
+policy are unchanged. The actual isolated Tauri/WebView2 source app loaded the
+farmhouse project and Results (25/25 pages, 0 findings/comparisons, V2
+`Á ekki við`, 10 limitations). Native PDF Save As, installed/frozen GUI, V2
+tasks and cancellation are NOT VERIFIED. See
+`CONSTRUCTION_REVIEW_21_CURRENT_STATE_AND_SCOPE.md`,
+`CONSTRUCTION_REVIEW_21_V1_V2_EXECUTION_AUDIT.md`,
+`CONSTRUCTION_REVIEW_21_REAL_PROJECT_SOURCE_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_21_ENGINEERING_OPPORTUNITY.md`,
+`CONSTRUCTION_REVIEW_21_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_21_NATIVE_ACCEPTANCE.md`,
+`CONSTRUCTION_REVIEW_21_ACCEPTANCE.md` and
+`snapshots/construction_review_21/`.
+
+**CONSTRUCTION REVIEW-22 V2 engineering integration (2026-11-10, source only,
+unreleased).** CR22 closes the integration gap CR21 found. The canonical V2
+drawing model (`1.4.0`) now projects the already-admitted general printed
+dimension annotation subjects; the V2 router/planner/executor reuse the existing
+shared section/detail sibling relation with a mandatory subject allow-list. On
+the preserved 44-sheet run this produces **4 relationship-scope requirements and
+13 real V2 equal type-level comparisons** (V2 `completed`; 89 mandatory questions
+remain, so engineering completeness is truthfully false). The 13 V2 rows are
+attached to the 13 V1 canonical claims as duplicate provenance: current
+comparisons stay **18**, distinct claims **10**. A repeat V2 pass inserts **0**,
+deduplicates **13**, and reuses 92 durable results. A controlled synthetic
+changed value reaches the V2 checker as one advisory candidate; a different mark
+with equal values creates no correspondence. V2 durable rows now persist their
+scope/page/target. The follow-up planner builds the per-page envelope projection
+once (`run_from_plan` 43.1 s → **1.03 s**; V2 pass 19.6 s → **3.46–4.52 s** on the
+reference run). User-facing truth: a V1 run says “V2 ekki keyrð (V1 greining)”
+instead of “Á ekki við”; the PDF no longer claims full engineering coverage for an
+ordinary V1 completion; the V2 card uses the V2 pass's own 13-record/4-pair
+accounting. Versions: `DRAWING_MODEL_VERSION` 1.4.0, `SPECIALIST_PLANNER_VERSION`
+1.9.0, `V2_COMPARISON_VERSION` 1.2.0, `V2_DEV_RUNTIME_VERSION` 1.3.0,
+`CONTRACT_VERSION` 1.54.0, `REPORT_VERSION` 1.5.28; schema v18,
+`INDEX_RULE_VERSION` 2.9.18 and `RULE_SET_VERSION` 3.11.0 unchanged. The actual
+isolated Tauri/WebView2 source app loaded the V2 project (44/44 pages, 18/18
+equal comparisons, 10 claims, 7 findings, 89 open, `Hlutaþekja`, `V2 Ófullnægjandi
+gögn`) and persisted an accepted R-H1 review across a full process restart. A
+fresh native folder-to-V2 run, native Save As, free-typed assistant interaction, V2
+pause/stop, installed/frozen acceptance and real professional cross-discipline
+generalization remain **NOT VERIFIED/BLOCKED**. See
+`CONSTRUCTION_REVIEW_22_*.md` and `snapshots/construction_review_22/`.
+
+**CONSTRUCTION REVIEW-23 release-readiness and Engineering BETA assessment
+(2026-11-10, source only, unreleased).** CR23 is a stabilization and acceptance
+audit, not a new engineering feature. The accumulated uncommitted source
+(CR1–CR22, 240 working-tree entries) was captured in a SHA-256-verified snapshot
+outside Git (2,103 files; 0 mismatch) and exercised through a fresh real 20-page
+folder-to-review run, a 49-page imperial professional set, a 20-page Icelandic
+mixed set and the preserved 44-sheet run. The fresh source Tauri/WebView2 run
+produced 415 annotations (17 supported), 33 views, 6 advisory R-D1 inquiries,
+0 comparisons and 0 provider responses, reported partial coverage truthfully,
+persisted an accepted review across restart, built both PDF kinds and answered
+the deterministic assistant truthfully. One demonstrated truth defect was
+corrected: deferred **local** V2 tasks were counted as “uncertain external
+requests” (10 in Results/PDF) although no provider request existed; the durable
+provider accounting is now authoritative. `CONTRACT_VERSION` **1.54.1**,
+`REPORT_VERSION` **1.5.29**; schema v18, `INDEX_RULE_VERSION` 2.9.18,
+`RULE_SET_VERSION` 3.11.0 and the comparator are unchanged. The packaging
+preflight (`-Channel pilot -Mode installed -OfflineWebView2 -QualificationOcr
+-ValidateOnly`) passed and produced no installer. **Technical installer readiness
+is not yet release-ready** (no frozen candidate, clean install, genuine upgrade
+or installed Save As), and **Engineering BETA readiness is NO-GO** because the
+real sets still yield documentary inquiries and equal/type-level claims, not
+substantive verified engineering discrepancies or cross-discipline
+correspondence. See `CONSTRUCTION_REVIEW_23_*.md`,
+`CONSTRUCTION_REVIEW_23_ENGINEERING_BETA_GAP.md` and
+`snapshots/construction_review_23/`. Do not build, install, distribute, push or
+tag without explicit authorization.
+
+**CONSTRUCTION REVIEW-24 cross-drawing revision admission and multidiscipline
+model benchmark (2026-11-10, source only, unreleased).** CR24 closes one
+reproduced correspondence gap: two **distinct**, explicitly cross-referenced
+drawings with independent revision histories were refused only because their
+revision strings differed. The existing V1 type-level comparison now admits such
+a pair only with a resolved printed reference/callout, distinct complete printed
+identifiers, equal native project, native unambiguous revisions, and native
+value-independent type-level evidence on both sides. It records
+`revision_basis` / `cross_drawing_revision` and explicitly claims no revision
+chronology, no physical instance and no value-derived correspondence; the CORE 3B
+same-base path is unchanged. `NATIVE_DIMENSION_COMPARISON_VERSION` **1.20.0**,
+`CONTRACT_VERSION` **1.55.0**; `REPORT_VERSION` 1.5.29, `INDEX_RULE_VERSION`
+2.9.18, `RULE_SET_VERSION` 3.11.0 and schema v18 are unchanged. The five
+buildingSMART Medical-Dental Clinic IFC2X3 models were acquired through the Git
+LFS media endpoint, hash-verified, recorded as CC BY 4.0 and projected into a
+controlled model-derived A/S plan/section + HVAC PDF set (hidden oracle, no IFC
+GUID in PDF text/metadata). The A/S `K1` column-width comparison is equal at
+204/204, becomes one advisory `conflicting_dimension` inquiry at 204/190, and
+the existing project-property path completes the model `ST1/ST2/ST3` level
+checks; different mark, unrelated equal value, no reference, same printed base
+and wrong project refuse correctly. These are **model-derived controls, not
+professional drawing generalization.** The real 44-sheet V1 baseline remains 18
+current comparisons (13 type-level + 5 grid), 0 different, 0 new cross-drawing
+admissions and 0 new findings; WCU and Icelandic remain 0 comparisons. Native
+GUI, native Save As, installed/frozen shell, clean install, upgrade and
+stop/resume are **NOT VERIFIED**. See `CONSTRUCTION_REVIEW_24_*.md` and
+`snapshots/construction_review_24/`. Do not install, release, push, tag or alter
+MAIN/PILOT/USB from this slice.
+
+**CONSTRUCTION REVIEW-25 cross-drawing correspondence integrity (2026-11-10,
+source only, unreleased).** CR25 adversarially re-verifies CR24 and corrects one
+reproduced false subject correspondence: a page-level printed note/mention was
+being promoted to subject identity. A page note proves only that two drawings are
+related. The different-drawing revision path now requires the existing CORE-Q5
+subject-local binding (printed callout → exactly one target view; both readings
+inside the referenced views); page notes, mentions, a callout to a different
+subject's view, same-mark reuse and ambiguous target views are refused with
+`cross_drawing_subject_local_reference_unproven`. The evidence explicitly records
+`revision_claim=false` and independent revision histories, never a chronology,
+physical instance or value-derived correspondence. `NATIVE_DIMENSION_COMPARISON_VERSION`
+**1.21.0**, `CONTRACT_VERSION` **1.56.0**, `REPORT_VERSION` **1.5.30**;
+`INDEX_RULE_VERSION` 2.9.18, `RULE_SET_VERSION` 3.11.0, coverage 1.20.0 and
+schema v18 are unchanged. The CR24 model-derived clinic page-note equal/changed
+cases are now correctly refused; a controlled subject-local callout benchmark
+preserves a valid equal and a valid changed (one advisory inquiry) pair. The real
+44-sheet baseline remains 18 current comparisons (13 type-level + 5 grid), 4
+findings before/after, 0 new cross-drawing admissions; WCU and Icelandic remain 0.
+Full isolated Python suite 283 files / 3,353 passed / 15 skipped / 4 known
+historical failures; Rust 179 + 3 (1 ignored); frontend 146/146. The actual
+isolated Tauri/WebView2 source app verified the equal/changed/refused views, two
+marked PDF panes, advisory review/save, restart persistence, both native Save As
+reports and the deterministic assistant. Installed/frozen GUI, a real
+professional cross-discipline generalization and independent review remain
+**NOT VERIFIED/BLOCKED**. Glyn Davis is CC BY-NC-SA and was not imported; OBI is
+CC BY-SA conceptual module material, not a professional PDF set. See
+`CONSTRUCTION_REVIEW_25_*.md` and `snapshots/construction_review_25/`. Do not
+install, release, push, tag or alter MAIN/PILOT/USB from this slice.
+
+**CONSTRUCTION REVIEW-26 raster engineering evidence and coverage truth
+(2026-11-10, source only, unreleased).** CR26 investigated whether raster-only
+drawings can become qualified engineering evidence. It built a bounded
+native-versus-raster benchmark on two genuine public-domain HABS Farnsworth House
+archival scans (200 dpi, 1-bit) and a controlled image-only derivative of an
+existing source page, and measured five separate evidence levels. Raster
+dimension lines and terminations were recoverable (two of three native supported
+dimensions matched within about 0.5 pt on a clean derivative), but the production
+detector still chose between competing raster lines and produced extra supported
+annotations; architectural fractional-inch OCR text was not faithful at 200 dpi.
+No genuine scan produced a qualified subject or a completed engineering check.
+**Production raster admission was therefore not implemented.** The bounded
+production correction is a coverage-truth guard: a page that required a
+raster/OCR read is no longer reported as engineering-complete when it has no
+scale-corroborated annotation or qualified geometric measurement. The genuine HABS
+plan now reports `engineering_rules=partial` / `overall_status=partially_analyzed`
+instead of `analyzed_with_no_reportable_findings` / `complete`. No finding,
+comparison, admission or review decision changed. `COVERAGE_VERSION` **1.21.0**,
+`CONTRACT_VERSION` **1.56.1**, `REPORT_VERSION` **1.5.31**; `INDEX_RULE_VERSION`
+2.9.18, `RULE_SET_VERSION` 3.11.0 and schema v18 unchanged. See
+`CONSTRUCTION_REVIEW_26_*.md` and `snapshots/construction_review_26/`. Do not
+install, release, push, tag or alter MAIN/PILOT/USB from this slice.
+
+**CONSTRUCTION REVIEW-15 external corpus and imperial scale (2026-11-09, source
+only, unreleased).** The project independently acquired external drawing material
+(not owner-supplied): a real 49-page, 7-discipline Bluebeam-native bid set
+(Western Carolina University Upper Campus Event Center; copyright retained; bytes
+kept outside Git and evaluated locally only) and the TUM GNI BIM dataset (CC BY
+4.0; 8 projects / 16 IFC models; Lane B model ground truth). On the real set the
+engine extracted/indexed 49/49 native pages but every view was
+`scale_status=unresolved` because scale recognition was metric-only. A new shared
+`bim_engine/scale_convention.py` recognises imperial architectural scales
+(`1/8" = 1'-0"` etc.); explicit-scale views rose **0 → 124 of 138** while
+comparisons stayed **0** and findings stayed **3** (fails closed). At CR15
+imperial linear dimension units were still unparsed. `VIEW_DETECTION_VERSION`
+1.5.0, `DIMENSION_ANNOTATION_VERSION` 2.16.0 (superseded by CR16),
+`INDEX_RULE_VERSION` 2.9.13. No schema,
+comparator, provider, OCR/VLM, scheduler, bridge/installer or installed-data
+change. Verdicts: corpus acquisition ACCEPTABLE, generalization benchmark PARTIAL
+(one real set; no untouched real holdout because additional public sources returned
+HTTP 404/403), new engineering capability PARTIAL — BLOCKED BY ENGINEERING
+EVIDENCE (no value-independent subject to compare). See
+`CONSTRUCTION_REVIEW_15_SOURCE_RESEARCH.md` and the companion CR15 records.
+
+**CONSTRUCTION REVIEW-16 unified measurement quantity model (2026-11-09, source
+only, unreleased).** The CR15 limitation is addressed at its root: the
+dimension-annotation candidate gate accepted only bare `^\d{2,5}$` integers in
+millimetres, so the real WCU set's 2,074 imperial spans (`9' - 0"`, `3 1/2"`)
+never reached geometry. New `bim_engine/engineering_quantity.py` is the single,
+metric-first parser for printed linear measurements (bare mm, `2400 mm`,
+`240 cm`, `2,40 m` with Icelandic decimal comma, and imperial feet-and-inches),
+normalising to an exact millimetre value while preserving original text/unit/
+number/precision/authority and refusing non-length quantities (`DN100`,
+`Ø110`, slopes, scales, angles, areas, `2x6`, datums, identifiers).
+`DIMENSION_ANNOTATION_VERSION` 2.17.0 uses it at the candidate gate; the
+bare-integer path is byte-identical and the unchanged scale/termination check
+validates the normalised value. On the real WCU set annotations moved
+**288 / 0 supported → 1,073 / 244 supported** (all 244 imperial and
+scale-corroborated, many exactly), with views 138 (124 explicit), findings 3
+(documentary) and comparisons 0 unchanged. A real Icelandic metric case gains
+only 4 `observed` explicit-unit note values and keeps its 43 supported
+dimensions and 1 finding. `INDEX_RULE_VERSION` 2.9.14. No schema, comparator,
+provider, OCR/VLM, scheduler, bridge/installer, release or installed-data
+change. Verdicts: metric and imperial measurement **ACCEPTABLE** as a
+prerequisite; real engineering advancement **BLOCKED BY ENGINEERING EVIDENCE**
+(no value-independent shared subject on WCU): 39 geometric associations, 0
+comparisons; generalization **PARTIAL**. See
+`CONSTRUCTION_REVIEW_16_ACCEPTANCE.md` and the companion CR16 records.
+
+**CONSTRUCTION REVIEW-1 cross-page grid-system comparison (2026-11-08, source
+only, unreleased).** `bim_engine/grid_subject_comparison.py` connects the CORE-Q12
+*confirmed* cross-page grid-system correspondence with the ADAPTIVE ENGINE-2A
+admitted page-scoped grid-axis-span subjects. It matches the same
+value-independent canonical axis pair (for example `A10`–`A11`) on both pages and
+feeds the two printed readings through the unchanged comparator and comparison
+store. The printed value never selects a pair; a shared label, an equal value or a
+matching measurement is never correspondence; two different readings for one axis
+pair on one page, a non-mm unit, a non-native value, a missing scale agreement or
+an axis pair outside the confirmed interval are explicit refusals. The claim is
+type-level, not a physical grid-line instance and not engineering sign-off; a
+refusal keeps coverage partial and an equality creates no finding. On the known
+44-sheet reference: **2 confirmed systems, 5 axis pairs, 5 equal comparisons, 0
+different/refused/findings, 18 current comparisons and 10 distinct value claims**,
+with the existing 13 type-level comparisons preserved. `NATIVE_DIMENSION_COMPARISON_VERSION`
+1.16.0, contract 1.40.0, coverage 1.10.1, PDF 1.5.14, assistant 1.3.2;
+`INDEX_RULE_VERSION` 2.9.11 and schema v18 unchanged. The comparison pass measured
++2.51 s on 44 pages; the 200-sheet projection is not measured. This is a
+**PARTIAL** acceptance: it adds valid equalities, not a discrepancy detector, and
+broad cross-discipline / plan-section / physical-instance correspondence remains
+unproven. See `CONSTRUCTION_REVIEW_1_ARCHITECTURE.md`,
+`CONSTRUCTION_REVIEW_1_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_1_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_1_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-2 value-independent cross-drawing correspondence (2026-11-08,
+source only, unreleased).** The accepted CORE-Q12 grid correspondence required the
+compared span values to agree, so it could not discover a disagreement in those
+values. This slice adds an additive structural tier: the same contiguous canonical
+axis interval, native grid lines, declared scale, coordinate progression, native
+project/drawing/discipline authority and independent shared-section relationship
+establish the correspondence **without using the printed values as identity**.
+`bim_engine/correspondence_contract.py` (contract 1.0.0) separates identity
+inputs from observed value inputs and refuses any overlap; it never claims a
+physical instance. The printed values are then compared by the unchanged
+comparator. A genuine difference becomes an advisory `conflicting_dimension`
+inquiry, not a confirmed defect; a refused or ambiguous candidate admits nothing
+even when the values agree. On the known 44-sheet reference the structural rule
+reproduces the same **2 systems / 5 axis pairs / 5 equal comparisons / 0
+different / 0 refused / 0 grid findings**, preserving the 13 existing type-level
+comparisons, 18 current comparisons, 10 claims and the 1 stored R-H1 inquiry. A
+different-value pair is proven with materialised production-pipeline PDFs and at
+the production finding boundary, but **no real different-value correspondence was
+found**, so real-world Gate B is **PARTIAL**. Plan/section/detail, cross-discipline
+and physical-instance correspondence remain unsupported. Versions:
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.17.0, `GRID_SUBJECT_COMPARISON_VERSION`
+1.1.0, contract 1.41.0, coverage 1.10.2, PDF 1.5.15, assistant 1.3.3;
+`INDEX_RULE_VERSION` 2.9.11 and schema v18 unchanged. See
+`CONSTRUCTION_REVIEW_2_ARCHITECTURE.md`,
+`CONSTRUCTION_REVIEW_2_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_2_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_2_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-3 project-scoped explicit-property consistency (2026-11-08,
+source only, unreleased).** This is the first CR slice that is **not grid**. A
+native printed title-block project number and drawing-number series establish a
+project scope; a sheet in a coherent series whose printed project number differs
+from a strict majority is an advisory documentary inquiry and is excluded from the
+property comparison (a 1:1 tie or missing native authority is refused, never
+guessed). Within a resolved scope, native tagged levels (`+41.000 TC10`) and
+concrete-cover declarations (`Súlur: 40 mm` inside a `Steypuhulur:` note block) are
+compared by their own printed identity through the unchanged
+`compare_dimension_pairs`. The printed value is never used to establish
+correspondence. Equal values are completed comparisons with no finding; different
+values are advisory `conflicting_explicit_property` inquiries; a same-page value
+conflict is a separate inquiry and is not used as cross-sheet agreement. The claim
+is type-level/project property, not a physical instance. On the real 44-sheet
+reference (native-only run) it reports **4 real `conflicting_project_identity`
+inquiries** for `C50.001/.101/.102/.103` (printed `03076` vs the C50 majority
+`17184`), preserves the 13 equal type-level comparisons and the stored R-H1 inquiry,
+and truthfully marks coverage partial because those four sheets could not be
+project-scoped. On the real 116-sheet acceptance collection it executes a newly
+available normal-offline V1 check over **111/116 pages, 12 tagged levels (349
+readings), 8 cover classes (426 readings), 20 property identities, 775 readings and
+20 equal comparisons**, with 0 different/refused/findings and complete coverage;
+24 current comparisons total. No real different-value pair was found; the
+difference path is proven with production-pipeline PDFs. Versions:
+`PROJECT_PROPERTY_CONSISTENCY_VERSION` 1.0.0, `NATIVE_DIMENSION_COMPARISON_VERSION`
+1.18.0, contract 1.42.0, coverage 1.11.0, PDF 1.5.16, assistant 1.3.4;
+`INDEX_RULE_VERSION` 2.9.11 and schema v18 unchanged. See
+`CONSTRUCTION_REVIEW_3_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_3_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_3_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_3_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-4 multi-discipline printed body-text references
+(2026-11-08, source only, unreleased).** This is a documentary coordination
+slice, not a discipline-specific engineering check. A native body-text run is
+admitted as a drawing reference only when an explicit cue (`teikn*`, `drawing*`,
+`sjá`, `sbr.`, `vís*`, `see`, `refer*`) immediately precedes a conservative
+compact/prefixed sheet code (`P0 000`, `P1 -11`, `B1 036`, `S-006`, `B201`).
+Codes are not admitted without a cue, from OCR-only/fused text, inside the title
+block, or as a grade/scale/date/standard/measurement. A sentence-ending period no
+longer hides a dotted reference (`teikn. C50.003.`). The reference flows through
+the existing resolver, relationship graph, R-D1, drawing-set review, review
+contract, both PDFs and deterministic assistant. On the real 39-page
+plumbing/electrical project it finds **44 body references, 9 resolved document
+references, 4 missing-target identifiers (`P0 000`, `P0 001`, `P2 013`,
+`R0 000`) and 34 missing-target occurrences**, producing four advisory
+inquiries and no comparison. On the real 20-page structural-steel/plumbing
+project it finds 10 body references and one advisory inquiry. The 44-sheet
+structural run preserves all 13 type-level comparisons and the R-H1 inquiry while
+adding one truthful `C50.003` package-completeness inquiry; the 30-sheet
+structural source is row-identical; the declared held-out plumbing/electrical
+case is unchanged. `INDEX_RULE_VERSION` 2.9.12, `RULE_SET_VERSION` 3.4.0, R-D1
+3.1.0; schema v18, comparator, contract 1.42.0, coverage 1.11.0, PDF 1.5.16 and
+assistant 1.3.4 unchanged. Plumbing/HVAC/electrical/fire engineering review,
+physical-instance identity and clash detection remain unsupported. See
+`CONSTRUCTION_REVIEW_4_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_4_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_4_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_4_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-5 advisory OCR drawing-body documentary evidence
+(2026-11-09, source only, unreleased).** Whole-page/tiled OCR body text was
+already persisted with engine/model/confidence/bbox provenance but was not read
+by any normal review projection after indexing. A new read-only module
+(`ocr_documentary_evidence.py`, version 1.0.0) reads only the current coverage
+pass generation, accepts a cue-gated conservative sheet code from a body role at
+confidence ≥ 0.80, and classifies it against independently persisted printed
+identities. Every candidate is advisory (`admission=not_admitted`): it creates no
+reference, relationship, finding, identity, comparison or missing-drawing claim.
+A code that matches nothing is explicitly not a confirmed missing sheet. On the
+real 20-page structural-steel/plumbing project, the local-OCR run (20/20 pages,
+2,215 OCR lines, 19 printed identities of which 9 are OCR-supported) preserves
+the native 15 references and 1 R-D1 inquiry, adds no comparison, and exposes two
+corroborated A2-series cross-page OCR documentary candidates (confidence
+0.9924/0.9955, role body). The native-only run of the same set takes 2.24 s to
+index; the OCR run takes 732.75 s. Contract **1.43.0**, coverage **1.12.0**, PDF
+**1.5.17**, assistant **1.3.5**; `INDEX_RULE_VERSION` 2.9.12, `RULE_SET_VERSION`
+3.4.0 and schema v18 are unchanged. The bounded OpenCV raster-geometry probe is
+**DEFER** (929 raw segments on one real sheet; synthetic recall
+0.75/0.25/0.75 at 0°/1°/3°); production raster geometry is NOT AUTHORIZED. The
+evaluation is non-blind; the installed GUI, native Save As, 200-sheet workload
+and OCR resume/restart are not verified. See
+`CONSTRUCTION_REVIEW_5_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_5_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_5_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_5_RASTER_FEASIBILITY.md` and
+`CONSTRUCTION_REVIEW_5_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-6 scalable OCR acquisition and documentary action
+(2026-11-09, source only, unreleased).** The CR5 advisory OCR documentary tier is
+preserved unchanged. A bounded rotation elision in `ocr_integration.py`
+(`OCR_INTEGRATION_VERSION` 1.4.0) stops the quarter-turn search after a strong
+page-oriented read, uses a native title block's supported orientation, limits a
+later scanned title-block prior to the page-oriented pair once orientation is
+established, and removes only the duplicate sparse-tile upright pass (all
+remaining quarter turns stay available). Cold
+index on the 20-page mixed collection: **696.51 s → 518.43 s (−25.6%; 29.2%
+against CR5's 732.75 s)**, 291 → 201 inferences, warm re-index 3.77 s. Title-block
+lines (918), 19 printed identities, 15 native references and both documentary
+candidates are preserved. The 50% ambition was not reached; the remaining cost is
+recogniser inference on large raster crops. A new read-only
+`ocr_documentary_qualification.py` (1.0.0) admits a **qualified OCR documentary
+reference** only when explicit confidence ≥ 0.90 observations on at least two
+distinct pages agree on one imported target with native or OCR identity
+authority. The new advisory `R-D2` inquiry exposes exact source page/bbox/
+confidence evidence, the candidate target and OCR-tier uncertainty; it creates no
+reference, relationship, comparison, confirmed defect or missing-drawing claim.
+The real 20-page run produces one qualified `A2 007` reference (2 observations,
+OCR-supported target) and one `R-D2` inquiry beside the existing `B2011` `R-D1`
+inquiry; the 39-page plumbing/electrical native collection keeps its four `R-D1`
+inquiries and reports `R-D2` not applicable. Contract **1.44.0**, coverage
+**1.13.0**, PDF **1.5.18**, assistant **1.3.6**, rule set **3.5.0**;
+`INDEX_RULE_VERSION` 2.9.12 and schema v18 are unchanged. Raster geometry remains
+**DEFER**. The native Tauri/WebView2 GUI was not exercised. See
+`CONSTRUCTION_REVIEW_6_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_6_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_6_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_6_ACCEPTANCE.md` and
+`snapshots/construction_review_6/`.
+
+**CONSTRUCTION REVIEW-7 consecutive dimension-chain arithmetic integrity
+(2026-11-09, source only, unreleased).** A new non-grid deterministic rule
+`R-J1` (`bim_engine/dimension_chain.py`, `DIMENSION_CHAIN_VERSION` 1.0.0) reads
+the supported native printed dimensions the engine already persists and checks
+one engineering statement: a run of consecutive termination-bounded printed
+dimensions covers exactly the same extent as a parallel overall dimension, so
+the printed segment values should sum to the printed overall value within the
+documented integer-millimetre rounding allowance. The chain is qualified from
+the native dimension line, its two terminations, one grounded view, one explicit
+scale and millimetre unit — **never from the printed values**. Only after that
+is the sum compared. A different overall value therefore reaches the check and
+becomes one advisory `inquiry`, not a discarded candidate and not a confirmed
+defect. A 3 mm geometric non-coverage, competing chain partitions, same-extent
+conflicting values and ambiguous overalls are refused; a difference inside the
+rounding allowance is a completed check with no finding. Fresh real runs:
+**114 qualified chains across 25 sheets/85 views** on the 116-sheet structural
+collection (113 exact, 1 within rounding, 0 disagreements) and **20 chains
+across 6 sheets/four scales** on the 17184 archive folder (20 exact, 0
+disagreements). R-J1 direct cost 0.250 s / 0.127 s; the complete detection pass
+was 1.307 s vs 0.861 s without R-J1 on 116 pages. The real collections exposed
+no genuine arithmetic disagreement; a production-path synthetic 800 vs 810 chain
+proves discrepancy sensitivity and produces one evidenced inquiry. Rule set
+**3.6.0**, contract **1.45.0**, coverage **1.14.0**, PDF **1.5.19**, assistant
+**1.3.7**; `INDEX_RULE_VERSION` 2.9.12 and schema v18 are unchanged. Coverage,
+both PDFs and the deterministic assistant expose the completed checks and the
+advisory authority; the native Tauri/WebView2 Results screen was not exercised.
+See `CONSTRUCTION_REVIEW_7_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_7_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_7_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_7_ACCEPTANCE.md` and
+`snapshots/construction_review_7/`.
+
+**CONSTRUCTION REVIEW-8 foundation type vs foundation-plan consistency
+(2026-11-09, source only, unreleased).** A new construction-element capability
+`R-J2` (`bim_engine/foundation_pads.py`, `FOUNDATION_PAD_VERSION` 1.0.0)
+identifies a real foundation/footing type (`Undirstaða`) from a dedicated native
+type view, the printed class note `Undirstöður U1 til U9 …`, one explicit view
+scale and a closed solid native plan footprint corroborated by supported plan
+dimensions. A standalone `Ux` mark adjacent to exactly one pad-like closed solid
+footprint on a single-scale foundation plan is a type-level occurrence. The
+check compares the occurrence footprint with the type drawing with a 1 %/15 mm
+drafting tolerance; the pair is selected by mark and geometry, never by equal
+printed values. Agreement is a completed check with no finding; a difference is
+one advisory `foundation_type_consistency` inquiry with both source footprints
+and the exact mm difference. No physical-instance identity is claimed. Fresh
+116-sheet run: **6 type definitions** (U2, U3, U6, U7, U8, U9), **34 plan
+occurrences on 12 pages**, **34 completed comparisons, 34 consistent, 0
+different, 0 findings**; U1/U4/U5/U10, competing footprints/marks, marks inside
+footprints, missing/mismatched project authority and rotated sheets refuse. The
+44-sheet archive and the plumbing/electrical and structural/plumbing corpus
+cases are explicitly not applicable; breadth is PARTIAL. R-J2 direct cost
+1.3–1.8 s; full 116-page detection 4.7–5.3 s. Rule set **3.7.0**, contract **1.46.0**,
+coverage **1.15.0**, PDF **1.5.20**, assistant **1.3.8**; `INDEX_RULE_VERSION`
+2.9.12 and schema v18 are unchanged. Contract, Results, both PDFs and the
+assistant expose the completed checks and the advisory authority; the native
+Tauri/WebView2 Results screen was not exercised. See
+`CONSTRUCTION_REVIEW_8_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_8_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_8_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_8_ACCEPTANCE.md` and
+`snapshots/construction_review_8/`.
+
+**CONSTRUCTION REVIEW-9 distinct issues and package integrity (2026-11-09,
+source only, unreleased).** A read-only projection
+(`bim_engine/bulk_review.py`, `FINDING_ISSUE_GROUPING_VERSION` 1.0.0,
+`SOURCE_DOCUMENT_ROLE_VERSION` 1.0.0) separates **distinct review issues** from
+the individual finding/evidence occurrences that support them. A distinct issue
+is keyed deterministically by rule, category, native project/source scope and the
+rule's structured subject; message text is never identity. On the preserved
+17184 archive the **1,020 R-E2 rows are 11 groups**, the 12 R-E1 rows are 12
+groups and the total is **25 issues / 1,034 occurrences**; the flat list and
+`counts.total` are retained. The 45 source files are classified as 44 individual
+drawings and 1 compiled/repeated candidate with **0 excluded** (role is inferred
+from page/identity overlap, never filename). Results defaults to issue cards with
+lazy bounded expansion and a separate “Sýna öll tilvik (1.034)” toggle; the
+management PDF (5 pages) and detailed PDF (97 pages, down from 471) state both
+counts, and the detailed report keeps a complete 1,034-row occurrence index while
+showing one narrative per issue. The local assistant answers 25 distinct / 1.034
+occurrences. `CONTRACT_VERSION` **1.47.0**, `REPORT_VERSION` **1.5.21**,
+`ASSISTANT_VERSION` **1.3.9**; `COVERAGE_VERSION` 1.15.0, `RULE_SET_VERSION`
+3.7.0, `INDEX_RULE_VERSION` 2.9.12 and schema v18 are unchanged. The apparent CR7
+checkpoint hash mismatch was a BOM artifact, not corruption. Native
+Tauri/WebView2 Results/Review was verified on an isolated archive copy; no new
+architectural/MEP/fire engineering capability is claimed. See
+`CONSTRUCTION_REVIEW_9_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_9_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_9_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_9_ACCEPTANCE.md` and
+`snapshots/construction_review_9/`.
+
+**CONSTRUCTION REVIEW-10 architectural opening type-schedule coverage
+(2026-11-09, source only, unreleased).** One bounded architectural
+element-correspondence check (`bim_engine/opening_schedule.py`,
+`OPENING_SCHEDULE_VERSION` 1.0.0, rule `R-J3`, category
+`opening_schedule_consistency`). A printed door/window type (`H` = hurð, `G` =
+gluggi) referenced on an architectural plan/elevation/section of the same
+drawing-number series must be defined by the project's positively identified
+door/window schedule. Correspondence is the printed type mark, never a measured
+value; the schedule states clear/fabricated sizes while plans/elevations may
+state rough openings (CR11 verified a consistent +20 mm **observed difference**,
+not a documented allowance), so dimensions are recorded as reviewer evidence only and are **not
+compared**. A referenced mark that the schedule does not define is an advisory
+`inquiry`, grouped by `(series, mark)`, and is explicitly not a confirmed design
+defect, not a physical-instance claim and not a missing-drawing claim. The real
+19-family case `USK23070155` (schedule `13-16`, plans/elevations
+`13-01..13-13`, 25 files / 75 pages) yields **1 schedule page, 11 defined types,
+10 occurrence pages (11 pages including the schedule), 128 referenced marks,
+128 defined, 0 undefined**, with the
+plumbing legend `G1..G8` correctly excluded (never flagged as window types).
+`D`/`V`/`W` prefixes are refused (CR8 established them as detail/view
+identifiers). `RULE_SET_VERSION` **3.8.0**, `CONTRACT_VERSION` **1.48.0**,
+`COVERAGE_VERSION` **1.16.0**, `REPORT_VERSION` **1.5.22**,
+`ASSISTANT_VERSION` **1.3.10**; `INDEX_RULE_VERSION` 2.9.12 and schema v18 are
+unchanged (no re-index required). CR11 later bumps `OPENING_SCHEDULE_VERSION`
+to 1.0.1 and supersedes the other CR10 version numbers. No comparator, provider, OCR/VLM, scheduler,
+installer or installed-data change. See `CONSTRUCTION_REVIEW_10_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_10_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_10_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_10_ACCEPTANCE.md` and
+`snapshots/construction_review_10/`.
+
+**CONSTRUCTION REVIEW-11 architectural opening property consistency
+(2026-11-09, source only, unreleased).** One bounded architectural property
+check (`bim_engine/opening_property_consistency.py`, `OPENING_PROPERTY_VERSION`
+1.0.0, rule `R-J4`, category `opening_property_consistency`). The same printed
+door/window type mark (`H`/`G`) is associated with a closed opening rectangle
+and two dimension texts by native text, native vector geometry and a declared
+scale — never by equal values. The schedule states `ÖLL MÁL ERU SMÍÐAMÁL`
+(fabrication dimensions); the elevation sheets are explicitly titled `GATMÁL`
+(hole dimensions). Only same-basis readings are compared. Fabrication↔hole pairs
+are refused as `incompatible_measurement_basis`; the observed 20 mm difference
+is not a tolerance, transformation, comparison or finding, and no documented
+conversion exists. Equal values create no finding; a same-basis difference
+creates one advisory type-level inquiry with two-sided evidence and no
+physical-instance identity. The existing `skill_dimension.compare_dimension_pairs`
+and findings lifecycle are reused. The source PDF is read only for
+schedule/`GATMÁL` pages after SHA-256 verification because the index does not
+persist zero-width hair outlines. Real isolated 25-file/75-page run: **33
+observations, 10 completed comparisons (10 consistent, 0 different), 16 raw
+fabrication/hole refusal pairs, 0 R-J4 findings** (CR12 correction: the 10 are
+raw observation pairs = 2 distinct cross-page claims; current R-J4 is 2 checks /
+2 claims); Results coverage rows,
+management/detailed PDFs and the deterministic assistant expose the result. `RULE_SET_VERSION` **3.9.0**,
+`CONTRACT_VERSION` **1.49.0**, `COVERAGE_VERSION` **1.17.0**,
+`REPORT_VERSION` **1.5.23**, `ASSISTANT_VERSION` **1.3.11**;
+`INDEX_RULE_VERSION` 2.9.12 and schema v18 are unchanged. The Phase A R-J3
+corrections add a schedule-cue requirement and occurrence-project-scoped
+schedule evidence. Native Tauri/WebView2 GUI and a complete post-fix isolated
+full suite are NOT VERIFIED; schedule↔elevation property comparison remains
+**BLOCKED BY SOURCE EVIDENCE**. See
+`CONSTRUCTION_REVIEW_11_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_11_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_11_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_11_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-12 integrated engineering acceptance and stabilisation
+(2026-11-09, source only, unreleased).** A correction slice, not a new rule. It
+found and corrected a demonstrated R-J4 defect: two printed scale cohorts on one
+page were treated as independent views. `OPENING_PROPERTY_VERSION` is **1.0.1**;
+same-page readings collapse to one representative, a disagreement refuses the
+claim, and the projection reports distinct claims separately from raw pairs. The
+preserved real 75-page run changes from **10 raw pairs** (6 same-page
+self-comparisons + 4 pairs for 2 cross-page claims) to **2 completed checks / 2
+distinct claims**, with 12 collapsed duplicate readings, 8 raw fabrication/hole
+refusal pairs and 4 distinct claims; R-J3 remains **1 schedule / 11 types / 128
+occurrences / 128 defined**. Native title-block project origins are required for
+R-J3/R-J4 scope, and a source PDF without a registered SHA-256 fails closed
+before it is opened. The assistant states the 2 same-basis opening-property
+checks separately from 0 persisted drawing comparisons. Multi-collection
+read-only evidence: 75-page architectural (R-J3 128, R-J4 2/2), 116-sheet
+structural (R-J1 114, R-J2 34), 39-page plumbing/electrical (R-D1 only),
+20-page mixed (R-J1 2), 91-page/45-file archive (1 034 occurrences → 25 distinct
+issues; R-J1 20). The actual Tauri/WebView2 source app was exercised on isolated
+roots for Results, review accept/save, restart persistence, the assistant and
+native Save As (management 5 pages, detailed 9 pages, cancel). Final isolated
+per-file Python suite: **272 files, 3 200 passed, 13 skipped, 4 known historical
+baselines** (0 previously unseen failures). Native interaction: architectural
+Results 3.69 s, 116-sheet Results 5.30 s, assistant 2.97 s, finding detail
+81 ms. Versions:
+`RULE_SET_VERSION` **3.10.0**, `CONTRACT_VERSION` **1.50.0**,
+`COVERAGE_VERSION` **1.18.0**, `REPORT_VERSION` **1.5.24**,
+`ASSISTANT_VERSION` **1.3.12**; `INDEX_RULE_VERSION` 2.9.12 and schema v18 are
+unchanged. CR11's “10 completed comparisons / 16 raw refusals” is preserved as a
+historical raw-pair measurement and is superseded by the 2/2 distinct-claim
+result. See `CONSTRUCTION_REVIEW_12_SCOPE_AND_BASELINE.md`,
+`CONSTRUCTION_REVIEW_12_INTEGRATION_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_12_TEST_AND_GUI_ACCEPTANCE.md` and
+`CONSTRUCTION_REVIEW_12_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-13 execution integrity (2026-11-09, source only,
+unreleased).** The normal full review (`extract → index → detect → visual`)
+forwards `--offline-full-review --native-dimension-comparison --offline-ocr`; a
+detect-only re-detection without those flags writes no comparison pass, which
+explains CR12's zero-current `visual_comparisons` result. The grid pass now
+derives the confirming shared-section relationship from admitted annotation
+subjects before the type-level rows are persisted, so a fresh 44-sheet first pass
+produces the accepted **13 type-level + 5 grid = 18 current comparisons / 10
+distinct claims** (a repeat inserts 0). No comparator, gate, schema or version
+changed. See `CONSTRUCTION_REVIEW_13_SCOPE_AND_EXECUTION_BASELINE.md` and
+`CONSTRUCTION_REVIEW_13_ACCEPTANCE.md`.
+
+**CONSTRUCTION REVIEW-14 cross-discipline source gate (2026-11-09, source only,
+unreleased).** **BLOCKED BY SOURCE EVIDENCE.** No newly supplied, authorized
+coherent real construction project was present: the intake folders had no item
+newer than 2026-11-07, no removable drive was attached, the workspace contains
+only synthetic fixtures and generated report PDFs, and the preserved 19-family
+corpus is unchanged. The existing native sets remain single-discipline
+(structural, architectural, structural+plumbing or plumbing+electrical); the one
+native-MEP family has raster-only architectural sheets, and the all-discipline
+historical set is raster-only. No cross-discipline check was implemented and no
+production source changed. The exact required source package is in
+`CONSTRUCTION_REVIEW_14_EVIDENCE_READINESS.md`; sanitized intake evidence is
+`snapshots/construction_review_14/intake-scan.json`. Focused CR1/CR12 regression:
+**14 passed / 2 skipped** (opt-in real-database cases).
 
 **Canonical development workspace.** The only active repository is
 `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`. Historical
@@ -118,12 +1146,13 @@ collection**, not 500 independent PDFs:
 | **GENERALIZATION-4D — leader-connected component semantics and stage-D evidence correction** (one bounded value-independent stage-E rule: a dimension may bind to a component only when an explicit printed profile-size or material/thickness designation is connected by a real native leader to the exact closed footprint whose extent the admitted stage-D dimension measures; a leader crossing the footprint is refused and two different designations on one footprint are an explicit ambiguity; the raw label is preserved, identity is `COMPONENT:<view>:<LABEL>`, property `component_extent_along_annotation_axis`, direction is part of the key, and comparison admission stays false; termination selection now ranks an extension line by its own anchor coordinate and stage D fails closed when the anchors do not bound the recorded span; stage F is prepared but withheld; `DIMENSION_ANNOTATION_VERSION` 2.12.0, `SUBJECT_BINDING_VERSION` 1.1.0, `EVIDENCE_STAGE_VERSION` 1.1.0, `INDEX_RULE_VERSION` 2.9.8, contract 1.34.0 and schema v18; no new parser, semantic database, comparator, provider, OCR/VLM, scheduler, bridge, installer or installed-data change) | Implemented in source, uncommitted, unreleased, not pushed, not independently reviewed; real corpus 80 stage-D + **2 stage-E** rows (one F.3 component, 90 mm and 200 mm face extents), 2 F.2 competing-designation refusals, 82/82 stage-D source-consistent after correcting six baseline anchor mismatches, 0 new comparisons/findings, preserved G4A 1445 mm equality; stage F **not established**, cross-family transfer **not proven**; actual source Tauri/WebView2 app displayed stage E and the subject; self-assessed `IMPLEMENTATION GATES PASSED — READY FOR ADVERSARIAL REVIEW` | `bim_review_engine/bim_engine/dimension_annotations.py`, `dimension_subject_binding.py`, `constants.py`, `tests/test_generalization_4d_leader_component.py`, `desktop/src/views/nidurstodur.ts`, `desktop/src/i18n.ts`, `GENERALIZATION_4D_SEMANTIC_BINDING_ACCEPTANCE.md`, `GENERALIZATION_4D_GROUND_TRUTH.json`, `GENERALIZATION_4D_SEMANTIC_EVIDENCE.json`, `snapshots/generalization_4d/` |
 | **GENERALIZATION-4F — source-pointer subject localization and cross-view engineering correspondence** (an admitted printed callout's native pointer is localized to real source drawing geometry by the new `source_pointer.py`; the callout's own leader is excluded, component/region/ambiguous/no-contact states are explicit, and a nearest element is never chosen by proximity alone; a source stage-E subject is considered only when its persisted footprint is the pointer-localized component, and a region/assembly outcome is recorded truthfully without subject identity or comparison; the read-only projection, bridge, Results view-reference inspector and DEV dimension inspector expose the stage-F scope and source-pointer status; `SOURCE_POINTER_VERSION` 1.0.0, `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION` 1.3.0, `VIEW_REFERENCE_VERSION` 1.3.0, `DIMENSION_ANNOTATION_VERSION` 2.14.0, `INDEX_RULE_VERSION` 2.9.10; `PRINTED_CALLOUT_VERSION` 1.0.0, contract 1.35.0 and schema v18 unchanged; no comparator/provider/OCR/VLM/scheduler/installer change) | Implemented in source, uncommitted, unreleased, not pushed, not independently reviewed; real corpus 2,453 annotations / 82 supported / 496 views / 5 callouts unchanged, the 2 F.3 target annotations move from withheld to **region/assembly correspondence**, 0 same-subject admissions, 1 preserved G4A 1445 mm equality, 0 comparisons/findings; 24 synthetic production-pipeline tests; actual source Tauri/WebView2 app showed the F.3 source-pointer/region status, a truthful comparison refusal, a 0-comparison assistant answer, project isolation, restart persistence and both report builders; self-assessed `IMPLEMENTATION GATES PASSED — READY FOR ADVERSARIAL REVIEW` | `bim_review_engine/bim_engine/source_pointer.py`, `dimension_subject_binding.py`, `dimension_annotations.py`, `view_references.py`, `desktop/bridge/bim_bridge.py`, `desktop/src/types.ts`, `desktop/src/views/nidurstodur.ts`, `desktop/src/i18n.ts`, `bim_review_engine/tests/test_generalization_4f_source_pointer.py`, `GENERALIZATION_4F_SOURCE_TARGET_ACCEPTANCE.md`, `GENERALIZATION_4F_GROUND_TRUTH.json`, `GENERALIZATION_4F_CORRESPONDENCE_EVIDENCE.json`, `snapshots/generalization_4f/` |
 | **GENERALIZATION-4H — engineering authority audit and review coverage** (audits the G4G 13→289 navigation change: 288 cross-drawing + 1 same-drawing occurrences over 244 distinct relationships, 744/744 resolved targets match the printed reference identifier, 45 repeated occurrences have distinct printed boxes; requires proven native/fused printed authority before accepting a cross-drawing revision difference, so filename/OCR/legacy bases fail closed; the drawing-set review no longer re-opens admitted cross-drawing revision-difference links as revision conflicts, correcting `references_needing_review` 467→191 and `revision_conflict_records` 276→0 while preserving 289 links / 244 pairs / 0 subjects / 0 comparisons; audits the 13 type-level comparisons as 5 distinct claims and adds annotation-status/stage-D/E denominators, distinct-claim and type-level presentation, a why-not-more block, navigation-only reference wording and a zero-findings-is-not-clean note; `VIEW_REFERENCE_VERSION` 1.5.0, `DRAWING_SET_REVIEW_VERSION` 1.1.0, `COVERAGE_VERSION` 1.8.0, `CONTRACT_VERSION` 1.37.0, `REPORT_VERSION` 1.5.11; schema v18 and `INDEX_RULE_VERSION` 2.9.10 unchanged) | Implemented in source, uncommitted, unreleased, not independently reviewed; 288 focused Python + 109 report/assistant tests; isolated per-file full suite 255 files / 3,054 passed / 9 skipped / 3 known baseline failures (1 run_liveness socket audit, 2 OCR title-block identity); Rust 173+3 (1 ignored), desktop typecheck + 146/146 layout, packaging gates; source Tauri/WebView2 isolated acceptance with both PDFs, restart and project isolation; native Save As, installed/frozen GUI and human qualification NOT VERIFIED; adds a six-case pending drafter package and evaluation worksheet; no provider/OCR/VLM/installer/release/push | `bim_review_engine/bim_engine/view_references.py`, `drawing_set_review.py`, `analysis_coverage.py`, `review_contract.py`, `report_pdf.py`, `review_assistant.py`, `desktop/src/views/nidurstodur.ts`, `desktop/src/types.ts`, `desktop/src/i18n.ts`, `bim_review_engine/tests/test_generalization_4h_authority.py`, `GENERALIZATION_4H_AUTHORITY_AUDIT.md`, `GENERALIZATION_4H_REVIEW_COVERAGE.md`, `GENERALIZATION_4H_DRAFTER_QUALIFICATION.md`, `snapshots/generalization_4h/` |
-| Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
+| Reference / marker extraction and reference resolution | Implemented, tested; CONSTRUCTION REVIEW-4 adds cue-gated native body-text compact/prefixed drawing references (`P0 000`, `P1 -11`, `B1 036`, `S-006`, `B201`), `INDEX_RULE_VERSION` 2.9.12, unreleased and not independently reviewed | `references.py`, `reconcile.py`, `rules.py` (R-D1 3.1.0), `detection.py`, `tests/test_construction_review_4_body_references.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | **Results bulk review and multi-selection** (explicit `Velja margar`, stable-identity Ctrl/Shift selection, list-scoped keyboard behavior, atomic four-decision bulk reviewer action, optional shared note with per-finding note preservation, eligible/ineligible confirmation, authoritative refresh, and the same filter-preserving visibility as single review) | Implemented in source; native Tauri/WebView2 and persistence acceptance recorded; released in 0.9.5, not independently reviewed | `desktop/src/review_multiselect.ts`, `desktop/src/views/teikningayfirferd.ts`, `desktop/src/state.ts`, `desktop/src-tauri/src/commands.rs`, `desktop/bridge/bim_bridge.py`, `bim_engine/review_mutation.py`, `tests/test_bulk_review.py`, `snapshots/bulk_review/`, `BULK_REVIEW_RELEASE_ACCEPTANCE.md` |
 | **Unified single and bulk review visibility** (a persisted rejection leaves Virkar/Óyfirfarið but remains visible in Allar and Hafnað; both single and bulk review preserve the chosen filter, keep the selected finding and marked PDF evidence under Allar, and refresh only from the authoritative persisted write; no second review state or filter rewrite) | Implemented in source and actual Tauri/WebView2 acceptance; released in 0.9.5, not independently reviewed | `desktop/src/findings.ts`, `desktop/src/state.ts`, `desktop/scripts/review_list_test.mjs`, `desktop/scripts/layout_contract_test.mjs`, `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`, `snapshots/review_visibility_unification/` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
 | Concurrent DeepSeek execution, bounded concurrency, pause/stop/resume, crash recovery | Implemented, tested | `visual_controller.py`, `jobs.rs`, `job_object.rs` |
+| **ADAPTIVE ENGINE-2A — generalized non-rectangular measurement subject** (reusable value-independent subject representation; first class is a native grid-axis span between two identified printed axes; identity is the page-scoped canonical axis pair, never the printed value; existing stage-D and semantic gates are preserved; grid candidates are admitted only at stage E, withheld with explicit reasons for inset/ambiguity/missing stage D, and preserved as competing evidence when an explicit element subject already owns the annotation; stage F/G remain withheld/false; additive coverage projection, Results rows, both PDFs and assistant wording; no comparator, finding, schema, provider, OCR/VLM or installed-data change) | Implemented in source, uncommitted, unreleased, not independently reviewed; real 44-sheet reference collection 75 admitted subjects / 69 distinct identities / 19 pages, 60 withheld, 13 equal comparisons and 1 stored finding unchanged; 12 production-path tests; non-blind evaluation | `bim_review_engine/bim_engine/measurement_subject.py`, `dimension_annotations.py`, `dimension_subject_binding.py`, `grid_axes.py`, `indexing.py`, `analysis_coverage.py`, `review_contract.py`, `report_pdf.py`, `review_assistant.py`, `desktop/src/views/nidurstodur.ts`, `desktop/src/types.ts`, `desktop/src/i18n.ts`, `bim_review_engine/tests/test_adaptive_engine_2a_measurement_subject.py`, `ADAPTIVE_ENGINE_2A_DESIGN.md`, `ADAPTIVE_ENGINE_2A_IMPLEMENTATION.md`, `ADAPTIVE_ENGINE_2A_REAL_WORLD_EVALUATION.md`, `ADAPTIVE_ENGINE_2A_ACCEPTANCE.md` |
 | Versioned Engineering Skills + deterministic skill router | Implemented, tested | `skills.py`, `skill_dimension.py`, `skill_evidence.py`, `skill_router.py` |
 | **V2 canonical evidence foundation** (off by default; canonical `DrawingModel`, provenance-complete evidence envelopes, orchestrator contracts) | Implemented (Phases 1–2), tested | `evidence_envelope.py`, `drawing_model.py`, `orchestration.py` |
 | **V2 native evidence integration & semantic corroboration** (off by default; native-PDF→canonical adapters, replayable fail-closed semantic verification) | Implemented (Phase 2), tested | `native_evidence.py`, `semantic_corroboration.py` |
@@ -510,6 +1539,17 @@ certify engineering correctness.
 
 ## Current known limitations
 
+- **Multi-discipline review is documentary, not discipline-specific engineering.**
+  CONSTRUCTION REVIEW-4 recognises printed body-text references in the
+  compact/prefixed sheet-code families used by plumbing, electrical and
+  structural producers (`P0 000`, `P1 -11`, `B1 036`, `S-006`, `B201`) when a
+  native text run has an explicit reference cue. A resolved reference is a
+  documentary relationship; a missing target is an advisory package-completeness
+  inquiry, not a confirmed defect. Plumbing/HVAC/electrical/fire engineering
+  checks, physical-instance identity and clash detection are not implemented.
+  OCR-only/fused body references are refused. See
+  `CONSTRUCTION_REVIEW_4_IMPLEMENTATION.md` and
+  `CONSTRUCTION_REVIEW_4_ACCEPTANCE.md`.
 - **The final `finalpilot1` qualification candidate is a controlled pilot, not a
   signed release.** It is unsigned and has no general distribution approval;
   Defender/SmartScreen or enterprise policy may still block it. This candidate
@@ -581,7 +1621,7 @@ certify engineering correctness.
   serialisation bound the gain. Rendering remains sequential and is now the
   largest stage. The live request-ceiling admission scan is not exercised by the
   synthetic benchmark; on a long-lived database with roughly 20,000 historical
-  provider rows the independent review measured ≈93.9 ms per admission (see
+  provider rows the independent review measured ˜93.9 ms per admission (see
   `PHASE47` §8 and `OPERATIONS.md` §16), so synthetic results justify no live-scale
   throughput or billing claim. Multiple independent application instances owning
   the same run are still unsupported.

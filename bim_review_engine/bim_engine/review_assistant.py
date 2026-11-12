@@ -33,7 +33,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.3.0"
+ASSISTANT_VERSION = "1.3.18"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"
@@ -1005,7 +1005,14 @@ def interpret_question(
     if _contains_any(text, "samthykkt", "sampsykkt", "accepted", "approved"):
         return result("findings.accepted")
     if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
-        text, "athugasemd", "finding", "observation"
+        text,
+        "athugasemd",
+        "finding",
+        "observation",
+        "adgreind",
+        "yfirferdarmal",
+        "review issue",
+        "distinct issue",
     ):
         return result("findings.count")
     if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
@@ -1181,6 +1188,7 @@ def _finding_item(finding: Mapping[str, Any]) -> dict[str, Any]:
         "finding_id": _int(finding.get("finding_id")),
         "rule_id": _text(finding.get("rule_id")) or None,
         "category": _text(finding.get("category")) or None,
+        "issue_class": _text(finding.get("issue_class")) or None,
         "severity": _text(finding.get("severity")) or None,
         "review_status": _text(finding.get("review_status"), "unreviewed"),
         "machine_stale": bool(finding.get("machine_stale")),
@@ -1258,6 +1266,16 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
         coverage.get("native_dimension_comparison")
     )
     ocr = _mapping(coverage.get("ocr_engineering_evidence"))
+    documentary = _mapping(coverage.get("ocr_documentary_coverage"))
+    documentary_qualification = _mapping(
+        coverage.get("ocr_documentary_qualification")
+    )
+    measurement = _mapping(coverage.get("measurement_subject_coverage"))
+    dimension_chain = _mapping(coverage.get("dimension_chain_coverage"))
+    foundation_pad = _mapping(coverage.get("foundation_pad_coverage"))
+    opening_schedule = _mapping(coverage.get("opening_schedule_coverage"))
+    opening_property = _mapping(coverage.get("opening_property_coverage"))
+    level_consistency = _mapping(coverage.get("level_consistency_coverage"))
     identity = _mapping(coverage.get("identity_coverage"))
     extraction = _mapping(coverage.get("extraction"))
     questions = _mapping(contract.get("questions"))
@@ -1299,6 +1317,8 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
         gap_reasons.append("native_incomplete")
     if native.get("cross_view_limited") or native.get("cross_revision_limited"):
         gap_reasons.append("cross_comparison_limited")
+    if native.get("project_property_limited"):
+        gap_reasons.append("project_property_limited")
     if engineering_rules not in {"complete", "not_applicable"}:
         gap_reasons.append(f"engineering_rules_{engineering_rules}")
     if v2 and _mapping(v2).get("partial_coverage"):
@@ -1342,8 +1362,123 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
             "advisory": _int(ocr.get("observed_advisory"))
             + _int(ocr.get("ambiguous_advisory"))
             + _int(ocr.get("other_advisory")),
+            # CR5: advisory OCR drawing-body documentary candidates. These are
+            # evidence visibility only; they are never admitted references.
+            "documentary_candidates": _int(documentary.get("candidates_total")),
+            "documentary_pages": _int(documentary.get("pages_with_candidates")),
+            "documentary_corroborated": _int(documentary.get("corroborated_total")),
+            "documentary_not_present": _int(documentary.get("not_present_total")),
+            "documentary_authority": _text(documentary.get("authority")) or None,
+            "documentary_qualified": _int(
+                documentary_qualification.get("qualified_total")
+            ),
+            "documentary_qualified_observations": _int(
+                documentary_qualification.get("qualified_observations")
+            ),
+            "documentary_qualification_authority": (
+                _text(documentary_qualification.get("authority")) or None
+            ),
         },
         "engineering_rules": engineering_rules,
+        "measurement_subjects": {
+            "version": _text(measurement.get("measurement_subject_version")),
+            "grid_axis_span": _int(
+                _mapping(measurement.get("subject_class_counts")).get("grid_axis_span")
+            ),
+            "distinct_identities": _int(
+                measurement.get("qualified_distinct_identities")
+            ),
+            "withheld": _int(measurement.get("withheld_observations")),
+            "comparison_admitted": _int(
+                measurement.get("comparison_admitted_subjects")
+            ),
+            "comparison_authority": _text(measurement.get("comparison_authority")),
+        },
+        "dimension_chain": {
+            "version": _text(dimension_chain.get("version")),
+            "status": _text(dimension_chain.get("status")),
+            "qualified_chains": _int(dimension_chain.get("qualified_chains")),
+            "raster_qualified_chains": _int(
+                dimension_chain.get("raster_qualified_chains")
+            ),
+            "consistent_exact": _int(dimension_chain.get("consistent_exact")),
+            "consistent_within_rounding": _int(
+                dimension_chain.get("consistent_within_rounding")
+            ),
+            "arithmetic_disagreements": _int(
+                dimension_chain.get("arithmetic_disagreements")
+            ),
+            "pages_applicable": _int(dimension_chain.get("pages_applicable")),
+            "refused_candidates": {
+                str(k): _int(v)
+                for k, v in _mapping(dimension_chain.get("refused_candidates")).items()
+            },
+            "authority": _text(dimension_chain.get("authority")),
+        },
+        "foundation_pad": {
+            "version": _text(foundation_pad.get("version")),
+            "status": _text(foundation_pad.get("status")),
+            "type_definitions": _int(foundation_pad.get("type_definitions")),
+            "occurrences": _int(foundation_pad.get("occurrences")),
+            "completed_checks": _int(foundation_pad.get("completed_checks")),
+            "consistent": _int(foundation_pad.get("consistent")),
+            "inconsistent": _int(foundation_pad.get("inconsistent")),
+            "pages_applicable": _int(foundation_pad.get("pages_applicable")),
+            "refused_candidates": {
+                str(k): _int(v)
+                for k, v in _mapping(foundation_pad.get("refused_candidates")).items()
+            },
+            "authority": _text(foundation_pad.get("authority")),
+        },
+        "opening_schedule": {
+            "version": _text(opening_schedule.get("version")),
+            "status": _text(opening_schedule.get("status")),
+            "schedule_pages": _int(opening_schedule.get("schedule_pages")),
+            "types_defined": _int(opening_schedule.get("types_defined")),
+            "occurrences": _int(opening_schedule.get("occurrences")),
+            "completed_checks": _int(opening_schedule.get("completed_checks")),
+            "consistent": _int(opening_schedule.get("consistent")),
+            "inconsistent": _int(opening_schedule.get("inconsistent")),
+            "excluded_pages": _int(opening_schedule.get("excluded_pages")),
+            "pages_applicable": _int(opening_schedule.get("pages_applicable")),
+            "authority": _text(opening_schedule.get("authority")),
+        },
+        "opening_property": {
+            "version": _text(opening_property.get("version")),
+            "status": _text(opening_property.get("status")),
+            "observations": _int(opening_property.get("observations")),
+            "completed_checks": _int(opening_property.get("completed_checks")),
+            "consistent": _int(opening_property.get("consistent")),
+            "inconsistent": _int(opening_property.get("inconsistent")),
+            "distinct_claims": _int(opening_property.get("distinct_claims")),
+            "collapsed_duplicates": _int(
+                opening_property.get("collapsed_duplicates")
+            ),
+            "incompatible_basis_pairs": _int(
+                opening_property.get("incompatible_basis_pairs")
+            ),
+            "incompatible_basis_claims": _int(
+                opening_property.get("incompatible_basis_claims")
+            ),
+            "schedule_pages": _int(opening_property.get("schedule_pages")),
+            "hole_pages": _int(opening_property.get("hole_pages")),
+            "authority": _text(opening_property.get("authority")),
+        },
+        "level_consistency": {
+            "version": _text(level_consistency.get("version")),
+            "pages_with_level_sets": _int(
+                level_consistency.get("pages_with_level_sets")
+            ),
+            "completed_checks": _int(level_consistency.get("completed_checks")),
+            "consistent": _int(level_consistency.get("consistent")),
+            "inconsistent": _int(level_consistency.get("inconsistent")),
+            "distinct_claims": _int(level_consistency.get("distinct_claims")),
+            "refused_counts": {
+                str(k): _int(v)
+                for k, v in _mapping(level_consistency.get("refused_counts")).items()
+            },
+            "authority": "advisory_type_level_cross_drawing_level_coordination",
+        },
         "native": {
             "status": native_status,
             "engineering_complete": native.get("engineering_complete"),
@@ -1361,6 +1496,34 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
             ),
             "cross_revision_pairs_refused": _int(
                 native.get("cross_revision_pairs_refused")
+            ),
+            "grid_correspondence_status": _text(
+                native.get("grid_correspondence_status")
+            )
+            or None,
+            "grid_correspondence_systems_confirmed": _int(
+                native.get("grid_correspondence_systems_confirmed")
+            ),
+            "grid_correspondence_value_independent_systems_confirmed": _int(
+                native.get("grid_correspondence_value_independent_systems_confirmed")
+            ),
+            "grid_correspondence_pairs_admitted": _int(
+                native.get("grid_correspondence_pairs_admitted")
+            ),
+            "grid_correspondence_value_independent_pairs_admitted": _int(
+                native.get("grid_correspondence_value_independent_pairs_admitted")
+            ),
+            "grid_correspondence_pairs_with_value_difference": _int(
+                native.get("grid_correspondence_pairs_with_value_difference")
+            ),
+            "grid_correspondence_different_comparisons": _int(
+                native.get("grid_correspondence_different_comparisons")
+            ),
+            "grid_correspondence_pairs_refused": _int(
+                native.get("grid_correspondence_pairs_refused")
+            ),
+            "grid_correspondence_limited": bool(
+                native.get("grid_correspondence_limited")
             ),
             "related_page_pairs_without_subject": _int(
                 native.get("related_page_pairs_without_subject")
@@ -1444,7 +1607,8 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
         },
         "technical_limitations": [
             str(item)
-            for item in _sequence(coverage.get("limitations"))
+            for item in list(_sequence(coverage.get("limitations")))
+            + list(_sequence(documentary.get("limitations")))
             if str(item).strip()
         ],
     }
@@ -1500,6 +1664,60 @@ def _findings_summary(findings: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "accepted_current": status_count(current, "accepted"),
         "rejected_current": status_count(current, "rejected"),
         "resolved_current": status_count(current, "resolved"),
+    }
+
+
+def _issue_groups_facts(
+    contract: Mapping[str, Any],
+    findings: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    groups = contract.get("finding_issue_groups") or []
+    keys = {
+        f"{_text(finding.get('finding_kind') or finding.get('kind') or 'phase3_finding')}:"
+        f"{_int(finding.get('finding_id'))}"
+        for finding in findings
+        if finding.get("finding_id") is not None
+    }
+    selected: list[dict[str, Any]] = []
+    occurrences = 0
+    for group in groups:
+        if not isinstance(group, Mapping):
+            continue
+        member_keys = set(group.get("member_keys") or ())
+        overlap = member_keys & keys
+        if not overlap:
+            continue
+        occurrences += len(overlap)
+        selected.append(
+            {
+                "issue_key": _text(group.get("issue_key")),
+                "rule_id": _text(group.get("rule_id")),
+                "category": _text(group.get("category")),
+                "issue_class": _text(group.get("issue_class")),
+                "title_is": _text(group.get("title_is")),
+                "subject_is": _text(group.get("subject_is")),
+                "occurrences": len(overlap),
+                "total_occurrences": _int(group.get("occurrence_count")),
+                "affected_drawing_count": _int(group.get("affected_drawing_count")),
+                "review_state": _text(group.get("review_state")),
+                "severity": _text(group.get("severity")),
+                "package_context": _text(group.get("package_context")),
+                "related_issue_keys": list(group.get("related_issue_keys") or ()),
+            }
+        )
+    summary = _mapping(contract.get("issue_grouping"))
+    roles = _mapping(_mapping(contract.get("inventory")).get("document_role_summary"))
+    return {
+        "version": _text(summary.get("version")),
+        "method": _text(summary.get("method")),
+        "distinct": len(selected),
+        "occurrences": occurrences,
+        "groups": selected,
+        "by_issue_class": dict(summary.get("by_issue_class") or {}),
+        "by_review_state": dict(summary.get("by_review_state") or {}),
+        "compiled_documents": _int(roles.get("compiled_or_repeated_candidate")),
+        "document_roles": dict(roles),
+        "authority": "presentation_grouping_only_no_finding_mutation",
     }
 
 
@@ -1646,6 +1864,7 @@ def retrieve_facts(
         "scope_applied": scope_applied,
         "mark_scope": mark_scope,
         "findings": _findings_summary(scoped_findings),
+        "issue_groups": _issue_groups_facts(contract, scoped_findings),
         "comparisons": _comparison_summary(
             scoped_comparisons,
             0
@@ -1900,6 +2119,14 @@ def _comparison_claim_qualifier(summary: Mapping[str, Any]) -> str:
             "Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama "
             "líkamlega einingu sé að ræða."
         )
+    project_property = _int(scopes.get("project_scoped_explicit_property"))
+    if project_property:
+        parts.append(
+            f"{_n(project_property)} þeirra eru skýrðir eiginleikar "
+            "(hæðarmerki eða steypuhula) bornir saman innan sama skýrts "
+            "verkefnisviðs. Þeir staðfesta tegundarlegt verkefnissamræmi, ekki "
+            "líkamlega einingu."
+        )
     return (" " + " ".join(parts)) if parts else ""
 
 
@@ -1913,6 +2140,9 @@ def _engineering_gap_text(reasons: Sequence[Any]) -> str:
         "native_paused": "V1 samanburður er í bið",
         "native_incomplete": "V1 samanburður er ófullnægjandi",
         "cross_comparison_limited": "fjölteikningssamanburður er takmarkaður",
+        "project_property_limited": (
+            "verkefnaskýrður eiginleikasamanburður er takmarkaður"
+        ),
         "v2_partial_coverage": "V2 þekja er hlutlæg",
     }
     parts: list[str] = []
@@ -1965,6 +2195,20 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
             f"{_n(accepted)} samþykktar, {_n(rejected)} hafnaðar."
         )
 
+    groups = _mapping(facts.get("issue_groups"))
+    distinct = _int(groups.get("distinct"))
+    if distinct and total and distinct < total:
+        first += (
+            f" Þau byggja á {_n(distinct)} aðgreindum yfirferðarmálum; "
+            f"{_n(total)} tilvik eru endurtekin framsetning sömu atriða, ekki "
+            "sjálfstæð hönnunarvilla hvert um sig."
+        )
+        if _int(groups.get("compiled_documents")):
+            first += (
+                " Að minnsta kosti ein upprunaskrá er líklega samantekt eða "
+                "endurtekin framsetning og er ekki útilokuð sjálfkrafa."
+            )
+
     if comparison_total == 0:
         second = "Engir samanburðir eru skráðir í gildandi niðurstöðu."
     elif comparison_total == 1:
@@ -1989,6 +2233,185 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         f"Þekja: {_coverage_label(coverage_status)} "
         f"({_n(coverage.get('pages_evaluated'))} af {_n(coverage.get('pages_total'))} síðum metnar)."
     )
+    measurement = _mapping(coverage.get("measurement_subjects"))
+    grid_subjects = _int(measurement.get("grid_axis_span"))
+    if grid_subjects:
+        native = _mapping(coverage.get("native"))
+        grid_admitted = _int(native.get("grid_correspondence_pairs_admitted"))
+        grid_systems = _int(native.get("grid_correspondence_systems_confirmed"))
+        grid_value_independent = _int(
+            native.get("grid_correspondence_value_independent_systems_confirmed")
+        )
+        grid_value_independent_pairs = _int(
+            native.get("grid_correspondence_value_independent_pairs_admitted")
+        )
+        grid_different = _int(
+            native.get("grid_correspondence_different_comparisons")
+        )
+        if grid_admitted:
+            qualification = (
+                f"{_n(grid_value_independent)} gildisfrjálsra hnitnetssamsvarana"
+                if grid_value_independent
+                else f"{_n(grid_systems)} staðfestra hnitnetssamsvarana"
+            )
+            different_note = (
+                f" {_n(grid_different)} þeirra sýndu frábrugðið skráð gildi og "
+                "eru rannsóknarathuganir, ekki staðfestir gallar."
+                if grid_different
+                else ""
+            )
+            third += (
+                f" Þar af eru {_n(grid_subjects)} grid-ásviðföng skráð sem viðföng; "
+                f"{_n(grid_admitted)} þeirra voru borin saman innan "
+                f"{qualification}. Samsvörunin þarf ekki jöfn mæld gildi; gildin "
+                "eru borin saman eftir að samsvörunin er staðfest."
+                f"{different_note} Önnur eru ekki borin saman."
+            )
+        else:
+            third += (
+                f" Þar af eru {_n(grid_subjects)} grid-ásviðföng "
+                f"({_n(measurement.get('distinct_identities'))} ólík ásauðkenni) "
+                "skráð sem viðföng en ekki sem samanburðir."
+            )
+    chain = _mapping(coverage.get("dimension_chain"))
+    chain_checked = _int(chain.get("qualified_chains"))
+    if chain_checked:
+        chain_different = _int(chain.get("arithmetic_disagreements"))
+        chain_note = (
+            f" {_n(chain_different)} þeirra bera samlagningarmun og eru "
+            "rannsóknarathuganir, ekki staðfestir gallar."
+            if chain_different
+            else ""
+        )
+        chain_raster = _int(chain.get("raster_qualified_chains"))
+        raster_note = (
+            f" {_n(chain_raster)} þeirra eru rasterhæfðar úr skönnuðum "
+            "teikningum og aðskildar frá native PDF-vektorheimild; þær eru "
+            "ábendingar, ekki staðfesting."
+            if chain_raster
+            else ""
+        )
+        third += (
+            f" Samfelld víddarkeðja: {_n(chain_checked)} keðja athuguð; "
+            f"{_n(chain.get('consistent_exact'))} samsvara nákvæmlega, "
+            f"{_n(chain.get('consistent_within_rounding'))} innan námundunarmarka."
+            f"{chain_note}{raster_note} Keðjutengslin eru staðfest af víddarlínum, "
+            "endamörkum, sýn og mælikvarða án notkunar prentaðra gilda."
+        )
+    elif _text(chain.get("status")) == "not_applicable":
+        third += (
+            " Engin hæf samfelld víddarkeðja með samsíða heildarmáli fannst; "
+            "það er ekki staðfesting á að víddir séu réttar."
+        )
+    foundation = _mapping(coverage.get("foundation_pad"))
+    foundation_checked = _int(foundation.get("completed_checks"))
+    foundation_consistent = _int(foundation.get("consistent"))
+    if foundation_checked:
+        foundation_different = _int(foundation.get("inconsistent"))
+        foundation_note = (
+            f" {_n(foundation_different)} þeirra víkja frá gerð og eru "
+            "rannsóknarathuganir, ekki staðfestir gallar."
+            if foundation_different
+            else ""
+        )
+        third += (
+            f" Undirstöðugerð á grunnmynd: {_n(foundation_checked)} "
+            f"samanburðir á {_n(foundation.get('type_definitions'))} gerðum; "
+            f"{_n(foundation.get('consistent'))} samræmast gerðarteikningu."
+            f"{foundation_note} Pörun byggir á prentuðu gerðarmerki og lokuðu "
+            "rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum, og "
+            "fullyrðir ekki um sama líkamlega undirstöðu."
+        )
+    elif _text(foundation.get("status")) == "partial":
+        third += (
+            " Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust "
+            "en enginn samanburður var samþykktur; það er ekki staðfesting á að "
+            "stærðir séu réttar."
+        )
+    opening = _mapping(coverage.get("opening_schedule"))
+    opening_checked = _int(opening.get("completed_checks"))
+    if opening_checked:
+        opening_different = _int(opening.get("inconsistent"))
+        opening_note = (
+            f" {_n(opening_different)} þeirra eru ekki skráð í hurða- og "
+            "gluggateikningunni og eru rannsóknarathuganir um skráningarvöntun, "
+            "ekki staðfestir gallar."
+            if opening_different
+            else ""
+        )
+        third += (
+            f" Hurða- og gluggategundir: {_n(opening_checked)} prentuð "
+            f"opnunartákn athuguð á móti "
+            f"{_n(opening.get('types_defined'))} skráðum tegundum; "
+            f"{_n(opening.get('consistent'))} eru skráð."
+            f"{opening_note} Samsvörun byggir á prentuðu merki og "
+            "teikningaseríu, ekki á jöfnum mældum gildum, og fullyrðir ekki um "
+            "eina líkamlega hurð eða glugga."
+        )
+    elif _text(opening.get("status")) == "partial":
+        third += (
+            " Hurða- og gluggategundir: skráning fannst en engin hæf "
+            "opnunartákn voru borin saman; það er ekki staðfesting á að "
+            "merkingar séu réttar."
+        )
+    opening_property = _mapping(coverage.get("opening_property"))
+    property_checked = _int(opening_property.get("completed_checks"))
+    property_claims = _int(opening_property.get("distinct_claims"))
+    property_basis_refusals = _int(opening_property.get("incompatible_basis_pairs"))
+    property_basis_claims = _int(opening_property.get("incompatible_basis_claims"))
+    if property_checked or property_basis_refusals:
+        property_note = (
+            f" {_n(_int(opening_property.get('inconsistent')))} þeirra víkja frá "
+            "innan sama mæligrunns og eru rannsóknarathuganir, ekki staðfestir "
+            "gallar."
+            if _int(opening_property.get("inconsistent"))
+            else ""
+        )
+        basis_note = (
+            f" {_n(property_basis_refusals)} pör smíðamála og gatmála voru "
+            f"hafnað ({_n(property_basis_claims)} ólík tegund/eiginleiki) sem "
+            "ósamrýmanlegum mæligrunni; engin skjalfest "
+            "umreikningsheimild var notuð og tölulegur munur er ekki staðfest "
+            "ósamræmi."
+            if property_basis_refusals
+            else ""
+        )
+        third += (
+            f" Hurða- og gluggaeiginleikar: {_n(property_checked)} samanburðir "
+            f"á {_n(property_claims)} ólíkum tegundum/eiginleikum á sama "
+            "mæligrunni "
+            f"({_n(_int(opening_property.get('consistent')))} samræmast)."
+            f"{property_note}{basis_note} Sambandið byggir á prentuðu "
+            "tegundarmerki, opnunarferningi og skýrri mælikvarða, ekki á jöfnum "
+            "prentuðum gildum, og fullyrðir ekki um eina líkamlega opnun."
+        )
+    level = _mapping(coverage.get("level_consistency"))
+    level_checked = _int(level.get("completed_checks"))
+    level_pages = _int(level.get("pages_with_level_sets"))
+    if level_checked:
+        level_different = _int(level.get("inconsistent"))
+        level_note = (
+            f" {_n(level_different)} þeirra víkja frá og eru "
+            "rannsóknarathuganir milli teikninga, ekki staðfestir gallar."
+            if level_different
+            else ""
+        )
+        third += (
+            f" GK-hæðarsamræmi milli teikninga: {_n(level_checked)} "
+            f"samanburðir á {_n(level_pages)} blaðsíðum með hæðarsett; "
+            f"{_n(level.get('consistent'))} samræmast."
+            f"{level_note} Hæðir eru paraðar eftir hækkandi röð innan "
+            "hæðarsettsins í sama staðfesta verkefni og sömu teikningaseríu, "
+            "ekki eftir nákvæmu tölugildi; þetta er töluleg röðunartenging, ekki "
+            "sjálfstætt auðkennd hæð, og samanburðurinn fullyrðir ekki um "
+            "útgáfuröð eða sama líkamlega ástand."
+        )
+    elif level_pages:
+        third += (
+            " GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn "
+            "samanburður var samþykktur; það er ekki staðfesting á að hæðir séu "
+            "réttar."
+        )
     if not engineering_complete:
         gap_text = _engineering_gap_text(
             _sequence(coverage.get("engineering_gap_reasons"))
@@ -1997,12 +2420,12 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         if gap_text:
             third += f": {gap_text}"
         third += "."
-    if comparison_total == 0:
+    if comparison_total == 0 and not foundation_checked:
         caveat = (
             "Engir samanburðir voru gerðir; það er ekki staðfesting á því að "
             "teikningasafnið sé gallalaust."
         )
-    elif equal == 0:
+    elif equal == 0 and not foundation_consistent:
         caveat = (
             "Engir jafnir samanburðir voru skráðir; því er ekki hægt að fullyrða "
             "að skráð mæligildi samsvari."
@@ -2026,8 +2449,16 @@ def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     current = _int(findings.get("current"))
     stale = _int(findings.get("stale"))
     counts = _mapping(findings.get("current_by_review_status"))
+    groups = _mapping(facts.get("issue_groups"))
+    distinct = _int(groups.get("distinct"))
     if total == 0:
         text = "Engar athugasemdir eru skráðar."
+    elif distinct and distinct < total:
+        text = (
+            f"Samtals eru {_n(distinct)} aðgreind yfirferðarmál sem byggja á "
+            f"{_n(total)} skráðum tilvikum. Endurtekin tilvik eru sama atriði í "
+            "mörgum skrám, ekki sjálfstæð hönnunarvilla hvert um sig."
+        )
     elif total == 1:
         text = "Samtals er 1 athugasemd skráð."
     else:
@@ -2036,6 +2467,12 @@ def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         f" Í gildandi niðurstöðu: {_n(current)}. "
         f"Eldri/úreltar: {_n(stale)}."
     )
+    if _int(groups.get("compiled_documents")):
+        text += (
+            " Að minnsta kosti ein upprunaskrá er líklega samantekt eða "
+            "endurtekin framsetning; hún er ekki útilokuð og öll tilvik hennar "
+            "eru varðveitt."
+        )
     if counts:
         parts = ", ".join(
             f"{_review_status_is(status)}: {_n(count)}"
@@ -2171,6 +2608,28 @@ def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
             f" Auk þess eru {_n(questions)} opin greiningarspurningar skráðar; "
             "þær eru ekki athugasemdir og eru ekki staðfesting á villu."
         )
+    document_completeness = sum(
+        1
+        for finding in open_findings
+        if _text(finding.get("issue_class")) == "document_completeness"
+    )
+    reference_quality = sum(
+        1
+        for finding in open_findings
+        if _text(finding.get("rule_id")) == "R-D1"
+        and _text(finding.get("issue_class")) != "document_completeness"
+    )
+    if document_completeness:
+        text += (
+            f" {_n(document_completeness)} atriði eru skjalleg lok: tilvísun í "
+            "teikningu sem er ekki í afhenta teikningasafninu. Það er ekki "
+            "staðfest hönnunarvilla og ekki merki um að tilvísunin sé röng."
+        )
+    if reference_quality:
+        text += (
+            f" {_n(reference_quality)} atriði eru skjallegar gæðaspurningar "
+            "(stytt/ógilt auðkenni eða tilvísun í annað verkefni)."
+        )
     return _scope_prefix(facts) + text, []
 
 
@@ -2182,7 +2641,21 @@ def _comparison_answer(
     equal = _int(comparisons.get("equal"))
     different = _int(comparisons.get("different"))
     revision_change = _int(comparisons.get("different_revision_change"))
+    coverage = _mapping(facts.get("coverage"))
+    property_cov = _mapping(coverage.get("opening_property"))
+    property_checks = _int(property_cov.get("completed_checks"))
+    property_claims = _int(property_cov.get("distinct_claims"))
     prefix = _scope_prefix(facts)
+
+    def opening_note() -> str:
+        if not property_checks:
+            return ""
+        return (
+            f" Auk þess luku {_n(property_checks)} samanburðir á "
+            f"opnunareiginleikum ({_n(property_claims)} ólík tegund/eiginleiki) "
+            "á sama mæligrunni; þeir eru þekjuathuganir en ekki vistaðir "
+            "teikningasamanburðir."
+        )
 
     def scope(sentence: str) -> str:
         if not prefix:
@@ -2194,7 +2667,8 @@ def _comparison_answer(
             scope(
                 "Engir samanburðir eru skráðir í gildandi niðurstöðu. "
                 "Það staðfestir ekki að teikningasafnið sé gallalaust."
-            ),
+            )
+            + opening_note(),
             [],
         )
     if mode == "count":
@@ -2208,7 +2682,11 @@ def _comparison_answer(
                 f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
                 f"{_comparison_breakdown_text(comparisons)}."
             )
-        return scope(sentence + _comparison_claim_qualifier(comparisons)), []
+        return (
+            scope(sentence + _comparison_claim_qualifier(comparisons))
+            + opening_note(),
+            [],
+        )
     if mode == "equal":
         if equal == 0:
             sentence = "Engir jafnir samanburðir eru skráðir."
@@ -2220,7 +2698,7 @@ def _comparison_answer(
             " Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir "
             "ekki hönnunina í heild."
         ) + _comparison_claim_qualifier(comparisons)
-        return text, []
+        return text + opening_note(), []
     if mode == "different":
         if different == 0:
             text = scope(
@@ -2250,7 +2728,7 @@ def _comparison_answer(
                     "útgáfa (revision_change), sem eru venjuleg þróun teikningar "
                     "en ekki misræmi."
                 )
-        return text, []
+        return text + opening_note(), []
     if total == 1:
         sentence = (
             "Skráður er 1 samanburður í gildandi niðurstöðu: "
@@ -2261,7 +2739,7 @@ def _comparison_answer(
             f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
             f"{_comparison_breakdown_text(comparisons)}."
         )
-    return scope(sentence), []
+    return scope(sentence) + opening_note(), []
 
 
 def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
@@ -2353,6 +2831,14 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
                 f" {corroborated_text} úr vektorrúmfræði og mælikvarða og "
                 f"{admitted_text} í verkfræðilegan samanburð. OCR-texti einn og "
                 "sér er ekki verkfræðileg sönnun."
+            )
+        documentary_qualified = _int(ocr.get("documentary_qualified"))
+        if documentary_qualified:
+            text += (
+                f" Auk þess uppfylla {_n(documentary_qualified)} OCR-tilvísun(ir) "
+                "endurtekna athugun á a.m.k. tveimur ólíkum skönnuðum blaðsíðum "
+                "og eru lagðar fyrir yfirferð (R-D2); þær staðfesta hvorki villu "
+                "né vantaða teikningu."
             )
         return text, []
 
@@ -2449,6 +2935,47 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
             parts.append(
                 f"Útgáfusamanburður samþykkti {_n(cross_revision_admitted)} pör."
             )
+        measurement = _mapping(coverage.get("measurement_subjects"))
+        grid_subjects = _int(measurement.get("grid_axis_span"))
+        if grid_subjects:
+            grid_admitted = _int(native.get("grid_correspondence_pairs_admitted"))
+            grid_systems = _int(native.get("grid_correspondence_systems_confirmed"))
+            grid_value_independent = _int(
+                native.get("grid_correspondence_value_independent_systems_confirmed")
+            )
+            grid_different = _int(
+                native.get("grid_correspondence_different_comparisons")
+            )
+            if grid_admitted:
+                qualification = (
+                    f"{_n(grid_value_independent)} gildisfrjálsra "
+                    "hnitnetssamsvarana"
+                    if grid_value_independent
+                    else f"{_n(grid_systems)} staðfestra hnitnetssamsvarana"
+                )
+                different_note = (
+                    f" {_n(grid_different)} þeirra sýndu frábrugðið skráð gildi; "
+                    "það er rannsóknarathugun, ekki staðfestur galli."
+                    if grid_different
+                    else ""
+                )
+                parts.append(
+                    f"{_n(grid_subjects)} grid-ásviðföng eru skráð sem viðföng; "
+                    f"{_n(grid_admitted)} þeirra voru borin saman innan "
+                    f"{qualification}. Samsvörunin byggist á óháðum "
+                    "hnitnetssönnunargögnum, ekki á því að gildin séu jöfn; gildin "
+                    "eru borin saman eftir á."
+                    f"{different_note} Önnur eru ekki borin saman því "
+                    "milli-síðna grid-auðkenning er ekki staðfest; jöfn gildi eða "
+                    "sama ásmerking ein sér er ekki sama ás."
+                )
+            else:
+                parts.append(
+                    f"{_n(grid_subjects)} grid-ásviðföng eru skráð sem viðföng, en "
+                    "milli-síðna grid-auðkenning er ekki staðfest og því voru þau "
+                    "ekki borin saman; jöfn gildi eða sama ásmerking ein sér er ekki "
+                    "sama ás."
+                )
         if _int(pair_coverage.get("pairs_not_eligible")):
             parts.append(
                 f"{_n(pair_coverage.get('pairs_not_eligible'))} pör voru ekki "
@@ -2546,6 +3073,26 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
                 else f" og {_n(admitted)} voru notaðir í samanburð."
             )
         )
+    documentary_candidates = _int(ocr.get("documentary_candidates"))
+    if documentary_candidates:
+        documentary_pages = _int(ocr.get("documentary_pages"))
+        corroborated = _int(ocr.get("documentary_corroborated"))
+        not_present = _int(ocr.get("documentary_not_present"))
+        parts.append(
+            f"{_n(documentary_candidates)} OCR-ráðgefandi tilvísanir fundust á "
+            f"{_n(documentary_pages)} síðum; {_n(corroborated)} passa við þekkt "
+            "auðkenni í safninu og "
+            f"{_n(not_present)} passa ekki við innflutt auðkenni. Þær eru "
+            "ráðgefandi og búa ekki til niðurstöður eða staðfesta vöntun."
+        )
+    documentary_qualified = _int(ocr.get("documentary_qualified"))
+    if documentary_qualified:
+        parts.append(
+            f"{_n(documentary_qualified)} OCR-tilvísun(ir) uppfylla endurtekna "
+            "athugun á að minnsta kosti tveimur ólíkum skönnuðum blaðsíðum og "
+            "eru lagðar fyrir yfirferð (R-D2). Þær staðfesta hvorki villu né "
+            "vantaða teikningu."
+        )
     native_status = _text(native.get("status"))
     cross_view_admitted = _int(native.get("cross_view_pairs_admitted"))
     cross_revision_admitted = _int(native.get("cross_revision_pairs_admitted"))
@@ -2568,6 +3115,27 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
                 if refused_pairs == 1
                 else f"Hafnað var {_n(refused_pairs)} mögulegum samanburðum."
             )
+    opening_property = _mapping(coverage.get("opening_property"))
+    property_checked = _int(opening_property.get("completed_checks"))
+    property_claims = _int(opening_property.get("distinct_claims"))
+    property_basis_refusals = _int(opening_property.get("incompatible_basis_pairs"))
+    property_basis_claims = _int(opening_property.get("incompatible_basis_claims"))
+    if property_checked or property_basis_refusals:
+        parts.append(
+            f"Hurða- og gluggaeiginleikar: {_n(property_checked)} samanburðir á "
+            f"sama mæligrunni ({_n(property_claims)} ólík tegund/eiginleiki; "
+            f"{_n(_int(opening_property.get('consistent')))} "
+            f"samræmast, {_n(_int(opening_property.get('inconsistent')))} víkja frá)."
+            + (
+                f" {_n(property_basis_refusals)} pör smíðamála og gatmála voru "
+                f"hafnað ({_n(property_basis_claims)} ólík tegund/eiginleiki) sem "
+                "ósamrýmanlegum mæligrunni; engin skjalfest "
+                "umreikningsheimild var notuð og tölulegur munur er ekki staðfest "
+                "ósamræmi."
+                if property_basis_refusals
+                else ""
+            )
+        )
     if questions:
         parts.append(
             "1 opin greiningarspurning er skráð."

@@ -741,7 +741,7 @@ def test_shared_section_context_is_only_page_level_relatedness():
 def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
     # CORE-Q7 advanced only the persisted comparison view-field semantics; the
     # view-reference binding and embedded link identity versions are unchanged.
-    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.15.0"
+    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.22.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
     # GENERALIZATION-4F adds the read-only stage-F/source-pointer projection
     # fields to the embedded link identity, so the view-reference version is
@@ -750,3 +750,4 @@ def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
     assert NATIVE_SUBJECT_EVIDENCE_VERSION == "1.0.0"
     assert VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION == "1.0.0"
     assert VIEW_REFERENCE_SCOPE == "cross_drawing_view_reference"
+

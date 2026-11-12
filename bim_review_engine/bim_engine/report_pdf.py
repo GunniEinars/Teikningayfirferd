@@ -53,6 +53,7 @@ from .constants import (
 )
 from . import presentation_is
 from .native_dimension_comparison import (
+    CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN,
     CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
     CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
     CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
@@ -63,7 +64,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.12"
+REPORT_VERSION = "1.5.35"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -148,11 +149,17 @@ CATEGORY_IS = {
     "broken_or_conflicting_relationship": "Rofin eða ósamræmd tengsl",
     "numbering_reference_consistency": "Samræmi númera og vísana",
     "drawing_set_consistency": "Samræmi teikningasafns",
+    "ocr_documentary_coordination": "OCR-tilvísun úr skönnuðu blaði",
     "conflicting_dimension": "Misræmi í vídd",
+    "conflicting_explicit_property": "Mismunandi gildi fyrir sama skýrta eiginleika",
+    "conflicting_project_identity": "Prentað verkefnisnúmer víkur frá safninu",
     "conflicting_technical_note": "Misræmi í tækniskýringu",
     "revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
     "inconsistent_representation": "Ósamræmd framsetning",
     "visual_other": "Önnur sjónræn athugun",
+    "foundation_type_consistency": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+    "opening_property_consistency": "Hurða-/gluggategund ber ekki sama eiginleika í tveimur sýnum",
+    "level_elevation_consistency": "GK-hæðarsamræmi milli teikninga",
 }
 EVIDENCE_STATUS_IS = {
     "exact": "Nákvæm staðsetning - textalag PDF",
@@ -394,6 +401,11 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
     contract = build_review_contract(db, run_id, options.visual_run_id)
     run = contract["run"]
     findings = contract.get("findings", [])
+    group_by_key = {
+        group.get("issue_key"): group
+        for group in contract.get("finding_issue_groups") or []
+        if isinstance(group, dict)
+    }
     history_meta = contract.get("review_history", {})
     audit_available = bool(history_meta.get("audit_events_available"))
 
@@ -425,6 +437,11 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             "uncertainty_is": f.get("uncertainty_is"),
             "fingerprint": f.get("fingerprint"),
             "source_identifier": _source_drawing_label(f),
+            "issue_key": f.get("issue_key"),
+            "issue_occurrence_count": int(
+                (group_by_key.get(f.get("issue_key")) or {}).get("occurrence_count")
+                or 1
+            ),
             "evidence": f.get("evidence") or {},
             # CORE 3A-R: explicit same-sheet cross-view side-by-side evidence.
             # This is the contract projection; the PDF never re-derives it.
@@ -451,6 +468,16 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
     for key in GROUP_ORDER:
         if groups.get(key):
             included.extend(buckets[key])
+    included_issue_counts: dict[str, int] = {}
+    for item in included:
+        issue_key = str(item.get("issue_key") or "")
+        if issue_key:
+            included_issue_counts[issue_key] = (
+                included_issue_counts.get(issue_key, 0) + 1
+            )
+    for item in included:
+        issue_key = str(item.get("issue_key") or "")
+        item["issue_included_count"] = included_issue_counts.get(issue_key, 1)
 
     counts = contract.get("counts", {})
     run_detail = dict(db.get_run(run_id) or {})
@@ -580,6 +607,9 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             "schema_version": history_meta.get("schema_version"),
         },
         "counts": counts,
+        "issue_grouping": contract.get("issue_grouping", {}),
+        "finding_issue_groups": contract.get("finding_issue_groups", []),
+        "issue_group_by_key": group_by_key,
         "scope": options.to_dict(),
         "groups": {key: buckets[key] for key in GROUP_ORDER},
         "included": included,
@@ -823,6 +853,27 @@ def _limitations(data: dict) -> list[str]:
         "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
         "aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
     ]
+    # CR29: a hard OCR inference timeout is a first-class reporting limitation.
+    # The concise coverage section shows only its leading items; without this
+    # explicit carry-through a timeout page can be partial in Results but the
+    # exact boundary reason is omitted from both PDF kinds. Prefer the aggregate
+    # sentence; the per-region IDs/worker PIDs remain available in the review UI
+    # and database without cluttering a management report.
+    timeout_limitations = [
+        str(item).strip()
+        for item in (data.get("analysis_coverage") or {}).get("limitations") or []
+        if "hard wall-clock" in str(item) or "OCR inference exceeded" in str(item)
+    ]
+    aggregate = next(
+        (
+            text
+            for text in timeout_limitations
+            if "local OCR inference(s) exceeded" in text
+        ),
+        timeout_limitations[0] if timeout_limitations else None,
+    )
+    if aggregate and aggregate not in out:
+        out.append(aggregate)
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
         cross_view_status = str(
@@ -947,6 +998,23 @@ def _limitations(data: dict) -> list[str]:
                 )
             refusal_counts = native_cmp.get("cross_revision_refusal_counts") or {}
             if isinstance(refusal_counts, dict):
+                subject_local_unproven = int(
+                    refusal_counts.get(
+                        CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN
+                    )
+                    or 0
+                )
+                if subject_local_unproven:
+                    out.append(
+                        f"Þar af voru {subject_local_unproven} möguleg "
+                        "samanburðarpör hafnað vegna þess að aðeins lá fyrir "
+                        "síðutengd prentuð tilvísun milli teikninga, en ekki "
+                        "staðbundin prentuð kallmerking sem bendir á eina "
+                        "skilgreinda skoðun og sannar að sama merkingaratriðið "
+                        "sé í báðum skoðunum. Síðutilvísun ein og sér er ekki "
+                        "auðkenni verkfræðilegs viðfangs og getur ekki heimilað "
+                        "samanburð; verkfræðileg þekja er ófull."
+                    )
                 ocr_or_unproven = sum(
                     int(refusal_counts.get(reason) or 0)
                     for reason in (
@@ -1901,6 +1969,37 @@ def _cmp_duplicate_submission(item: dict) -> str | None:
     )
 
 
+def _cmp_grid_correspondence(item: dict) -> str | None:
+    grid = item.get("grid_correspondence") or {}
+    if not grid:
+        return None
+    axis = grid.get("axis_pair") or []
+    axis_text = "-".join(str(value) for value in axis) if axis else "óþekkt ásapör"
+    orientation = str(grid.get("orientation") or "").strip().upper()
+    orientation_text = (
+        "lárétt" if orientation == "H" else "lóðrétt" if orientation == "V" else "óskráð stefna"
+    )
+    source = grid.get("source") or {}
+    target = grid.get("target") or {}
+
+    def _value(side: dict, key: str) -> str:
+        value = side.get(key)
+        if isinstance(value, (int, float)):
+            return f"{float(value):.1f}"
+        return "óskráð"
+
+    return (
+        "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. "
+        f"Ásapör {axis_text} ({orientation_text}); prentuð gildi "
+        f"{_value(source, 'printed_value_mm')} mm og "
+        f"{_value(target, 'printed_value_mm')} mm; mæld hnitlínubil "
+        f"{_value(source, 'grid_line_span_mm')} mm og "
+        f"{_value(target, 'grid_line_span_mm')} mm. "
+        "Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, "
+        "ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki."
+    )
+
+
 def _cmp_location(item: dict, side: str) -> str:
     side_obj = item.get(f"{side}_side") or {}
     rel_path = item.get(f"{side}_pdf_rel_path") or (side_obj.get("pdf") or {}).get("rel_path")
@@ -2019,6 +2118,11 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         *(
             [("Tvítekin innsending", _cmp_duplicate_submission(item))]
             if _cmp_duplicate_submission(item)
+            else []
+        ),
+        *(
+            [("Hnitnetssamsvörun", _cmp_grid_correspondence(item))]
+            if _cmp_grid_correspondence(item)
             else []
         ),
         ("Staðsetning frá", _cmp_location(item, "source")),
@@ -2258,9 +2362,14 @@ def _execution_status_projection(
     analysis_cov = data.get("analysis_coverage") or {}
     coverage_status = str(analysis_cov.get("overall_status") or "")
     coverage_labels = {
-        "fully_analyzed": "Full verkfræðileg þekja",
-        "analyzed_with_findings": "Full verkfræðileg þekja; niðurstöður til yfirferðar",
-        "analyzed_with_no_reportable_findings": "Full verkfræðileg þekja; engar tillögur",
+        # These describe the *applicable engineering rule set*, not a claim that
+        # every possible construction check was performed. A package can have
+        # complete reading coverage and still have very limited engineering
+        # coverage (for example no comparable subject), so the label must not say
+        # "full engineering coverage" for an ordinary V1 completion.
+        "fully_analyzed": "Lesþekja og auðkenning full; verkfræðireglur keyrðar",
+        "analyzed_with_findings": "Verkfræðireglur keyrðar; niðurstöður til yfirferðar",
+        "analyzed_with_no_reportable_findings": "Verkfræðireglur keyrðar; engar tillögur",
         "partially_analyzed": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
         "not_analyzed": "Ógreint; engin verkfræðileg þekja",
         "not_evaluated": "Þekja ekki metin",
@@ -2554,9 +2663,163 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             f"{int(engineering_cov.get('pages_with_qualified_geometric_span') or 0)} síðum; "
             f"merkingarleg viðföng stigs E: "
             f"{int(engineering_cov.get('qualified_semantic_subjects') or 0)}. "
+            f"Þar af grid-ásviðföng: "
+            f"{int(((analysis_cov.get('measurement_subject_coverage') or {}).get('subject_class_counts') or {}).get('grid_axis_span') or 0)}; "
+            "samanburðir úr þeim eru ekki skráðir þar sem milli-síðna grid-auðkenning er ekki staðfest. "
+            f"{_measurement_subject_note(analysis_cov)} "
             "Núll tillögur er ekki hrein verkfræðileg yfirferð.",
             size=8.6, color=MUTED, gap=6,
         )
+        doc_cov = analysis_cov.get("ocr_documentary_coverage") or {}
+        if int(doc_cov.get("candidates_total") or 0):
+            w.text(
+                "OCR-ráðgefandi tilvísanir í teikningatexta: "
+                f"{int(doc_cov.get('candidates_total') or 0)} á "
+                f"{int(doc_cov.get('pages_with_candidates') or 0)} síðum; "
+                f"{int(doc_cov.get('corroborated_total') or 0)} passa við þekkt "
+                "auðkenni í safninu og "
+                f"{int(doc_cov.get('not_present_total') or 0)} passa ekki við "
+                "innflutt auðkenni. Þær eru ráðgefandi og búa ekki til tilvísanir, "
+                "niðurstöður eða staðfesta vöntun.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        doc_qual = analysis_cov.get("ocr_documentary_qualification") or {}
+        if int(doc_qual.get("qualified_total") or 0):
+            w.text(
+                "OCR-tilvísanir sem uppfylla endurtekna athugun: "
+                f"{int(doc_qual.get('qualified_total') or 0)} á "
+                f"{int(doc_qual.get('qualified_observations') or 0)} athugunum. "
+                "Þær eru aðeins yfirferðarbeiðnir (R-D2) og staðfesta hvorki "
+                "villu né vantaða teikningu.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        chain_cov = analysis_cov.get("dimension_chain_coverage") or {}
+        if int(chain_cov.get("qualified_chains") or 0):
+            w.text(
+                "Samfelld víddarkeðja: "
+                f"{int(chain_cov.get('qualified_chains') or 0)} keðja athuguð á "
+                f"{int(chain_cov.get('pages_applicable') or 0)} blaðsíðum; "
+                f"{int(chain_cov.get('consistent_exact') or 0)} samsvara nákvæmlega, "
+                f"{int(chain_cov.get('consistent_within_rounding') or 0)} innan "
+                f"námundunarmarka og "
+                f"{int(chain_cov.get('arithmetic_disagreements') or 0)} með "
+                "samlagningarmun. Keðjutengslin eru staðfest af víddarlínum, "
+                "endamörkum, sýn og mælikvarða án notkunar prentaðra gilda; "
+                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla.",
+                size=8.6, color=MUTED, gap=6,
+            )
+            if int(chain_cov.get("raster_qualified_chains") or 0):
+                w.text(
+                    "Þar af eru "
+                    f"{int(chain_cov.get('raster_qualified_chains') or 0)} keðjur "
+                    "rasterhæfðar úr skönnuðum teikningum: OCR-texti studdur af "
+                    "raunverulegum víddarlínum, endamörkum, skráðum mælikvarða og "
+                    "einingu. Þær eru aðskildar frá native PDF-vektorheimild og eru "
+                    "ábendingar, ekki staðfesting.",
+                    size=8.6, color=MUTED, gap=6,
+                )
+        elif str(chain_cov.get("status") or "") == "not_applicable":
+            w.text(
+                "Samfelld víddarkeðja: engin hæf samfelld keðja með samsíða "
+                "heildarmáli fannst í þessari keyrslu; það er ekki jákvæð "
+                "staðfesting á að víddir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        foundation_cov = analysis_cov.get("foundation_pad_coverage") or {}
+        if int(foundation_cov.get("completed_checks") or 0):
+            w.text(
+                "Undirstöðugerð á grunnmynd: "
+                f"{int(foundation_cov.get('type_definitions') or 0)} gerðir og "
+                f"{int(foundation_cov.get('occurrences') or 0)} staðsetningar "
+                f"skilgreindar; {int(foundation_cov.get('completed_checks') or 0)} "
+                f"samanburðir, {int(foundation_cov.get('consistent') or 0)} "
+                f"samræmast og {int(foundation_cov.get('inconsistent') or 0)} "
+                "víkja frá gerð. Pörun byggir á prentuðu gerðarmerki og lokuðu "
+                "rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum; "
+                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla og "
+                "ekki fullyrðing um sama líkamlega undirstöðu.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(foundation_cov.get("status") or "") == "partial":
+            w.text(
+                "Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust "
+                "en enginn samanburður var samþykktur; það er ekki staðfesting á "
+                "að stærðir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        opening_cov = analysis_cov.get("opening_schedule_coverage") or {}
+        if int(opening_cov.get("completed_checks") or 0):
+            w.text(
+                "Hurða- og gluggategundir: "
+                f"{int(opening_cov.get('schedule_pages') or 0)} skráningarsíða og "
+                f"{int(opening_cov.get('types_defined') or 0)} skráðar tegundir; "
+                f"{int(opening_cov.get('completed_checks') or 0)} prentuð "
+                "opnunartákn athuguð, "
+                f"{int(opening_cov.get('consistent') or 0)} skráð og "
+                f"{int(opening_cov.get('inconsistent') or 0)} ekki skráð. "
+                "Samsvörun byggir á prentuðu merki og teikningaseríu, ekki á "
+                "jöfnum mældum gildum; óskráð merki er rannsóknarathugun um "
+                "skráningarvöntun, ekki staðfest hönnunarvilla og ekki fullyrðing "
+                "um eina líkamlega hurð eða glugga.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(opening_cov.get("status") or "") == "partial":
+            w.text(
+                "Hurða- og gluggategundir: skráning fannst en engin hæf "
+                "opnunartákn voru borin saman; það er ekki staðfesting á að "
+                "merkingar séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        property_cov = analysis_cov.get("opening_property_coverage") or {}
+        if int(property_cov.get("completed_checks") or 0) or int(
+            property_cov.get("incompatible_basis_pairs") or 0
+        ):
+            w.text(
+                "Hurða- og gluggaeiginleikar: "
+                f"{int(property_cov.get('observations') or 0)} mælingar á "
+                f"{int(property_cov.get('schedule_pages') or 0)} skráningarsíðu og "
+                f"{int(property_cov.get('hole_pages') or 0)} gatmálsblaði; "
+                f"{int(property_cov.get('completed_checks') or 0)} samanburðir á sama "
+                f"mæligrunni ({int(property_cov.get('distinct_claims') or 0)} ólík "
+                f"tegund/eiginleiki), {int(property_cov.get('consistent') or 0)} samræmast og "
+                f"{int(property_cov.get('inconsistent') or 0)} víkja frá. "
+                f"{int(property_cov.get('incompatible_basis_pairs') or 0)} pör "
+                "smíðamála og gatmála voru hafnað sem ósamrýmanlegum mæligrunni "
+                f"({int(property_cov.get('incompatible_basis_claims') or 0)} ólík "
+                "tegund/eiginleiki); "
+                "engin skjalfest umreikningsheimild var notuð og tölulegur munur "
+                "er ekki staðfest ósamræmi.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(property_cov.get("status") or "") == "partial":
+            w.text(
+                "Hurða- og gluggaeiginleikar: opnunargögn fundust en enginn "
+                "samanburður var samþykktur á sama mæligrunni; það er ekki "
+                "staðfesting á að stærðir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        level_cov = analysis_cov.get("level_consistency_coverage") or {}
+        if int(level_cov.get("completed_checks") or 0):
+            w.text(
+                "GK-hæðarsamræmi milli teikninga: "
+                f"{int(level_cov.get('pages_with_level_sets') or 0)} blaðsíður "
+                "með GK-hæðarsett; "
+                f"{int(level_cov.get('completed_checks') or 0)} samanburðir, "
+                f"{int(level_cov.get('consistent') or 0)} samræmast og "
+                f"{int(level_cov.get('inconsistent') or 0)} víkja frá. "
+                "Hæðir eru paraðar eftir hækkandi röð innan settsins, ekki eftir "
+                "tölugildinu; mismunur er vélræn ábending milli teikninga, ekki "
+                "staðfest hönnunarvilla, ekki útgáfuröð og ekki fullyrðing um "
+                "sama líkamlega ástand.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif int(level_cov.get("pages_with_level_sets") or 0):
+            w.text(
+                "GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn "
+                "samanburður var samþykktur; það er ekki staðfesting á að hæðir "
+                "séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
         cov_limitations = analysis_cov.get("limitations") or []
         if cov_limitations:
             shown = "; ".join(
@@ -2791,6 +3054,63 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                      str(native_cmp.get("cross_revision_different_comparisons", 0)),
                      "Breyting milli útgáfa — ekki hönnunarvilla"],
                 ])
+            if (
+                int(native_cmp.get("grid_correspondence_systems_confirmed") or 0)
+                or int(native_cmp.get("grid_correspondence_pairs_admitted") or 0)
+                or int(native_cmp.get("grid_correspondence_pairs_refused") or 0)
+            ):
+                rows.extend([
+                    ["Hnitnetssamsvörun — staðfest kerfi",
+                     str(native_cmp.get("grid_correspondence_systems_confirmed", 0)),
+                     "Staðfest með óháðum hnitnetssönnunargögnum"],
+                    ["Hnitnetssamsvörun — gildisfrjáls kerfi",
+                     str(native_cmp.get(
+                         "grid_correspondence_value_independent_systems_confirmed", 0
+                     )),
+                     "Samsvörun byggð án þess að bera saman gildin"],
+                    ["Hnitnetssamsvörun — ásapör borin saman",
+                     str(native_cmp.get("grid_correspondence_pairs_admitted", 0)),
+                     "Tegundarlegt samræmi — ekki líkamleg hnitlína"],
+                    ["Hnitnetssamsvörun — gildisfrjáls ásapör",
+                     str(native_cmp.get(
+                         "grid_correspondence_value_independent_pairs_admitted", 0
+                     )),
+                     "Pör sem náðust án gildisjöfnuðar"],
+                    ["Hnitnetssamsvörun — frábrugðin gildi",
+                     str(native_cmp.get(
+                         "grid_correspondence_different_comparisons", 0
+                     )),
+                     "Rannsóknarathugun — ekki staðfest galli"],
+                    ["Hnitnetssamsvörun — pör hafnuð",
+                     str(native_cmp.get("grid_correspondence_pairs_refused", 0)),
+                     "Ósamræmi eða óstudd gildi í sama ásapari"],
+                ])
+            if (
+                int(native_cmp.get("project_property_pairs_admitted") or 0)
+                or int(native_cmp.get("project_property_identity_conflicts") or 0)
+                or int(native_cmp.get("project_property_readings") or 0)
+            ):
+                rows.extend([
+                    ["Verkefnaskýrðir eiginleikar — verkefni",
+                     str(native_cmp.get("project_property_scopes", 0)),
+                     "Skýrt prentað verkefnisnúmer og teikningaröð"],
+                    ["Verkefnaskýrðir eiginleikar — lesin gildi",
+                     str(native_cmp.get("project_property_readings", 0)),
+                     "Hæðarmerki og steypuhulu-fyrirmæli úr frumtexta"],
+                    ["Verkefnaskýrðir eiginleikar — pör borin saman",
+                     str(native_cmp.get("project_property_pairs_admitted", 0)),
+                     "Tegundarlegir eiginleikar — ekki líkamleg eining"],
+                    ["Verkefnaskýrðir eiginleikar — frábrugðin gildi",
+                     str(native_cmp.get(
+                         "project_property_different_comparisons", 0
+                     )),
+                     "Rannsóknarathugun — ekki staðfest galli"],
+                    ["Verkefnisnúmer sem víkja frá meirihluta",
+                     str(native_cmp.get(
+                         "project_property_identity_conflicts", 0
+                     )),
+                     "Skjalleg athugun — blað ekki blandað í samanburðinn"],
+                ])
         if pc:
             rows.extend([
                 ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
@@ -2967,6 +3287,9 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     _ai_section(w, data)
 
     # Niðurstöður eftir flokkum
+    _issue_group_section(w, data, detailed=True)
+    _issue_occurrence_index_section(w, data)
+
     any_included = False
     for key in GROUP_ORDER:
         if not groups.get(key):
@@ -2978,8 +3301,23 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         if not items:
             w.text("Engar niðurstöður í þessum flokki.", size=8.6, color=MUTED, gap=6)
             continue
+        seen_issue_keys: set[str] = set()
         for item in items:
+            issue_key = str(item.get("issue_key") or "")
+            occurrence_count = int(item.get("issue_included_count") or 1)
+            if occurrence_count > 1 and issue_key:
+                if issue_key in seen_issue_keys:
+                    # The full narrative is shown once per distinct issue. Every
+                    # occurrence remains in the occurrence index and in the app.
+                    continue
+                seen_issue_keys.add(issue_key)
             _finding_block(w, item, data, options, renderer, fonts)
+            if occurrence_count > 1:
+                w.text(
+                    f"Þetta mál hefur {occurrence_count} tilvik; öll eru skráð í "
+                    "tilvikaskrá hér að framan og aðgengileg í yfirferðarviðmótinu.",
+                    size=8.0, color=MUTED, gap=4,
+                )
 
     if not any_included:
         w.callout("Engar niðurstöður féllu undir valið umfang skýrslunnar.")
@@ -3142,11 +3480,24 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
 
 
 _FINDING_CATEGORY_LABELS_IS = {
+    "unexpected_duplicate_identifier": "Vænt tvötekning auðkennis",
+    "drawing_set_consistency": "Samræmi teikningasafns",
+    "broken_or_conflicting_relationship": "Rofin eða ósamræmd tengsl",
+    "conflicting_drawing_identity": "Ósamræmi í auðkenni teikningar",
+    "inconsistent_section_detail_identity": "Ósamræmi í snið- eða deili-auðkenni",
+    "numbering_reference_consistency": "Samræmi númera og vísana",
+    "dimension_chain_integrity": "Samfelld víddarkeðja stenst ekki samlagningu",
+    "conflicting_explicit_property": "Mismunandi gildi fyrir sama skýrta eiginleika",
+    "conflicting_project_identity": "Prentað verkefnisnúmer víkur frá safninu",
     "conflicting_marker_target": "Sama merki vísar á fleiri en eina markteikningu",
     "missing_or_unresolved_target": "Tilvísun á óskráða eða óleysta markteikningu",
+    "ocr_documentary_coordination": "OCR-tilvísun úr skönnuðu blaði",
     "possible_discrepancy": "Mögulegt misræmi milli teikninga",
     "ambiguous_reference": "Tvíræð tilvísun",
     "revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
+    "foundation_type_consistency": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+    "opening_property_consistency": "Hurða-/gluggategund ber ekki sama eiginleika í tveimur sýnum",
+    "level_elevation_consistency": "GK-hæðarsamræmi milli teikninga",
 }
 
 
@@ -3293,6 +3644,208 @@ def _finding_category_rows(data: dict) -> list[dict]:
             or "Annar flokkur"
         )
     return sorted(rows.values(), key=lambda row: (-row["count"], row["category"]))
+
+
+def _count_is(value: Any) -> str:
+    try:
+        return f"{int(value):,}".replace(",", ".")
+    except (TypeError, ValueError):
+        return "0"
+
+
+_ISSUE_CATEGORY_SHORT_IS = {
+    "unexpected_duplicate_identifier": "Tvítekið auðkenni",
+    "foundation_type_consistency": "Undirstöðugerð",
+    "opening_property_consistency": "Opnunareiginleiki",
+    "level_elevation_consistency": "GK-hæðarsamræmi",
+    "dimension_chain_integrity": "Víddarkeðja",
+    "drawing_set_consistency": "Teikningasafn",
+    "missing_or_unresolved_target": "Óleyst tilvísun",
+    "broken_or_conflicting_relationship": "Tengsl",
+    "conflicting_drawing_identity": "Auðkenni",
+    "inconsistent_section_detail_identity": "Snið/deili",
+    "numbering_reference_consistency": "Númer/vísanir",
+    "conflicting_explicit_property": "Eiginleiki",
+    "conflicting_project_identity": "Verkefni",
+}
+
+_ISSUE_CLASS_IS = {
+    "engineering": "Verkfræðilegt",
+    "documentary": "Skjallegt",
+    "model_observation": "Líkansathugun",
+    "document_completeness": "Skjalleg lok",
+}
+
+
+def _issue_group_rows(data: dict, included_keys: set[str] | None = None) -> list[dict]:
+    """Read-only rows for the distinct-issue table. Never used as findings."""
+
+    rows: list[dict] = []
+    for group in data.get("finding_issue_groups") or []:
+        member_keys = set(group.get("member_keys") or ())
+        if included_keys is not None:
+            member_keys = member_keys & included_keys
+            if not member_keys:
+                continue
+        occurrences = (
+            len(member_keys)
+            if included_keys is not None
+            else int(group.get("occurrence_count") or 0)
+        )
+        rows.append(
+            {
+                "issue_key": group.get("issue_key"),
+                "label": group.get("subject_is") or group.get("title_is") or "Yfirferðaratriði",
+                "title": group.get("title_is"),
+                "category": group.get("category"),
+                "category_label": _ISSUE_CATEGORY_SHORT_IS.get(
+                    group.get("category") or ""
+                )
+                or _FINDING_CATEGORY_LABELS_IS.get(
+                    group.get("category") or "", group.get("category") or "Annar flokkur"
+                ),
+                "issue_class": group.get("issue_class"),
+                "issue_class_label": _ISSUE_CLASS_IS.get(
+                    group.get("issue_class") or "", "Óflokkað"
+                ),
+                "occurrences": occurrences,
+                "total_occurrences": int(group.get("occurrence_count") or 0),
+                "affected_drawings": int(group.get("affected_drawing_count") or 0),
+                "affected_source_documents": int(
+                    len(group.get("affected_source_documents") or ())
+                ),
+                "review_state": group.get("review_state"),
+                "review_label": REVIEW_STATUS_IS.get(
+                    group.get("review_state") or "", "Blandað"
+                ),
+                "current": int(group.get("current_count") or 0),
+                "stale": int(group.get("stale_count") or 0),
+                "package_context": group.get("package_context"),
+            }
+        )
+    return rows
+
+
+def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
+    """A compact, complete index of every repeated-group occurrence.
+
+    The detailed narrative is shown once per distinct issue; this index keeps
+    every occurrence's finding id, source document, target, review state and
+    staleness visible. Full evidence remains available in the review workspace.
+    """
+
+    items = [
+        item
+        for item in data.get("included") or []
+        if int(item.get("issue_occurrence_count") or 1) > 1
+    ]
+    if not items:
+        return
+    groups = data.get("issue_group_by_key") or {}
+    w.heading(f"Tilvikaskrá fyrir endurtekin mál ({_count_is(len(items))})", size=11)
+    w.text(
+        "Hvert tilvik er skráð með auðkenni, uppruna, marki, stöðu og "
+        "úreltum formerkjum. Ítarleg frásögn hvers máls er sýnd einu sinni hér "
+        "að framan; full sönnunargögn eru aðgengileg í yfirferðarviðmótinu. "
+        "Talan er fjöldi tilvika, ekki fjöldi sjálfstæðra mála.",
+        size=8.2, color=MUTED, gap=5,
+    )
+    rows = []
+    for item in sorted(
+        items,
+        key=lambda value: (
+            str(value.get("issue_key") or ""),
+            int(value.get("finding_id") or 0),
+        ),
+    ):
+        group = groups.get(item.get("issue_key")) or {}
+        label = group.get("subject_is") or group.get("title_is") or item.get("title_is") or "Mál"
+        target = (
+            item.get("evidence", {}).get("target", {}).get("drawing_identifier")
+            or item.get("evidence", {}).get("target", {}).get("display_identifier")
+            or "–"
+        )
+        rows.append([
+            f"#{item.get('finding_id')}",
+            str(label)[:54],
+            str(item.get("source_identifier") or "–")[:36],
+            str(target)[:28],
+            REVIEW_STATUS_IS.get(item.get("review_status") or "", "Óyfirfarið"),
+            "Já" if item.get("machine_stale") else "–",
+        ])
+    w.table(
+        ["#", "Mál", "Uppruni", "Mark", "Staða", "Úrelt"],
+        rows,
+        [0.07, 0.36, 0.25, 0.16, 0.10, 0.06],
+        size=7.0,
+    )
+
+
+def _issue_group_section(
+    w: "_Writer", data: dict, *, detailed: bool
+) -> None:
+    rows = _issue_group_rows(data)
+    if not rows:
+        return
+    included_keys = {
+        f"{item.get('kind')}:{item.get('finding_id')}"
+        for item in data.get("included") or []
+        if item.get("finding_id") is not None
+    }
+    scoped_rows = _issue_group_rows(data, included_keys=included_keys)
+    if not scoped_rows:
+        return
+    grouping = data.get("issue_grouping") or {}
+    distinct = len(scoped_rows)
+    occurrences = sum(row["occurrences"] for row in scoped_rows)
+    w.heading("Mál og tilvik", size=11)
+    w.text(
+        f"Greiningin greinir {_count_is(distinct)} aðgreind yfirferðarmál sem byggja á "
+        f"{_count_is(occurrences)} skráðum tilvikum í þessu vali. Mál er endurtekið atriði "
+        "sem getur átt sér mörg tilvik í mörgum skrám; tilvikin eru ekki "
+        "sjálfstæð hönnunarvilla hvert um sig. Ítarleg skýrsla heldur öllum "
+        "tilvikum og sönnunargögnum.",
+        size=8.4, color=MUTED, gap=5,
+    )
+    shown = scoped_rows if detailed else scoped_rows[:25]
+    w.table(
+        ["Mál", "Flokkur", "Tegund", "Tilvik", "Teikn.", "Staða"],
+        [
+            [
+                str(row["label"])[:78],
+                str(row["category_label"])[:42],
+                row["issue_class_label"],
+                _count_is(row["occurrences"]),
+                _count_is(row["affected_drawings"]),
+                row["review_label"],
+            ]
+            for row in shown
+        ],
+        [0.36, 0.25, 0.12, 0.08, 0.09, 0.10],
+        size=7.6,
+    )
+    if len(scoped_rows) > len(shown):
+        w.text(
+            f"{len(scoped_rows) - len(shown)} mál til viðbótar eru í ítarlegu "
+            "skýrslunni; hér er aðeins samantekt.",
+            size=8.2, color=MUTED,
+        )
+    roles = (data.get("inventory") or {}).get("document_role_summary") or {}
+    compiled = int(roles.get("compiled_or_repeated_candidate") or 0)
+    if compiled:
+        w.text(
+            f"{compiled} upprunaskrá(r) eru líklega samantekt eða endurtekin "
+            "framsetning teikninga sem einnig eru til sem einstakar skrár. Þær "
+            "eru ekki útilokaðar sjálfkrafa; öll tilvik þeirra eru varðveitt hér "
+            "og í niðurstöðum.",
+            size=8.2, color=MUTED,
+        )
+    if grouping.get("stale_occurrences"):
+        w.text(
+            f"{int(grouping.get('stale_occurrences') or 0)} tilvik eru úrelt og "
+            "teljast ekki með í núverandi staðfestingu; þau eru varðveitt sem saga.",
+            size=8.2, color=MUTED,
+        )
 
 
 def _package_category_rows(review: dict) -> list[dict]:
@@ -3807,6 +4360,60 @@ def _ai_section(w: _Writer, data: dict) -> None:
         )
 
 
+def _measurement_subject_note(analysis_cov: dict) -> str:
+    """Truthful feature-span and withheld-subject coverage for the PDF reports.
+
+    CONSTRUCTION REVIEW-18. Feature-line span subjects are a generic geometric
+    spacing, not a building element, and a value-selected extent is withheld.
+    The report names the class and the withholding count instead of letting the
+    aggregate stage-E number imply that every subject is a grid or element.
+    """
+
+    measurement = analysis_cov.get("measurement_subject_coverage") or {}
+    classes = measurement.get("subject_class_counts") or {}
+    feature_spans = int(classes.get("feature_span") or 0)
+    withheld = int(measurement.get("withheld_observations") or 0)
+    reasons = measurement.get("withheld_by_reason") or {}
+    value_dependent = int(
+        reasons.get("annotation_geometry_selection_value_dependent") or 0
+    )
+    parts: list[str] = []
+    if feature_spans:
+        parts.append(
+            f"Eiginleikaviðföng (mæld bil án einingarákvörðunar): {feature_spans}. "
+            "Þau eru rúmfræðileg bil, ekki byggingareiningar, og engin þeirra eru "
+            "sjálfkrafa borin saman eða túlkuð sem veggur, opnun eða burðareining."
+        )
+    if withheld:
+        detail = (
+            f"; þar af {value_dependent} vegna þess að prentað gildi stýrði vali á "
+            "rúmfræði"
+            if value_dependent
+            else ""
+        )
+        parts.append(
+            f"{withheld} viðfangsefnum var haldið eftir{detail}; nákvæm rök eru "
+            "varðveitt í sönnunargögnum víddarákvarðana."
+        )
+    engineering = analysis_cov.get("engineering_evidence") or {}
+    geometry_first = int(engineering.get("annotations_geometry_first_applied") or 0)
+    contradicted = int(engineering.get("annotations_scale_contradicted") or 0)
+    if geometry_first:
+        parts.append(
+            f"{geometry_first} viðfangsefni byggja á rúmfræðilegri samsvörun þar sem "
+            "miðja prentaða textans og staðsetning hans við mælilínuna festa "
+            "mælda lengd óháð prentuðu gildi; gildið er aðeins notað til "
+            "staðfestingar."
+        )
+    if contradicted:
+        parts.append(
+            f"{contradicted} prentuð gildi stangast á við óháð mælda lengd á "
+            "tilgreindum kvarða; misræmið er skráð með báðum gildum og er ekki "
+            "staðfestur byggingargalli."
+        )
+    return " ".join(parts)
+
+
 def _input_accountability_section(w: _Writer, data: dict) -> None:
     """Structured occurrence/page accountability (never collapses occurrences)."""
     inventory = data.get("inventory") or {}
@@ -4001,6 +4608,10 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             f"{int(eng.get('pages_with_qualified_geometric_span') or 0)} síðum; "
             f"merkingarleg viðföng stigs E: "
             f"{int(eng.get('qualified_semantic_subjects') or 0)}. "
+            f"Þar af grid-ásviðföng: "
+            f"{int(((analysis_cov.get('measurement_subject_coverage') or {}).get('subject_class_counts') or {}).get('grid_axis_span') or 0)}; "
+            "samanburðir úr þeim eru ekki skráðir þar sem milli-síðna grid-auðkenning er ekki staðfest. "
+            f"{_measurement_subject_note(analysis_cov)} "
             f"Núll tillögur er ekki hrein verkfræðileg yfirferð. "
             f"Mæligögn úr staðbundnu OCR: {int(ocr_eng.get('annotations_total') or 0)} "
             f"skráð, þar af {int(ocr_eng.get('annotations_current') or 0)} með "
@@ -4017,6 +4628,156 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             "talin með í gildum verkfræðigögnum og bíða endurvakningar; þau gengu "
             "ekki í gildan núverandi samanburð."
         )
+        doc_cov = analysis_cov.get("ocr_documentary_coverage") or {}
+        if int(doc_cov.get("candidates_total") or 0):
+            w.text(
+                "OCR-ráðgefandi tilvísanir í teikningatexta: "
+                f"{int(doc_cov.get('candidates_total') or 0)} á "
+                f"{int(doc_cov.get('pages_with_candidates') or 0)} síðum; "
+                f"{int(doc_cov.get('corroborated_total') or 0)} passa við þekkt "
+                "auðkenni í safninu og "
+                f"{int(doc_cov.get('not_present_total') or 0)} passa ekki við "
+                "innflutt auðkenni. Þær eru ráðgefandi og búa ekki til tilvísanir, "
+                "niðurstöður eða staðfesta vöntun.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        doc_qual = analysis_cov.get("ocr_documentary_qualification") or {}
+        if int(doc_qual.get("qualified_total") or 0):
+            w.text(
+                "OCR-tilvísanir sem uppfylla endurtekna athugun: "
+                f"{int(doc_qual.get('qualified_total') or 0)} á "
+                f"{int(doc_qual.get('qualified_observations') or 0)} athugunum. "
+                "Þær eru aðeins yfirferðarbeiðnir (R-D2) og staðfesta hvorki "
+                "villu né vantaða teikningu.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        chain_cov = analysis_cov.get("dimension_chain_coverage") or {}
+        if int(chain_cov.get("qualified_chains") or 0):
+            w.text(
+                "Samfelld víddarkeðja: "
+                f"{int(chain_cov.get('qualified_chains') or 0)} keðja athuguð á "
+                f"{int(chain_cov.get('pages_applicable') or 0)} blaðsíðum; "
+                f"{int(chain_cov.get('consistent_exact') or 0)} samsvara nákvæmlega, "
+                f"{int(chain_cov.get('consistent_within_rounding') or 0)} innan "
+                f"námundunarmarka og "
+                f"{int(chain_cov.get('arithmetic_disagreements') or 0)} með "
+                "samlagningarmun. Keðjutengslin eru staðfest af víddarlínum, "
+                "endamörkum, sýn og mælikvarða án notkunar prentaðra gilda; "
+                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla.",
+                size=8.6, color=MUTED, gap=6,
+            )
+            if int(chain_cov.get("raster_qualified_chains") or 0):
+                w.text(
+                    "Þar af eru "
+                    f"{int(chain_cov.get('raster_qualified_chains') or 0)} keðjur "
+                    "rasterhæfðar úr skönnuðum teikningum: OCR-texti studdur af "
+                    "raunverulegum víddarlínum, endamörkum, skráðum mælikvarða og "
+                    "einingu. Þær eru aðskildar frá native PDF-vektorheimild og eru "
+                    "ábendingar, ekki staðfesting.",
+                    size=8.6, color=MUTED, gap=6,
+                )
+        elif str(chain_cov.get("status") or "") == "not_applicable":
+            w.text(
+                "Samfelld víddarkeðja: engin hæf samfelld keðja með samsíða "
+                "heildarmáli fannst í þessari keyrslu; það er ekki jákvæð "
+                "staðfesting á að víddir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        foundation_cov = analysis_cov.get("foundation_pad_coverage") or {}
+        if int(foundation_cov.get("completed_checks") or 0):
+            w.text(
+                "Undirstöðugerð á grunnmynd: "
+                f"{int(foundation_cov.get('type_definitions') or 0)} gerðir og "
+                f"{int(foundation_cov.get('occurrences') or 0)} staðsetningar "
+                f"skilgreindar; {int(foundation_cov.get('completed_checks') or 0)} "
+                f"samanburðir, {int(foundation_cov.get('consistent') or 0)} "
+                f"samræmast og {int(foundation_cov.get('inconsistent') or 0)} "
+                "víkja frá gerð. Pörun byggir á prentuðu gerðarmerki og lokuðu "
+                "rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum; "
+                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla og "
+                "ekki fullyrðing um sama líkamlega undirstöðu.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(foundation_cov.get("status") or "") == "partial":
+            w.text(
+                "Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust "
+                "en enginn samanburður var samþykktur; það er ekki staðfesting á "
+                "að stærðir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        opening_cov = analysis_cov.get("opening_schedule_coverage") or {}
+        if int(opening_cov.get("completed_checks") or 0):
+            w.text(
+                "Hurða- og gluggategundir: "
+                f"{int(opening_cov.get('schedule_pages') or 0)} skráningarsíða og "
+                f"{int(opening_cov.get('types_defined') or 0)} skráðar tegundir; "
+                f"{int(opening_cov.get('completed_checks') or 0)} prentuð "
+                "opnunartákn athuguð, "
+                f"{int(opening_cov.get('consistent') or 0)} skráð og "
+                f"{int(opening_cov.get('inconsistent') or 0)} ekki skráð. "
+                "Samsvörun byggir á prentuðu merki og teikningaseríu, ekki á "
+                "jöfnum mældum gildum; óskráð merki er rannsóknarathugun um "
+                "skráningarvöntun, ekki staðfest hönnunarvilla og ekki fullyrðing "
+                "um eina líkamlega hurð eða glugga.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(opening_cov.get("status") or "") == "partial":
+            w.text(
+                "Hurða- og gluggategundir: skráning fannst en engin hæf "
+                "opnunartákn voru borin saman; það er ekki staðfesting á að "
+                "merkingar séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        property_cov = analysis_cov.get("opening_property_coverage") or {}
+        if int(property_cov.get("completed_checks") or 0) or int(
+            property_cov.get("incompatible_basis_pairs") or 0
+        ):
+            w.text(
+                "Hurða- og gluggaeiginleikar: "
+                f"{int(property_cov.get('observations') or 0)} mælingar á "
+                f"{int(property_cov.get('schedule_pages') or 0)} skráningarsíðu og "
+                f"{int(property_cov.get('hole_pages') or 0)} gatmálsblaði; "
+                f"{int(property_cov.get('completed_checks') or 0)} samanburðir á sama "
+                f"mæligrunni ({int(property_cov.get('distinct_claims') or 0)} ólík "
+                f"tegund/eiginleiki), {int(property_cov.get('consistent') or 0)} samræmast og "
+                f"{int(property_cov.get('inconsistent') or 0)} víkja frá. "
+                f"{int(property_cov.get('incompatible_basis_pairs') or 0)} pör "
+                "smíðamála og gatmála voru hafnað sem ósamrýmanlegum mæligrunni "
+                f"({int(property_cov.get('incompatible_basis_claims') or 0)} ólík "
+                "tegund/eiginleiki); "
+                "engin skjalfest umreikningsheimild var notuð og tölulegur munur "
+                "er ekki staðfest ósamræmi.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif str(property_cov.get("status") or "") == "partial":
+            w.text(
+                "Hurða- og gluggaeiginleikar: opnunargögn fundust en enginn "
+                "samanburður var samþykktur á sama mæligrunni; það er ekki "
+                "staðfesting á að stærðir séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        level_cov = analysis_cov.get("level_consistency_coverage") or {}
+        if int(level_cov.get("completed_checks") or 0):
+            w.text(
+                "GK-hæðarsamræmi milli teikninga: "
+                f"{int(level_cov.get('pages_with_level_sets') or 0)} blaðsíður "
+                "með GK-hæðarsett; "
+                f"{int(level_cov.get('completed_checks') or 0)} samanburðir, "
+                f"{int(level_cov.get('consistent') or 0)} samræmast og "
+                f"{int(level_cov.get('inconsistent') or 0)} víkja frá. "
+                "Hæðir eru paraðar eftir hækkandi röð innan settsins, ekki eftir "
+                "tölugildinu; mismunur er vélræn ábending milli teikninga, ekki "
+                "staðfest hönnunarvilla, ekki útgáfuröð og ekki fullyrðing um "
+                "sama líkamlega ástand.",
+                size=8.6, color=MUTED, gap=6,
+            )
+        elif int(level_cov.get("pages_with_level_sets") or 0):
+            w.text(
+                "GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn "
+                "samanburður var samþykktur; það er ekki staðfesting á að hæðir "
+                "séu réttar.",
+                size=8.6, color=MUTED, gap=6,
+            )
         cov_limitations = analysis_cov.get("limitations") or []
         if cov_limitations:
             shown = "; ".join(
@@ -4072,6 +4833,77 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         "fjöldi samanburða er ekki fjöldi staðfestra galla.",
         size=9.2, gap=4,
     )
+    management_native = data.get("native_dimension_comparison") or {}
+    grid_admitted = int(
+        management_native.get("grid_correspondence_pairs_admitted") or 0
+    )
+    grid_systems = int(
+        management_native.get("grid_correspondence_systems_confirmed") or 0
+    )
+    grid_value_independent = int(
+        management_native.get(
+            "grid_correspondence_value_independent_systems_confirmed"
+        )
+        or 0
+    )
+    grid_different = int(
+        management_native.get("grid_correspondence_different_comparisons") or 0
+    )
+    if grid_admitted:
+        if grid_value_independent:
+            sentence = (
+                f"{grid_admitted} hnitnetsbil voru borin saman innan "
+                f"{grid_value_independent} gildisfrjálsra hnitnetssamsvarana "
+                "milli blaða. Samsvörunin byggðist á óháðum hnitnetssönnunargögnum "
+                "en ekki á því að mældu gildin væru jöfn. "
+            )
+        else:
+            sentence = (
+                f"{grid_admitted} hnitnetsbil voru borin saman innan "
+                f"{grid_systems} staðfestra hnitnetssamsvarana milli blaða. "
+            )
+        if grid_different:
+            sentence += (
+                f"{grid_different} þeirra sýndu frábrugðið skráð gildi og eru "
+                "rannsóknarathuganir, ekki staðfestir gallar. "
+            )
+        sentence += (
+            "Þetta er tegundarlegt samræmi í staðfestu hnitneti, ekki staðfest "
+            "líkamleg hnitlína og ekki verkfræðilegt samþykki."
+        )
+        w.text(sentence, size=8.8, color=MUTED, gap=4)
+    project_property_admitted = int(
+        management_native.get("project_property_pairs_admitted") or 0
+    )
+    project_property_different = int(
+        management_native.get("project_property_different_comparisons") or 0
+    )
+    project_identity_conflicts = int(
+        management_native.get("project_property_identity_conflicts") or 0
+    )
+    if project_property_admitted or project_identity_conflicts:
+        sentence = (
+            f"{project_property_admitted} skýrðir eiginleikar voru bornir saman "
+            "innan skýrts verkefnisviðs (hæðarmerki og steypuhulu-fyrirmæli). "
+            "Samsvörunin byggist á prentuðu eiginleikamerki og sama verkefnisviði, "
+            "en ekki á því að gildin séu jöfn. "
+        )
+        if project_property_different:
+            sentence += (
+                f"{project_property_different} þeirra sýndu frábrugðið skráð gildi "
+                "og eru rannsóknarathuganir, ekki staðfestir gallar. "
+            )
+        if project_identity_conflicts:
+            sentence += (
+                f"{project_identity_conflicts} blað/plötur bera annað prentað "
+                "verkefnisnúmer en meirihluti raðarinnar og voru ekki blönduð í "
+                "samanburðinn; þau krefjast skjallegrar staðfestingar. "
+            )
+        sentence += (
+            "Þetta er tegundarlegt verkefnissamræmi, ekki staðfest líkamleg eining "
+            "og ekki verkfræðilegt samþykki."
+        )
+        w.text(sentence, size=8.8, color=MUTED, gap=4)
     distinct_claims = comparisons.get("distinct_current_claims")
     if (
         distinct_claims is not None
@@ -4204,6 +5036,8 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             [0.30, 0.125, 0.115, 0.12, 0.34],
             size=7.8,
         )
+
+    _issue_group_section(w, data, detailed=False)
 
     # CORE 3A-R: a management reader must still be able to see which two views
     # and which two readings the advisory claim is about. The category table

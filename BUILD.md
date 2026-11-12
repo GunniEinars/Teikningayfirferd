@@ -4,6 +4,28 @@ Reproducible instructions for building Teikningayfirferð from source and for
 producing a versioned **Installed DEV** release. Commands are the actual
 repository scripts; do not invent alternates.
 
+> **Permanent product/channel policy.** The production application is
+> **Teikningayfirferð**, normally versioned and professionally packaged. `BETA`,
+> `PILOT`, `RC` and `Qualification` are internal testing channels only. An
+> internal qualification candidate (for example the CR34 `Teikningayfirferð DEV`
+> installer) must never be relabelled, renamed, installed over production or
+> published as a release. A production release requires a clean release-channel
+> build with a new immutable version and separate owner approval. See
+> `RELEASING.md` and `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
+
+### CR34-R1 packaging determinism closeout (2026-11-11)
+
+The authoritative CR34 build failed twice in the Tauri/NSIS bundling step after a
+successful Rust release compile and succeeded on the third attempt; the failed
+attempts' diagnostics were not retained. No crash event, partial final artifact,
+publish journal or stale setup remains, and the final bundle directory contains
+exactly one setup. Packaging repeatability is **NOT PROVEN**. Do not claim
+determinism from the single successful build. Any additional build requires
+explicit owner authorization and a new qualification id; two clean same-source
+builds must be compared by engine, main-executable and installer SHA-256 before a
+determinism claim. Do not disable a guard or use `-ValidateOnly` as a build. See
+`CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
+
 ## Distribution modes (read this first)
 
 The project has three buildable channels (`release`, `qualification`, `pilot`)

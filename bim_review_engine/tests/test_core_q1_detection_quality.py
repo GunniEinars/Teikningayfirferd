@@ -237,7 +237,13 @@ def test_annotation_version_records_the_rule_change():
     # geometric footprint-candidate rule, so the version only moves forward.
     # GENERALIZATION-4F advanced the additive evidence layer (2.14.0) with
     # source-pointer localization; the CORE-Q1 span correction is unchanged.
-    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
+    # CONSTRUCTION REVIEW-18 advanced the annotation evidence layer (2.19.0) with
+    # the value-independent candidate-selection record; the span correction is
+    # unchanged. CONSTRUCTION REVIEW-19 advances it (2.20.0) with the geometry-
+    # first correspondence record; the span correction is unchanged.
+    # CONSTRUCTION REVIEW-21 advances it (2.21.0) only for scale-cue recognition;
+    # the span correction is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
 
 
 # ---------------------------------------------------------------------------

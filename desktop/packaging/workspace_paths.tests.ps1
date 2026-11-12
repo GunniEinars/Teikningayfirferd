@@ -48,11 +48,14 @@ try {
     # -- A. Canonical leaf vs stale siblings ---------------------------------
     Write-Host 'Scenario A: canonical leaf and stale siblings'
     Assert-True (-not (Test-AsciiPath $script:CanonicalRepoLeaf)) 'canonical leaf contains non-ASCII (as expected)'
-    Assert-True (@($script:StaleSiblingLeaves).Count -eq 3) 'exactly three stale sibling leaves are pinned'
+    Assert-True (@($script:StaleSiblingLeaves).Count -eq 4) 'exactly four stale sibling leaves are pinned'
     Assert-True (-not ($script:StaleSiblingLeaves -contains $script:CanonicalRepoLeaf)) 'canonical leaf is not among the stale siblings'
     Assert-True (@($script:CanonicalRepoLeaf.ToCharArray() | Where-Object { [int]$_ -eq 0x00ED }).Count -eq 0) 'canonical leaf uses plain i (no i-acute)'
+    $truncatedStale = "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera sn"
+    Assert-True ($script:StaleSiblingLeaves -contains $truncatedStale) 'the observed truncated sibling is pinned'
     foreach ($s in $script:StaleSiblingLeaves) {
-        Assert-True (@($s.ToCharArray() | Where-Object { [int]$_ -eq 0x00ED }).Count -ge 1) "stale leaf carries i-acute"
+        $hasAccent = @($s.ToCharArray() | Where-Object { [int]$_ -eq 0x00ED }).Count -ge 1
+        Assert-True ($hasAccent -or $s -eq $truncatedStale) "stale leaf is an accented variant or the pinned truncated artifact"
     }
     # The classic sibling differs from the repository only by the accented 'i'.
     # This assertion always runs and would catch a mistyped pinned leaf.

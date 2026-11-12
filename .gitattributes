@@ -5,3 +5,9 @@ STAGE3_FROZEN_COMMIT_REVIEW_EVIDENCE_2026-10-23.md -text
 # The Stage 4A audit is preserved as historical evidence with its original
 # SHA-256; keep its LF bytes stable across checkouts.
 PHASE39_STAGE4A_READONLY_AUDIT_2026-10-23.md -text
+
+# The Phase 5H manifest and Phase 5I integrity record are byte-pinned by
+# SHA-256 and use LF. Disable line-ending conversion so checked-out bytes match
+# the recorded hashes under core.autocrlf=true.
+snapshots/phase5h/phase5h-baseline-manifest.json -text
+snapshots/phase5i/phase5i-integrity.json -text

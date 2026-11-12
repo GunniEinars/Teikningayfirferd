@@ -1,9 +1,43 @@
 # RELEASING
 
-Versioning and the release procedure for Teikningayfirð. Build mechanics are in
+Versioning and the release procedure for Teikningayfirferð. Build mechanics are in
 `BUILD.md`; this document covers policy, integrity and acceptance evidence.
 Source control, branching and installer-to-commit traceability are in
 `GIT_WORKFLOW.md`.
+
+## Product identity and channel policy (permanent)
+
+Teikningayfirferð is the **professional production application**. `BETA`,
+`PILOT`, `RC` and `Qualification` are internal development/testing designations
+only and must never appear in a production release identity, installer metadata,
+shortcut, window title, About text or user-facing version.
+
+- The production installer uses the product name **Teikningayfirferð**, normal
+  semantic versioning, professional metadata and the production application
+  identifier. It is built on the release channel from clean source.
+- Internal qualification/pilot candidates carry an explicit isolated identity
+  and separate data root. They are never installed over the production
+  application or its data.
+- A successful internal qualification is not release authorization. The owner
+  must separately approve the production release and installation.
+- Never promote an internal candidate by renaming it or editing only its version
+  string. Rebuild from clean source on the release channel with a new immutable
+  version and repeat full acceptance.
+- Preserve the installed production application and its data until that explicit
+  approval.
+
+The CR34 `Teikningayfirferð DEV` candidate is an internal qualification artifact,
+not a production release. See `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
+
+**CR34-R1 (2026-11-11).** The CR34 DEV candidate remains an internal
+qualification artifact and is not installed. The production name is the correct
+`Teikningayfirferð`; the only `Teikningayfirð` occurrence is a historical typo
+warning. The candidate is intact and frozen OCR Job containment is verified, but
+installed acceptance is blocked by the absence of an isolated disposable Windows
+environment. A production release remains **NO-GO** until a clean release-channel
+build with a new immutable version greater than 0.9.5, signing/vendor
+determination and the isolated installed acceptance. See
+`CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
 
 ## Versioning
 
@@ -136,7 +170,7 @@ Each release writes `dist/phase6c/release/build-manifest-<ver>.json`:
 
 ```json
 {
-  "product": "Teikningayfirð",
+  "product": "Teikningayfirferð",
   "mode": "installed",
   "version": "0.6.12",
   "target": "x86_64-pc-windows-gnu",

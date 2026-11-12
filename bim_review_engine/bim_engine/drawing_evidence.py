@@ -411,15 +411,29 @@ def _phase3_observations(
         span_ok = _native_span_exists(
             db, page_uid, row["block_no"], row["line_no"], row["span_no"]
         )
+        # CR6: an OCR documentary observation has a real bbox but no native text
+        # span. It must never be presented as a native PDF text layer location.
+        is_ocr_documentary = str(row["role"] or "") == "ocr_documentary_reference"
         if rect is None:
             status, reason = STATUS_SHEET_ONLY, "no coordinates recorded for this evidence"
+        elif is_ocr_documentary:
+            status, reason = (
+                STATUS_APPROXIMATE,
+                "bbox recorded from an OCR observation, not a native PDF text layer",
+            )
         elif span_ok:
             status, reason = STATUS_EXACT, "bbox re-verified against the native text span"
         else:
             status, reason = STATUS_EXACT, "bbox recorded from the native PDF text layer"
         anchor = _span_anchor(page_uid, row["block_no"], row["line_no"], row["span_no"],
                               row["anchor_key"])
-        if row["marker_id"] is not None:
+        if is_ocr_documentary:
+            evidence_role, marker_label, reference_identifier = (
+                "ocr_documentary_reference",
+                None,
+                None,
+            )
+        elif row["marker_id"] is not None:
             evidence_role, marker_label = "marker", row["target_identifier"] or None
             reference_identifier = None
         elif row["reference_id"] is not None:
@@ -431,6 +445,7 @@ def _phase3_observations(
             rect=rect, status=status, reason=reason,
             provenance={
                 "origin": "phase3_finding_evidence",
+                "evidence_origin": "ocr" if is_ocr_documentary else "native",
                 "evidence_id": row["evidence_id"],
                 "reference_id": row["reference_id"],
                 "marker_id": row["marker_id"],

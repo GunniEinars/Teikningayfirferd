@@ -16,6 +16,9 @@ Rules implemented:
 * R-F1  reciprocal marker mismatch (narrow, known-marker-kind only)
 * R-G1  numbering/reference consistency across connected sheets (deferred)
 * R-H1  drawing-set identity convention
+* R-I1  duplicate/conflicting printed value over one measured extent
+* R-D2  repeat-observed OCR documentary reference needing reviewer confirmation
+* R-J1  consecutive dimension-chain sum vs its parallel overall dimension
 
 Deliberately conservative: a rule that cannot prove a contradiction records an
 uncertainty outcome instead of manufacturing a finding.
@@ -33,6 +36,7 @@ from .constants import (
     CAT_IDENTITY,
     CAT_MARKER_TARGET,
     CAT_NUMBERING,
+    CAT_OCR_DOCUMENTARY,
     CAT_RELATIONSHIP,
     CAT_SECTION_DETAIL,
     CAT_SET,
@@ -49,7 +53,9 @@ from .constants import (
     MARKER_ELEVATION,
     MARKER_SECTION,
     MARKER_VIEW,
+    REF_BODY,
     REF_CALLOUT,
+    REF_NOTE,
     RESOLVED_SELF,
     RESOLVED_UNIQUE,
     SEV_INQUIRY,
@@ -58,6 +64,7 @@ from .constants import (
     SIDE_TARGET,
 )
 from .findings import (
+    EvidenceRef,
     FindingCandidate,
     Rule,
     RuleContext,
@@ -65,8 +72,14 @@ from .findings import (
     join_is,
     make_candidate,
 )
+from .dimension_chain import DimensionChainClosure
 from .duplicate_dimension import DuplicateDimensionConsistency
+from .foundation_pads import FoundationPadTypeConsistency
+from .opening_schedule import OpeningScheduleCoverage
+from .opening_property_consistency import OpeningPropertyConsistency
+from .level_consistency import LevelElevationConsistency
 from .index_store import stable_hash
+from .ocr_documentary_qualification import build_ocr_documentary_qualification
 from .profiles import norm_identifier
 
 _KNOWN_MARKER_KINDS = (MARKER_SECTION, MARKER_DETAIL, MARKER_ELEVATION, MARKER_VIEW)
@@ -138,6 +151,41 @@ def _convention_signature(parts: tuple[str, ...]) -> tuple[str, ...]:
         else:
             signature.append("?")
     return tuple(signature)
+
+
+_BODY_REFERENCE_TYPES = (REF_BODY, REF_NOTE)
+
+
+def _series_family(prefix: str | None) -> str:
+    """The alphabetic series letter(s) of a drawing-series prefix."""
+    return "".join(ch for ch in str(prefix or "") if ch.isalpha()).upper()
+
+
+def _body_series_prefix(ref, prefixes) -> str | None:
+    """Derive the drawing-series prefix for a printed body-text reference.
+
+    Compact identifiers lose their separator during normalization (``P0 000`` ->
+    ``P0000``), so the normal R-D1 prefix split would treat them as one opaque
+    token and classify every such reference as external. For body-text
+    references only, the printed raw token is used: an explicit separator gives
+    the series directly; a compact token (``B201``) uses the longest imported
+    series prefix it starts with. A body code that shares no printed series with
+    the set remains external and creates no finding.
+    """
+
+    raw = str(ref["raw_identifier"] or "").strip()
+    if not raw:
+        return None
+    parts = _convention_parts(raw, raw)
+    if len(parts) >= 2:
+        return parts[0]
+    normalized = norm_identifier(raw)
+    candidates = [
+        prefix
+        for prefix in prefixes
+        if normalized.startswith(prefix) and any(ch.isdigit() for ch in prefix)
+    ]
+    return max(candidates, key=len) if candidates else None
 
 
 def _edit_distance_le1(a: str, b: str) -> bool:
@@ -297,13 +345,17 @@ class IdentitySourceDisagreement(Rule):
 
 class MarkerTargetConflict(Rule):
     rule_id = "R-B1"
-    rule_version = "3.0.0"
+    rule_version = "3.1.0"
     category = CAT_MARKER_TARGET
     title_is = "Sama merki vísar á fleiri en eina markteikningu"
     description_is = (
-        "Innan eins blaðs og sama merkisgerðar er sama merki (t.d. sniðnúmer) "
-        "notað fyrir fleiri en eina markteikningu sem auðkennd er á blaðinu. "
-        "Þegar merkjagerð er óþekkt er aðeins flaggað innan sömu teikningaseríu."
+        "Innan eins blaðs og sama þekktar merkisgerðar er sama merki (t.d. "
+        "sniðnúmer) notað fyrir fleiri en eina markteikningu sem auðkennd er á "
+        "blaðinu. Sama prentaða númer getur endurtekið sér á mismunandi "
+        "teikningum; það eitt og sér er ekki ósamræmi. Þegar merkjagerð er "
+        "óþekkt (t.d. ásmerki eða óauðkennt tölumerki) er ekki dregin sú ályktun "
+        "að um ósamræmi sé að ræða heldur er atvikið skráð sem ófullnægjandi "
+        "merkjagögn (CR31)."
     )
     default_severity = SEV_INQUIRY
     requires = ("markers", "references")
@@ -331,27 +383,32 @@ class MarkerTargetConflict(Rule):
                 )
                 continue
             kind_known = kind in _KNOWN_MARKER_KINDS
-            if kind_known:
-                confidence, severity = CONF_STRONG, SEV_WARNING
-                uncertainty = None
-            else:
-                series = {_series(t) for t in targets}
-                if len(series) != 1:
-                    result.add_eval(
-                        "marker_group", scope_key, EVAL_NOT_APPLICABLE, examined=len(pairs),
-                        applicable=0,
-                        reason=(
-                            "Merkið er óauðkennt og markteikningarnar tilheyra ólíkum "
-                            "teikningaseríum; ekki er hægt að útiloka ólík merkjakerfi."
-                        ),
-                    )
-                    continue
-                confidence, severity = CONF_POSSIBLE, SEV_INQUIRY
-                uncertainty = (
-                    "Merkjagerð er ekki auðkennd með sérstöku tákni (SNIÐ/DEILI) í "
-                    "textalaginu; ekki er hægt að útiloka ólík merkjakerfi fyrr en "
-                    "blaðið er skoðað."
+            if not kind_known:
+                # CR31 finding precision.  A printed detail number can legitimately
+                # repeat on different sheets, and an unidentified marker (grid
+                # bubble, view label, unlabelled number) has no established
+                # marker system.  The same label on two target sheets is therefore
+                # *not* evidence of a contradiction.  The observation is kept as
+                # insufficient evidence, never as a finding.
+                result.add_eval(
+                    "marker_group", scope_key, EVAL_INSUFFICIENT, examined=len(pairs),
+                    applicable=0,
+                    reason=(
+                        "Merkjagerð er óþekkt; sama tölumerki á fleiri en eina "
+                        "markteikningu er ekki sjálfkrafa ósamræmi. Merkið gæti "
+                        "verið ásmerki, sýnarmerki eða endurtekið deilinúmer á "
+                        "annarri teikningu. Engin niðurstaða er dregin."
+                    ),
+                    details={
+                        "marker_kind": kind,
+                        "marker_label": label,
+                        "targets": targets,
+                        "disposition": "insufficient_marker_kind_evidence",
+                    },
                 )
+                continue
+            confidence, severity = CONF_STRONG, SEV_WARNING
+            uncertainty = None
 
             result.add_eval(
                 "marker_group", scope_key, EVAL_CANDIDATE, examined=len(pairs), applicable=1,
@@ -449,13 +506,15 @@ class ViewMarkerIdentity(Rule):
 
 class UnresolvedReference(Rule):
     rule_id = "R-D1"
-    rule_version = "3.0.0"
+    rule_version = "3.2.0"
     category = CAT_UNRESOLVED
     title_is = "Óleyst eða ytri tilvísun í markteikningu"
     description_is = (
         "Flokkar tilvísanir sem ekki leystust: ytri/annars verkefnis, vantandi "
         "teikning innan safnsins, stytt/ógilt auðkenni eða tvíræður markteikning. "
-        "Ytri tilvísun er ekki villa; aðrar eru lagðar til yfirferðar."
+        "Ytri tilvísun er ekki villa; aðrar eru lagðar til yfirferðar. Prentaðar "
+        "tilvísanir í meginmáli (t.d. „sjá teikningu P0 000“) nota prentaða "
+        "teikningaröð sína til að greina hvort markteikning vantar í safnið."
     )
     default_severity = SEV_INQUIRY
     requires = ("references", "reference_candidates")
@@ -497,9 +556,30 @@ class UnresolvedReference(Rule):
                 result.add_eval("identifier", scope_key, EVAL_INSUFFICIENT, examined=len(refs),
                                 reason="Auðkenni er tómt eftir staðfæringu.")
                 continue
-            prefix = parts[0]
-            foreign = prefix not in ctx.collection_prefixes
-            canonical = len(parts) == ctx.canonical_arity
+            body_series = None
+            body_ref = next(
+                (
+                    reference
+                    for reference in refs
+                    if reference["reference_type"] in _BODY_REFERENCE_TYPES
+                ),
+                None,
+            )
+            if body_ref is not None:
+                body_series = _body_series_prefix(body_ref, ctx.collection_prefixes)
+            if body_series:
+                prefix = body_series
+                family = _series_family(prefix)
+                same_family = bool(family) and any(
+                    _series_family(imported) == family
+                    for imported in ctx.collection_prefixes
+                )
+                foreign = not (prefix in ctx.collection_prefixes or same_family)
+                canonical = True
+            else:
+                prefix = parts[0]
+                foreign = prefix not in ctx.collection_prefixes
+                canonical = len(parts) == ctx.canonical_arity
             if foreign:
                 near = [p for p in ctx.collection_prefixes if _edit_distance_le1(prefix, p)]
                 if near:
@@ -535,13 +615,27 @@ class UnresolvedReference(Rule):
         return result
 
     def _candidate_for(self, ctx, cls: str, ident: str, refs: list, reason: str) -> FindingCandidate:
+        # CR31 finding precision.  A target that is simply absent from the
+        # *supplied subset* is document-completeness information, not an
+        # engineering defect.  A malformed identifier or a foreign-project typo is
+        # a genuine reference-quality question.  Both remain visible; only their
+        # disposition and wording differ.
+        disposition = (
+            "document_completeness"
+            if cls == "missing"
+            else "reference_quality"
+        )
         title = {
-            "missing": "Tilvísun í teikningu sem finnst ekki í safninu",
+            "missing": "Tilvísun í teikningu sem er ekki í afhentu safninu",
             "malformed": "Stytt eða ógilt auðkenni í tilvísun",
             "foreign_typo": "Tilvísun með verkefnanúmeri sem passar ekki (hugsanleg prentvilla)",
         }[cls]
         summary = {
-            "missing": f"Tilvísun „{ident}“ passar við verkefnið en engin slík teikning er í safninu.",
+            "missing": (
+                f"Tilvísun „{ident}“ passar við verkefnið en teikningin er ekki í "
+                "afhenta teikningasafninu. Þetta er skjalleg lokaupplýsing, ekki "
+                "staðfest hönnunarvilla."
+            ),
             "malformed": f"Auðkennið „{ident}“ er stytt/ógilt og er ekki hægt að leysa með öruggum hætti.",
             "foreign_typo": f"Auðkennið „{ident}“ ber verkefnanúmer sem passar ekki við safnið.",
         }[cls]
@@ -562,28 +656,50 @@ class UnresolvedReference(Rule):
                 drawings.append(ctx.drawing_ref("source", r["page_uid"], len(drawings)))
         count_word = "einu sinni" if len(refs) == 1 else f"{len(refs)} sinnum"
         page_list = join_is(sorted(set(p for p in pages if p)))
+        if disposition == "document_completeness":
+            detail = (
+                f"{reason} Tilvísunin kemur fyrir {count_word} í safninu, á "
+                f"eftirfarandi blaði/blöðum: {page_list}. Afhent teikningasafn er "
+                "hluti af stærra verkefni; teikning sem vantar í afhendingu er ekki "
+                "sjálfkrafa röng tilvísun og ekki hönnunarvilla. Hún er skráð sem "
+                "skjalleg lokaupplýsing svo hana sé ekki hægt að gleyma."
+            )
+            reviewer_action = (
+                "Staðfestu hvort teikningin er í öðrum hluta verkefnisins eða "
+                "öðrum faggreinapakka. Ekki breyta tilvísuninni nema auðkennið sé "
+                "sannanlega rangt."
+            )
+        else:
+            detail = (
+                f"{reason} Tilvísunin kemur fyrir {count_word} í safninu, á eftirfarandi "
+                f"blaði/blöðum: {page_list}. Túlkun er ekki staðfest; hvorki er fullyrt að "
+                f"teikningunni sé ábótavant né að um raunverulega villu sé að ræða."
+            )
+            reviewer_action = (
+                "Athugaðu hvort teikningin er í öðru verkhönnunarsafni eða öðrum "
+                "faggreinapakka, eða hvort auðkennið er rangt/stytt í heimildateikningunni."
+            )
         return make_candidate(
             self,
             confidence=CONF_POSSIBLE,
             severity=SEV_INQUIRY,
             title_is=title,
             summary_is=summary,
-            detail_is=(
-                f"{reason} Tilvísunin kemur fyrir {count_word} í safninu, á eftirfarandi "
-                f"blaði/blöðum: {page_list}. Túlkun er ekki staðfest; hvorki er fullyrt að "
-                f"teikningunni sé ábótavant né að um raunverulega villu sé að ræða."
-            ),
-            reviewer_action_is=(
-                "Athugaðu hvort teikningin er í öðru verkhönnunarsafni eða öðrum "
-                "faggreinapakka, eða hvort auðkennið er rangt/stytt í heimildateikningunni."
-            ),
+            detail_is=detail,
+            reviewer_action_is=reviewer_action,
             uncertainty_is=(
                 "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt "
-                "á sér utan safnsins."
+                "á sér utan afhenta safnsins."
             ),
             source_identifier=None,
             target_identifiers=[ident],
-            comparison={"identifier": ident, "class": cls, "reference_count": len(refs)},
+            comparison={
+                "identifier": ident,
+                "class": cls,
+                "disposition": disposition,
+                "document_completeness": disposition == "document_completeness",
+                "reference_count": len(refs),
+            },
             fingerprint_seed=("unresolved_reference", ident, cls),
             group_key=stable_hash("group", self.rule_id, cls, _series(ident)),
             drawings=drawings,
@@ -598,19 +714,37 @@ class UnresolvedReference(Rule):
 
 class DuplicateDrawingIdentity(Rule):
     rule_id = "R-E1"
-    rule_version = "3.1.0"
+    rule_version = "3.2.0"
     category = CAT_DUPLICATE
     title_is = "Tvö blöð bera sama auðkenni teikningar"
     description_is = (
         "Tvö eða fleiri blöð í safninu hafa sama staðfærða auðkennisstreng. "
-        "Slík endurtekning getur verið réttmæt (t.d. endurtekin blöð) en er "
-        "óyggjandi auðkennisárekstur sem þarf að staðfesta."
+        "Slík endurtekning getur verið réttmæt (t.d. samantektarskrá og einstök "
+        "blöð úr sama afhendingarsafni) en er auðkennisárekstur sem þarf að "
+        "staðfesta. Þegar sömu auðkenni koma fyrir í endurtekinni framsetningu "
+        "sama skjals er atvikið flokkað sem skjalseining (CR31), ekki sem mörg "
+        "sjálfstæð verkfræðileg atvik."
     )
     default_severity = SEV_WARNING
     requires = ("drawing_identities",)
 
     def evaluate(self, ctx: RuleContext) -> RuleResult:
         result = RuleResult(self.rule_id, self.rule_version)
+        role_by_rel: dict[str, str] = {}
+        try:
+            # Reuse the existing source-document role classification.  It is a
+            # read-only inference from persisted pages/identities, never an
+            # exclusion decision.
+            from .bulk_review import ROLE_COMPILED, build_document_roles
+
+            roles = build_document_roles(ctx.db, ctx.run_id)
+            role_by_rel = {
+                str(item.get("rel_path") or ""): str(item.get("role") or "")
+                for item in roles.get("files") or []
+                if isinstance(item, dict)
+            }
+        except Exception:
+            role_by_rel = {}
         by_id: dict[str, list] = collections.defaultdict(list)
         for ident in ctx.identities:
             norm = ident["normalized_identifier"]
@@ -649,6 +783,29 @@ class DuplicateDrawingIdentity(Rule):
                     ),
                 )
                 continue
+            is_submission_context, context = self._duplicate_submission_context(
+                ctx, rows, pages, role_by_rel
+            )
+            if is_submission_context:
+                result.add_eval(
+                    "identifier",
+                    norm,
+                    EVAL_CANDIDATE,
+                    examined=len(rows),
+                    applicable=1,
+                    reason=(
+                        "Sama auðkenni kemur fyrir í endurtekinni framsetningu sama "
+                        "skjals (samantekt og/eða einstök blöð); flokkað sem "
+                        "skjalseining, ekki sem sjálfstætt verkfræðilegt atvik."
+                    ),
+                    details={"disposition": "duplicate_submission_context", **context},
+                )
+                result.candidates.append(
+                    self._submission_context_candidate(
+                        ctx, norm, pages, context
+                    )
+                )
+                continue
             result.add_eval("identifier", norm, EVAL_CANDIDATE, examined=len(rows), applicable=1,
                             reason=f"{len(pages)} blöð bera sama auðkenni.")
             drawings = [ctx.drawing_ref("source", p, i) for i, p in enumerate(pages)]
@@ -668,13 +825,141 @@ class DuplicateDrawingIdentity(Rule):
                     reviewer_action_is="Staðfestu hvort um endurtekningu eða auðkennisárekstur er að ræða.",
                     source_identifier=norm,
                     target_identifiers=[norm],
-                    comparison={"normalized_identifier": norm, "pages": pages},
+                    comparison={
+                        "normalized_identifier": norm,
+                        "pages": pages,
+                        "disposition": "identifier_conflict",
+                    },
                     fingerprint_seed=("duplicate_identity", norm),
                     group_key=stable_hash("group", self.rule_id, norm),
                     drawings=drawings,
                 )
             )
         return result
+
+    def _duplicate_submission_context(
+        self,
+        ctx: RuleContext,
+        rows: list,
+        pages: list[str],
+        role_by_rel: dict[str, str],
+    ) -> tuple[bool, dict]:
+        """Decide whether repeated identifiers are one document/issue context.
+
+        This is deliberately corroborated, never inferred from text similarity:
+        the pages must come from distinct source documents, their printed title/
+        scale/revision context must agree (and at least one of those fields must
+        be present), and either a compiled/repeated source document is involved
+        or the printed revision is identical and present.  A changed revision, a
+        changed title/scale or all-empty evidence fails closed and stays a normal
+        identifier-conflict warning.
+        """
+
+        from .bulk_review import ROLE_COMPILED
+
+        sha_by_page: dict[str, str] = {}
+        try:
+            placeholders = ",".join("?" for _ in pages)
+            for row in ctx.db.conn.execute(
+                f"SELECT page_uid, sha256 FROM pages WHERE page_uid IN ({placeholders})",
+                tuple(pages),
+            ):
+                sha_by_page[str(row["page_uid"])] = str(row["sha256"] or "")
+        except Exception:
+            return False, {}
+        source_hashes = {sha_by_page.get(page) or "" for page in pages}
+        source_hashes.discard("")
+        if len(source_hashes) < 2:
+            return False, {}
+        first_by_page: dict[str, object] = {}
+        for row in rows:
+            first_by_page.setdefault(str(row["page_uid"]), row)
+        signatures = set()
+        for page in pages:
+            row = first_by_page.get(page)
+            if row is None:
+                return False, {}
+            signatures.add(
+                (
+                    norm_identifier(row["drawing_title"] or ""),
+                    norm_identifier(row["scale"] or ""),
+                    norm_identifier(row["revision_issue"] or ""),
+                )
+            )
+        if len(signatures) != 1:
+            return False, {}
+        signature = next(iter(signatures))
+        if not any(signature):
+            return False, {}
+        roles = [role_by_rel.get(ctx.rel_path(page) or "") for page in pages]
+        compiled = any(role == ROLE_COMPILED for role in roles)
+        same_revision = bool(signature[2])
+        if not compiled:
+            # Two independent single-sheet documents with one printed number are
+            # still a genuine identifier conflict.  Without a compiled/repeated
+            # source there is no independent evidence that they are one
+            # submission, so the classification must fail closed.
+            return False, {}
+        return True, {
+            "source_hashes": sorted(source_hashes),
+            "source_document_count": len(source_hashes),
+            "roles": sorted(str(role or "unknown") for role in roles),
+            "compiled_source_present": compiled,
+            "same_printed_revision": same_revision,
+            "drawing_title": signature[0] or None,
+            "scale": signature[1] or None,
+            "revision": signature[2] or None,
+        }
+
+    def _submission_context_candidate(
+        self, ctx: RuleContext, norm: str, pages: list[str], context: dict
+    ) -> FindingCandidate:
+        drawings = [ctx.drawing_ref("source", p, i) for i, p in enumerate(pages)]
+        paths = join_is([ctx.rel_path(p) for p in pages if p])
+        return make_candidate(
+            self,
+            confidence=CONF_POSSIBLE,
+            severity=SEV_INQUIRY,
+            title_is="Sama auðkenni í endurtekinni framsetningu sama skjals",
+            summary_is=(
+                f"Auðkennið „{norm}“ kemur fyrir á {len(pages)} blöðum sem líklega "
+                "tilheyra sömu afhendingu (samantekt og/eða einstök blöð)."
+            ),
+            detail_is=(
+                f"Eftirfarandi blöð bera auðkennið „{norm}“: {paths}. Þau koma úr "
+                f"{context.get('source_document_count')} aðskildum upprunaskrám með "
+                "sama prentaða titil/mælikvarða"
+                + (
+                    f" og sömu útgáfu ({context.get('revision')})"
+                    if context.get("same_printed_revision")
+                    else ""
+                )
+                + ". Þetta er skjalseining vegna endurtekinnar framsetningar, ekki "
+                "sjálfstætt verkfræðilegt atvik og ekki staðfest auðkennisárekstur."
+            ),
+            reviewer_action_is=(
+                "Staðfestu að um samantekt og/eða endurtekin einstök blöð úr sama "
+                "afhendingarsafni sé að ræða. Ef útgáfa eða titill er í raun ólíkur "
+                "skal atvikið meðhöndlað sem venjulegan auðkennisárekstur."
+            ),
+            uncertainty_is=(
+                "Flokkunin byggir á sama auðkenni, aðskildum upprunaskrám og "
+                "samræmdum prentuðum titil/mælikvarða/útgáfu; hún útilokar enga "
+                "skrá og breytir engri niðurstöðu."
+            ),
+            source_identifier=norm,
+            target_identifiers=[norm],
+            comparison={
+                "normalized_identifier": norm,
+                "pages": pages,
+                "disposition": "duplicate_submission_context",
+                "duplicate_submission_context": True,
+                **context,
+            },
+            fingerprint_seed=("duplicate_identity", norm),
+            group_key=stable_hash("group", self.rule_id, norm),
+            drawings=drawings,
+        )
 
 
 class ConflictingTargetIdentification(Rule):
@@ -1042,6 +1327,236 @@ class DrawingSetIdentityConvention(Rule):
 
 
 # ---------------------------------------------------------------------------
+# CR6: OCR documentary reference confirmation
+# ---------------------------------------------------------------------------
+
+
+class OcrDocumentaryReferenceConfirmation(Rule):
+    """Ask a reviewer to confirm a repeat-observed OCR drawing reference.
+
+    This is deliberately not a defect rule. It consumes the CR6 qualification
+    of the CR5 advisory OCR documentary projection: two or more explicit,
+    high-confidence OCR observations on distinct raster source pages that agree
+    on one imported target. The target identity authority is reported separately
+    (native or OCR); an OCR-supported target is never presented as native.
+
+    The rule creates one advisory inquiry with exact source page/bbox/confidence
+    provenance and the candidate target. It never creates a reference,
+    relationship, comparison or missing-drawing claim; a reviewer must confirm
+    the printed reference.
+    """
+
+    rule_id = "R-D2"
+    rule_version = "1.0.0"
+    category = CAT_OCR_DOCUMENTARY
+    title_is = "Staðfesta þarf OCR-tilvísun úr skönnuðu blaði"
+    description_is = (
+        "Tvær eða fleiri óháðar OCR-athuganir á skönnuðum blaðsíðum vísa í sama "
+        "prentaða teikningu sem er í safninu. Tilvísunin er OCR-heimild, ekki "
+        "native-heimild, og er lögð fyrir yfirferð í stað þess að vera staðfest."
+    )
+    default_severity = SEV_INQUIRY
+    requires = ("ocr_documentary",)
+
+    def evaluate(self, ctx: RuleContext) -> RuleResult:
+        result = RuleResult(self.rule_id, self.rule_version)
+        projection = build_ocr_documentary_qualification(ctx.db, ctx.run_id)
+        status = str(projection.get("status") or "")
+        if status != "evaluated":
+            result.add_eval(
+                "ocr_documentary",
+                "run",
+                EVAL_NOT_APPLICABLE,
+                reason=(
+                    "OCR drawing-body documentary evidence was not evaluated for "
+                    "this run"
+                ),
+                details={"status": status or "unknown"},
+            )
+            return result
+
+        qualified = list(projection.get("qualified") or ())
+        refused = list(projection.get("not_qualified") or ())
+        summary = dict(projection.get("summary") or {})
+        if not qualified:
+            result.add_eval(
+                "ocr_documentary",
+                "run",
+                EVAL_CLEAN,
+                examined=int(summary.get("candidate_codes") or 0),
+                applicable=0,
+                reason=(
+                    "No OCR documentary code met the repeat-observation "
+                    "qualification; the advisory candidates remain advisory."
+                ),
+                details={"not_qualified": int(summary.get("not_qualified_total") or 0)},
+            )
+            return result
+
+        # Record the refusals so the qualification boundary is auditable and a
+        # reviewer can see why a candidate is not an inquiry. Bounded: the
+        # projection itself is bounded.
+        for item in refused[:50]:
+            result.add_eval(
+                "identifier",
+                str(item.get("normalized_code") or ""),
+                EVAL_INSUFFICIENT,
+                examined=int(item.get("observation_count") or 0),
+                applicable=0,
+                reason=(
+                    "OCR documentary code did not meet the qualification criteria: "
+                    + str(item.get("reason") or "unknown")
+                ),
+                details={
+                    "reason": item.get("reason"),
+                    "distinct_pages": item.get("distinct_pages"),
+                },
+            )
+
+        for entry in qualified:
+            result.add_eval(
+                "identifier",
+                str(entry.get("normalized_code") or ""),
+                EVAL_CANDIDATE,
+                examined=int(entry.get("observation_count") or 0),
+                applicable=1,
+                reason=(
+                    "Repeat-observed OCR documentary reference to one imported "
+                    "target; reviewer confirmation is required."
+                ),
+                details={
+                    "classification": entry.get("classification"),
+                    "target_identity_authority": entry.get("target_identity_authority"),
+                    "distinct_source_pages": entry.get("distinct_source_pages"),
+                },
+            )
+            result.candidates.append(self._candidate_for(ctx, entry))
+        return result
+
+    def _candidate_for(self, ctx: RuleContext, entry: dict) -> FindingCandidate:
+        code = str(entry.get("printed_code") or entry.get("normalized_code") or "")
+        normalized = str(entry.get("normalized_code") or "")
+        target_page = str(entry.get("target_page_uid") or "")
+        target_row = ctx.identity_by_page.get(target_page)
+        target_identity = None
+        if target_row is not None:
+            target_identity = (
+                target_row["titleblock_identifier"]
+                or target_row["full_identifier"]
+            )
+        authority = str(entry.get("target_identity_authority") or "unknown")
+        source_pages = list(entry.get("source_page_uids") or ())
+        source_list = join_is(sorted(set(ctx.rel_path(p) or p for p in source_pages)))
+        target_name = ctx.rel_path(target_page) or target_page
+        observation_count = int(entry.get("observation_count") or 0)
+
+        evidence: list[EvidenceRef] = []
+        for ordinal, observation in enumerate(entry.get("observations") or ()):
+            bbox = list(observation.get("bbox") or (0.0, 0.0, 0.0, 0.0))
+            evidence.append(
+                EvidenceRef(
+                    side=SIDE_SOURCE,
+                    role="ocr_documentary_reference",
+                    anchor_text=str(observation.get("printed_code") or code),
+                    page_uid=observation.get("page_uid"),
+                    rel_path=ctx.rel_path(observation.get("page_uid")),
+                    target_identifier=normalized,
+                    x0=bbox[0],
+                    y0=bbox[1],
+                    x1=bbox[2],
+                    y1=bbox[3],
+                    note=(
+                        f"OCR confidence {float(observation.get('confidence') or 0.0):.4f}; "
+                        f"cue {observation.get('cue_text')!r}; "
+                        f"classification {observation.get('classification')}"
+                    ),
+                    ordinal=ordinal,
+                )
+            )
+        if target_page:
+            evidence.append(
+                EvidenceRef(
+                    side=SIDE_TARGET,
+                    role="imported_target_identity",
+                    anchor_text=target_identity or normalized,
+                    page_uid=target_page,
+                    rel_path=ctx.rel_path(target_page),
+                    target_identifier=normalized,
+                    note=(
+                        f"target identity authority: {authority}; the target is "
+                        "present in the imported set but this link is not admitted"
+                    ),
+                    ordinal=0,
+                )
+            )
+
+        drawings = [
+            ctx.drawing_ref("source", page, index)
+            for index, page in enumerate(sorted(set(source_pages)))
+        ]
+        if target_page:
+            drawings.append(ctx.drawing_ref("target", target_page, 0))
+
+        return make_candidate(
+            self,
+            confidence=CONF_POSSIBLE,
+            severity=SEV_INQUIRY,
+            title_is=self.title_is,
+            summary_is=(
+                f"OCR-athuganir á {len(source_pages)} skönnuðum blaðsíðum vísa í "
+                f"prentaða tilvísun „{code}“; markteikningin er í safninu "
+                f"({target_name})."
+            ),
+            detail_is=(
+                f"Tilvísunin „{code}“ fannst {observation_count} sinnum með "
+                f"skýrri tilvísunarorðsmerkingu á {len(source_pages)} ólíkum "
+                f"blaðsíðum: {source_list}. Hún passar við eina innflutta "
+                f"teikningu ({target_name}), en auðkenni markteikningarinnar er "
+                f"{authority}-heimild, ekki native-heimild. Þetta er beiðni um "
+                f"yfirferð á prentuðu tilvísuninni; hvorki er fullyrt að hún sé "
+                f"röng né að um vantar teikningu sé að ræða."
+            ),
+            reviewer_action_is=(
+                "Opnaðu blaðsíðurnar, berðu saman prentaða tilvísunina við "
+                "markteikninguna og staðfestu hvort hún er rétt túlkuð. Ef "
+                "tilvísunin er ekki rétt er hún ekki notuð sem samskiptagagn."
+            ),
+            uncertainty_is=(
+                "OCR-texti er ekki sjálfstæð vottuð heimild; auðkenni "
+                "markteikningarinnar getur einnig verið OCR-stutt. Þetta er "
+                "yfirferðarbeiðni, ekki staðfest villa eða vantar teikning."
+            ),
+            source_identifier=None,
+            target_identifiers=[target_identity or normalized],
+            comparison={
+                "normalized_code": normalized,
+                "printed_code": code,
+                "classification": entry.get("classification"),
+                "target_page_uid": target_page,
+                "target_identity_authority": authority,
+                "observation_count": observation_count,
+                "distinct_source_pages": entry.get("distinct_source_pages"),
+                "qualification_basis": list(entry.get("qualification_basis") or ()),
+                "authority": entry.get("authority"),
+                "admission": entry.get("admission"),
+                "creates_reference": False,
+                "creates_relationship": False,
+                "comparison_admitted": False,
+            },
+            fingerprint_seed=(
+                "ocr_documentary_reference",
+                normalized,
+                target_page,
+            ),
+            group_key=stable_hash(
+                "group", self.rule_id, normalized, target_page
+            ),
+            drawings=drawings,
+            evidence=evidence,
+        )
+
+
+# ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
 
@@ -1059,6 +1574,32 @@ ALL_RULES: list[Rule] = [
     # printed values. This is a general, geometry-grounded documentary check; it
     # is not a discipline-specific rule and does not need an element mark.
     DuplicateDimensionConsistency(),
+    # CR6: a repeat-observed OCR documentary reference on raster sheets becomes
+    # an advisory reviewer-confirmation item. It creates no admitted relationship,
+    # comparison or finding of a defect.
+    OcrDocumentaryReferenceConfirmation(),
+    # CR7: a chain of consecutive termination-bounded printed dimensions must sum
+    # to its parallel overall dimension. The chain is established from geometry,
+    # view and scale, never from the printed values; a difference is advisory.
+    DimensionChainClosure(),
+    # CR8: a foundation-plan occurrence must match the footprint defined by its
+    # dedicated foundation type drawing. Type-level geometry coordination; a
+    # difference is advisory, never a confirmed design defect.
+    FoundationPadTypeConsistency(),
+    # CR10: a referenced door/window opening type must be defined by the
+    # project's door/window schedule. Type-level documentary coordination
+    # evidence, never a physical-instance claim and never a confirmed defect.
+    OpeningScheduleCoverage(),
+    # CR11: the same printed door/window type must carry the same measured
+    # width/height in two independently identified views with one compatible
+    # measurement basis. Type-level property coordination, never a confirmed
+    # defect and never a physical-instance identity.
+    OpeningPropertyConsistency(),
+    # CR30: the same storey level (rank-aligned GK floor-level set) must carry
+    # the same printed elevation on independently identified drawings of one
+    # set/series. Type-level cross-drawing coordination, never a confirmed
+    # defect and never a physical-instance or revision claim.
+    LevelElevationConsistency(),
 ]
 
 RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in ALL_RULES}

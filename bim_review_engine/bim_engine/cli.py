@@ -119,6 +119,9 @@ def _make_config(args: argparse.Namespace) -> Config:
             if getattr(args, "local_vlm_per_page", None) is not None
             else 1
         ),
+        # CONSTRUCTION REVIEW-27: advisory raster apparatus evidence is part of
+        # the explicit offline OCR profile only.
+        raster_apparatus_enabled=offline_ocr,
     )
 
 

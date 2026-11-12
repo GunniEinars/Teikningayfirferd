@@ -37,6 +37,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any, Mapping
@@ -57,12 +58,14 @@ from .constants import (
     DIM_BASIS_OCR_CORROBORATED_CHAIN,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_VERTICAL,
+    EDGE_DRAWING_MENTIONS,
     EDGE_DRAWING_REFERENCES,
     EDGE_SHARED_ELEMENT_MARK,
     IDENT_AGREE,
     IDENT_TITLEBLOCK_ONLY,
     PAGE_EXTRACTED,
     REF_CALLOUT,
+    REF_NOTE,
     SCHEMA_VERSION,
     SEV_INQUIRY,
     SKILL_DIMENSION_CONSISTENCY,
@@ -119,6 +122,30 @@ from .duplicate_submission import (
     DuplicateSubmissionResult,
     duplicate_submission_engineering_gap,
     find_duplicate_submission_correspondences,
+)
+from .grid_subject_comparison import (
+    GRID_SUBJECT_COMPARISON_AUTHORITY,
+    GRID_SUBJECT_COMPARISON_SCOPE,
+    GRID_SUBJECT_COMPARISON_VERSION,
+    GRID_SUBJECT_CORRESPONDENCE,
+    GRID_SUBJECT_STATUS_COMPLETED,
+    GRID_SUBJECT_STATUS_FAILED,
+    GRID_SUBJECT_STATUS_NOT_APPLICABLE,
+    GRID_SUBJECT_STATUS_NOT_EVALUATED,
+    GridSubjectResult,
+    find_grid_subject_correspondences,
+)
+from .project_property_consistency import (
+    PROJECT_PROPERTY_AUTHORITY,
+    PROJECT_PROPERTY_CONSISTENCY_VERSION,
+    PROJECT_PROPERTY_CORRESPONDENCE,
+    PROJECT_PROPERTY_SCOPE,
+    ProjectPropertyResult,
+    build_project_identity_candidate,
+    build_property_conflict_candidate,
+    build_same_page_property_candidate,
+    find_project_property_correspondences,
+    project_property_engineering_gap,
 )
 from .view_references import (
     VIEW_LINK_AMBIGUOUS,
@@ -201,7 +228,71 @@ from .visual_store import VisualStore
 #: not an authoritative printed drawing identity, never uses the printed value to
 #: select the pair, and does not change the comparator, evidence store, schema or
 #: V2 policy.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.15.0"
+#: 1.16.0 (CONSTRUCTION REVIEW-1) adds the cross-page grid-axis-span pass: inside
+#: a CORE-Q12 *confirmed* grid-system correspondence it matches the same
+#: value-independent canonical axis pair on both pages and feeds the two printed
+#: readings through the same comparator and store. The printed value is never
+#: used to select the pair, a shared label or equal value never creates a
+#: correspondence, and a page with two different readings for one axis pair is
+#: refused. The comparator, evidence store, schema and V2 policy are unchanged.
+#: 1.17.0 (CONSTRUCTION REVIEW-2) additionally consumes the value-independent
+#: structural grid correspondence. Correspondence no longer requires the printed
+#: span values to agree; they are compared afterwards, so a genuine difference
+#: reaches the unchanged comparator as an advisory inquiry. The accepted
+#: CORE-Q12 value-agreement rule is preserved unchanged (default mode).
+#: 1.18.0 (CONSTRUCTION REVIEW-3) adds the project-scoped explicit-property pass.
+#: A native printed project number and drawing-number series establish the scope;
+#: a minority printed project number is an advisory documentary inquiry.  Within
+#: the resolved scope, native tagged levels and concrete-cover declarations are
+#: compared by their own printed identity through the unchanged comparator.  The
+#: printed value is never used for correspondence; a difference is advisory.  No
+#: schema, comparator, provider, OCR model or V2 policy changes.
+#: 1.19.0 (CONSTRUCTION REVIEW-20) persists the page-level relationship evidence
+#: (`page_relationship`) that explains why two drawings are comparable without
+#: claiming a view relationship or a physical instance.
+#: 1.20.0 (CONSTRUCTION REVIEW-24) separates "different revisions of one base
+#: drawing" from "two distinct, explicitly cross-referenced drawings whose
+#: revision histories are independent". A page pair joined by a resolved printed
+#: drawing reference/mention, with distinct complete printed identifiers, equal
+#: project, native revision fields and native type-level evidence on both sides,
+#: may enter the existing comparator when the revision letters differ. This is a
+#: type-level comparison, never a revision claim, never a physical-instance
+#: identity; the same-base revision rule (CORE 3B) is unchanged. No comparator,
+#: evidence store, schema, provider, OCR model or V2 policy change.
+#: 1.21.0 (CONSTRUCTION REVIEW-25) confirms that a *page-level* reference proves
+#: only that two drawings are related; it does not prove that the marked subjects
+#: correspond. CR24's admission is therefore narrowed: the same different-sheet
+#: revision compatibility now also requires the existing subject-local
+#: view-reference binding (printed callout to one target view with both readings
+#: inside the referenced views). A general body note, a mention, a reference to a
+#: drawing whose referenced view carries a different subject, and same-mark reuse
+#: between unrelated elements are refused with the precise missing evidence.
+#: The comparator, evidence store, schema, provider, OCR model and V2 policy are
+#: unchanged; only the admission authority for the cross-drawing path is stricter.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.22.0"
+
+#: Basis recorded on a comparison admitted because two *distinct* drawings are
+#: explicitly cross-referenced and have independent revision histories. It is
+#: deliberately distinct from a proven same-base revision pair.
+CROSS_DRAWING_REVISION_BASIS = (
+    "different_sheet_identifiers_explicit_cross_drawing_reference"
+)
+#: The only relationship authority that may admit the cross-drawing path. A
+#: resolved page reference is necessary but not sufficient: the subject must be
+#: bound through the CORE-Q5 subject-local printed callout to exactly one target
+#: view, with both readings inside the referenced views.
+CROSS_DRAWING_RELATIONSHIP_AUTHORITY = "subject_local_admitted_view_reference"
+CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN = (
+    "cross_drawing_subject_local_reference_unproven"
+)
+_CROSS_DRAWING_TYPE_LEVEL_PROPERTIES = frozenset(
+    {
+        "MARKED_ELEMENT_EXTENT",
+        "CROSS_SECTION_WIDTH",
+        "CROSS_SECTION_DEPTH",
+        "MEMBER_TRANSVERSE_EXTENT",
+    }
+)
 
 #: Behavioural version of the CORE-Q5 view-reference scope constraint. It is
 #: recorded on every comparison it gates and included in the comparison input
@@ -372,6 +463,40 @@ def cross_view_engineering_gap(record: Any) -> str | None:
     return status
 
 
+_GRID_CORRESPONDENCE_NEUTRAL_STATUSES = frozenset(
+    {"completed", "not_applicable", "not_evaluated"}
+)
+
+
+def grid_correspondence_engineering_gap(record: Any) -> str | None:
+    """Return a truthful grid-correspondence coverage gap, if any.
+
+    A set with no confirmed grid-system correspondence has nothing this pass can
+    admit, so ``not_applicable``/``not_evaluated`` are neutral. A failed pass or
+    a refused candidate is an explicit gap and keeps engineering coverage
+    partial. This mirrors the existing cross-view/cross-revision gap helpers and
+    adds no second coverage model.
+    """
+
+    if record is None:
+        return None
+    if isinstance(record, Mapping):
+        status = str(record.get("grid_correspondence_status") or "").strip()
+        refused = int(record.get("grid_correspondence_pairs_refused") or 0)
+    else:
+        status = str(
+            getattr(record, "grid_correspondence_status", "") or ""
+        ).strip()
+        refused = int(getattr(record, "grid_correspondence_pairs_refused", 0) or 0)
+    if status == "failed":
+        return "grid_correspondence_failed"
+    if status and status not in _GRID_CORRESPONDENCE_NEUTRAL_STATUSES:
+        return f"grid_correspondence_{status}"
+    if refused > 0:
+        return "grid_correspondence_candidate_refused"
+    return None
+
+
 _TYPE_LEVEL_PREFIX = "COLUMN TYPE "
 _ALLOWED_PROPERTIES = frozenset({PROPERTY_WIDTH, PROPERTY_DEPTH})
 _PROPERTY_DIRECTION = {
@@ -440,6 +565,10 @@ class NativeComparisonReport:
     #: zero there was nothing to compare, not a missing analysis result.
     related_page_pairs: int = 0
     related_page_pairs_without_subject: int = 0
+    #: CR31 read-only gap breakdown: for each related page pair without a
+    #: qualified subject, why no subject correspondence was available.  This is
+    #: a coverage explanation, never a comparison.
+    related_page_pairs_without_subject_by_reason: Mapping[str, int] | None = None
     pair_selection: str = "all_pairs"
     equal_comparisons: int = 0
     different_comparisons: int = 0
@@ -553,6 +682,34 @@ class NativeComparisonReport:
         dict[str, Any], ...
     ] = ()
     duplicate_submission_calibration: Mapping[str, Any] | None = None
+    # CONSTRUCTION REVIEW-1 cross-page grid-axis-span correspondence. It is a
+    # bounded admission pass over the read-only CORE-Q12 correspondence; it
+    # shares the same comparator, comparison container and finding lifecycle.
+    grid_correspondence_status: str = "not_evaluated"
+    grid_correspondence_version: str = "1.0.0"
+    grid_correspondence_reason: str | None = None
+    grid_correspondence_systems_confirmed: int = 0
+    grid_correspondence_value_agreement_systems_confirmed: int = 0
+    grid_correspondence_value_independent_systems_confirmed: int = 0
+    grid_correspondence_page_pairs_confirmed: int = 0
+    grid_correspondence_pairs_considered: int = 0
+    grid_correspondence_pairs_admitted: int = 0
+    grid_correspondence_value_independent_pairs_admitted: int = 0
+    grid_correspondence_pairs_with_value_difference: int = 0
+    grid_correspondence_pairs_refused: int = 0
+    grid_correspondence_distinct_axis_pairs: int = 0
+    grid_correspondence_equal_comparisons: int = 0
+    grid_correspondence_different_comparisons: int = 0
+    grid_correspondence_incompatible_comparisons: int = 0
+    grid_correspondence_findings_inserted: int = 0
+    grid_correspondence_findings_refreshed: int = 0
+    grid_correspondence_refusal_counts: Mapping[str, int] | None = None
+    grid_correspondence_refusal_examples: tuple[dict[str, Any], ...] = ()
+    grid_correspondence_correspondence_contract_version: str | None = None
+    #: CONSTRUCTION REVIEW-3 project-scoped explicit-property result.  The nested
+    #: mapping is spread into ``to_dict`` so the contract can project it without
+    #: adding a second report object.
+    project_property: Mapping[str, Any] | None = None
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -578,6 +735,7 @@ class NativeComparisonReport:
             self.pairs_considered > 0
             or self.cross_view_pairs_admitted > 0
             or self.cross_revision_pairs_admitted > 0
+            or self.grid_correspondence_pairs_admitted > 0
         )
         # A relationship graph with candidate pairs but no comparable subject at
         # all is a coverage gap. A sheet set with no related page pairs has
@@ -598,6 +756,8 @@ class NativeComparisonReport:
             and not self.view_reference_limited
             and duplicate_submission_engineering_gap(self) is None
             and not int(self.duplicate_submission_pairs_refused or 0)
+            and grid_correspondence_engineering_gap(self) is None
+            and project_property_engineering_gap(self.project_property) is None
         )
 
     @property
@@ -632,7 +792,18 @@ class NativeComparisonReport:
             return "duplicate_submission_engineering_gap"
         if self.duplicate_submission_pairs_refused:
             return "duplicate_submission_refused"
+        if grid_correspondence_engineering_gap(self) is not None:
+            return "grid_correspondence_engineering_gap"
+        if project_property_engineering_gap(self.project_property) is not None:
+            return "project_property_engineering_gap"
         return "engineering_coverage_incomplete"
+
+    @property
+    def grid_correspondence_limited(self) -> bool:
+        return bool(
+            grid_correspondence_engineering_gap(self) is not None
+            or self.grid_correspondence_pairs_refused
+        )
 
     @property
     def cross_view_limited(self) -> bool:
@@ -665,6 +836,13 @@ class NativeComparisonReport:
             or self.duplicate_submission_pairs_refused
         )
 
+    @property
+    def project_property_limited(self) -> bool:
+        return bool(
+            project_property_engineering_gap(self.project_property) is not None
+            or bool((self.project_property or {}).get("project_property_limited"))
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "status": self.status,
@@ -683,6 +861,9 @@ class NativeComparisonReport:
             "related_page_pairs": self.related_page_pairs,
             "related_page_pairs_without_subject": (
                 self.related_page_pairs_without_subject
+            ),
+            "related_page_pairs_without_subject_by_reason": dict(
+                self.related_page_pairs_without_subject_by_reason or {}
             ),
             "pair_selection": self.pair_selection,
             "equal_comparisons": self.equal_comparisons,
@@ -876,6 +1057,71 @@ class NativeComparisonReport:
             "duplicate_submission_limited": bool(
                 self.duplicate_submission_limited
             ),
+            "grid_correspondence_status": self.grid_correspondence_status,
+            "grid_correspondence_version": self.grid_correspondence_version,
+            "grid_correspondence_reason": self.grid_correspondence_reason,
+            "grid_correspondence_systems_confirmed": int(
+                self.grid_correspondence_systems_confirmed
+            ),
+            "grid_correspondence_value_agreement_systems_confirmed": int(
+                self.grid_correspondence_value_agreement_systems_confirmed
+            ),
+            "grid_correspondence_value_independent_systems_confirmed": int(
+                self.grid_correspondence_value_independent_systems_confirmed
+            ),
+            "grid_correspondence_page_pairs_confirmed": int(
+                self.grid_correspondence_page_pairs_confirmed
+            ),
+            "grid_correspondence_pairs_considered": int(
+                self.grid_correspondence_pairs_considered
+            ),
+            "grid_correspondence_pairs_admitted": int(
+                self.grid_correspondence_pairs_admitted
+            ),
+            "grid_correspondence_value_independent_pairs_admitted": int(
+                self.grid_correspondence_value_independent_pairs_admitted
+            ),
+            "grid_correspondence_pairs_with_value_difference": int(
+                self.grid_correspondence_pairs_with_value_difference
+            ),
+            "grid_correspondence_pairs_refused": int(
+                self.grid_correspondence_pairs_refused
+            ),
+            "grid_correspondence_distinct_axis_pairs": int(
+                self.grid_correspondence_distinct_axis_pairs
+            ),
+            "grid_correspondence_equal_comparisons": int(
+                self.grid_correspondence_equal_comparisons
+            ),
+            "grid_correspondence_different_comparisons": int(
+                self.grid_correspondence_different_comparisons
+            ),
+            "grid_correspondence_incompatible_comparisons": int(
+                self.grid_correspondence_incompatible_comparisons
+            ),
+            "grid_correspondence_findings_inserted": int(
+                self.grid_correspondence_findings_inserted
+            ),
+            "grid_correspondence_findings_refreshed": int(
+                self.grid_correspondence_findings_refreshed
+            ),
+            "grid_correspondence_refusal_counts": dict(
+                self.grid_correspondence_refusal_counts or {}
+            ),
+            "grid_correspondence_refusal_examples": list(
+                self.grid_correspondence_refusal_examples
+            ),
+            "grid_correspondence_correspondence_contract_version": (
+                self.grid_correspondence_correspondence_contract_version
+            ),
+            "grid_correspondence_limited": bool(
+                self.grid_correspondence_limited
+            ),
+            **dict(self.project_property or {}),
+            "project_property_engineering_gap": (
+                project_property_engineering_gap(self.project_property)
+            ),
+            "project_property_limited": bool(self.project_property_limited),
             "engineering_complete": bool(self.engineering_complete),
             "engineering_gap_reason": self.engineering_gap_reason,
             "duration_ms": round(float(self.duration_ms), 3),
@@ -1127,6 +1373,205 @@ def _same_printed_base_identifier(
         and left.titleblock_normalized_identifier
         == right.titleblock_normalized_identifier
     )
+
+
+def _cross_drawing_reference_matches(
+    left: _PageContext,
+    right: _PageContext,
+    pair: frozenset[str],
+    graph: Any,
+) -> list[Any]:
+    """Resolved printed references that name the *other* compared page.
+
+    A page reference is relationship evidence only. It is neither a subject
+    identity nor proof that the two marked subjects correspond; callers must
+    still require the subject-local view-reference binding. This helper exists so
+    a refusal can state precisely that the page-level reference exists but the
+    subject-local authority is missing.
+    """
+
+    if graph is None or len(pair) != 2:
+        return []
+    if left.page_uid not in pair or right.page_uid not in pair:
+        return []
+    if not left.source_identifier or not right.source_identifier:
+        return []
+    if norm_identifier(left.source_identifier) == norm_identifier(right.source_identifier):
+        return []
+    identifiers = {
+        left.page_uid: norm_identifier(left.source_identifier),
+        right.page_uid: norm_identifier(right.source_identifier),
+    }
+    first, second = tuple(sorted(pair))
+    matches: list[Any] = []
+    for relationship in graph.relationships_between(first, second):
+        if not getattr(relationship, "is_resolved", False):
+            continue
+        if getattr(relationship, "edge_type", None) not in (
+            EDGE_DRAWING_REFERENCES,
+            EDGE_DRAWING_MENTIONS,
+        ):
+            continue
+        # Only an explicit printed reference/callout may supply the relationship.
+        # A bare body number or a title-block identity is not an explicit
+        # cross-drawing reference and must not unlock a revision difference.
+        if str(getattr(relationship, "reference_type", "") or "") not in (
+            REF_CALLOUT,
+            REF_NOTE,
+        ):
+            continue
+        # A fallback/inferred edge is not an independently observed printed
+        # relationship. Only a direct (or explicitly confirmed) edge may unlock
+        # the revision difference.
+        if str(getattr(relationship, "basis", "") or "") == "inferred":
+            continue
+        source_page = str(getattr(relationship, "source_page_uid", "") or "")
+        target_page = str(getattr(relationship, "target_page_uid", "") or "")
+        if {source_page, target_page} != pair:
+            continue
+        target_identifier = norm_identifier(
+            str(getattr(relationship, "target_identifier", "") or "")
+        )
+        if not target_identifier or target_identifier != identifiers.get(target_page):
+            continue
+        matches.append(relationship)
+    return matches
+
+
+def _cross_drawing_revision_evidence(
+    left: _PageContext,
+    right: _PageContext,
+    pair: frozenset[str],
+    graph: Any,
+    observations: Mapping[tuple[str, tuple], DimensionObservation],
+    subject: tuple,
+    *,
+    subject_local_admitted: bool = False,
+) -> dict[str, Any] | None:
+    """Evidence for a type-level comparison across two distinct drawings.
+
+    The existing revision rule refuses any pair whose revision strings differ.
+    That rule is correct for two revisions of one base drawing, but two
+    *different* sheets normally have independent revision histories. This helper
+    admits the latter only when all of the following hold:
+
+    * the same subject pair is already bound by the subject-local CORE-Q5
+      view-reference gate (a printed callout to exactly one target view, with
+      both readings inside the referenced views);
+    * a resolved printed drawing reference joins exactly the two pages;
+    * each page carries a complete printed identifier and the identifiers differ;
+    * both pages carry the same native project identity;
+    * both revision fields are present, unambiguous, native and different;
+    * the subject is a native printed type-level subject (never a level/grid or
+      OCR reading) present on both pages.
+
+    A page-level note/mention is *not* sufficient: it proves only that two
+    drawings are related, not that the same marked element/property is the
+    subject in both. The helper does not create identity, does not read the
+    compared value and does not claim a revision chronology. The same-base
+    revision path (CORE 3B) remains the only owner of "this is revision N of
+    drawing X".
+    """
+
+    if not subject_local_admitted:
+        return None
+    if graph is None or len(pair) != 2 or not subject:
+        return None
+    if left.page_uid not in pair or right.page_uid not in pair:
+        return None
+    if not (left.source_ok and right.source_ok and left.identity_ok and right.identity_ok):
+        return None
+    if not left.project or not right.project or left.project != right.project:
+        return None
+    if left.project_ambiguous or right.project_ambiguous:
+        return None
+    if left.project_problem or right.project_problem:
+        return None
+    if not left.revision or not right.revision or left.revision == right.revision:
+        return None
+    if left.revision_ambiguous or right.revision_ambiguous:
+        return None
+    if left.revision_problem or right.revision_problem:
+        return None
+    if "native" not in left.revision_evidence_origins:
+        return None
+    if "native" not in right.revision_evidence_origins:
+        return None
+    if left.ocr_only_titleblock_identity or right.ocr_only_titleblock_identity:
+        return None
+    if not left.source_identifier or not right.source_identifier:
+        return None
+    if norm_identifier(left.source_identifier) == norm_identifier(right.source_identifier):
+        return None
+    if _same_printed_base_identifier(left, right):
+        return None
+    if _printed_identity_refusal(left, right) is not None:
+        return None
+    property_name = norm_identifier(str(subject[1] if len(subject) > 1 else ""))
+    if property_name not in _CROSS_DRAWING_TYPE_LEVEL_PROPERTIES:
+        return None
+    if not str(subject[0] or "").upper().startswith("TYPELEVEL:"):
+        return None
+    source = observations.get((left.page_uid, subject))
+    target = observations.get((right.page_uid, subject))
+    if source is None or target is None:
+        return None
+    for observation in (source, target):
+        if observation.validation_status != VALID_OK:
+            return None
+        if observation.basis not in (
+            DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
+            DIM_BASIS_NATIVE_TAGGED_CHAIN,
+        ):
+            return None
+        if observation.basis == DIM_BASIS_NATIVE_TAGGED_CHAIN and (
+            "explicit_element_mark" not in str(observation.matching_basis or "")
+        ):
+            return None
+    if not (source.page_uid in pair and target.page_uid in pair):
+        return None
+
+    matches = _cross_drawing_reference_matches(left, right, pair, graph)
+    if not matches:
+        return None
+
+    def rank(item: Any) -> tuple:
+        edge_priority = 0 if item.edge_type == EDGE_DRAWING_REFERENCES else 1
+        return (
+            edge_priority,
+            -(float(item.confidence or 0.0)),
+            str(item.reference_type or ""),
+            str(item.edge_key or ""),
+        )
+
+    chosen = sorted(matches, key=rank)[0]
+    return {
+        "kind": "cross_drawing_revision",
+        "basis": CROSS_DRAWING_REVISION_BASIS,
+        "relationship_authority": CROSS_DRAWING_RELATIONSHIP_AUTHORITY,
+        "edge_type": chosen.edge_type,
+        "edge_basis": chosen.basis,
+        "reference_type": chosen.reference_type,
+        "reference_id": chosen.reference_id,
+        "resolution_status": chosen.resolution_status,
+        "confidence": chosen.confidence,
+        "source_page_uid": left.page_uid,
+        "target_page_uid": right.page_uid,
+        "source_identifier": left.source_identifier,
+        "target_identifier": right.source_identifier,
+        "source_revision": left.revision,
+        "target_revision": right.revision,
+        "source_discipline": left.discipline,
+        "target_discipline": right.discipline,
+        "project": left.project,
+        "revision_order_known": False,
+        "revision_claim": False,
+        "revision_semantics": "independent_drawing_revision_histories_no_order",
+        "same_base_revision_pair": False,
+        "physical_instance_correspondence": False,
+        "value_used_for_correspondence": False,
+        "advisory_authority": "advisory_type_level",
+    }
 
 
 def _identity_evidence_summary(
@@ -1468,6 +1913,35 @@ def _duplicate_submission_side_with_anchor(
             "annotation_key": geometry.get("annotation_key"),
             "evidence_basis": anchor.get("basis"),
             "validation_status": anchor.get("validation_status"),
+        }
+    )
+    return out
+
+
+def _grid_side_with_anchor(
+    side: Mapping[str, Any], anchor: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """Attach the comparator's exact value/geometry evidence to one grid side."""
+
+    out = dict(side)
+    if not isinstance(anchor, Mapping):
+        return out
+    geometry = anchor.get("evidence_geometry")
+    geometry = geometry if isinstance(geometry, Mapping) else {}
+    out.update(
+        {
+            "value": anchor.get("value"),
+            "raw_value": anchor.get("raw_value"),
+            "unit": anchor.get("unit"),
+            "unit_basis": anchor.get("unit_basis"),
+            "pdf_x": anchor.get("pdf_x"),
+            "pdf_y": anchor.get("pdf_y"),
+            "evidence_basis": anchor.get("basis"),
+            "validation_status": anchor.get("validation_status"),
+            "grid_line_span_mm": geometry.get("grid_line_span_mm"),
+            "printed_value_documentary": geometry.get("printed_value_documentary"),
+            "scale_denominator": geometry.get("scale_denominator"),
+            "grid_system_id": geometry.get("grid_system_id"),
         }
     )
     return out
@@ -2025,12 +2499,95 @@ def _shared_section_context_pairs(
     return pairs, evidence
 
 
+def shared_section_context_pairs(
+    db: Database,
+    run_id: str,
+    *,
+    graph: Any = None,
+) -> tuple[
+    set[frozenset[str]], dict[frozenset[str], dict[str, Any]]
+]:
+    """Public, read-only access to the existing shared-section sibling relation.
+
+    This is the **single** owner of the "two pages of one plan call out the same
+    section/detail sheet" relationship. The V1 native comparison and the V2
+    specialist planner both consume it, so the two execution paths cannot drift
+    into different correspondence authorities. It performs no comparison and
+    writes nothing.
+    """
+    graph = graph or build_cross_drawing_graph(db, run_id)
+    contexts = _contexts(db, run_id)
+    return _shared_section_context_pairs(graph, contexts)
+
+
+def _page_relationship_evidence(
+    graph: Any, pair: frozenset[str]
+) -> dict[str, Any] | None:
+    """Page-level relationship that joins two compared drawings.
+
+    This is deliberately *not* a view relationship and it never claims a
+    physical-instance correspondence. CORE-Q7 reserves the comparison-level
+    ``relationship`` block for a validated view/view-reference relationship, so
+    a page-level printed reference or shared-section relation is retained here as
+    separate provenance on the comparison record. The printed reference and its
+    resolution are copied from the existing relationship graph (never inferred);
+    the printed value is never part of the correspondence.
+    """
+
+    if graph is None or len(pair) != 2:
+        return None
+    first, second = tuple(pair)
+    resolved = [
+        item
+        for item in graph.relationships_between(first, second)
+        if item.is_resolved and item.target_page_uid
+    ]
+    if not resolved:
+        return None
+    # Deterministic preference: a shared element mark is the strongest
+    # type-level relation, then a confirmed/direct reference. Within one class
+    # use confidence and then the stored edge identity, never iteration order.
+    def rank(item: Any) -> tuple:
+        edge_priority = 0 if item.edge_type == EDGE_SHARED_ELEMENT_MARK else 1
+        return (
+            edge_priority,
+            -(item.confidence or 0.0),
+            str(item.edge_type),
+            str(item.source_page_uid),
+            str(item.target_page_uid),
+            str(item.edge_key or ""),
+        )
+
+    chosen = sorted(resolved, key=rank)[0]
+    payload: dict[str, Any] = {
+        "kind": "page_relationship",
+        "edge_type": chosen.edge_type,
+        "edge_basis": chosen.basis,
+        "confidence": chosen.confidence,
+        "resolution_status": chosen.resolution_status,
+        "reference_id": chosen.reference_id,
+        "reference_type": chosen.reference_type,
+        "target_identifier": chosen.target_identifier,
+        "marker_kind": chosen.marker_kind,
+        "relationship_source_page_uid": chosen.source_page_uid,
+        "relationship_target_page_uid": chosen.target_page_uid,
+        "compared_page_uids": sorted(pair),
+        "view_relationship_established": False,
+        "physical_instance_correspondence": False,
+        "value_used_for_correspondence": False,
+    }
+    if chosen.evidence:
+        payload["edge_evidence"] = dict(chosen.evidence)
+    return payload
+
+
 def _general_annotation_subjects(
     observations: Mapping[str, DimensionObservation],
     graph: Any,
     contexts: Mapping[str, "_PageContext"] | None = None,
 ) -> tuple[
     dict[tuple, set[frozenset[str]]],
+    dict[tuple[tuple, frozenset[str]], dict[str, Any]],
     dict[tuple[tuple, frozenset[str]], dict[str, Any]],
 ]:
     """Related page pairs that share a general-annotation type-level subject.
@@ -2040,11 +2597,17 @@ def _general_annotation_subjects(
     those pages, or when both pages are sibling parts of one plan that call out
     the same section/detail sheet. No mark, value or relationship is invented
     and no same-value shortcut is used.
+
+    Returns the admitted pairs, the validated relationship payload for each
+    (subject, pair), and the separate page-level relationship provenance. The
+    latter is never promoted into the CORE-Q7 ``relationship`` block because a
+    page-level printed reference or shared-section relation establishes no
+    view-to-view correspondence.
     """
     related = graph.resolved_page_pairs() if graph is not None else frozenset()
     shared_pairs, shared_evidence = _shared_section_context_pairs(graph, contexts)
     if not related and not shared_pairs:
-        return {}, {}
+        return {}, {}, {}
     pages_by_subject: dict[tuple, set[str]] = {}
     for observation in observations.values():
         if observation.basis != DIM_BASIS_NATIVE_GENERAL_ANNOTATION:
@@ -2054,12 +2617,19 @@ def _general_annotation_subjects(
         ).add(observation.page_uid)
     out: dict[tuple, set[frozenset[str]]] = {}
     relationship_by_pair: dict[tuple[tuple, frozenset[str]], dict[str, Any]] = {}
+    page_relationship_by_pair: dict[
+        tuple[tuple, frozenset[str]], dict[str, Any]
+    ] = {}
     for subject, pages in pages_by_subject.items():
         pairs = {
             pair
             for pair in related
             if len(pair) == 2 and pair <= pages
         }
+        for pair in pairs:
+            page_relationship = _page_relationship_evidence(graph, pair)
+            if page_relationship is not None:
+                page_relationship_by_pair[(subject, pair)] = page_relationship
         for pair in shared_pairs:
             if pair <= pages:
                 pairs.add(pair)
@@ -2071,7 +2641,7 @@ def _general_annotation_subjects(
                 }
         if pairs:
             out[subject] = pairs
-    return out, relationship_by_pair
+    return out, relationship_by_pair, page_relationship_by_pair
 
 
 def _view_reference_evidence(
@@ -2571,6 +3141,39 @@ def _comparison_type_for(observation: DimensionObservation | None) -> str | None
     )
 
 
+def _orient_cross_drawing_revision(
+    payload: Mapping[str, Any] | None,
+    source_page_uid: str,
+    target_page_uid: str,
+) -> dict[str, Any] | None:
+    """Orient cross-drawing evidence to the comparator's actual side order."""
+
+    if not payload:
+        return None
+    oriented = dict(payload)
+    source = str(oriented.get("source_page_uid") or "")
+    target = str(oriented.get("target_page_uid") or "")
+    if source == source_page_uid and target == target_page_uid:
+        return oriented
+    if source == target_page_uid and target == source_page_uid:
+        for left_key, right_key in (
+            ("source_page_uid", "target_page_uid"),
+            ("source_identifier", "target_identifier"),
+            ("source_revision", "target_revision"),
+            ("source_discipline", "target_discipline"),
+        ):
+            oriented[left_key], oriented[right_key] = (
+                oriented.get(right_key),
+                oriented.get(left_key),
+            )
+        oriented["side_orientation"] = "swapped_to_comparator"
+        return oriented
+    # The evidence is bound to the pair, but its explicit side attribution could
+    # not be matched to the comparator. Do not present a guessed orientation.
+    oriented["side_orientation"] = "unverified"
+    return oriented
+
+
 def _comparison_record(
     *,
     run_id: str,
@@ -2583,6 +3186,7 @@ def _comparison_record(
     source_page_uid: str | None = None,
     target_page_uid: str | None = None,
     relationship: Mapping[str, Any] | None = None,
+    page_relationship: Mapping[str, Any] | None = None,
     source_context: _PageContext | None = None,
     target_context: _PageContext | None = None,
     subject_observations: Any | None = None,
@@ -2590,7 +3194,9 @@ def _comparison_record(
     view_evidence: Mapping[str, Any] | None = None,
     revision_pair: Mapping[str, Any] | None = None,
     revision_refusal: Mapping[str, Any] | None = None,
+    cross_drawing_revision: Mapping[str, Any] | None = None,
     duplicate_submission: Mapping[str, Any] | None = None,
+    grid_correspondence: Mapping[str, Any] | None = None,
 ) -> Mapping[str, Any]:
     """Mirror the existing durable comparison shape for cross-run dedupe.
 
@@ -2605,6 +3211,9 @@ def _comparison_record(
     tgt = _comparison_anchor(target)
     src_page = source.page_uid if source else (source_page_uid or "")
     tgt_page = target.page_uid if target else (target_page_uid or "")
+    oriented_cross_drawing = _orient_cross_drawing_revision(
+        cross_drawing_revision, src_page, tgt_page
+    )
     ocr_sides = sorted(
         side
         for side, obs in (("source", source), ("target", target))
@@ -2623,6 +3232,7 @@ def _comparison_record(
     )
     cross_view = bool(view_evidence)
     duplicate_submission_scope = bool(duplicate_submission)
+    grid_correspondence_scope = bool(grid_correspondence)
     oriented_revision_pair = _revision_proof_for_comparator(
         revision_pair, src_page, tgt_page
     )
@@ -2630,6 +3240,8 @@ def _comparison_record(
     pipeline = (
         "v1_ocr_assisted"
         if ocr_involved
+        else "v1_grid_correspondence"
+        if grid_correspondence_scope
         else "v1_duplicate_submission"
         if duplicate_submission_scope
         else "v1_general_annotation"
@@ -2703,6 +3315,28 @@ def _comparison_record(
                 tuple(duplicate_identity.get("source_sha256") or ()),
                 source_observation_view_key,
                 target_observation_view_key,
+            ]
+        )
+    if grid_correspondence_scope:
+        # A changed confirmed grid system, axis pair or per-side scale cohort is
+        # a different claim and must not silently refresh an older row. The
+        # printed value is already part of the comparator identity above.
+        grid_payload = dict(grid_correspondence or {})
+        key_inputs.extend(
+            [
+                str(grid_payload.get("version") or ""),
+                str(grid_payload.get("correspondence_version") or ""),
+                str(grid_payload.get("system_id") or ""),
+                str(grid_payload.get("orientation") or ""),
+                tuple(grid_payload.get("axis_pair") or ()),
+                str(
+                    (grid_payload.get("source") or {}).get("scale_denominator")
+                    or ""
+                ),
+                str(
+                    (grid_payload.get("target") or {}).get("scale_denominator")
+                    or ""
+                ),
             ]
         )
     key = stable_hash(*key_inputs)
@@ -2856,6 +3490,47 @@ def _comparison_record(
         duplicate_submission_payload.setdefault(
             "printed_identity_is_correspondence", False
         )
+    grid_correspondence_payload: dict[str, Any] | None = None
+    if grid_correspondence_scope:
+        grid_correspondence_payload = dict(grid_correspondence or {})
+        grid_correspondence_payload["source"] = _grid_side_with_anchor(
+            grid_correspondence_payload.get("source") or {}, src
+        )
+        grid_correspondence_payload["target"] = _grid_side_with_anchor(
+            grid_correspondence_payload.get("target") or {}, tgt
+        )
+        grid_correspondence_payload["element_identifier"] = (
+            (source.element_identifier if source else None)
+            or (target.element_identifier if target else None)
+        )
+        grid_correspondence_payload["property_name"] = (
+            (source.property_name if source else None)
+            or (target.property_name if target else None)
+        )
+        grid_correspondence_payload["direction"] = (
+            (source.direction if source else None)
+            or (target.direction if target else None)
+        )
+        grid_correspondence_payload["delta"] = delta
+        grid_source = grid_correspondence_payload.get("source") or {}
+        grid_target = grid_correspondence_payload.get("target") or {}
+        grid_correspondence_payload["attribution_consistent"] = bool(
+            grid_source.get("page_uid") == src_page
+            and grid_target.get("page_uid") == tgt_page
+            and grid_source.get("value") == ((src or {}).get("value"))
+            and grid_target.get("value") == ((tgt or {}).get("value"))
+            and (grid_source.get("unit") or "")
+            == (((src or {}).get("unit")) or "")
+            and (grid_target.get("unit") or "")
+            == (((tgt or {}).get("unit")) or "")
+        )
+        grid_correspondence_payload.setdefault(
+            "same_physical_grid_line_claimed", False
+        )
+        grid_correspondence_payload.setdefault("physical_instance_identity", False)
+        grid_correspondence_payload.setdefault(
+            "printed_value_used_for_identity", False
+        )
     return {
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
@@ -2864,6 +3539,8 @@ def _comparison_record(
         "evidence_class": (
             "ocr_geometry_corroborated"
             if ocr_involved
+            else "native_geometry_grid_correspondence"
+            if grid_correspondence_scope
             else "native_geometry_layout_correspondence"
             if duplicate_submission_scope
             else "native_geometry_mark_association"
@@ -2880,7 +3557,9 @@ def _comparison_record(
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": ocr_sides,
         "scope": (
-            DUPLICATE_SUBMISSION_SCOPE
+            GRID_SUBJECT_COMPARISON_SCOPE
+            if grid_correspondence_scope
+            else DUPLICATE_SUBMISSION_SCOPE
             if duplicate_submission_scope
             else CROSS_REVISION_SCOPE
             if cross_revision
@@ -2895,6 +3574,10 @@ def _comparison_record(
             if duplicate_submission_scope and outcome == DCMP_DIFFERENT
             else "duplicate_submission_layout"
             if duplicate_submission_scope
+            else "grid_axis_span_disagreement"
+            if grid_correspondence_scope and outcome == DCMP_DIFFERENT
+            else "grid_axis_span_agreement"
+            if grid_correspondence_scope
             else "member_profile_association"
             if member_profile_involved
             else "mark_association"
@@ -2902,7 +3585,9 @@ def _comparison_record(
             else None
         ),
         "correspondence_basis": (
-            DUPLICATE_SUBMISSION_CORRESPONDENCE
+            GRID_SUBJECT_CORRESPONDENCE
+            if grid_correspondence_scope
+            else DUPLICATE_SUBMISSION_CORRESPONDENCE
             if duplicate_submission_scope
             else CROSS_REVISION_CORRESPONDENCE
             if cross_revision
@@ -2910,12 +3595,18 @@ def _comparison_record(
             if cross_view
             else "member_profile_designation+dimension_line_association"
             if member_profile_involved
+            else "printed_element_mark+dimension_line_association+explicit_cross_drawing_reference"
+            if annotation_involved and oriented_cross_drawing
             else "printed_element_mark+dimension_line_association"
             if annotation_involved
+            else "explicit_element_mark+shared_element_mark_edge+explicit_cross_drawing_reference"
+            if oriented_cross_drawing
             else "explicit_element_mark+shared_element_mark_edge"
         ),
         "advisory_authority": (
-            "advisory_type_level_duplicate_submission"
+            GRID_SUBJECT_COMPARISON_AUTHORITY
+            if grid_correspondence_scope
+            else "advisory_type_level_duplicate_submission"
             if duplicate_submission_scope
             else "advisory_type_level_revision_change"
             if cross_revision
@@ -2930,7 +3621,18 @@ def _comparison_record(
         "revision_pair_refusal": (
             dict(revision_refusal) if revision_refusal else None
         ),
+        "revision_basis": (
+            CROSS_DRAWING_REVISION_BASIS
+            if oriented_cross_drawing
+            else "proven_same_base_revision_pair"
+            if cross_revision
+            else None
+        ),
+        "cross_drawing_revision": (
+            dict(oriented_cross_drawing) if oriented_cross_drawing else None
+        ),
         "duplicate_submission": duplicate_submission_payload,
+        "grid_correspondence": grid_correspondence_payload,
         "comparison_key": key,
         "run_id": run_id,
         "source_page_uid": src_page or None,
@@ -3005,6 +3707,13 @@ def _comparison_record(
             else "verified_native"
         ),
         "relationship": relationship_payload,
+        # A page-level printed reference or shared-section relation is kept
+        # separate from the CORE-Q7 ``relationship`` block. It records why the
+        # drawings are related without claiming a view correspondence, a
+        # physical-instance identity or a value-derived correspondence.
+        "page_relationship": (
+            dict(page_relationship) if page_relationship else None
+        ),
         # Every distinct supporting observation for the subject, even when the
         # bounded subject-anchor selection does not perform every pairwise
         # comparison. This preserves the evidence without multiplying duplicate
@@ -3155,6 +3864,8 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     cross_view_scope = bool(cross_view)
     revision_pair = dict(record.get("revision_pair") or {})
     cross_revision_scope = bool(revision_pair)
+    cross_drawing_revision = dict(record.get("cross_drawing_revision") or {})
+    cross_drawing_scope = bool(cross_drawing_revision)
     duplicate_submission = dict(record.get("duplicate_submission") or {})
     duplicate_submission_scope = bool(duplicate_submission)
     annotation_scope = (
@@ -3196,6 +3907,11 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "cross_view": cross_view or None,
             "revision_pair": revision_pair or None,
             "revision_pair_refusal": record.get("revision_pair_refusal"),
+            "revision_basis": record.get("revision_basis"),
+            "cross_drawing_revision": (
+                cross_drawing_revision or None
+            ),
+            "cross_drawing_reference": cross_drawing_scope,
             "duplicate_submission": duplicate_submission or None,
             "duplicate_submission_version": (
                 DUPLICATE_SUBMISSION_VERSION
@@ -4142,6 +4858,469 @@ def _run_duplicate_submission_pass(
     }
 
 
+def _run_grid_correspondence_pass(
+    db: Database,
+    run_id: str,
+    *,
+    result: GridSubjectResult,
+    contexts: Mapping[str, "_PageContext"],
+    store: VisualStore,
+    vrid: str,
+) -> dict[str, Any]:
+    """Compare grid-axis spans inside confirmed cross-page grid correspondence.
+
+    The correspondence itself is established by
+    :func:`bim_engine.grid_subject_comparison.find_grid_subject_correspondences`
+    from the read-only CORE-Q12 projection and the already-persisted admitted
+    measurement subjects. This function only feeds the resulting observations
+    through the *unchanged* ``compare_dimension_pairs`` and persists through the
+    existing comparison/finding records. A refusal is persisted, never turned
+    into a finding; an equality creates no finding.
+    """
+
+    report = result.to_report()
+    if result.status == GRID_SUBJECT_STATUS_FAILED:
+        return {
+            **report,
+            "equal": 0,
+            "different": 0,
+            "incompatible": 0,
+            "comparisons_inserted": 0,
+            "comparisons_deduplicated": 0,
+            "findings_inserted": 0,
+            "findings_refreshed": 0,
+        }
+
+    records: list[Mapping[str, Any]] = []
+    conflicts: list[tuple[Any, Mapping[str, Any]]] = []
+    equal = different = incompatible = 0
+    for correspondence in result.confirmations:
+        if not correspondence.observations:
+            continue
+        analysis = compare_dimension_pairs(
+            correspondence.observations,
+            connected_pairs=frozenset({correspondence.pair}),
+        )
+        for conflict in analysis.conflicts:
+            pair = _pair_key(conflict.source.page_uid, conflict.target.page_uid)
+            if pair != correspondence.pair:
+                continue
+            record = _comparison_record(
+                run_id=run_id,
+                outcome=DCMP_DIFFERENT,
+                comparison_state=CSTATE_COMPARABLE_DIFFERENT,
+                reason=(
+                    "deterministic cross-page grid-system comparison: the same "
+                    "value-independent canonical axis pair inside a structurally "
+                    "qualified grid-system correspondence carries different "
+                    "printed values. The correspondence did not require the "
+                    "values to agree; the difference is an advisory inquiry, not "
+                    "a confirmed defect"
+                ),
+                source=conflict.source,
+                target=conflict.target,
+                delta=conflict.delta,
+                source_context=contexts.get(conflict.source.page_uid),
+                target_context=contexts.get(conflict.target.page_uid),
+                subject_observations=[
+                    _comparison_anchor(obs)
+                    for obs in correspondence.observations
+                    if obs.page_uid == conflict.source.page_uid
+                    or obs.page_uid == conflict.target.page_uid
+                ],
+                pair_selection="grid_system_correspondence",
+                grid_correspondence=correspondence.proof,
+            )
+            records.append(record)
+            conflicts.append((conflict, record))
+            different += 1
+        for a, b in analysis.equal_pairs:
+            pair = _pair_key(a.page_uid, b.page_uid)
+            if pair != correspondence.pair:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_EQUAL,
+                    comparison_state=CSTATE_COMPARABLE_EQUAL,
+                    reason=(
+                        "deterministic cross-page grid-system comparison: the same "
+                        "value-independent canonical axis pair inside a structurally "
+                        "qualified grid-system correspondence carries equal printed "
+                        "values"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=[
+                        _comparison_anchor(obs)
+                        for obs in correspondence.observations
+                        if obs.page_uid == a.page_uid or obs.page_uid == b.page_uid
+                    ],
+                    pair_selection="grid_system_correspondence",
+                    grid_correspondence=correspondence.proof,
+                )
+            )
+            equal += 1
+        for a, b in analysis.incompatible_pairs:
+            pair = _pair_key(a.page_uid, b.page_uid)
+            if pair != correspondence.pair:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=(
+                        "deterministic cross-page grid-system comparison refused: "
+                        "the two matched readings are not compatible for a "
+                        "supported comparison"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=[
+                        _comparison_anchor(obs)
+                        for obs in correspondence.observations
+                        if obs.page_uid == a.page_uid or obs.page_uid == b.page_uid
+                    ],
+                    pair_selection="grid_system_correspondence",
+                    grid_correspondence=correspondence.proof,
+                )
+            )
+            incompatible += 1
+
+    inserted = deduplicated = 0
+    for record in records:
+        if _persist_record(store, vrid, run_id, record):
+            inserted += 1
+        else:
+            deduplicated += 1
+
+    findings_inserted = findings_refreshed = 0
+    for conflict, record in conflicts:
+        source = conflict.source
+        context = contexts.get(source.page_uid)
+        candidate = build_dimension_candidate(
+            conflict,
+            run_id=run_id,
+            source_identifier=source.source_identifier,
+            rel_path=context.rel_path if context else None,
+            page_index=context.page_index if context else None,
+            target_identifier=None,
+            dedupe_index=None,
+        )
+        candidate = _enrich_candidate(candidate, record)
+        _finding_id, is_new = store.upsert_visual_finding(
+            vrid,
+            run_id,
+            fingerprint=candidate.fingerprint,
+            category=candidate.category,
+            confidence=candidate.confidence,
+            severity=candidate.severity,
+            title_is=candidate.title_is,
+            summary_is=candidate.summary_is,
+            detail_is=candidate.detail_is,
+            reviewer_action_is=candidate.reviewer_action_is,
+            uncertainty_is=candidate.uncertainty_is,
+            source_identifier=candidate.source_identifier,
+            source_page_uid=candidate.source_page_uid,
+            target_identifiers=candidate.target_identifiers,
+            target_page_uids=candidate.target_page_uids,
+            comparison=candidate.comparison,
+            observation_id=None,
+            provider="deterministic",
+            model=None,
+            prompt_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            response_schema_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            duplicate_of_finding_id=None,
+            duplicate_group_key=candidate.duplicate_group_key,
+            skill_id=SKILL_DIMENSION_CONSISTENCY,
+            skill_version=SKILL_DIMENSION_CONSISTENCY_VERSION,
+        )
+        if is_new:
+            findings_inserted += 1
+        else:
+            findings_refreshed += 1
+
+    return {
+        **report,
+        "equal": equal,
+        "different": different,
+        "incompatible": incompatible,
+        "comparisons_inserted": inserted,
+        "comparisons_deduplicated": deduplicated,
+        "findings_inserted": findings_inserted,
+        "findings_refreshed": findings_refreshed,
+    }
+
+
+def _project_property_record(
+    *,
+    run_id: str,
+    conflict: Any,
+    outcome: str,
+    comparison_state: str,
+    reason: str,
+    project_key: str | None,
+    contexts: Mapping[str, "_PageContext"],
+) -> dict[str, Any]:
+    source = conflict.source
+    target = conflict.target
+    record = dict(
+        _comparison_record(
+            run_id=run_id,
+            outcome=outcome,
+            comparison_state=comparison_state,
+            reason=reason,
+            source=source,
+            target=target,
+            delta=conflict.delta,
+            source_context=contexts.get(source.page_uid),
+            target_context=contexts.get(target.page_uid) if target else None,
+            subject_observations=[
+                _comparison_anchor(obs)
+                for obs in (source, target)
+                if obs is not None
+            ],
+            pair_selection="project_property_correspondence",
+        )
+    )
+    payload = {
+        "kind": "project_property_comparison",
+        "scope": PROJECT_PROPERTY_SCOPE,
+        "correspondence_basis": PROJECT_PROPERTY_CORRESPONDENCE,
+        "advisory_authority": PROJECT_PROPERTY_AUTHORITY,
+        "project_scope": project_key,
+        "property_name": conflict.property_name,
+        "element_identifier": conflict.element_identifier,
+        "direction": source.direction,
+        "source_page_uid": source.page_uid,
+        "target_page_uid": target.page_uid if target else None,
+        "source_value": source.value,
+        "target_value": target.value if target else None,
+        "source_raw_value": source.raw_value,
+        "target_raw_value": target.raw_value if target else None,
+        "unit": source.unit,
+        "delta": conflict.delta,
+        "datum": source.datum,
+        "physical_instance_identity": False,
+        "printed_value_used_for_identity": False,
+        "source": {
+            "page_uid": source.page_uid,
+            "drawing_identifier": source.source_identifier,
+            "x": source.pdf_x,
+            "y": source.pdf_y,
+            "value": source.value,
+            "raw_value": source.raw_value,
+            "unit": source.unit,
+            "evidence_text": source.evidence_text,
+        },
+        "target": (
+            {
+                "page_uid": target.page_uid,
+                "drawing_identifier": target.source_identifier,
+                "x": target.pdf_x,
+                "y": target.pdf_y,
+                "value": target.value,
+                "raw_value": target.raw_value,
+                "unit": target.unit,
+                "evidence_text": target.evidence_text,
+            }
+            if target
+            else None
+        ),
+        "project_property_version": PROJECT_PROPERTY_CONSISTENCY_VERSION,
+    }
+    record.update(
+        {
+            "comparison_pipeline": "v1_project_property",
+            "pipeline": "v1_project_property",
+            "scope": PROJECT_PROPERTY_SCOPE,
+            "classification": (
+                "project_property_disagreement"
+                if outcome == DCMP_DIFFERENT
+                else "project_property_agreement"
+            ),
+            "correspondence_basis": PROJECT_PROPERTY_CORRESPONDENCE,
+            "advisory_authority": PROJECT_PROPERTY_AUTHORITY,
+            "provenance_class": "deterministic_native",
+            "project_property": payload,
+            "native_dimension_comparison_version": NATIVE_DIMENSION_COMPARISON_VERSION,
+        }
+    )
+    return record
+
+
+def _run_project_property_pass(
+    db: Database,
+    run_id: str,
+    *,
+    result: ProjectPropertyResult,
+    contexts: Mapping[str, "_PageContext"],
+    store: VisualStore,
+    vrid: str,
+) -> dict[str, Any]:
+    """Persist the CR3 project-property comparisons and advisory findings."""
+
+    report = result.to_report()
+    if result.status not in ("completed", "not_applicable"):
+        return {
+            **report,
+            "comparisons_inserted": 0,
+            "comparisons_deduplicated": 0,
+            "findings_inserted": 0,
+            "findings_refreshed": 0,
+        }
+
+    records: list[Mapping[str, Any]] = []
+    for confirmation in result.property_confirmations:
+        if confirmation.target is None:
+            continue
+        project_key = result.page_project_keys.get(confirmation.source.page_uid)
+        records.append(
+            _project_property_record(
+                run_id=run_id,
+                conflict=confirmation,
+                outcome=DCMP_EQUAL,
+                comparison_state=CSTATE_COMPARABLE_EQUAL,
+                reason=(
+                    "deterministic project-scoped explicit-property comparison: "
+                    "the same printed property identity carries the same native "
+                    "printed value on two sheets of one resolved project scope"
+                ),
+                project_key=project_key,
+                contexts=contexts,
+            )
+        )
+    conflict_records: list[tuple[Any, Mapping[str, Any]]] = []
+    for conflict in result.property_conflicts:
+        if conflict.target is None:
+            continue
+        project_key = result.page_project_keys.get(conflict.source.page_uid)
+        record = _project_property_record(
+            run_id=run_id,
+            conflict=conflict,
+            outcome=DCMP_DIFFERENT,
+            comparison_state=CSTATE_COMPARABLE_DIFFERENT,
+            reason=(
+                "deterministic project-scoped explicit-property comparison: the "
+                "same printed property identity carries different native printed "
+                "values on two sheets of one resolved project scope. The "
+                "correspondence did not require the values to agree; the "
+                "difference is an advisory inquiry, not a confirmed defect"
+            ),
+            project_key=project_key,
+            contexts=contexts,
+        )
+        records.append(record)
+        conflict_records.append((conflict, record))
+
+    inserted = deduplicated = 0
+    for record in records:
+        if _persist_record(store, vrid, run_id, record):
+            inserted += 1
+        else:
+            deduplicated += 1
+
+    findings_inserted = findings_refreshed = 0
+    all_candidates: list[tuple[Any, Mapping[str, Any] | None]] = []
+    for conflict, record in conflict_records:
+        project_key = result.page_project_keys.get(conflict.source.page_uid)
+        candidate = build_property_conflict_candidate(
+            conflict, run_id=run_id, project_key=project_key
+        )
+        comparison = dict(candidate.comparison or {})
+        comparison.update(
+            {
+                "comparison_key": record.get("comparison_key"),
+                "comparison_state": record.get("comparison_state"),
+                "outcome": record.get("outcome"),
+                "pipeline": "v1_project_property",
+                "scope": PROJECT_PROPERTY_SCOPE,
+                "correspondence_basis": PROJECT_PROPERTY_CORRESPONDENCE,
+                "advisory_authority": PROJECT_PROPERTY_AUTHORITY,
+                "native_dimension_comparison_version": (
+                    NATIVE_DIMENSION_COMPARISON_VERSION
+                ),
+                "source": (record.get("project_property") or {}).get("source"),
+                "target": (record.get("project_property") or {}).get("target"),
+            }
+        )
+        candidate.comparison = comparison
+        all_candidates.append((candidate, record))
+
+    for conflict in result.same_page_conflicts:
+        project_key = result.page_project_keys.get(conflict.page_uid)
+        source_identifier = None
+        if conflict.readings:
+            source_identifier = conflict.readings[0].source_identifier
+        candidate = build_same_page_property_candidate(
+            conflict,
+            run_id=run_id,
+            project_key=project_key,
+            source_identifier=source_identifier,
+        )
+        candidate.comparison["pipeline"] = "v1_project_property"
+        candidate.comparison["native_dimension_comparison_version"] = (
+            NATIVE_DIMENSION_COMPARISON_VERSION
+        )
+        all_candidates.append((candidate, None))
+
+    for conflict in result.identity_conflicts:
+        candidate = build_project_identity_candidate(conflict, run_id=run_id)
+        candidate.comparison["pipeline"] = "v1_project_property"
+        candidate.comparison["native_dimension_comparison_version"] = (
+            NATIVE_DIMENSION_COMPARISON_VERSION
+        )
+        all_candidates.append((candidate, None))
+
+    for candidate, _record in all_candidates:
+        _finding_id, is_new = store.upsert_visual_finding(
+            vrid,
+            run_id,
+            fingerprint=candidate.fingerprint,
+            category=candidate.category,
+            confidence=candidate.confidence,
+            severity=candidate.severity,
+            title_is=candidate.title_is,
+            summary_is=candidate.summary_is,
+            detail_is=candidate.detail_is,
+            reviewer_action_is=candidate.reviewer_action_is,
+            uncertainty_is=candidate.uncertainty_is,
+            source_identifier=candidate.source_identifier,
+            source_page_uid=candidate.source_page_uid,
+            target_identifiers=candidate.target_identifiers,
+            target_page_uids=candidate.target_page_uids,
+            comparison=candidate.comparison,
+            observation_id=None,
+            provider="deterministic",
+            model=None,
+            prompt_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            response_schema_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+            duplicate_of_finding_id=None,
+            duplicate_group_key=candidate.duplicate_group_key,
+            skill_id=SKILL_DIMENSION_CONSISTENCY,
+            skill_version=SKILL_DIMENSION_CONSISTENCY_VERSION,
+        )
+        if is_new:
+            findings_inserted += 1
+        else:
+            findings_refreshed += 1
+
+    return {
+        **report,
+        "project_property_findings_inserted": findings_inserted,
+        "project_property_findings_refreshed": findings_refreshed,
+        "comparisons_inserted": inserted,
+        "comparisons_deduplicated": deduplicated,
+        "findings_inserted": findings_inserted,
+        "findings_refreshed": findings_refreshed,
+    }
+
+
 def latest_native_dimension_comparison(
     db: Database, run_id: str
 ) -> Mapping[str, Any] | None:
@@ -4190,16 +5369,22 @@ def _empty_report(
 ) -> NativeComparisonReport:
     if status == NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED:
         cross_revision_status = CROSS_REVISION_STATUS_NOT_APPLICABLE
+        grid_correspondence_status = GRID_SUBJECT_STATUS_NOT_APPLICABLE
     elif status == NATIVE_DIMENSION_COMPARISON_STATUS_FAILED:
         cross_revision_status = CROSS_REVISION_STATUS_FAILED
+        grid_correspondence_status = GRID_SUBJECT_STATUS_FAILED
     else:
         cross_revision_status = CROSS_REVISION_STATUS_NOT_EVALUATED
+        grid_correspondence_status = GRID_SUBJECT_STATUS_NOT_EVALUATED
     return NativeComparisonReport(
         status=status,
         run_id=run_id,
         reason=reason,
         cross_revision_status=cross_revision_status,
         cross_revision_reason=reason,
+        grid_correspondence_status=grid_correspondence_status,
+        grid_correspondence_version=GRID_SUBJECT_COMPARISON_VERSION,
+        grid_correspondence_reason=reason,
         duration_ms=((time.perf_counter() - started) * 1000.0) if started else 0.0,
     )
 
@@ -4329,12 +5514,22 @@ def run_native_dimension_comparison(
                 calibration=dict(DUPLICATE_SUBMISSION_CALIBRATION),
                 reason=f"{type(exc).__name__}: {exc}",
             )
+        # CR13 execution-order correction: compute the admitted annotation
+        # subjects (and their independently derived shared-section relationship)
+        # *before* the grid pass. The grid pass consumes the same page-pair
+        # relationships the type-level pass admits in this invocation. Previously
+        # it read only persisted ``visual_comparisons`` rows, so on a first
+        # comparison pass it saw nothing and admitted no grid comparison until a
+        # second pass. The relationship is derived from the graph, not from a
+        # value and not from an all-pairs scan.
         if graph is None:
             graph = build_cross_drawing_graph(db, run_id)
         subjects, edge_by_subject_pair = _edge_subjects(graph)
-        annotation_subjects, annotation_contexts = _general_annotation_subjects(
-            observations, graph, contexts
-        )
+        (
+            annotation_subjects,
+            annotation_contexts,
+            page_relationship_by_key,
+        ) = _general_annotation_subjects(observations, graph, contexts)
         # Additive candidate subjects from the general annotation adapter. They
         # use the same comparator, relation gate and finding lifecycle; only the
         # subject gate is new.
@@ -4343,6 +5538,65 @@ def run_native_dimension_comparison(
             **edge_by_subject_pair,
             **annotation_contexts,
         }
+        # Project the admitted annotation relationship into the pair-keyed shape
+        # the grid correspondence consumes. Only a genuine shared-section basis
+        # is passed; a mere mention or a page-level relation stays non-confirming.
+        annotation_shared_section: dict[frozenset[str], dict[str, Any]] = {}
+        for (_subject_key, pair), evidence in annotation_contexts.items():
+            if not isinstance(evidence, Mapping):
+                continue
+            if str(evidence.get("edge_basis") or "") != (
+                "shared_section_reference_context"
+            ):
+                continue
+            if not isinstance(pair, frozenset) or len(pair) != 2:
+                continue
+            record = annotation_shared_section.setdefault(
+                pair,
+                {
+                    "edge_basis": "shared_section_reference_context",
+                    "shared_target_page_uids": [],
+                    "shared_target_identifiers": [],
+                },
+            )
+            for key in ("shared_target_page_uids", "shared_target_identifiers"):
+                merged = set(record.get(key) or ())
+                merged.update(str(value) for value in evidence.get(key) or ())
+                record[key] = sorted(value for value in merged if value)
+            for key in ("project", "discipline"):
+                value = str(evidence.get(key) or "").strip()
+                if value:
+                    record[key] = value
+        # CONSTRUCTION REVIEW-1 / CR13: admit cross-page grid-axis spans only
+        # inside a CORE-Q12 *confirmed* grid-system correspondence. The pass
+        # below reuses the same comparator and store; this call only prepares the
+        # value-independent axis-pair correspondences. A failure is an explicit
+        # engineering gap, never a completed comparison.
+        try:
+            grid_subject_result = find_grid_subject_correspondences(
+                db,
+                run_id,
+                independent_shared_section=annotation_shared_section,
+            )
+        except Exception as exc:  # fail closed
+            grid_subject_result = GridSubjectResult(
+                status=GRID_SUBJECT_STATUS_FAILED,
+                reason=f"{type(exc).__name__}: {exc}",
+            )
+        # CONSTRUCTION REVIEW-3: resolve the printed project scope and compare
+        # explicit printed property identities (tagged levels and concrete-cover
+        # declarations) through the same comparator and finding lifecycle. A
+        # failure or unresolved scope is a coverage gap, never a fabricated
+        # comparison.
+        try:
+            project_property_result = find_project_property_correspondences(
+                db, run_id
+            )
+        except Exception as exc:  # fail closed
+            project_property_result = ProjectPropertyResult(
+                status="failed",
+                reason=f"{type(exc).__name__}: {exc}",
+            )
         # CORE-Q5: a printed view reference joins two *different* drawings and
         # constrains which readings may be bound to the same type-level subject.
         # The gate neither creates a comparison nor replaces the comparator; it
@@ -4376,6 +5630,15 @@ def run_native_dimension_comparison(
             # must create a new container and leave older, unreconfirmed
             # findings stale.
             duplicate_submission_result.digest_inputs(),
+            # Cross-page grid-axis-span correspondence is part of the input
+            # identity: a changed confirmed grid system or matched axis pair must
+            # create a new comparison container and leave older, unreconfirmed
+            # grid comparisons stale.
+            grid_subject_result.digest_inputs(),
+            # Project scope and explicit-property correspondence are part of the
+            # input identity: a changed project identity or property reading must
+            # create a new comparison container and leave older findings stale.
+            project_property_result.digest_inputs(),
             # Revision/project/source comparability is part of the input
             # identity: a changed revision must create a new comparison
             # container and make older, unreconfirmed findings stale.
@@ -4494,6 +5757,9 @@ def run_native_dimension_comparison(
         refusal_reason: dict[tuple[tuple, frozenset[str]], str] = {}
         refusal_examples: list[dict[str, Any]] = []
         refusal_counts: dict[str, int] = {}
+        cross_drawing_revision_by_key: dict[
+            tuple[tuple, frozenset[str]], dict[str, Any]
+        ] = {}
         revision_proof_by_key: dict[
             tuple[tuple, frozenset[str]], dict[str, Any]
         ] = {}
@@ -4514,6 +5780,7 @@ def run_native_dimension_comparison(
                 revision_proof: dict[str, Any] | None = None
                 revision_refusal: dict[str, Any] | None = None
                 cross_revision_reason: str | None = None
+                cross_drawing_subject_local_unproven = False
                 if left is None or right is None:
                     reason = REFUSAL_IDENTITY
                 elif (
@@ -4558,49 +5825,99 @@ def run_native_dimension_comparison(
                                 "different_sheet_numbers_type_level_no_revision_claim"
                             )
                     if reason == REFUSAL_REVISION_MISMATCH:
+                        # CONSTRUCTION REVIEW-25: two *different* drawings with a
+                        # resolved printed cross-reference have independent
+                        # revision histories. Their differing revision letters are
+                        # not a revision claim, but a page-level reference alone
+                        # does not establish that the marked subjects correspond.
+                        # Only the existing subject-local printed-callout/view
+                        # binding may unlock the different-sheet path.
+                        subject_local_admitted = bool(
+                            (view_reference_pairs.get((subject, pair)) or {}).get(
+                                "admitted"
+                            )
+                        )
+                        cross_drawing = _cross_drawing_revision_evidence(
+                            left,
+                            right,
+                            pair,
+                            graph,
+                            obs_by_page_subject,
+                            subject,
+                            subject_local_admitted=subject_local_admitted,
+                        )
+                        if cross_drawing is not None:
+                            reason = None
+                            cross_drawing_revision_by_key[(subject, pair)] = (
+                                cross_drawing
+                            )
+                        elif not subject_local_admitted and (
+                            _cross_drawing_revision_evidence(
+                                left,
+                                right,
+                                pair,
+                                graph,
+                                obs_by_page_subject,
+                                subject,
+                                subject_local_admitted=True,
+                            )
+                            is not None
+                        ):
+                            # Every other gate passes and a resolved printed
+                            # page reference exists, but it does not bind the two
+                            # marked subjects. Record the exact missing authority
+                            # instead of a generic revision mismatch.
+                            cross_drawing_subject_local_unproven = True
+                    if reason == REFUSAL_REVISION_MISMATCH:
                         # CORE 3B: a revision difference is normally refused.
                         # The only exception is an explicit, fully proven
                         # revision pair of the same base drawing, with the same
                         # value-independent shared-mark subject and native
                         # evidence on both sides.
                         cross_revision_pairs_considered += 1
-                        revision_proof = proven_revision_pairs.get(pair)
-                        if revision_proof is None:
-                            _proof, cross_revision_reason = _revision_pair_proof(
-                                left, right
-                            )
+                        if cross_drawing_subject_local_unproven:
+                            revision_proof = None
                             cross_revision_reason = (
-                                cross_revision_reason
-                                or REFUSAL_REVISION_MISMATCH
+                                CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN
                             )
                         else:
-                            source_observation = obs_by_page_subject.get(
-                                (left.page_uid, subject)
-                            )
-                            target_observation = obs_by_page_subject.get(
-                                (right.page_uid, subject)
-                            )
-                            if (
-                                source_observation is None
-                                or target_observation is None
-                            ):
-                                revision_proof = None
-                                cross_revision_reason = REFUSAL_OBSERVATION_MISSING
-                            elif (
-                                source_observation.basis
-                                != DIM_BASIS_NATIVE_TAGGED_CHAIN
-                                or target_observation.basis
-                                != DIM_BASIS_NATIVE_TAGGED_CHAIN
-                            ):
-                                # A revision-change claim must not compound an
-                                # OCR reading with the revision context. Native
-                                # chains remain the only admitted basis here.
-                                revision_proof = None
+                            revision_proof = proven_revision_pairs.get(pair)
+                            if revision_proof is None:
+                                _proof, cross_revision_reason = _revision_pair_proof(
+                                    left, right
+                                )
                                 cross_revision_reason = (
-                                    CROSS_REVISION_REFUSAL_OCR_UNSUPPORTED
+                                    cross_revision_reason
+                                    or REFUSAL_REVISION_MISMATCH
                                 )
                             else:
-                                reason = None
+                                source_observation = obs_by_page_subject.get(
+                                    (left.page_uid, subject)
+                                )
+                                target_observation = obs_by_page_subject.get(
+                                    (right.page_uid, subject)
+                                )
+                                if (
+                                    source_observation is None
+                                    or target_observation is None
+                                ):
+                                    revision_proof = None
+                                    cross_revision_reason = REFUSAL_OBSERVATION_MISSING
+                                elif (
+                                    source_observation.basis
+                                    != DIM_BASIS_NATIVE_TAGGED_CHAIN
+                                    or target_observation.basis
+                                    != DIM_BASIS_NATIVE_TAGGED_CHAIN
+                                ):
+                                    # A revision-change claim must not compound an
+                                    # OCR reading with the revision context. Native
+                                    # chains remain the only admitted basis here.
+                                    revision_proof = None
+                                    cross_revision_reason = (
+                                        CROSS_REVISION_REFUSAL_OCR_UNSUPPORTED
+                                    )
+                                else:
+                                    reason = None
                         if revision_proof is None:
                             cross_revision_reason = (
                                 cross_revision_reason
@@ -4791,6 +6108,7 @@ def run_native_dimension_comparison(
             pair = _pair_key(conflict.source.page_uid, conflict.target.page_uid)
             subject = dimension_subject(conflict.source)
             revision_pair = revision_proof_by_key.get((subject, pair))
+            cross_drawing = cross_drawing_revision_by_key.get((subject, pair))
             subject_phrase = _comparison_subject_phrase(conflict.source)
             record = _comparison_record(
                 run_id=run_id,
@@ -4802,6 +6120,11 @@ def run_native_dimension_comparison(
                     "different values in two explicitly identified revisions of "
                     "the same base drawing"
                     if revision_pair
+                    else "deterministic cross-drawing type-level comparison: the "
+                    f"same {subject_phrase} resolves to different values in two "
+                    "distinct, explicitly cross-referenced drawings whose revision "
+                    "histories are independent; this is not a revision claim"
+                    if cross_drawing
                     else "deterministic type-level comparison: the same "
                     f"{subject_phrase} resolves to different "
                     "values under a compatible unit basis"
@@ -4810,11 +6133,13 @@ def run_native_dimension_comparison(
                 target=conflict.target,
                 delta=conflict.delta,
                 relationship=edge_by_subject_pair.get((subject, pair)),
+                page_relationship=page_relationship_by_key.get((subject, pair)),
                 source_context=contexts.get(conflict.source.page_uid),
                 target_context=contexts.get(conflict.target.page_uid),
                 subject_observations=observations_by_subject.get(subject),
                 pair_selection=pair_selection,
                 revision_pair=revision_pair,
+                cross_drawing_revision=cross_drawing,
             )
             records.append(record)
             conflicts.append((conflict, record))
@@ -4826,6 +6151,7 @@ def run_native_dimension_comparison(
             pair = _pair_key(a.page_uid, b.page_uid)
             subject = dimension_subject(a)
             revision_pair = revision_proof_by_key.get((subject, pair))
+            cross_drawing = cross_drawing_revision_by_key.get((subject, pair))
             subject_phrase = _comparison_subject_phrase(a)
             records.append(
                 _comparison_record(
@@ -4838,6 +6164,12 @@ def run_native_dimension_comparison(
                         "resolves to equal values in two explicitly identified "
                         "revisions of the same base drawing"
                         if revision_pair
+                        else "deterministic cross-drawing type-level comparison: "
+                        f"the same {subject_phrase} resolves to equal values in two "
+                        "distinct, explicitly cross-referenced drawings whose "
+                        "revision histories are independent; this is not a revision "
+                        "claim"
+                        if cross_drawing
                         else "deterministic type-level comparison: the same "
                         f"{subject_phrase} resolves to equal values "
                         "under a compatible unit basis"
@@ -4845,11 +6177,13 @@ def run_native_dimension_comparison(
                     source=a,
                     target=b,
                     relationship=edge_by_subject_pair.get((subject, pair)),
+                    page_relationship=page_relationship_by_key.get((subject, pair)),
                     source_context=contexts.get(a.page_uid),
                     target_context=contexts.get(b.page_uid),
                     subject_observations=observations_by_subject.get(subject),
                     pair_selection=pair_selection,
                     revision_pair=revision_pair,
+                    cross_drawing_revision=cross_drawing,
                 )
             )
             equal_pairs.append((a, b))
@@ -4877,6 +6211,7 @@ def run_native_dimension_comparison(
                     source=a,
                     target=b,
                     relationship=edge_by_subject_pair.get((subject, pair)),
+                    page_relationship=page_relationship_by_key.get((subject, pair)),
                     source_context=contexts.get(a.page_uid),
                     target_context=contexts.get(b.page_uid),
                     subject_observations=observations_by_subject.get(subject),
@@ -4906,6 +6241,7 @@ def run_native_dimension_comparison(
                     source_page_uid=pages[0],
                     target_page_uid=pages[1],
                     relationship=edge_by_subject_pair.get((subject, pair)),
+                    page_relationship=page_relationship_by_key.get((subject, pair)),
                     source_context=contexts.get(pages[0]),
                     target_context=contexts.get(pages[1]),
                     subject_observations=observations_by_subject.get(subject),
@@ -5025,6 +6361,44 @@ def run_native_dimension_comparison(
             duplicate_submission.get("findings_refreshed") or 0
         )
 
+        grid_correspondence = _run_grid_correspondence_pass(
+            db,
+            run_id,
+            result=grid_subject_result,
+            contexts=contexts,
+            store=store,
+            vrid=vrid,
+        )
+        inserted += int(grid_correspondence.get("comparisons_inserted") or 0)
+        deduplicated += int(
+            grid_correspondence.get("comparisons_deduplicated") or 0
+        )
+        findings_inserted += int(
+            grid_correspondence.get("findings_inserted") or 0
+        )
+        findings_refreshed += int(
+            grid_correspondence.get("findings_refreshed") or 0
+        )
+
+        project_property = _run_project_property_pass(
+            db,
+            run_id,
+            result=project_property_result,
+            contexts=contexts,
+            store=store,
+            vrid=vrid,
+        )
+        inserted += int(project_property.get("comparisons_inserted") or 0)
+        deduplicated += int(
+            project_property.get("comparisons_deduplicated") or 0
+        )
+        findings_inserted += int(
+            project_property.get("findings_inserted") or 0
+        )
+        findings_refreshed += int(
+            project_property.get("findings_refreshed") or 0
+        )
+
         try:
             store.set_visual_run_status(vrid, VIS_STATUS_COMPLETED, completed=True)
         except Exception:
@@ -5072,6 +6446,26 @@ def run_native_dimension_comparison(
         else:
             cross_revision_status = CROSS_REVISION_STATUS_NOT_APPLICABLE
             cross_revision_reason = "no_proven_explicit_revision_pair"
+        # CR31: explain the gap instead of only counting it.  This uses the
+        # already-computed admitted subject pairs; it never creates a subject or
+        # a comparison and never weakens an admission gate.
+        pages_with_any_subject = {
+            page for pair in subject_page_pairs for page in pair
+        }
+        subject_gap: Counter = Counter()
+        for pair in related_page_pairs - subject_page_pairs:
+            pages_in_pair = tuple(pair)
+            with_subject = sum(
+                1 for page in pages_in_pair if page in pages_with_any_subject
+            )
+            if with_subject == 0:
+                subject_gap["both_pages_without_a_qualified_subject"] += 1
+            elif with_subject == 1:
+                subject_gap["one_page_without_a_qualified_subject"] += 1
+            else:
+                subject_gap[
+                    "both_pages_have_subjects_but_no_shared_value_independent_identity"
+                ] += 1
         report = NativeComparisonReport(
             status=NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
             run_id=run_id,
@@ -5091,6 +6485,7 @@ def run_native_dimension_comparison(
             related_page_pairs_without_subject=len(
                 related_page_pairs - subject_page_pairs
             ),
+            related_page_pairs_without_subject_by_reason=dict(subject_gap),
             pair_selection=pair_selection,
             equal_comparisons=len(equal_pairs),
             different_comparisons=len(conflicts),
@@ -5251,6 +6646,74 @@ def run_native_dimension_comparison(
             duplicate_submission_calibration=dict(
                 duplicate_submission.get("calibration") or {}
             ),
+            grid_correspondence_status=str(
+                grid_correspondence.get("status")
+                or GRID_SUBJECT_STATUS_NOT_EVALUATED
+            ),
+            grid_correspondence_version=str(
+                grid_correspondence.get("version")
+                or GRID_SUBJECT_COMPARISON_VERSION
+            ),
+            grid_correspondence_reason=grid_correspondence.get("reason"),
+            grid_correspondence_systems_confirmed=int(
+                grid_correspondence.get("systems_confirmed") or 0
+            ),
+            grid_correspondence_value_agreement_systems_confirmed=int(
+                grid_correspondence.get("value_agreement_systems_confirmed") or 0
+            ),
+            grid_correspondence_value_independent_systems_confirmed=int(
+                grid_correspondence.get("value_independent_systems_confirmed") or 0
+            ),
+            grid_correspondence_page_pairs_confirmed=int(
+                grid_correspondence.get("page_pairs_confirmed") or 0
+            ),
+            grid_correspondence_pairs_considered=int(
+                grid_correspondence.get("pairs_considered") or 0
+            ),
+            grid_correspondence_pairs_admitted=int(
+                grid_correspondence.get("pairs_admitted") or 0
+            ),
+            grid_correspondence_value_independent_pairs_admitted=int(
+                grid_correspondence.get("value_independent_pairs_admitted") or 0
+            ),
+            grid_correspondence_pairs_with_value_difference=int(
+                grid_correspondence.get("pairs_with_value_difference") or 0
+            ),
+            grid_correspondence_pairs_refused=int(
+                grid_correspondence.get("pairs_refused") or 0
+            ),
+            grid_correspondence_distinct_axis_pairs=int(
+                grid_correspondence.get("distinct_axis_pairs") or 0
+            ),
+            grid_correspondence_equal_comparisons=int(
+                grid_correspondence.get("equal") or 0
+            ),
+            grid_correspondence_different_comparisons=int(
+                grid_correspondence.get("different") or 0
+            ),
+            grid_correspondence_incompatible_comparisons=int(
+                grid_correspondence.get("incompatible") or 0
+            ),
+            grid_correspondence_findings_inserted=int(
+                grid_correspondence.get("findings_inserted") or 0
+            ),
+            grid_correspondence_findings_refreshed=int(
+                grid_correspondence.get("findings_refreshed") or 0
+            ),
+            grid_correspondence_refusal_counts=dict(
+                grid_correspondence.get("refusal_counts") or {}
+            ),
+            grid_correspondence_refusal_examples=tuple(
+                grid_correspondence.get("refusal_examples") or ()
+            ),
+            grid_correspondence_correspondence_contract_version=(
+                grid_correspondence.get("correspondence_contract_version")
+            ),
+            project_property={
+                key: value
+                for key, value in project_property.items()
+                if key.startswith("project_property_")
+            },
             duration_ms=(time.perf_counter() - started) * 1000.0,
         )
         _record_event(db, run_id, report)
@@ -5301,6 +6764,8 @@ __all__ = [
     "DUPLICATE_SUBMISSION_STATUS_NOT_APPLICABLE",
     "DUPLICATE_SUBMISSION_STATUS_FAILED",
     "duplicate_submission_engineering_gap",
+    "grid_correspondence_engineering_gap",
+    "shared_section_context_pairs",
     "NativeComparisonReport",
     "run_native_dimension_comparison",
     "latest_native_dimension_comparison",

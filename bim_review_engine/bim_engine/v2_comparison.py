@@ -42,7 +42,10 @@ from .index_store import IndexStore, stable_hash
 from .v2_evidence_materialization import existing_materialized_visual_run_id
 from .visual_store import VisualStore
 
-V2_COMPARISON_VERSION = "1.1.0"
+V2_COMPARISON_VERSION = "1.2.0"
+#: 1.2.0 persists the explicit ``scope=type_level`` on a general printed-mark
+#: comparison, matching the V1 record for the same value-specific claim. The
+#: comparison key and the dedupe/currentness rules are unchanged.
 #: Phase label for a deterministic comparison-only visual run (no provider read).
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 V2_COMPARISON_KIND = "v2_dimension_consistency"

@@ -107,6 +107,7 @@ from .orchestration import (
     shared_evidence_use,
 )
 from .skill_dimension import (
+    DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
     DimensionObservation,
     build_dimension_candidate,
     compare_dimension_pairs,
@@ -153,7 +154,12 @@ from .visual_comparison import Quantity, parse_quantity
 # 1.7.0 adds the shared-element-mark subject allow-list. 1.8.0 accompanies the
 # spatial dimension extractor (skill 1.6.0) and its printed column-class
 # evidence; a plan created under an older skill version must fail closed.
-SPECIALIST_PLANNER_VERSION = "1.8.0"
+# 1.9.0 projects the already-admitted general printed-dimension annotation
+# subjects and the existing shared section/detail sibling relation into the V2
+# planner, so the planner/executor see the same value-independent type-level
+# subjects the V1 comparison already uses. This is an integration change, not a
+# new comparator or correspondence heuristic.
+SPECIALIST_PLANNER_VERSION = "1.9.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -250,6 +256,8 @@ __all__ = [
     "SpecialistExecution",
     "RequirementOutcome",
     "build_skill_contexts",
+    "shared_section_annotation_pair_subjects",
+    "comparison_connected_pairs",
     "derive_requirements",
     "derive_evidence_gap_requirements",
     "dependency_graph",
@@ -480,6 +488,94 @@ def build_skill_contexts(
         )
     out.sort(key=lambda c: c.page_uid)
     return tuple(out)
+
+
+def shared_section_annotation_pair_subjects(
+    db: Database,
+    run_id: str,
+    collection: CollectionModel,
+    *,
+    graph: Any = None,
+) -> dict[frozenset[str], frozenset[tuple[str, str, str]]]:
+    """Admitted type-level subject slots for the shared-section sibling relation.
+
+    This is the V2 projection of the correspondence the V1 native comparison
+    already consumes. It reuses the single owner of the sibling relation
+    (:func:`bim_engine.native_dimension_comparison.shared_section_context_pairs`)
+    and only admits a pair when both pages carry the **same** already-admitted
+    general printed-dimension annotation subject (element, property, direction).
+
+    The pair selection mirrors the established V1 bound: for each subject, one
+    deterministic anchor page is compared with each other page. The printed value
+    is never used to choose a subject or a pair. The relation alone never widens a
+    comparison: every returned pair is returned together with the exact subject
+    slots it may compare.
+    """
+    try:
+        from .native_dimension_comparison import shared_section_context_pairs
+
+        shared_pairs, _evidence = shared_section_context_pairs(
+            db, run_id, graph=graph
+        )
+    except Exception:
+        # A relation derivation failure is an explicit coverage gap, never a
+        # fabricated pair.
+        return {}
+    if not shared_pairs:
+        return {}
+    pages_by_subject: dict[tuple[str, str, str], set[str]] = {}
+    for drawing in collection.drawings:
+        for dimension in drawing.dimensions:
+            if dimension.basis != DIM_BASIS_NATIVE_GENERAL_ANNOTATION:
+                continue
+            if not dimension.comparable or not dimension.element_identifier:
+                continue
+            pages_by_subject.setdefault(
+                dimension_subject(dimension), set()
+            ).add(drawing.page_uid)
+    if not pages_by_subject:
+        return {}
+    ordered_shared = sorted(shared_pairs, key=lambda pair: tuple(sorted(pair)))
+    out: dict[frozenset[str], set[tuple[str, str, str]]] = {}
+    for subject, pages in sorted(pages_by_subject.items(), key=lambda item: repr(item[0])):
+        ordered_pages = sorted(pages)
+        anchor = ordered_pages[0]
+        if len(ordered_pages) < 2:
+            continue
+        for pair in ordered_shared:
+            if len(pair) != 2:
+                continue
+            if anchor not in pair:
+                continue
+            if set(pair) <= pages:
+                out.setdefault(pair, set()).add(subject)
+    return {pair: frozenset(subjects) for pair, subjects in out.items()}
+
+
+def comparison_connected_pairs(
+    db: Database,
+    run_id: str,
+    collection: CollectionModel,
+    *,
+    graph: Any = None,
+) -> frozenset[frozenset[str]]:
+    """The evidence-bounded page-pair set the deterministic comparator may use.
+
+    The stored resolved relationships remain the general authority. The bounded
+    shared-section sibling pairs are added only for the exact admitted type-level
+    annotation subjects computed by
+    :func:`shared_section_annotation_pair_subjects`.
+    """
+    pairs: set[frozenset[str]] = set(
+        graph.resolved_page_pairs() if graph is not None else ()
+    )
+    pairs.update(
+        shared_section_annotation_pair_subjects(
+            db, run_id, collection, graph=graph
+        )
+    )
+    return frozenset(pairs)
+
 
 
 def derive_requirements(
@@ -1662,6 +1758,9 @@ def plan_specialist_work(
     collection: CollectionModel | None = None,
     registry: SkillRegistry | None = None,
     graph: Any = None,
+    additional_pair_subjects: (
+        Mapping[frozenset[str], frozenset[tuple[str, str, str]]] | None
+    ) = None,
 ) -> SpecialistPlan:
     """Plan the deterministic specialist work for a run (pure decision record).
 
@@ -1680,16 +1779,24 @@ def plan_specialist_work(
     contexts = build_skill_contexts(
         collection, graph=graph, default_unit=default_unit
     )
+    if additional_pair_subjects is None:
+        additional_pair_subjects = shared_section_annotation_pair_subjects(
+            db, run_id, collection, graph=graph
+        )
     routing = SkillRouter(registry).route(
-        run_id, contexts, graph=graph, require_subject_gate=True
+        run_id, contexts, graph=graph, require_subject_gate=True,
+        additional_pair_subjects=additional_pair_subjects,
     )
     routed = derive_requirements(run_id, routing)
 
     # The router's candidate set and the comparison's allowed set must not
     # diverge: a relationship requirement is only actionable when the pair has a
-    # *resolved* edge (the executor compares resolved pairs). A routed pair
-    # without one is dropped and surfaced as an explicit open question.
-    allowed_pairs = frozenset(graph.resolved_page_pairs())
+    # *resolved* edge (the executor compares resolved pairs) or an independently
+    # derived, subject-bounded shared-section relation. A routed pair without one
+    # is dropped and surfaced as an explicit open question.
+    allowed_pairs = frozenset(graph.resolved_page_pairs()) | frozenset(
+        additional_pair_subjects
+    )
     actionable: list[AnalysisRequirement] = []
     dropped_pairs: set[tuple[str, str]] = set()
     for req in routed:
@@ -1948,6 +2055,21 @@ def _comparison_record(
     tgt = _comparison_anchor(target) if target is not None else None
     src_page = source.page_uid if source else (source_page_uid or "")
     tgt_page = target.page_uid if target else (target_page_uid or "")
+    element_identifier = (
+        (source.element_identifier if source else None)
+        or (target.element_identifier if target else None)
+    )
+    # The general printed-mark annotation subject is explicitly type-level, like
+    # the existing ``COLUMN TYPE …`` chain. Recording the scope keeps a persisted
+    # V2 comparison honest when the reviewer (or the review contract) compares it
+    # with the V1 record for the same value-specific claim.
+    comparison_scope = (
+        "type_level"
+        if str(element_identifier or "").upper().startswith(
+            ("TYPELEVEL:", "COLUMN TYPE ")
+        )
+        else None
+    )
     key = stable_hash(
         "v2-comparison",
         skill_version,
@@ -2014,11 +2136,12 @@ def _comparison_record(
             (source.element_type if source else None)
             or (target.element_type if target else None)
         ),
+        # Type-level scope is part of the persisted evidence truth, not a UI
+        # inference. The key is omitted when the subject is not type-level so an
+        # existing consumer's default is never silently changed.
+        **({"scope": comparison_scope} if comparison_scope else {}),
         "reason": reason,
-        "element_identifier": (
-            (source.element_identifier if source else None)
-            or (target.element_identifier if target else None)
-        ),
+        "element_identifier": element_identifier,
         "property_name": (
             (source.property_name if source else None)
             or (target.property_name if target else None)
@@ -2315,7 +2438,7 @@ def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:
     # call merely because it passed through the V2 pipeline.
     comparison["pipeline"] = "v2_deterministic"
     element_identifier = str(comparison.get("element_identifier") or "")
-    if element_identifier.upper().startswith("COLUMN TYPE "):
+    if element_identifier.upper().startswith(("COLUMN TYPE ", "TYPELEVEL:")):
         comparison["scope"] = "type_level"
     else:
         comparison.setdefault("scope", "cross_drawing")
@@ -2556,6 +2679,7 @@ def run_deterministic_specialists(
     *,
     collection: CollectionModel | None = None,
     graph: Any = None,
+    connected_pairs: frozenset[frozenset[str]] | None = None,
 ) -> SpecialistExecution:
     """Execute the plan's deterministic specialists where the evidence suffices.
 
@@ -2579,7 +2703,13 @@ def run_deterministic_specialists(
     # independent specialists share one derivation (no duplicate work).
     analysis = compare_dimension_pairs(
         _all_observations(collection, default_unit=default_unit),
-        connected_pairs=graph.resolved_page_pairs(),
+        connected_pairs=(
+            connected_pairs
+            if connected_pairs is not None
+            else comparison_connected_pairs(
+                db, plan.run_id, collection, graph=graph
+            )
+        ),
     )
 
     results: list[SpecialistResult] = []

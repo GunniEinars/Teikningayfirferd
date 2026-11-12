@@ -42,6 +42,27 @@ export interface ExistingRegistration {
   run_id: string;
 }
 
+/** Result of copying user-selected drawings into a project's source folder. */
+export interface AddedSourceDrawing {
+  file_name: string;
+  bytes: number;
+}
+
+export interface RefusedSourceDrawing {
+  file: string;
+  reason_is: string;
+}
+
+export interface AddSourceDrawingsResult {
+  target_folder: string;
+  added: AddedSourceDrawing[];
+  skipped_existing: string[];
+  refused: RefusedSourceDrawing[];
+  collection_changed: boolean;
+  pdf_count: number;
+  total_bytes: number;
+}
+
 export interface FolderInspection {
   folder: string;
   pdf_count: number;
@@ -1068,6 +1089,10 @@ export interface Finding {
   uncertainty_is: string | null;
   fingerprint: string;
   trust_level?: string;
+  /** CR9: deterministic distinct-issue identity; display-only, never a review key. */
+  issue_key?: string;
+  issue_class?: string;
+  issue_subject?: Record<string, unknown>;
   evidence: Evidence;
   /** A lower-authority duplicate machine claim retained for provenance/review. */
   duplicate_claims?: Array<{
@@ -1081,6 +1106,93 @@ export interface Finding {
     machine_stale?: boolean;
     reason?: string | null;
   }>;
+}
+
+export interface DocumentRole {
+  rel_path: string;
+  page_count: number;
+  identity_count: number;
+  identities: string[];
+  overlapping_identity_count: number;
+  overlapping_identities: string[];
+  role: string;
+  role_confidence: string;
+  role_basis: string;
+  excluded: false;
+}
+
+export interface FindingIssueGroup {
+  issue_key: string;
+  grouping_version: string;
+  grouping_method: string;
+  rule_id: string;
+  category: string;
+  issue_class: string;
+  title_is: string;
+  summary_is: string;
+  subject: Record<string, unknown>;
+  subject_is: string;
+  severity: string;
+  severity_counts: Record<string, number>;
+  occurrence_count: number;
+  current_count: number;
+  stale_count: number;
+  review_status_counts: Record<string, number>;
+  review_state: string;
+  pending_count: number;
+  member_finding_ids: number[];
+  member_keys: string[];
+  member_kinds: Record<string, number>;
+  members_preview: Array<{
+    finding_id: number;
+    kind: string;
+    review_status: string;
+    machine_stale: boolean;
+    severity: string;
+    source_document: string | null;
+    summary_is: string;
+  }>;
+  members_total: number;
+  members_preview_truncated: boolean;
+  scope: Record<string, unknown>;
+  affected_drawings: string[];
+  affected_drawing_count: number;
+  all_drawing_identifiers: string[];
+  source_drawing_identifiers: string[];
+  target_drawing_identifiers: string[];
+  affected_source_documents: string[];
+  affected_page_count: number;
+  source_page_count: number;
+  target_page_count: number;
+  source_document_roles: Array<{
+    rel_path: string;
+    role: string;
+    role_confidence: string;
+  }>;
+  package_context: string;
+  package_context_is: string;
+  related_issue_keys?: string[];
+  related_issues?: Array<{
+    issue_key: string;
+    rule_id: string;
+    category: string;
+    occurrence_count: number;
+  }>;
+  authority: string;
+  evidence_occurrences_preserved: boolean;
+}
+
+export interface IssueGrouping {
+  version: string;
+  method: string;
+  distinct_issues: number;
+  occurrences: number;
+  by_issue_class: Record<string, number>;
+  by_review_state: Record<string, number>;
+  current_occurrences: number;
+  stale_occurrences: number;
+  pending_occurrences: number;
+  document_roles?: Record<string, number>;
 }
 
 /** One append-only human review decision (never rewritten). */
@@ -1296,6 +1408,11 @@ export interface RunInventory {
   file_states: Record<string, number>;
   files: RunInventoryFile[];
   reconciliation?: InputReconciliation;
+  /** CR9 read-only source-document role classification (never an exclusion). */
+  document_roles?: DocumentRole[];
+  document_role_summary?: Record<string, number>;
+  document_role_limitations?: string[];
+  document_role_version?: string;
 }
 
 /** Local pinned OCR readiness (no inference and no provider). */
@@ -1393,7 +1510,141 @@ export interface NativeComparisonCoverage {
   duplicate_submission_refusal_counts?: Record<string, number>;
   duplicate_submission_calibration?: Record<string, unknown>;
   duplicate_submission_limited?: boolean;
+  /** CONSTRUCTION REVIEW-1 cross-page grid-axis-span correspondence. */
+  grid_correspondence_status?: string;
+  grid_correspondence_version?: string;
+  grid_correspondence_correspondence_contract_version?: string | null;
+  grid_correspondence_engineering_gap?: string | null;
+  grid_correspondence_reason?: string | null;
+  grid_correspondence_systems_confirmed?: number;
+  grid_correspondence_value_agreement_systems_confirmed?: number;
+  grid_correspondence_value_independent_systems_confirmed?: number;
+  grid_correspondence_value_independent?: boolean;
+  grid_correspondence_page_pairs_confirmed?: number;
+  grid_correspondence_pairs_considered?: number;
+  grid_correspondence_pairs_admitted?: number;
+  grid_correspondence_value_independent_pairs_admitted?: number;
+  grid_correspondence_pairs_with_value_difference?: number;
+  grid_correspondence_pairs_refused?: number;
+  grid_correspondence_distinct_axis_pairs?: number;
+  grid_correspondence_equal_comparisons?: number;
+  grid_correspondence_different_comparisons?: number;
+  grid_correspondence_incompatible_comparisons?: number;
+  grid_correspondence_findings?: number;
+  grid_correspondence_refusal_counts?: Record<string, number>;
+  grid_correspondence_limited?: boolean;
+  /** CONSTRUCTION REVIEW-3 project-scoped explicit-property consistency. */
+  project_property_status?: string;
+  project_property_version?: string;
+  project_property_reason?: string | null;
+  project_property_engineering_gap?: string | null;
+  project_property_limited?: boolean;
+  project_property_pages_total?: number;
+  project_property_pages_resolved?: number;
+  project_property_pages_unresolved?: number;
+  project_property_pages_conflict?: number;
+  project_property_scopes?: number;
+  project_property_project_numbers?: string[];
+  project_property_identity_conflicts?: number;
+  project_property_candidate_pages?: number;
+  project_property_pages_read?: number;
+  project_property_readings?: number;
+  project_property_subjects?: number;
+  project_property_pairs_considered?: number;
+  project_property_pairs_admitted?: number;
+  project_property_equal_comparisons?: number;
+  project_property_different_comparisons?: number;
+  project_property_incompatible_comparisons?: number;
+  project_property_unpaired_subjects?: number;
+  project_property_findings?: number;
+  project_property_same_page_conflicts?: number;
+  project_property_identity_findings?: number;
+  project_property_findings_inserted?: number;
+  project_property_findings_refreshed?: number;
+  project_property_refusal_counts?: Record<string, number>;
   [key: string]: unknown;
+}
+
+export interface MeasurementSubjectCoverage {
+  measurement_subject_version?: string;
+  authority?: string;
+  subject_class_counts?: Record<string, number>;
+  qualified_observations?: number;
+  qualified_distinct_identities?: number;
+  withheld_observations?: number;
+  withheld_by_reason?: Record<string, number>;
+  comparison_admitted_subjects?: number;
+  comparison_authority?: string;
+  note?: string;
+}
+
+export interface DimensionChainCoverage {
+  version?: string;
+  authority?: string;
+  status?: string;
+  pages_evaluated?: number;
+  pages_applicable?: number;
+  qualified_chains?: number;
+  consistent_exact?: number;
+  consistent_within_rounding?: number;
+  arithmetic_disagreements?: number;
+  raster_qualified_chains?: number;
+  raster_qualified_segments?: number;
+  checked_segment_readings?: number;
+  refused_candidates?: Record<string, number>;
+  excluded_readings?: Record<string, number>;
+  explanation_is?: string;
+}
+
+export interface FoundationPadCoverage {
+  version?: string;
+  authority?: string;
+  status?: string;
+  pages_evaluated?: number;
+  pages_applicable?: number;
+  type_definitions?: number;
+  occurrences?: number;
+  completed_checks?: number;
+  consistent?: number;
+  inconsistent?: number;
+  refused_candidates?: Record<string, number>;
+  explanation_is?: string;
+}
+
+export interface OpeningScheduleCoverage {
+  version?: string;
+  authority?: string;
+  status?: string;
+  pages_evaluated?: number;
+  pages_applicable?: number;
+  schedule_pages?: number;
+  types_defined?: number;
+  occurrences?: number;
+  completed_checks?: number;
+  consistent?: number;
+  inconsistent?: number;
+  excluded_pages?: number;
+  drawing_series?: string[];
+  refused_candidates?: Record<string, number>;
+  explanation_is?: string;
+}
+
+export interface OpeningPropertyCoverage {
+  version?: string;
+  authority?: string;
+  status?: string;
+  pages_evaluated?: number;
+  pages_applicable?: number;
+  schedule_pages?: number;
+  hole_pages?: number;
+  observations?: number;
+  completed_checks?: number;
+  consistent?: number;
+  inconsistent?: number;
+  incompatible_basis_pairs?: number;
+  refused_counts?: Record<string, number>;
+  transformation_authority?: string;
+  explanation_is?: string;
 }
 
 export interface AnalysisCoverage {
@@ -1419,6 +1670,13 @@ export interface AnalysisCoverage {
   identity_coverage?: Record<string, number>;
   engineering_evidence?: Record<string, number>;
   ocr_engineering_evidence?: Record<string, number>;
+  measurement_subject_coverage?: MeasurementSubjectCoverage;
+  dimension_chain_coverage?: DimensionChainCoverage;
+  foundation_pad_coverage?: FoundationPadCoverage;
+  opening_schedule_coverage?: OpeningScheduleCoverage;
+  opening_property_coverage?: OpeningPropertyCoverage;
+  ocr_documentary_coverage?: Record<string, unknown>;
+  ocr_documentary_qualification?: Record<string, unknown>;
   limitations?: string[];
   [key: string]: unknown;
 }
@@ -1472,6 +1730,8 @@ export interface ReviewContract {
   analysis: Record<string, unknown>;
   viewer: Record<string, unknown>;
   findings: Finding[];
+  finding_issue_groups?: FindingIssueGroup[];
+  issue_grouping?: IssueGrouping;
   comparisons: ComparisonData;
   observations: ObservationSummary;
   questions: DurableQuestions;
@@ -1491,6 +1751,9 @@ export interface ReviewContract {
     confirmed_current?: number;
     verification_limited?: number;
     current_by_review_status?: Record<string, number>;
+    distinct_issue_groups?: number;
+    finding_occurrences?: number;
+    distinct_issue_groups_by_class?: Record<string, number>;
   };
   /** Hash-based reconciliation of the registered source snapshot with disk. */
   source_freshness?: {
@@ -1777,6 +2040,27 @@ export interface AnalysisModeProjection {
     running_tasks?: number;
     failed_tasks?: number;
     failure_reason?: string | null;
+    /**
+     * The V2 pass's own comparison accounting. These are the comparison records
+     * the V2 executor produced; a V2 row that restates a V1 claim is attached to
+     * the canonical row as provenance and is not counted twice in the combined
+     * current-comparison projection.
+     */
+    comparisons?: {
+      comparison_version?: string;
+      inserted?: number;
+      deduplicated?: number;
+      summary?: {
+        records?: number;
+        pairs?: number;
+        by_outcome?: Record<string, number>;
+        by_state?: Record<string, number>;
+        pairs_compared?: number;
+        pairs_refused?: number;
+        pairs_unexamined?: number;
+        pairs_attempted?: number;
+      };
+    } | null;
     open_questions: AnalysisModeOpenQuestion[];
     /**
      * DEV-only offline provider fixture provenance (`null` when no fixture was

@@ -83,6 +83,69 @@ function longDemoContract(contract: ReviewContract): ReviewContract {
   };
 }
 
+/**
+ * Browser-check-only missing-drawing scenario (`?missingdemo=1`).
+ *
+ * Adds one clearly synthetic document-completeness finding so the rendered
+ * user-centred missing-drawing card can be exercised without any real project
+ * data. It is never active in the packaged application or the default demo.
+ */
+function missingDemoContract(contract: ReviewContract): ReviewContract {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("missingdemo") !== "1") return contract;
+  const base = contract.findings[0];
+  if (!base) return contract;
+  const source = base.evidence.source_locations?.[0] ?? base.evidence.source ?? null;
+  const synthetic = {
+    ...base,
+    finding_id: 9001,
+    fingerprint: "missingdemo-document-completeness",
+    rule_id: "R-D1",
+    category: "missing_or_unresolved_target",
+    issue_class: "document_completeness",
+    issue_key: "missingdemo",
+    severity: "inquiry",
+    confidence: "possible_inconsistency",
+    machine_stale: false,
+    review_status: "unreviewed",
+    review_revision: 0,
+    title_is: "Tilvísun í teikningu sem er ekki í afhentu safninu",
+    summary_is:
+      "Sýnishorn: tilvísun bendir á teikningu sem er ekki í safninu. Þetta er skjallegt lokaatriði, ekki verkfræðileg villa.",
+    detail_is:
+      "Sýnishorn fyrir samþættingu notandaviðmóts: heimildarteikning vísar á markteikningu sem vantar í safnið.",
+    uncertainty_is: "Vantandi markteikning er ekki sjálfkrafa villa.",
+    evidence: {
+      ...base.evidence,
+      source_locations: source ? [source] : [],
+      target_references: [
+        {
+          drawing_identifier: "SYNISHORN-20100-3-00-001",
+          reference_identifier: "SYNISHORN-20100-3-00-001",
+          resolution_status: "missing",
+          stored_resolution_status: "target_absent",
+          resolution_label_is: "Markteikning ekki í pakka",
+          resolution_class: "missing",
+          resolved: false,
+          page_uid: null,
+          page_index: null,
+          rel_path: null,
+          pdf: { rel_path: null, content_sha256: null, size_bytes: null, available: false },
+          observed_evidence: false,
+          evidence_note_is: "Sýnishorn: markteikningin er ekki í safninu.",
+          reference_ids: [],
+          source_page_uids: [],
+          occurrence_count: 3,
+        },
+      ],
+    },
+  };
+  return {
+    ...contract,
+    findings: [...contract.findings, synthetic as unknown as ReviewContract["findings"][number]],
+  };
+}
+
 /** Build a minimal single-page PDF so the viewer has something to render. */
 function blankSheetPdf(width: number, height: number): ArrayBuffer {
   const ops: string[] = [];
@@ -124,7 +187,9 @@ export function installDemoMode(): void {
   console.info("[demo] Tauri ekki tiltækt — notar sýnigögn.");
 
   const projects = demo.projects as unknown as Project[];
-  const contract = longDemoContract(demo.contract as unknown as ReviewContract);
+  const contract = missingDemoContract(
+  longDemoContract(demo.contract as unknown as ReviewContract),
+);
   const runStatus = demo.run_status as unknown as RunStatus;
   const settings = defaultSettings();
 

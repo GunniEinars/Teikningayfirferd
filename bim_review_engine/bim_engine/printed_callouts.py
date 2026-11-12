@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import math
 import re
+
+from .scale_convention import strip_scale_notation
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -37,7 +39,6 @@ _DRAWING_NUMBER_RE = re.compile(
     r"^[A-Z]{1,3}\s*\d{1,3}\s*(?:[.\-]\s*\d{1,3}|\s+\d{2,4})$",
     re.IGNORECASE,
 )
-_SCALE_RE = re.compile(r"1\s*:\s*\d+(?:[.,]\d+)?", re.IGNORECASE)
 _TOKEN_RE = re.compile(r"[\w]+(?:[.\-][\w]+)*", re.UNICODE)
 
 _GENERIC_VIEW_WORDS = frozenset(
@@ -155,7 +156,7 @@ def view_printed_labels(heading: str | None) -> tuple[str, ...]:
 
     if not heading:
         return ()
-    cleaned = _SCALE_RE.sub(" ", str(heading))
+    cleaned = strip_scale_notation(str(heading))
     labels: list[str] = []
     for token in _TOKEN_RE.findall(cleaned.upper()):
         compact = _normalise_label(token)

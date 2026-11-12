@@ -43,12 +43,10 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-SUMMARY_RE = re.compile(
-    r"(?:(?P<passed>\d+) passed)?"
-    r"(?:, )?(?:(?P<skipped>\d+) skipped)?"
-    r"(?:, )?(?:(?P<failed>\d+) failed)?"
-    r"(?:, )?(?:(?P<errors>\d+) error)?"
-)
+# CR29: pytest emits the counts in any order (for a failing file:
+# ``12 failed, 11 passed in ...``). The old anchored pattern only saw the first
+# token and undercounted the passed/skipped tests in every failing file.
+SUMMARY_TOKEN_RE = re.compile(r"(\d+)\s+(passed|skipped|failed|error|errors)\b")
 
 
 @dataclass
@@ -70,20 +68,28 @@ class FileResult:
 def _parse_counts(output: str) -> tuple[int, int, int, int]:
     """Return (passed, skipped, failed, errors) from pytest's summary line."""
 
-    counts = (0, 0, 0, 0)
+    counts = {"passed": 0, "skipped": 0, "failed": 0, "errors": 0}
     for line in reversed(output.splitlines()):
-        if " passed" not in line and " failed" not in line and " error" not in line:
+        if (
+            " passed" not in line
+            and " failed" not in line
+            and " error" not in line
+            and " skipped" not in line
+        ):
             continue
-        match = SUMMARY_RE.search(line)
-        if not match:
+        found = SUMMARY_TOKEN_RE.findall(line)
+        if not found:
             continue
+        for number, kind in found:
+            key = "errors" if kind in ("error", "errors") else kind
+            counts[key] = int(number)
         return (
-            int(match.group("passed") or 0),
-            int(match.group("skipped") or 0),
-            int(match.group("failed") or 0),
-            int(match.group("errors") or 0),
+            counts["passed"],
+            counts["skipped"],
+            counts["failed"],
+            counts["errors"],
         )
-    return counts
+    return (0, 0, 0, 0)
 
 
 def _crash_class(exit_code: int) -> bool:
@@ -202,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     payload = {
         "runner": "bim_review_engine.tools.run_suite_isolated",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "python": sys.version,
         "executable": sys.executable,
         "scope": {

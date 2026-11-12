@@ -136,7 +136,11 @@ def test_equal_cross_revision_values_produce_no_finding(tmp_path):
     assert report["cross_revision_findings"] == 0
     assert report["engineering_complete"] is True
     assert _findings(db, run_id) == []
-    comparisons = _comparisons(db, run_id)
+    comparisons = [
+        item
+        for item in _comparisons(db, run_id)
+        if item["detail"].get("revision_pair")
+    ]
     assert len(comparisons) == 2
     for item in comparisons:
         assert item["state"] == CSTATE_COMPARABLE_EQUAL
@@ -331,7 +335,9 @@ def test_similar_looking_unrelated_identifiers_are_not_a_revision_pair(tmp_path)
     refusals = [
         item["detail"].get("revision_pair_refusal")
         for item in _comparisons(db, run_id)
+        if item["detail"].get("revision_pair_refusal")
     ]
+    assert refusals
     assert all(
         item and item["reason"] == CROSS_REVISION_REFUSAL_BASE_UNPROVEN
         for item in refusals
@@ -581,7 +587,12 @@ def test_repeat_detection_does_not_duplicate_cross_revision_results(tmp_path):
     assert second["cross_revision_findings_inserted"] == 0
     contract = build_review_contract(db, run_id)
     assert contract["counts"]["revision_change_findings"] == 2
-    assert contract["comparisons"]["count"] == 2
+    revision_items = [
+        item
+        for item in contract["comparisons"]["items"]
+        if item.get("revision_pair")
+    ]
+    assert len(revision_items) == 2
     db.close()
 
 

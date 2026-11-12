@@ -130,7 +130,7 @@ current-only. Detailed comparison detail is split into current and
 ### D-2 — Double-encoded Icelandic source-freshness text
 
 **Reproduced:** changed/unavailable-source notes and limitations rendered as
-`Upprunateikningar hafa breyst Ã¡ diski ...`. They also flowed into Results
+`Upprunateikningar hafa breyst á diski ...`. They also flowed into Results
 through the same contract strings.
 
 **Root cause:** literal strings in `review_contract.py` were double-encoded

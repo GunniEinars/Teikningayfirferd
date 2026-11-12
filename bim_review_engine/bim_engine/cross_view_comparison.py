@@ -51,6 +51,7 @@ from .drawing_views import (
     ScaleDeclaration,
     UnitAuthority,
 )
+from .scale_convention import scale_denominator_in_text
 from .skill_dimension import (
     DimensionConflict,
     DimensionObservation,
@@ -83,7 +84,6 @@ CROSS_VIEW_ASSIGNMENT = "closed_frame_containment"
 _VIEW_MEMBERSHIP_TOLERANCE_PT = 0.5
 _ALLOWED_PROPERTIES = frozenset({PROPERTY_WIDTH, PROPERTY_DEPTH})
 _TYPE_LEVEL_PREFIX = "COLUMN TYPE "
-_SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
 
 
 def _json(value: Any, default: Any) -> Any:
@@ -121,12 +121,8 @@ def _inside(
 
 
 def _scale_denominator(value: Any) -> int | None:
-    match = _SCALE_RE.search(str(value or ""))
-    if not match:
-        return None
-    try:
-        denominator = int(match.group(1))
-    except (TypeError, ValueError):
+    denominator = scale_denominator_in_text(str(value or ""))
+    if denominator is None:
         return None
     return denominator if denominator > 0 else None
 

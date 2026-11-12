@@ -148,15 +148,69 @@ SCHEMA_VERSION = 18
 # evidence distinguishes region/assembly context from a same-instance subject.
 # Existing indexes must re-queue so the source-pointer evidence is rebuilt; no
 # schema, comparator, provider, OCR-model or installed-data change.
-INDEX_RULE_VERSION = "2.9.10"
+# 2.9.11 re-queues pages for ADAPTIVE ENGINE-2A: an admitted grid-axis span now
+# carries a value-independent measurement subject. Existing indexes must
+# re-queue so the additive subject evidence is rebuilt; the annotation geometry,
+# comparator, schema and comparison admission are unchanged.
+# 2.9.12 re-queues pages for CONSTRUCTION REVIEW-4: native body-text drawing
+# references in compact/prefixed identifier families (``P1 -11``, ``B1 036``,
+# ``P0 000``, ``S-006``, ``B201``) are extracted after an explicit reference cue,
+# and a sentence-ending period no longer hides a dotted reference. Existing
+# indexes must re-queue so the references and their anchors are rebuilt; the
+# comparator, schema and engineering comparison admission are unchanged.
+# 2.9.13 re-queues pages for CONSTRUCTION REVIEW-15: scale recognition now also
+# accepts imperial architectural scales (``1/8" = 1'-0"``) through the shared
+# ``scale_convention`` parser. Existing indexes must re-queue so view/annotation
+# scale evidence is rebuilt; the metric ratio path, comparator, schema and
+# engineering comparison admission are unchanged. Length-measurement output on
+# metric drawings is unchanged because the parser returns the same integers.
+# 2.9.14 re-queues pages for CONSTRUCTION REVIEW-16: the dimension-annotation
+# candidate gate now admits any printed text the unified ``engineering_quantity``
+# parser classifies as a linear length (metric values with an explicit unit and
+# imperial feet-and-inches notation), normalised to exact millimetres, instead of
+# only bare 2-5 digit integers. Persisted annotations are rebuilt; the comparator,
+# schema and comparison-admission rules are unchanged, and bare-integer metric
+# output is unchanged.
+# 2.9.15 adds the CONSTRUCTION REVIEW-17 native feature-line span subject
+# evidence. Existing indexes are re-queued so every supported annotation is
+# re-examined for a value-independent feature pair.
+# 2.9.16 (CONSTRUCTION REVIEW-18) fixes which parallel dimension line a printed
+# value labels: an independently unambiguous text placement now outranks the
+# scale-agreement bonus, so changing the printed number can no longer select a
+# different nearby line and measured extent. Existing indexes are re-queued so
+# no page keeps a geometry selected by the printed value.
+# 2.9.18 (CONSTRUCTION REVIEW-21) recognises a complete printed scale label
+# that carries an explicit cue prefix (``SCALE: 1/4" = 1'-0"``). Existing
+# indexes are re-queued so a page whose scale was previously unresolved is
+# re-evaluated; the metric label path and every comparison rule are unchanged.
+INDEX_RULE_VERSION = "2.9.19"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
 # is preserved per detection pass.
 # 3.3.0 adds R-I1: a supported dimension over the same closed footprint, view,
 # orientation and explicit scale must not carry two different printed values.
-# The change is additive; existing rules and their identity are unchanged.
-RULE_SET_VERSION = "3.3.0"
+# 3.4.0 changes R-D1 only: body-text printed references in compact/prefixed
+# identifier families are classified by their printed drawing series instead of
+# being treated as external. Other rules and their identity are unchanged.
+# 3.6.0 adds R-J1: a consecutive termination-bounded dimension chain must sum to
+# its parallel overall dimension. The chain relationship is established from
+# dimension lines, terminations, view and scale, never from the printed values.
+# 3.10.0 corrects R-J4 independence: two printed scale cohorts on one page are
+# not two independent views. Same-page readings collapse to one representative,
+# a disagreement refuses the claim, and the projection reports distinct claims
+# separately from raw page-pair observations. Other rules are unchanged.
+# 3.11.0 (CONSTRUCTION REVIEW-17) lets the millimetre dimension-chain and
+# duplicate-extent arithmetic checks consume CR16's exact normalised imperial
+# quantities (``explicit_imperial_value_notation``) as well as metric ones.
+RULE_SET_VERSION = "3.14.0"
+
+# Semantic version of the generalized measurement-subject representation
+# (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence
+# that is independent of a closed object footprint; a change to the representation
+# or its identity rule is a new version. 1.1.0 adds the native feature-line span
+# class. It is not comparison or finding authority.
+MEASUREMENT_SUBJECT_VERSION = "1.3.0"
 
 # ---------------------------------------------------------------------------
 # Run lifecycle states
@@ -324,7 +378,7 @@ COORD_UNIT_PT = "pt"
 PDF_GLOB = "*.pdf"
 
 # ---------------------------------------------------------------------------
-# Phase 3 — discrepancy detection
+# Phase 3 â€” discrepancy detection
 #
 # Detection outcomes are stored separately from extraction/index status. A rule
 # may evaluate zero usable records; that must never be reported as coverage.
@@ -387,6 +441,34 @@ CAT_DUPLICATE = "unexpected_duplicate_identifier"
 CAT_RELATIONSHIP = "broken_or_conflicting_relationship"
 CAT_NUMBERING = "numbering_reference_consistency"
 CAT_SET = "drawing_set_consistency"
+#: CR6: an OCR-observed printed reference that needs reviewer confirmation. It is
+#: documentary coordination, never an engineering defect, comparison or a
+#: confirmed missing drawing.
+CAT_OCR_DOCUMENTARY = "ocr_documentary_coordination"
+#: CR7: a consecutive dimension chain whose printed segments do not sum to the
+#: printed overall dimension. Arithmetic consistency evidence, not a confirmed
+#: design defect.
+CAT_DIMENSION_CHAIN = "dimension_chain_integrity"
+#: CR8: a foundation-plan occurrence whose plan footprint differs from the
+#: dedicated foundation type drawing. Type-level coordination evidence, not a
+#: confirmed design defect and not a physical-instance identity.
+CAT_FOUNDATION_PAD = "foundation_type_consistency"
+#: CR10: a printed door/window type is referenced on a plan/elevation but is not
+#: defined by the project's door/window schedule. Type-level documentary
+#: coordination evidence, never a confirmed design defect and never a
+#: physical-instance identity.
+CAT_OPENING_SCHEDULE = "opening_schedule_consistency"
+#: CR11: the same printed door/window type carries a different measured width or
+#: height in two independently identified views within one compatible
+#: measurement basis. Type-level property coordination evidence, never a
+#: confirmed design defect and never a physical-instance identity.
+CAT_OPENING_PROPERTY = "opening_property_consistency"
+#: CR30: the same storey level (rank-aligned `GK` floor-level set) carries a
+#: different printed elevation on two independently identified drawings of one
+#: set/series. Type-level cross-drawing coordination evidence, never a confirmed
+#: design defect, never a revision chronology and never a physical-instance
+#: identity.
+CAT_LEVEL_CONSISTENCY = "level_elevation_consistency"
 
 CATEGORIES = (
     CAT_IDENTITY,
@@ -397,6 +479,12 @@ CATEGORIES = (
     CAT_RELATIONSHIP,
     CAT_NUMBERING,
     CAT_SET,
+    CAT_OCR_DOCUMENTARY,
+    CAT_DIMENSION_CHAIN,
+    CAT_FOUNDATION_PAD,
+    CAT_OPENING_SCHEDULE,
+    CAT_OPENING_PROPERTY,
+    CAT_LEVEL_CONSISTENCY,
 )
 
 # Machine vs human state. A finding is never "human confirmed" without an
@@ -484,7 +572,7 @@ REL_CONTEXT = "context"
 
 
 # ---------------------------------------------------------------------------
-# Phase 4 — visual AI analysis
+# Phase 4 â€” visual AI analysis
 #
 # Visual analysis is a *separate, additive layer*. It never mutates Phase 1-3
 # rows: observations, assessments and visually discovered findings are stored in
@@ -721,7 +809,7 @@ VALID_OVERVIEW_ONLY_SMALL_TEXT = "overview_only_small_text"
 
 # Phase 5H contextual-identifier hardening. A value the model emitted as a
 # cross-drawing ``target_identifier`` that is actually a contextual annotation
-# printed on the sheet — a view title, a scale label, or the project number —
+# printed on the sheet â€” a view title, a scale label, or the project number â€”
 # rather than another drawing's identifier. It is retained verbatim as an
 # observation but is never a reference target and can never be materialised into
 # a (missing-drawing / broken-relationship) finding.
@@ -816,10 +904,10 @@ DETERMINISTIC_COMPARISON_OUTCOMES = (
 # Phase 4E.1 splits the former single ``model_verdict_conflicts_with_evidence``
 # bucket into two classifications that must not collapse into each other:
 #
-# * ``DISAGREE_MODEL_VS_EVIDENCE`` (class A) — the model's definite verdict
+# * ``DISAGREE_MODEL_VS_EVIDENCE`` (class A) â€” the model's definite verdict
 #   directly contradicts *verified, comparable* evidence (it claims consistency
 #   over a verified difference, or a contradiction over verified equal values).
-# * ``DISAGREE_UNSUPPORTED`` (class B) — the model makes a definite claim while
+# * ``DISAGREE_UNSUPPORTED`` (class B) â€” the model makes a definite claim while
 #   the evidence cannot establish comparability at all. This is an unsupported
 #   conclusion that requires review; it is not proof that the model's claim is
 #   false, so it is reported separately and never becomes a trusted link.
@@ -855,7 +943,7 @@ COMPATIBILITY_OUTCOMES = (
 
 
 # Phase 4D.1: the final, reportable comparison state. Derived from the
-# deterministic outcome, the verdict cross-check and completeness — never from
+# deterministic outcome, the verdict cross-check and completeness â€” never from
 # the model verdict alone. A numerical difference is never automatically a
 # confirmed engineering discrepancy, hence "comparable_different" (not "defect").
 CSTATE_COMPARABLE_EQUAL = "comparable_equal"
@@ -965,7 +1053,7 @@ DIM_BASIS_NATIVE_AXIS_SPAN = "native_text_axis_span"
 DIM_BASIS_NATIVE_MEASUREMENT = "native_text_measurement"
 DIM_BASIS_NATIVE_LEVEL = "native_text_level_annotation"
 # A native specification note declares a named element-class property (e.g.
-# "Undirstöður: 40 mm" concrete cover), not a dimension-line measurement.
+# "UndirstÃ¶Ã°ur: 40 mm" concrete cover), not a dimension-line measurement.
 DIM_BASIS_NATIVE_SPECIFICATION = "native_text_specification_note"
 # A printed dimension chain bound to an explicit element mark and a closed
 # footprint through dimension-line/extension-tick and leader geometry.

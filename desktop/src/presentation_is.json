@@ -259,6 +259,13 @@
     "unknown": "Óþekkt rýnistaða"
   },
   "reasons": {
+    "project_property_identity_conflict": "Blað ber annað prentað verkefnisnúmer en meirihluti sömu teikningarafðar; það var ekki blandað í samanburðinn.",
+    "project_property_incompatible": "Ekki var hægt að bera saman skýrða eiginleika vegna ósamræmis í einingu, viðmiði eða skilyrðum.",
+    "project_property_page_conflict": "Sama skýrta eiginleikamerkið er prentað með fleiri en eitt gildi á sama blaði.",
+    "project_property_status:failed": "Verkefnaskýrði eiginleikasamanburðurinn mistókst; engin niðurstaða er fullyrt.",
+    "no_resolved_project_scope": "Ekkert skýrt verkefnisvið kom í ljós; eiginleikar voru ekki bornir saman milli verkefna.",
+    "no_explicit_property_evidence": "Engin skýrt prentuð hæðarmerki eða steypuhulu-fyrirmæli fundust í frumtexta.",
+    "no_pages": "Engar blaðsíður voru tiltækar.",
     "deterministic comparison: the same element/property/direction resolves to equal values under a compatible unit basis (and datum basis where applicable)": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
     "the readings share an element/property slot but the deterministic rule refused them (incompatible datum, unit or comparison semantics)": "Mælingarnar vísa á sama einingar- og eiginleikarammann, en vélræna reglan hafnaði samanburðinum vegna ósamræmis í viðmiði, einingu eða samanburðarskilyrðum.",
     "no resolved relationship edge permits this comparison; the pair is refused rather than treated as unrelated values": "Engin leyst tenging heimilar þennan samanburð; parinu er hafnað í stað þess að líta á gildin sem ótengd.",

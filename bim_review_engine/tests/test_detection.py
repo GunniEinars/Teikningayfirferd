@@ -15,7 +15,7 @@ from bim_engine.findings_store import FindingsStore
 from bim_engine.index_store import IndexStore
 from bim_engine.indexing import IndexingController
 from bim_engine.storage import Database
-from tests._seed import callout_spans, seed_run, title_block_spans
+from tests._seed import callout_spans, seed_run, span, title_block_spans
 
 A41 = "77031-TC-902-20000-1-00-A41"
 A42 = "77031-TC-902-20000-1-00-A42"
@@ -162,7 +162,11 @@ def test_cross_batch_final_state_matches_single_batch(make_config):
         db.init_schema()
         pages = [
             {"rel_path": "a.pdf", "spans": title_block_spans(A41)
-             + callout_spans(D1, "1") + callout_spans(D2, "1", marker_x=300, marker_y=800, block_no=3)},
+             + callout_spans(D1, "1") + callout_spans(D2, "1", marker_x=300, marker_y=800, block_no=3)
+             + [
+                 span("SNIÐ", 1010, 540, 1040, 555, 13.2, block_no=4, line_no=0),
+                 span("SNIÐ", 330, 800, 360, 815, 13.2, block_no=4, line_no=1),
+             ]},
             {"rel_path": "d1.pdf", "spans": title_block_spans(D1)},
             {"rel_path": "d2.pdf", "spans": title_block_spans(D2)},
         ]

@@ -411,7 +411,7 @@ def test_legacy_ocr_annotation_requires_revalidation(tmp_path):
         ]
         assert ocr_rows
         assert all(
-            row["evidence"].get("ocr_engineering_version") == "1.2.0"
+            row["evidence"].get("ocr_engineering_version") == "1.3.0"
             for row in ocr_rows
         )
         assert IndexStore(db).evidence_revalidation_pages(run_id) == []
@@ -449,7 +449,7 @@ def test_legacy_ocr_annotation_requires_revalidation(tmp_path):
         ]
         assert refreshed
         assert all(
-            row["evidence"].get("ocr_engineering_version") == "1.2.0"
+            row["evidence"].get("ocr_engineering_version") == "1.3.0"
             for row in refreshed
         )
     finally:

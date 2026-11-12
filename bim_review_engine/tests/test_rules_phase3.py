@@ -99,7 +99,7 @@ def test_ra1_not_applicable_when_only_one_source(make_config):
 # ---------------------------------------------------------------------------
 
 
-def test_rb1_same_marker_two_targets_unknown_kind_is_possible(make_config):
+def test_rb1_same_marker_two_targets_unknown_kind_is_insufficient_evidence(make_config):
     cfg = make_config()
     with Database(cfg.db_path) as db:
         db.init_schema()
@@ -109,13 +109,11 @@ def test_rb1_same_marker_two_targets_unknown_kind_is_possible(make_config):
             _page("z1.pdf", ZZ1),
             _page("z2.pdf", ZZ2),
         ])
-        _detect(cfg, db, run_id, ["R-B1"])
-        fs = _findings(db, run_id, "R-B1")
-        assert len(fs) == 1
-        # unknown marker kind -> conservative confidence, never "strong"/"verified"
-        assert fs[0]["confidence"] == CONF_POSSIBLE
-        assert fs[0]["severity"] == SEV_INQUIRY
-        assert fs[0]["uncertainty_is"]
+        out = _detect(cfg, db, run_id, ["R-B1"])
+        # CR31: an unknown marker kind is not evidence of a contradiction.
+        assert _findings(db, run_id, "R-B1") == []
+        evals = FindingsStore(db).evaluation_counts(out.detection_id, "R-B1")
+        assert evals.get("insufficient_evidence", 0) == 1
 
 
 def test_rb1_same_marker_known_kind_is_strong(make_config):
@@ -166,7 +164,7 @@ def test_rb1_mixed_series_unknown_kind_not_applicable(make_config):
         out = _detect(cfg, db, run_id, ["R-B1"])
         assert _findings(db, run_id, "R-B1") == []
         evals = FindingsStore(db).evaluation_counts(out.detection_id, "R-B1")
-        assert evals.get("not_applicable", 0) == 1
+        assert evals.get("insufficient_evidence", 0) == 1
 
 
 # ---------------------------------------------------------------------------

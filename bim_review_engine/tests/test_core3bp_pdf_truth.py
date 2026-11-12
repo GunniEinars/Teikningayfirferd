@@ -506,7 +506,7 @@ def test_v1_scripted_fixture_is_local_not_live(base_run, tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_v1_visual_completed_successfully_keeps_full_coverage(
+def test_v1_visual_completed_successfully_keeps_rule_coverage(
     base_run, tmp_path
 ):
     db, run_id = _copy_run(base_run, tmp_path)
@@ -533,7 +533,15 @@ def test_v1_visual_completed_successfully_keeps_full_coverage(
         assert "Framkvæmdarstaða Lokið" in texts["management"]
         assert "Greiningarstaða Lokið" in texts["detailed"]
         for kind, text in texts.items():
-            assert "Full verkfræðileg þekja" in text, kind
+            # CR22: an ordinary completed V1 rule/visual pass is stated as
+            # "engineering rules ran", not as full engineering coverage. A
+            # package can have complete reading coverage with limited engineering
+            # coverage (no comparable subject / no applicable check).
+            # The PDF text extractor loses some Icelandic glyphs in this bold
+            # label; match the stable ASCII core and reject the old overclaim.
+            assert "reglur keyr" in text, kind
+            assert "Full verkfr" not in text, kind
+            assert "Full verkfræðileg þekja" not in text, kind
             assert "Lokið með villum" not in text, kind
             assert "Hlutaþekja" not in text, kind
         _assert_revision_findings_preserved(texts)

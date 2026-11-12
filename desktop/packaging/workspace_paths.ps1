@@ -31,12 +31,15 @@ $script:CanonicalRepoLeaf =
     "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera sni$($script:EthChar)a"
 
 # Stale siblings that differ from the repository by a single accented letter
-# ('i', U+00ED). None of these is the repository; each must be refused with a
-# clear, distinct message rather than silently built from.
+# ('i', U+00ED), plus one observed truncated artifact that lost the final
+# "i<eth>a" entirely. None of these is the repository; each must be refused with
+# a clear, distinct message rather than silently built from. This is a deny list:
+# adding a stale name never accepts anything, so it cannot weaken the guard.
 $script:StaleSiblingLeaves = @(
     "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera sn$($script:IAccentChar)$($script:EthChar)a",
     "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera s$($script:IAccentChar)na",
-    "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera s$($script:IAccentChar)$($script:EthChar)a"
+    "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera s$($script:IAccentChar)$($script:EthChar)a",
+    "Yfirfer$($script:EthChar) teikninga n$($script:UAcuteChar)mera sn"
 )
 
 # Absolute, separator-trimmed, NFC-normalized full path. A bare drive root keeps

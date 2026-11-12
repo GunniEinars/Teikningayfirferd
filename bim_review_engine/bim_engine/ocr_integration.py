@@ -44,6 +44,7 @@ from .ocr_engine import (
     OCR_STATUS_EMPTY,
     OcrEngine,
     OcrEngineConfig,
+    OcrErrorCode,
     OcrEngineError,
     OcrImage,
     OcrRequest,
@@ -129,7 +130,7 @@ from .titleblock import (
 )
 from .visual_rendering import RenderError, open_document, render_region
 
-OCR_INTEGRATION_VERSION = "1.3.0"
+OCR_INTEGRATION_VERSION = "1.4.0"
 RENDER_PIPELINE_VERSION = "bim-render-v1"
 MAX_IMAGE_REGION_CANDIDATES = 8
 MAX_ROTATION_ATTEMPTS = 4
@@ -512,6 +513,19 @@ class OcrRuntime:
     snapshot_cleanup: dict[str, int] = field(default_factory=dict)
     snapshots: dict[str, Path] = field(default_factory=dict)
     analysis_run_id: str | None = None
+    #: CR6: the consensus evidence from the most recent identity region, used
+    #: only to reduce a later title-block prior's rotation search once the page
+    #: orientation has already been established. Never evidence by itself.
+    last_identity_evidence: dict[str, Any] | None = None
+    #: CR29: set by the isolated-engine boundary when one inference exceeded its
+    #: hard wall-clock budget. The caller uses it to skip an optional fallback
+    #: orientation for the same region (which would only pay for another
+    #: timeout) while still allowing later regions to run.
+    inference_timeout_this_region: bool = False
+    #: CR29 correction: total terminated inferences (including startup
+    #: timeouts) for the runtime, used to count actual events rather than one
+    #: boolean per region.
+    inference_timeouts_total: int = 0
     _closed: bool = False
 
     def __enter__(self) -> "OcrRuntime":
@@ -566,7 +580,7 @@ class OcrRuntime:
         self.snapshot_bytes = 0
 
     def metrics(self) -> dict:
-        return {
+        out = {
             "cache_hits": self.cache_hits,
             "inferences": self.inferences,
             "engine_initializations": self.engine_initializations,
@@ -578,6 +592,15 @@ class OcrRuntime:
             "render_dpi_min": round(min(self.render_dpis), 3) if self.render_dpis else None,
             "render_dpi_max": round(max(self.render_dpis), 3) if self.render_dpis else None,
         }
+        worker_metrics = getattr(self.engine, "worker_metrics", None)
+        if callable(worker_metrics):
+            try:
+                out["inference_worker"] = dict(worker_metrics())
+            except Exception as exc:  # metrics must never break indexing
+                out["inference_worker"] = {
+                    "error": f"{exc.__class__.__name__}: {exc}"
+                }
+        return out
 
 
 def build_ocr_runtime(
@@ -601,6 +624,7 @@ def build_ocr_runtime(
     selected_model_dir, refusal = resolve_ocr_model_dir(config)
     if refusal is not None:
         raise OcrModelDirRefused(refusal)
+    created_engine = engine is None
     if engine is None:
         engine = OcrEngine(
             OcrEngineConfig(
@@ -618,6 +642,37 @@ def build_ocr_runtime(
         engine=engine,
         analysis_run_id=analysis_run_id,
     )
+    # CONSTRUCTION REVIEW-29: the production OCR engine owns its ONNX session in
+    # one persistent child process with a hard per-inference deadline. A caller
+    # that injects its own engine (tests/qualification harnesses) keeps the
+    # direct contract; an explicitly disabled isolation flag also does.
+    if created_engine and getattr(config, "ocr_inference_isolation_enabled", True):
+        from .ocr_worker import IsolatedOcrEngine
+
+        def _worker_scratch() -> Path:
+            root = _ensure_snapshot_root(runtime)
+            scratch = root / "inference"
+            scratch.mkdir(mode=0o700, exist_ok=True)
+            if _is_reparse_or_symlink(scratch):
+                raise OcrIntegrationError(
+                    "the OCR inference scratch directory is a link; refusing to use it"
+                )
+            return scratch
+
+        runtime.engine = IsolatedOcrEngine(
+            engine,
+            timeout_s=float(getattr(config, "ocr_inference_timeout_s", 90.0)),
+            startup_timeout_s=float(
+                getattr(config, "ocr_inference_startup_timeout_s", 120.0)
+            ),
+            max_timeouts_per_page=int(
+                getattr(config, "ocr_inference_max_timeouts_per_page", 2)
+            ),
+            max_timeouts_per_run=int(
+                getattr(config, "ocr_inference_max_timeouts_per_run", 4)
+            ),
+            scratch_dir_factory=_worker_scratch,
+        )
     if analysis_run_id:
         _record_model_authority(db, analysis_run_id, runtime.engine)
     # App-owned startup sweep: bounded, marker-guarded and conservative. It
@@ -687,6 +742,11 @@ class PageOcrOutcome:
     interrupted: bool = False
     timed_out: bool = False
     truncated: bool = False
+    #: CR29: number of individual inferences whose hard wall-clock budget was
+    #: exceeded and whose isolated worker was terminated. Zero is the normal
+    #: case; a non-zero count always leaves the page partial.
+    inference_timeouts: int = 0
+    inference_worker: dict[str, Any] = field(default_factory=dict)
     cache_hits: int = 0
     inferences: int = 0
     errors: tuple[str, ...] = ()
@@ -707,6 +767,10 @@ class PageOcrOutcome:
     # Identity-bearing text evidence only. Body tiles are engineering evidence
     # and may not establish, alter or compete for the printed drawing identity.
     identity_runs: list[TextRun] = field(default_factory=list)
+    # CONSTRUCTION REVIEW-27: bounded advisory raster apparatus candidates.
+    # These are evidence rows only; they are never comparison or finding input.
+    raster_apparatus: tuple[dict[str, Any], ...] = ()
+    raster_apparatus_summary: dict[str, Any] = field(default_factory=dict)
 
     def summary(self) -> dict:
         return {
@@ -717,6 +781,8 @@ class PageOcrOutcome:
             "interrupted": self.interrupted,
             "timed_out": self.timed_out,
             "truncated": self.truncated,
+            "inference_timeouts": int(self.inference_timeouts),
+            "inference_worker": dict(self.inference_worker),
             "generation_id": self.generation_id,
             "pass_id": self.pass_id,
             "identity_status": self.identity_status,
@@ -737,6 +803,7 @@ class PageOcrOutcome:
             "errors": list(self.errors),
             "reference_duplicates": list(self.reference_duplicates),
             "duration_ms": round(self.duration_ms, 3),
+            "raster_apparatus": dict(self.raster_apparatus_summary),
         }
 
 
@@ -1436,11 +1503,12 @@ def _region_cache_context(
     """
 
     engine_id, engine_version, manifest_id, model_sha256 = _engine_identity(runtime.engine)
-    rotations = (
-        IDENTITY_CONSENSUS_ROTATIONS
-        if _identity_consensus_region(entry)
-        else (tuple(entry.rotation_candidates) or (0,))
-    )[:MAX_ROTATION_ATTEMPTS]
+    # The cache identity must describe the same bounded candidate set the
+    # executor may use. Identity consensus is no longer forced onto a region
+    # that already has a single supported native orientation (see
+    # ``_identity_consensus_region``), so the region's own candidates are the
+    # authoritative set for every role.
+    rotations = (tuple(entry.rotation_candidates) or (0,))[:MAX_ROTATION_ATTEMPTS]
     params_hash = _params_hash(
         runtime.config, entry.preprocessing, rotations, entry.dpi
     )
@@ -1659,7 +1727,21 @@ def _staged_rotation_plan(
     return pair + remaining, 2
 
 def _identity_consensus_region(entry: _PlannedRegion) -> bool:
-    return str(entry.role) == RegionRole.TITLE_BLOCK.value
+    """Whether a title-block region needs cross-rotation identity consensus.
+
+    A native title-block region already carries a supported native text
+    direction; ``_rotation_candidates`` encodes it (a single horizontal turn, or
+    the two vertical turns). Forcing the full four-quarter search on such a
+    region costs two or three extra inferences per region without adding an
+    independent orientation hypothesis. Consensus is required only when the
+    region itself has more than one plausible orientation (a scanned title
+    block with no native direction).
+    """
+
+    return (
+        str(entry.role) == RegionRole.TITLE_BLOCK.value
+        and len(tuple(entry.rotation_candidates)) > 1
+    )
 
 
 def _identity_consensus_key(value: str) -> str:
@@ -1786,6 +1868,36 @@ def _select_identity_consensus(
     return rotation, deskew, result, evidence
 
 
+def _identity_consensus_conclusive(evidence: Mapping[str, Any]) -> bool:
+    """Whether a two-turn identity consensus is strong enough to stop early.
+
+    The page-oriented pair (the page's recorded display rotation and its
+    opposite) is evaluated first. If both turns independently produce the same
+    well-formed drawing identifier, the remaining two quarter turns are vertical
+    relative to that text and cannot add an independent hypothesis.
+
+    This deliberately does not accept a short or ambiguous token: a truncated
+    read (for example a 3-character fragment) keeps the full four-quarter search,
+    so the cost saving can never turn an incomplete identity into an accepted
+    one. The value is only used to decide whether to *stop*; the actual identity
+    selection remains the existing consensus/identity pipeline.
+    """
+
+    try:
+        support = int(evidence.get("support") or 0)
+    except (TypeError, ValueError):
+        return False
+    if support < 2:
+        return False
+    value = str(evidence.get("consensus_value") or "").strip()
+    if len(value) < 4:
+        return False
+    has_alpha = any(ch.isalpha() for ch in value)
+    has_digit = any(ch.isdigit() for ch in value)
+    has_separator = any(ch in value for ch in " .-/_")
+    return (has_alpha and has_digit) or (has_separator and len(value) >= 5)
+
+
 def _record_identity_consensus_hypotheses(
     *,
     store: OcrStore,
@@ -1834,6 +1946,7 @@ def _run_region_ocr(
     allow_deskew: bool = True,
     profile: ExtractionProfile | None = None,
     page_rotation: int | None = None,
+    identity_orientation_settled: bool = False,
 ) -> tuple[OcrResult | None, str | None, int, float]:
     results: list[tuple[int, float, OcrResult]] = []
     error: str | None = None
@@ -1856,6 +1969,14 @@ def _run_region_ocr(
         try:
             result = runtime.engine.recognize(request)
         except OcrEngineError as exc:
+            if exc.code == OcrErrorCode.INFERENCE_TIMEOUT:
+                # CR29: the isolated worker was terminated. This attempt cannot
+                # be retried in the same region (that would only buy another
+                # timeout); the caller withholds the region and may continue
+                # with a later region using a fresh worker. Count the actual
+                # termination, not merely the region flag.
+                runtime.inference_timeout_this_region = True
+                runtime.inference_timeouts_total += 1
             error = exc.to_dict().get("message", str(exc))
             return False
         except Exception as exc:  # fail closed, never claim a read
@@ -1867,35 +1988,64 @@ def _run_region_ocr(
 
     identity_consensus = _identity_consensus_region(entry)
     base_rotations = (
-        IDENTITY_CONSENSUS_ROTATIONS
-        if identity_consensus
-        else (
-            tuple(rotations_override)
-            if rotations_override is not None
-            else (tuple(entry.rotation_candidates) or (0,))
-        )
+        tuple(rotations_override)
+        if rotations_override is not None
+        else (tuple(entry.rotation_candidates) or (0,))
     )[:MAX_ROTATION_ATTEMPTS]
-    if identity_consensus:
-        rotations, first_stage = base_rotations, len(base_rotations)
-    elif entry.region_key.startswith("tile-") or entry.region_key == "full-page":
-        rotations, first_stage = _staged_rotation_plan(
-            base_rotations,
-            int(page_rotation if page_rotation is not None else image.rotation),
-        )
+    page_turn = int(page_rotation if page_rotation is not None else image.rotation)
+    if len(base_rotations) >= 4 and (
+        identity_consensus
+        or entry.region_key.startswith("tile-")
+        or entry.region_key == "full-page"
+    ):
+        # A full four-quarter candidate set is ordered around the page's
+        # recorded display orientation. Both raster body tiles and scanned
+        # identity regions try the page-oriented pair first. The recogniser's
+        # line-orientation classifier already reads quarter-turn text, so a
+        # confident read from one turn is sufficient evidence that the opposite
+        # turn cannot change the recognised text; it would only repeat the same
+        # detection/recognition cost. A weak stage still searches the remaining
+        # two turns.
+        rotations, first_stage = _staged_rotation_plan(base_rotations, page_turn)
     else:
         # A native region already has a supported native orientation. Keep its
         # existing bounded candidate contract unchanged.
         rotations, first_stage = base_rotations, len(base_rotations)
+    if identity_consensus and identity_orientation_settled and len(rotations) > 2:
+        # CR6: an earlier title-block prior on this page already established the
+        # page's read orientation with a well-formed consensus. The remaining
+        # two turns are the other axis and a duplicated opposite turn; the
+        # page-oriented pair still detects a competing identity in this half.
+        # The cache candidate set and params hash stay unchanged, so a warm run
+        # can still reuse the cold result.
+        rotations = tuple(rotations[:2])
+        first_stage = min(first_stage, len(rotations))
     for position, rotation in enumerate(rotations):
         if not attempt(int(rotation), 0.0):
             break
         if identity_consensus:
-            # Identity regions keep the full cross-rotation consensus.
+            if first_stage > 1 and position + 1 == first_stage:
+                # The page-oriented pair has been read. If both turns agree on
+                # a complete, well-formed identifier, the vertical turns cannot
+                # add an independent hypothesis. Otherwise keep the full
+                # four-quarter search.
+                consensus_now = _select_identity_consensus(
+                    results,
+                    profile=profile or get_profile(None),
+                    lookup=lookup,
+                )
+                if consensus_now is not None and _identity_consensus_conclusive(
+                    consensus_now[3]
+                ):
+                    break
             continue
-        if first_stage <= 1 and position == 0 and _is_strong_result(
-            results[-1][2], lookup
-        ):
+        if position == 0 and _is_strong_result(results[-1][2], lookup):
             # Native/bounded regions already had one supported orientation.
+            break
+        if first_stage > 1 and position == 0 and _is_strong_content(results[-1][2]):
+            # Orientation-independent strong content: the recogniser already
+            # reads quarter-turn text, so paying for the opposite page turn
+            # cannot change what was recognised enough to justify its cost.
             break
         if first_stage > 1 and position + 1 == first_stage:
             # Both page-oriented quarter turns have been read. If the better of
@@ -1911,6 +2061,7 @@ def _run_region_ocr(
                 break
 
     if not results:
+        runtime.last_identity_evidence = None
         return None, error or "OCR failed", rotations[0] if rotations else 0, 0.0
 
     consensus = None
@@ -1920,6 +2071,9 @@ def _run_region_ocr(
             profile=profile or get_profile(None),
             lookup=lookup,
         )
+    runtime.last_identity_evidence = (
+        dict(consensus[3]) if consensus is not None else None
+    )
     if consensus is not None:
         best_rotation, best_deskew, best, consensus_evidence = consensus
         note = (
@@ -1943,9 +2097,18 @@ def _run_region_ocr(
 
     # A skewed scan often still yields a partial horizontal read. Only pay for
     # bounded deskew when that best quarter-turn read is actually weak.
-    if allow_deskew and _is_weak_result(best) and best.lines:
+    if (
+        allow_deskew
+        and _is_weak_result(best)
+        and best.lines
+        and not runtime.inference_timeout_this_region
+    ):
         for deskew in DESKEW_FALLBACK_CANDIDATES:
-            attempt(int(best_rotation), float(deskew))
+            if not attempt(int(best_rotation), float(deskew)):
+                # A hard timeout or other failed attempt stops the bounded
+                # fallback. The earlier validated read is retained; no second
+                # worker is terminated for the same region.
+                break
         best_rotation, best_deskew, best = max(
             results, key=lambda item: _result_score(item[2], item[0], item[1], lookup)
         )
@@ -2575,6 +2738,10 @@ def integrate_page_ocr(
     )
 
     collected: list[OcrObservation] = []
+    raster_candidates: list[dict] = []
+    raster_summary: dict = {}
+    page_inference_timeouts = 0
+    timeouts_before = runtime.inference_timeouts_total
     inferences_before = runtime.inferences
     renders_before = runtime.renders
     rotations_before = runtime.rotations_attempted
@@ -2584,7 +2751,14 @@ def integrate_page_ocr(
     dpis_before = len(runtime.render_dpis)
     try:
         page_index = int(source["page_index"])
+        # CR6: once one title-block identity region has established the page's
+        # read orientation with a well-formed two-turn consensus, a later prior
+        # does not need the other-axis fallback. It still gets the full
+        # page-oriented pair, so a competing identity in the other half is still
+        # detected; only the redundant vertical turns are elided.
+        page_identity_settled = False
         for entry_index, entry in enumerate(entries):
+            runtime.inference_timeout_this_region = False
             if cancel_check is not None and cancel_check():
                 cancelled = True
                 errors.append("OCR cancelled at a safe region boundary")
@@ -2686,16 +2860,31 @@ def integrate_page_ocr(
                     allow_deskew=allow_deskew,
                     profile=profile,
                     page_rotation=rotation,
+                    identity_orientation_settled=(
+                        page_identity_settled
+                        and entry.role == RegionRole.TITLE_BLOCK.value
+                    ),
                 )
                 if (
                     rotations_override is not None
                     and (result is None or not result.lines)
+                    and not runtime.inference_timeout_this_region
                 ):
                     # Sparse pre-check bought the cheap upright attempt first.
                     # If it produced no text, fall back to the bounded rotation
                     # candidates so a rotated dimension/callout is not lost.
+                    attempted_rotations = {
+                        int(r) for r in (rotations_override or ())
+                    }
+                    # Keep every remaining candidate for a sparse/line-work
+                    # tile. The cheap upright pass is only an optimisation; a
+                    # genuinely rotated dimension/callout must still be found in
+                    # either axis. Removing the redundant pass is safe, removing
+                    # the other axis is not.
                     fallback_rotations = tuple(
-                        int(r) for r in entry.rotation_candidates
+                        int(r)
+                        for r in entry.rotation_candidates
+                        if int(r) not in attempted_rotations
                     )
                     if fallback_rotations:
                         fallback, fallback_error, fallback_rotation, fallback_deskew = (
@@ -2718,6 +2907,21 @@ def integrate_page_ocr(
                             error = fallback_error
                             selected_rotation = fallback_rotation
                             selected_deskew = fallback_deskew
+                if runtime.inference_timeout_this_region and result is not None:
+                    # The terminated attempt did not invalidate an earlier
+                    # validated read; distinguish retention from a fully
+                    # withheld region in the persisted run/coverage text.
+                    errors.append(
+                        f"{entry.region_key}: an OCR inference attempt timed out "
+                        "after a validated read was retained"
+                    )
+                if (
+                    cached is None
+                    and entry.role == RegionRole.TITLE_BLOCK.value
+                    and getattr(runtime, "last_identity_evidence", None)
+                    and _identity_consensus_conclusive(runtime.last_identity_evidence)
+                ):
+                    page_identity_settled = True
                 if result is None:
                     store.mark_region(
                         region_id,
@@ -2770,6 +2974,35 @@ def integrate_page_ocr(
             collected.extend(observations)
             if error:
                 errors.append(f"{entry.region_key}: {error}")
+        # CONSTRUCTION REVIEW-27: the bounded advisory raster apparatus pass
+        # runs while the verified source snapshot is still open. It is strictly
+        # optional: a failure is recorded and never discards OCR evidence.
+        if (
+            doc is not None
+            and collected
+            and not cancelled
+            and not timed_out
+            and getattr(config, "raster_apparatus_enabled", False)
+        ):
+            try:
+                from .raster_dimensions import detect_page_raster_apparatus
+
+                raster_candidates, raster_summary = detect_page_raster_apparatus(
+                    doc=doc,
+                    page_index=page_index,
+                    page_uid=page_uid,
+                    observations=collected,
+                    config=config,
+                )
+            except Exception as exc:  # noqa: BLE001 - optional evidence pass
+                raster_candidates = []
+                raster_summary = {
+                    "version": "1.0.0",
+                    "enabled": True,
+                    "page_uid": page_uid,
+                    "reason": f"detector_error:{exc.__class__.__name__}",
+                    "errors": 1,
+                }
     except (OcrIntegrationError, OSError) as exc:
         errors.append(str(exc))
     finally:
@@ -2795,11 +3028,27 @@ def integrate_page_ocr(
                         error="source changed during OCR",
                     )
             collected = []
+            raster_candidates = []
+            raster_summary = {
+                **raster_summary,
+                "reason": "source_changed_during_ocr",
+                "candidates": 0,
+            }
             ocr_executed = False
 
     observations = tuple(collected)
     page_inferences = runtime.inferences - inferences_before
+    page_inference_timeouts = (
+        runtime.inference_timeouts_total - timeouts_before
+    )
     completeness_reasons = list(errors)
+    if page_inference_timeouts:
+        completeness_reasons.append(
+            f"{page_inference_timeouts} local OCR inference(s) exceeded the hard "
+            "wall-clock budget and their isolated worker process was terminated; "
+            "the affected attempt is withheld, a region is retained only when an "
+            "earlier validated read exists, and the page is not fully reviewed"
+        )
     if plan_truncated:
         completeness_reasons.append(
             "OCR plan was truncated by the resource limit; unprocessed page area "
@@ -2818,14 +3067,27 @@ def integrate_page_ocr(
         identity_status=IDENTITY_UNRESOLVED if source_changed else IDENTITY_NOT_EVALUATED,
         pass_id=pass_id,
     )
-    if plan_truncated and completeness.page_status == PAGE_FULLY_ANALYZED:
+    if (
+        plan_truncated or page_inference_timeouts
+    ) and completeness.page_status == PAGE_FULLY_ANALYZED:
+        # CR29: a terminated inference is a real coverage limitation even when a
+        # different orientation/region produced a valid read. Never present a
+        # page with a timed-out inference as fully reviewed.
+        limitation = (
+            "bound plan did not inspect every planned region; coverage is partial"
+            if plan_truncated
+            else (
+                "a local OCR inference exceeded its hard wall-clock budget; "
+                "coverage is partial"
+            )
+        )
         completeness = replace(
             completeness,
             page_status=PAGE_PARTIALLY_ANALYZED,
             ocr_complete=False,
             reasons=(
                 *completeness.reasons,
-                "bound plan did not inspect every planned region; coverage is partial",
+                limitation,
             ),
         )
         store.record_completeness(
@@ -2898,6 +3160,13 @@ def integrate_page_ocr(
         )
         identity_runs = list(identity_fusion.runs)
 
+    inference_worker: dict[str, Any] = {}
+    worker_metrics = getattr(runtime.engine, "worker_metrics", None)
+    if callable(worker_metrics):
+        try:
+            inference_worker = dict(worker_metrics())
+        except Exception as exc:  # evidence only; never break the page outcome
+            inference_worker = {"error": f"{exc.__class__.__name__}: {exc}"}
     if own_runtime:
         runtime.close()
 
@@ -2914,6 +3183,8 @@ def integrate_page_ocr(
         interrupted=interrupted,
         timed_out=timed_out,
         truncated=plan_truncated,
+        inference_timeouts=page_inference_timeouts,
+        inference_worker=inference_worker,
         cache_hits=page_cache_hits,
         inferences=page_inferences,
         errors=tuple(errors),
@@ -2930,6 +3201,8 @@ def integrate_page_ocr(
         render_dpi_min=round(min(page_dpis), 3) if page_dpis else None,
         render_dpi_max=round(max(page_dpis), 3) if page_dpis else None,
         identity_runs=identity_runs,
+        raster_apparatus=tuple(raster_candidates),
+        raster_apparatus_summary=dict(raster_summary),
     )
 
 

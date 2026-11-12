@@ -843,10 +843,16 @@ def classify_page_grid_axes(
     page_uid: str,
     *,
     page_row: Mapping[str, Any] | None = None,
+    geometry_items: Sequence[Mapping[str, Any]] | None = None,
+    spatial_index: SpatialIndex | None = None,
 ) -> PageClassification:
     """Classify one page's supported dimensions against native grid axes.
 
-    The function is read-only: it issues ``SELECT`` statements only.
+    The function is read-only: it issues ``SELECT`` statements only. A caller that
+    already decoded the page geometry may pass it as ``geometry_items`` so the
+    indexing path still decodes geometry only once per page. A caller that also
+    built a ``SpatialIndex`` (for another per-page subject pass) may pass it as
+    ``spatial_index`` so the page's geometry is indexed only once.
     """
     if page_row is None:
         page_row = db.conn.execute(
@@ -892,7 +898,14 @@ def classify_page_grid_axes(
             reasons=("the page has no positive stored frame",),
         )
 
-    geometry = db.get_page_geometry(page_uid) if hasattr(db, "get_page_geometry") else ()
+    if geometry_items is not None:
+        geometry = geometry_items
+    else:
+        geometry = (
+            db.get_page_geometry(page_uid)
+            if hasattr(db, "get_page_geometry")
+            else ()
+        )
     if not geometry:
         return PageClassification(
             page_uid=page_uid,
@@ -904,7 +917,7 @@ def classify_page_grid_axes(
             reasons=("no native vector geometry is preserved for this page",),
         )
 
-    index = SpatialIndex(geometry)
+    index = spatial_index if spatial_index is not None else SpatialIndex(geometry)
     lines_by_orientation = {
         "vertical": _build_grid_lines(index, "vertical", height),
         "horizontal": _build_grid_lines(index, "horizontal", width),

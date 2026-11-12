@@ -608,6 +608,17 @@ pub(crate) fn pipeline_args(
     if options.offline_full_review {
         args.push("--offline-full-review".into());
         args.push("--native-dimension-comparison".into());
+    } else if step == "detect"
+        && options.analysis_mode.as_deref() != Some("v2_engineering")
+    {
+        // CONSTRUCTION REVIEW-20: an ordinary V1 full review must execute the
+        // already accepted deterministic V1 comparison. Without this flag the
+        // normal folder-to-review path persisted zero comparisons even though
+        // the same evidence produced comparisons through the engine CLI; the
+        // Results workspace then presented a successful review with no
+        // engineering comparison. The flag changes no detection rule, provider,
+        // OCR or V2 path; it only invokes the existing comparison pass.
+        args.push("--native-dimension-comparison".into());
     }
     if options.offline_ocr {
         args.push("--offline-ocr".into());
@@ -1396,6 +1407,40 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn heild_detect_requests_native_dimension_comparison_in_v1() {
+        let options = JobOptions::default();
+        let detect = pipeline_args("D:/data", "run-1", "detect", &options);
+        assert!(
+            detect
+                .iter()
+                .any(|a| a == "--native-dimension-comparison"),
+            "an ordinary V1 full review must execute the existing comparison: {detect:?}"
+        );
+        for step in ["extract", "index"] {
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--native-dimension-comparison"),
+                "only detect needs the comparison flag: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn v2_detect_keeps_its_own_comparison_path() {
+        let options = JobOptions {
+            analysis_mode: Some("v2_engineering".to_string()),
+            ..JobOptions::default()
+        };
+        let detect = pipeline_args("D:/data", "run-1", "detect", &options);
+        assert!(
+            !detect
+                .iter()
+                .any(|a| a == "--native-dimension-comparison"),
+            "the V1 flag must not be injected into a V2 engineering run: {detect:?}"
+        );
     }
 
     #[test]

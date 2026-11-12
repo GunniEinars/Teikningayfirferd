@@ -81,14 +81,27 @@ def test_raster_only_page_is_ocred_and_fully_covered(tmp_path):
         assert completeness.engineering_analysis_status == "not_evaluated"
 
         # Engineering-rule completion is separate from read coverage.
+        # CONSTRUCTION REVIEW-26: a raster-only page that merely completed OCR
+        # and the rule set is not an engineering-complete review. Read coverage
+        # remains full, but engineering coverage is partial because no
+        # scale-corroborated annotation or qualified engineering subject exists.
         no_findings = build_coverage_summary(
             db, run_id, task_complete=True, engineering_rules="complete", findings_total=0
         )
-        assert no_findings.status == "analyzed_with_no_reportable_findings"
+        assert no_findings.status == "fully_analyzed"
+        assert no_findings.engineering_rules == "partial"
+        assert no_findings.engineering_analysis_status == "partial"
+        assert no_findings.overall_status == "partially_analyzed"
+        assert any(
+            "required a raster/OCR read but" in reason
+            for reason in no_findings.limitations
+        )
         with_findings = build_coverage_summary(
             db, run_id, task_complete=True, engineering_rules="complete", findings_total=3
         )
-        assert with_findings.status == "analyzed_with_findings"
+        assert with_findings.status == "fully_analyzed"
+        assert with_findings.engineering_rules == "partial"
+        assert with_findings.overall_status == "partially_analyzed"
 
 
 def test_unread_raster_page_never_reports_full_analysis(tmp_path):

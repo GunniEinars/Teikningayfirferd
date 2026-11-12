@@ -432,6 +432,87 @@ table.data tbody tr:last-child td {
   color: var(--text-muted);
 }
 
+/* -- Distinct issues (CR9) ------------------------------------------------ */
+.issue-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 14px;
+}
+
+.issue-group {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.issue-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  cursor: pointer;
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.issue-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.issue-group > summary::before {
+  content: "▸";
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.issue-group[open] > summary::before {
+  content: "▾";
+}
+
+.issue-group .issue-title {
+  font-weight: 600;
+  color: var(--text);
+  min-width: 220px;
+  flex: 1 1 320px;
+}
+
+.issue-group .issue-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.issue-group .issue-state {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.issue-group-body {
+  padding: 0 11px 11px;
+}
+
+.issue-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 11px 6px 31px;
+}
+
+.issue-members {
+  margin-bottom: 7px;
+}
+
+.issue-members tr {
+  cursor: pointer;
+}
+
+.issue-members tr:hover {
+  background: var(--hover);
+}
+
 /* -- Empty / loading states ---------------------------------------------- */
 .empty {
   display: flex;

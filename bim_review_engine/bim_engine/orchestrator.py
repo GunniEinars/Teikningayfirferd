@@ -92,6 +92,7 @@ from .specialist_planning import (
     STATUS_SKIPPED,
     SpecialistPlan,
     build_shared_analysis,
+    comparison_connected_pairs,
     _evidence_refs as _avail_refs,
     coverage_report,
     execute_single_requirement,
@@ -596,7 +597,10 @@ def execute_specialists(
     # never touch the (thread-affine) SQLite connection.
     default_unit = detect_default_unit(db, plan.run_id)
     analysis = analysis or build_shared_analysis(
-        collection, connected_pairs=graph.resolved_page_pairs(),
+        collection,
+        connected_pairs=comparison_connected_pairs(
+            db, plan.run_id, collection, graph=graph
+        ),
         default_unit=default_unit,
     )
     by_key = {r.dedupe_key(): r for r in plan.requirements}
@@ -1245,6 +1249,18 @@ def plan_follow_ups_v3(
     so the uncertainty stays visible without a second paid read.
     """
     prior = set(prior_region_keys)
+    # ``envelope_list()`` rebuilds every page's evidence envelopes (including all
+    # stable hashes). Building it once and slicing per page is numerically
+    # identical to the previous per-question projection, but avoids re-deriving
+    # the whole collection for every open question.
+    grouped_envelopes: dict[str, list] = {
+        drawing.page_uid: [] for drawing in collection.drawings
+    }
+    for envelope in collection.envelope_list():
+        grouped_envelopes.setdefault(envelope.page_uid, []).append(envelope)
+    page_envelopes = {
+        page_uid: tuple(items) for page_uid, items in grouped_envelopes.items()
+    }
     bases: list[tuple[Mapping[str, Any], Any, str]] = []
     for question in sorted(questions, key=lambda q: str(q.get("question_id"))):
         if question.get("status") != QUESTION_OPEN:
@@ -1252,6 +1268,7 @@ def plan_follow_ups_v3(
         base = propose_follow_up(
             db, collection, question, page_completeness=page_completeness,
             localized_escalation=localized_escalation,
+            page_envelopes=page_envelopes,
         )
         bases.append((question, base, _region_key(question)))
 
@@ -1874,6 +1891,7 @@ def run_from_plan(
     prior_evidence_keys: Sequence[str] | None = None,
     localized_escalation: bool = False,
     reuse: Mapping[str, tuple[SpecialistResult, Sequence[Mapping[str, Any]]]] | None = None,
+    connected_pairs: frozenset[frozenset[str]] | None = None,
 ) -> OrchestratorExecution:
     """Run the full Phase 4 workflow for an already-built plan.
 
@@ -1898,7 +1916,14 @@ def run_from_plan(
     from .skill_dimension import detect_default_unit
 
     analysis = build_shared_analysis(
-        collection, connected_pairs=graph.resolved_page_pairs(),
+        collection,
+        connected_pairs=(
+            connected_pairs
+            if connected_pairs is not None
+            else comparison_connected_pairs(
+                db, plan.run_id, collection, graph=graph
+            )
+        ),
         default_unit=detect_default_unit(db, plan.run_id),
     )
     results, contradictions, waves, result_by_key, reused_keys, contradictions_by_key = execute_specialists(

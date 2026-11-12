@@ -255,11 +255,15 @@ def fixture_cases() -> list[Case]:
             case_id="c5_marker_conflict",
             capability="contradiction_detection",
             description="One marker label points at two different target sheets (planted conflict).",
+            # CR31 R-B1 treats MARKER_UNKNOWN as insufficient evidence, so the
+            # planted contradiction must carry a recognised section glyph (the
+            # same contract as c18_section_marker_conflict).
             pages=[
                 _page("src.pdf", A41,
-                      _callout(ZZ1, "1") + _callout(ZZ2, "1", marker_x=300, marker_y=800, block_no=3)),
-                _page(f"{ZZ1}.pdf", ZZ1),
-                _page(f"{ZZ2}.pdf", ZZ2),
+                      _section_callout(ZZ1, "1")
+                      + _section_callout(ZZ2, "1", marker_x=300, marker_y=800, block_no=3)),
+                _page(f"{ZZ1}.pdf", ZZ1, dtype="Ásýnd veggja", category="Ásýnd veggja"),
+                _page(f"{ZZ2}.pdf", ZZ2, dtype="Ásýnd veggja", category="Ásýnd veggja"),
             ],
             expected=[ExpectedFinding("R-B1", [ZZ1, ZZ2])],
         ),

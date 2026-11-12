@@ -46,6 +46,7 @@ from .extraction import (
     PageCoordinateFrame,
     try_page_frame,
 )
+from .scale_convention import scale_denominator_in_text
 from .spatial_geometry import (
     Rectangle,
     Segment,
@@ -75,7 +76,6 @@ __all__ = [
 _TAG_RE = re.compile(r"^S\d{1,2}(?:[.-]\d)?$", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _MM_DECLARATION_RE = re.compile(r"^\d{3,5}\s?mm$", re.IGNORECASE)
-_SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
 _MIN_DIMENSION_MM = 50.0
 _MAX_DIMENSION_MM = 20000.0
 _COLUMN_NOTE_RE = re.compile(
@@ -913,11 +913,8 @@ def detect_tagged_dimension_evidence(
     unit declarations and class notes recovered by OCR are retained as OCR
     evidence, but they are never promoted to native context authority here.
     """
-    scale_match = _SCALE_RE.search(scale or "")
-    if not scale_match:
-        return SpatialDetection((), ())
-    denominator = int(scale_match.group(1))
-    if denominator <= 0:
+    denominator = scale_denominator_in_text(scale)
+    if denominator is None or denominator <= 0:
         return SpatialDetection((), ())
     mm_per_pt = 25.4 / 72.0 * denominator
 

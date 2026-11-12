@@ -31,6 +31,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Mapping, Sequence
 
 from .extraction import PageCoordinateFrame, try_page_frame
+from .scale_convention import is_scale_notation, parse_scale_denominator
 from .spatial_geometry import SpatialIndex
 from .view_segmentation import (
     STATUS_SUPPORTED as SEGMENTATION_SUPPORTED,
@@ -44,9 +45,16 @@ from .view_segmentation import (
 # 1.3.0 (GENERALIZATION-4B): multiple same-scale printed headings on one page
 #        are separated into source-backed native-geometry view regions instead
 #        of collapsing the whole sheet into one page-scope view.
-VIEW_DETECTION_VERSION = "1.4.0"
+# 1.4.0 (CORE-Q3): view-label classification is unchanged.
+# 1.5.0 (CONSTRUCTION REVIEW-15): scale recognition now also accepts imperial
+#       architectural scales (``1/8" = 1'-0"``) through the shared
+#       ``scale_convention`` parser; the metric ratio path is unchanged.
+# 1.6.0 (CONSTRUCTION REVIEW-21): a complete scale label preceded by an explicit
+#       printed cue (``SCALE: 1/4" = 1'-0"``, ``MÁLSTIKA: 1:50``) is recognised.
+#       This is a shared-parser change; the declaration/title-block rules and the
+#       metric path are unchanged.
+VIEW_DETECTION_VERSION = "1.6.0"
 
-_SCALE_RE = re.compile(r"^1\s*:\s*(\d+)$")
 _NUMERIC_RE = re.compile(r"^\d+$")
 _VIEW_KEYWORD_RE = re.compile(
     r"(sni[\u00f0d\ufffd]|deili|detail|section|grunnmynd|plan|undirsta[\u00f0d\ufffd]a|"
@@ -325,6 +333,22 @@ def _with_excluded(
     )
 
 
+def is_page_unit_declaration(text: str) -> bool:
+    """Return whether ``text`` is a printed page-level millimetre declaration.
+
+    This is the shared predicate used both for native spans and for OCR text
+    recovered from a scanned sheet. It does not promote a component note.
+    """
+
+    cleaned = " ".join(str(text or "").split())
+    if not cleaned:
+        return False
+    lowered = cleaned.casefold()
+    if "mm" not in lowered and "millimet" not in lowered:
+        return False
+    return any(pattern.search(cleaned) for pattern in _UNIT_DECLARATION_PATTERNS)
+
+
 def detect_unit_authority(spans: Sequence[Any]) -> UnitAuthority:
     """Find an explicit, page-level printed unit declaration.
 
@@ -340,7 +364,7 @@ def detect_unit_authority(spans: Sequence[Any]) -> UnitAuthority:
         lowered = text.casefold()
         if "mm" not in lowered and "millimet" not in lowered:
             continue
-        if any(pattern.search(text) for pattern in _UNIT_DECLARATION_PATTERNS):
+        if is_page_unit_declaration(text):
             box = _bbox(span)
             if box is not None:
                 matches.append((box, text))
@@ -439,10 +463,11 @@ def _scale_tokens(
     excluded: list[ScaleDeclaration] = []
     for span in spans:
         text = str(_value(span, "text", "") or "").strip()
-        match = _SCALE_RE.fullmatch(text)
-        if not match:
+        # Metric ratio (``1:50``) or imperial architectural scale
+        # (``1/8" = 1'-0"``); the shared parser keeps both dimensionless.
+        denominator = parse_scale_denominator(text)
+        if denominator is None:
             continue
-        denominator = int(match.group(1))
         if not (5 <= denominator <= 500):
             continue
         box = _bbox(span)
@@ -601,7 +626,7 @@ def _heading_for(
         if other is None:
             continue
         text = " ".join(str(_value(span, "text", "") or "").split())
-        if not text or _SCALE_RE.fullmatch(text):
+        if not text or is_scale_notation(text):
             continue
         ox, oy = _center(other)
         # Same printed line, immediately to the left of the scale token.
@@ -989,10 +1014,10 @@ def detect_drawing_views(
 
     fallback_declaration: ScaleDeclaration | None = None
     if fallback_scale:
-        match = _SCALE_RE.fullmatch(fallback_scale.strip())
-        if match and 5 <= int(match.group(1)) <= 500:
+        denominator = parse_scale_denominator(fallback_scale.strip())
+        if denominator is not None and 5 <= denominator <= 500:
             fallback_declaration = ScaleDeclaration(
-                denominator=int(match.group(1)),
+                denominator=denominator,
                 bbox=(page_width / 2.0, page_height / 2.0, page_width / 2.0, page_height / 2.0),
                 text=fallback_scale.strip(),
                 kind="identity_fallback",

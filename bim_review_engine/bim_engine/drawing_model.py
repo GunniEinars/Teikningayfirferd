@@ -85,7 +85,11 @@ from .evidence_envelope import (
     compute_identity_key,
 )
 from .index_store import IndexStore, stable_hash
-from .skill_dimension import extract_native_dimensions
+from .skill_dimension import (
+    DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
+    extract_native_dimensions,
+    general_annotation_dimensions,
+)
 from .storage import Database
 from .visual_store import VisualStore
 
@@ -93,8 +97,12 @@ from .visual_store import VisualStore
 # 1.2.0 adds the native element-class specification note (concrete cover)
 # observation family; 1.3.0 scopes it to the native ``Steypuhulur:`` note block
 # and removes the non-cover layer-thickness labels. Identity/normalisation of
-# existing evidence is unchanged.
-DRAWING_MODEL_VERSION = "1.3.0"
+# existing evidence is unchanged. 1.4.0 projects the already-persisted,
+# admitted general printed-dimension annotation subjects (the same value
+# adapter the V1 comparison consumes) into the canonical dimension model, so the
+# V2 drawing model and its planner/executor see the same source-grounded
+# type-level subjects. No new extractor, evidence or comparison rule is added.
+DRAWING_MODEL_VERSION = "1.4.0"
 
 
 def native_span_anchor_key(
@@ -847,8 +855,56 @@ def _dimensions(
                 matching_basis=getattr(o, "matching_basis", None),
             )
         )
+    # The general printed-dimension annotation family is *already persisted* and
+    # already consumed by the V1 native comparison through the same value adapter.
+    # Projecting it here closes the V2 integration gap without a second extractor:
+    # a row is present only when the adapter admitted it (supported annotation,
+    # real line + terminations, agreeing declared scale, conservative printed-mark
+    # association). Repeat readings of one page/subject/value are collapsed to one
+    # canonical reading, matching the V1 admitted-observation identity and keeping
+    # the pairwise comparison bounded.
+    seen_general: set[tuple] = set()
+    for o in general_annotation_dimensions(db, run_id, page_uid, source_identifier):
+        if o.basis != DIM_BASIS_NATIVE_GENERAL_ANNOTATION:
+            continue
+        reading_key = (
+            o.element_identifier, o.property_name, o.direction,
+            round(o.value, 3), o.unit, o.unit_basis,
+        )
+        if reading_key in seen_general:
+            continue
+        seen_general.add(reading_key)
+        ident = compute_identity_key(
+            run_id=run_id, source_file_sha256=sha, page_uid=page_uid,
+            evidence_kind=EVK_NATIVE_DIMENSION,
+            normalized_value=(
+                f"{o.element_identifier or ''}|{o.property_name}|{o.direction}|"
+                f"{round(o.value, 3):g}{o.unit}"
+            ),
+        )
+        out.append(
+            DimensionEvidence(
+                identity_key=ident, generation_key=gen, raw_value=o.raw_value,
+                value=o.value, unit=o.unit, family=o.family, direction=o.direction,
+                element_identifier=o.element_identifier, property_name=o.property_name,
+                pdf_x=o.pdf_x, pdf_y=o.pdf_y, validation_status=o.validation_status,
+                basis=o.basis, unit_basis=o.unit_basis, comparable=o.comparable(),
+                datum=o.datum,
+                validation_note=o.validation_note,
+                evidence_text=o.evidence_text,
+                element_type=getattr(o, "element_type", None),
+                evidence_geometry=getattr(o, "evidence_geometry", None),
+                matching_basis=getattr(o, "matching_basis", None),
+            )
+        )
+    # The same logical reading must not appear twice from the *annotation*
+    # family, but the existing native extractor projection keeps every reading it
+    # already returned (the evidence index resolves identity ties). Only the
+    # newly projected annotation readings are de-duplicated above, so the
+    # existing drawing-model evidence population is not silently reduced.
     out.sort(key=lambda d: (d.identity_key,))
     return tuple(out)
+
 
 
 def _visual_run_id(db: Database, run_id: str) -> str | None:

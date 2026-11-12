@@ -51,6 +51,20 @@ class Config:
     # 0 disables the ceiling. The default leaves headroom over the measured
     # 90-200 s normal cost of an A1 raster page on this hardware.
     ocr_page_time_budget_s: float = 300.0
+    # CONSTRUCTION REVIEW-29: hard per-inference wall-clock boundary. The OCR
+    # engine runs in a persistent child process so a single pathological native
+    # ONNX inference can be terminated without killing the review/database
+    # process. The page budget above remains the outer bound; this closes the
+    # one native call that the page budget could not interrupt.
+    ocr_inference_isolation_enabled: bool = True
+    ocr_inference_timeout_s: float = 90.0
+    ocr_inference_startup_timeout_s: float = 120.0
+    # A bounded restart policy prevents a permanently broken inference from
+    # causing an unlimited worker restart loop. A timeout withholds the region
+    # and makes the page partial; later regions on the page/run may still run
+    # until these caps are reached.
+    ocr_inference_max_timeouts_per_page: int = 2
+    ocr_inference_max_timeouts_per_run: int = 4
     ocr_min_confidence: float = 0.0
     # Offline Core 1: conservative admission of OCR observations into the
     # existing dimension-annotation evidence layer. This does not admit an OCR
@@ -64,6 +78,15 @@ class Config:
     # explicit ``--offline-ocr`` source switch enables it. It does not enable
     # OCR in a frozen/installed build (``ocr_feature`` still fails closed).
     ocr_engineering_comparison_enabled: bool = False
+    # CONSTRUCTION REVIEW-27: bounded advisory raster dimension-apparatus
+    # detection. It runs only inside an OCR-required page, only records
+    # evidence on OCR-only annotations, and never makes an annotation
+    # comparison-eligible or changes native vector detection. Enabled by the
+    # offline full-review profile; OFF for every native-only run.
+    raster_apparatus_enabled: bool = False
+    raster_apparatus_dpi: int = 200
+    raster_apparatus_max_candidates: int = 12
+    raster_apparatus_max_roi_pixels: int = 6_000_000
     # Optional explicit model directory for isolated tests/qualification.
     # ``ocr_model_dir_requested`` preserves the caller's exact path so the
     # frozen-build authority check can reject relative, traversal and
@@ -122,6 +145,27 @@ class Config:
             self.local_vlm_manifest = Path(self.local_vlm_manifest).expanduser().resolve()
         if self.local_vlm_model_dir is not None:
             self.local_vlm_model_dir = Path(self.local_vlm_model_dir).expanduser().resolve()
+        if self.ocr_inference_isolation_enabled:
+            if not (float(self.ocr_inference_timeout_s) > 0):
+                raise ValueError(
+                    "ocr_inference_timeout_s must be positive when OCR inference "
+                    "isolation is enabled"
+                )
+            if not (float(self.ocr_inference_startup_timeout_s) > 0):
+                raise ValueError(
+                    "ocr_inference_startup_timeout_s must be positive when OCR "
+                    "inference isolation is enabled"
+                )
+            if int(self.ocr_inference_max_timeouts_per_page) < 1:
+                raise ValueError(
+                    "ocr_inference_max_timeouts_per_page must be >= 1 when OCR "
+                    "inference isolation is enabled"
+                )
+            if int(self.ocr_inference_max_timeouts_per_run) < 1:
+                raise ValueError(
+                    "ocr_inference_max_timeouts_per_run must be >= 1 when OCR "
+                    "inference isolation is enabled"
+                )
 
     @property
     def reports_dir(self) -> Path:

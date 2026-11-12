@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 import time
 import traceback
-from dataclasses import dataclass, field
-from typing import Callable
+from dataclasses import dataclass, field, replace as dataclass_replace
+from typing import Any, Callable, Mapping
 
 from .analysis_coverage import build_coverage_summary, identity_status_from_evidence
 from .config import Config
@@ -44,11 +44,18 @@ from .profiles import (
 )
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
+from .spatial_geometry import SpatialIndex
 from .storage import Database, utcnow
 from .dimension_annotations import (
+    attach_measurement_subjects,
     detect_dimension_annotations,
     store_dimension_annotations,
     store_drawing_views,
+)
+from .grid_axes import classify_page_grid_axes
+from .measurement_subject import (
+    subjects_from_feature_page,
+    subjects_from_grid_page,
 )
 from .tagged_dimensions import (
     CHAIN_EVIDENCE_ADMISSION_VERSION,
@@ -538,6 +545,7 @@ class IndexingController:
             from .ocr_engineering_evidence import (
                 admitted_dimension_spans,
                 comparison_candidate_spans,
+                unit_declaration_spans,
             )
 
             ocr_span_rows, ocr_engineering_summary = admitted_dimension_spans(
@@ -554,7 +562,17 @@ class IndexingController:
                 # OCR conflict is not promoted: native text stays authoritative.
                 # The chain detector applies every independent geometric gate.
                 ocr_chain_span_rows = comparison_candidate_spans(ocr_span_rows)
+            # CONSTRUCTION REVIEW-28: a printed page-level unit declaration is
+            # context, not a dimension value. It is added to the span set the
+            # annotation/view detector reads so a scanned sheet can establish
+            # millimetre authority; it cannot create an annotation.
+            unit_spans = unit_declaration_spans(
+                ocr_outcome.observations, page_uid=page_uid
+            )
+            if unit_spans:
+                dimension_span_rows = [*dimension_span_rows, *unit_spans]
             identity.evidence["ocr_engineering"] = ocr_engineering_summary
+            identity.evidence["ocr_unit_declaration_spans"] = len(unit_spans)
 
         # Persist only evidence-bearing reconstructed groups.
         marker_addrs = {a.span.address for m in markers for a in m.anchors}
@@ -652,12 +670,144 @@ class IndexingController:
             counts["ocr_dimension_spans"] = len(ocr_span_rows)
             counts["ocr_dimension_annotations"] = ocr_annotation_matches
             counts.update(count_ocr_annotations(annotation_detection.annotations))
+            # CONSTRUCTION REVIEW-27: bounded advisory raster apparatus evidence.
+            # It only annotates OCR-only rows; it never changes status, native
+            # geometry, comparison eligibility or subject fields.
+            raster_candidates = tuple(getattr(ocr_outcome, "raster_apparatus", ()) or ())
+            if raster_candidates:
+                from .raster_dimensions import attach_raster_apparatus
+
+                attached, raster_summary = attach_raster_apparatus(
+                    annotation_detection.annotations, raster_candidates
+                )
+                annotation_detection = dataclass_replace(
+                    annotation_detection, annotations=tuple(attached)
+                )
+                counts["raster_apparatus_candidates"] = int(
+                    raster_summary.get("matched", 0)
+                )
+                counts["raster_apparatus_corroborated"] = int(
+                    raster_summary.get("corroborated", 0)
+                )
+                counts["raster_apparatus_withheld"] = int(
+                    raster_summary.get("withheld", 0)
+                )
+                counts["raster_apparatus_ambiguous"] = int(
+                    raster_summary.get("ambiguous", 0)
+                )
         elif ocr_outcome is not None and ocr_outcome.observations:
             counts["ocr_dimension_spans"] = 0
             counts["ocr_dimension_annotations"] = 0
         counts["dimension_annotations"] = store_dimension_annotations(
             self.db, run_id, page_uid, annotation_detection.annotations
         )
+        # ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17: a native grid-axis span and
+        # a native feature-line span are non-rectangular engineering subjects. Both
+        # classifiers are read-only and run over the settled annotation rows and
+        # the already-decoded native geometry; the resulting subject evidence is
+        # additive and never changes an annotation status, association or
+        # comparison. A classifier failure withholds the additive subject and is
+        # recorded; it never fails extraction/indexing or fabricates a subject.
+        subject_candidates: dict[str, dict[str, Any]] = {}
+        # One spatial index per page is shared by the feature-span and grid-axis
+        # subject passes. Building it twice was measurable and unnecessary.
+        page_index = None
+        if geometry:
+            try:
+                page_index = SpatialIndex(geometry)
+            except Exception:  # additive evidence must not break indexing
+                page_index = None
+        try:
+            subject_candidates.update(
+                subjects_from_feature_page(
+                    annotation_detection.annotations,
+                    geometry,
+                    page_uid,
+                    spatial_index=page_index,
+                )
+            )
+        except Exception:  # additive evidence must not break indexing
+            counts["measurement_subject_error"] = (
+                counts.get("measurement_subject_error", 0) + 1
+            )
+        try:
+            grid_classification = classify_page_grid_axes(
+                self.db,
+                run_id,
+                page_uid,
+                page_row=page,
+                geometry_items=geometry,
+                spatial_index=page_index,
+            )
+            # A named grid-axis pair is a stronger subject than a generic feature
+            # span; it takes precedence for the same annotation.
+            subject_candidates.update(
+                subjects_from_grid_page(grid_classification)
+            )
+        except Exception:  # additive evidence must not break indexing
+            counts["measurement_subject_error"] = (
+                counts.get("measurement_subject_error", 0) + 1
+            )
+        if subject_candidates:
+            enriched = attach_measurement_subjects(
+                annotation_detection.annotations, subject_candidates
+            )
+            admitted_by_class: dict[str, int] = {}
+            withheld_by_class: dict[str, int] = {}
+            for annotation in enriched:
+                subject = (
+                    annotation.evidence.get("geometric_subject")
+                    if isinstance(annotation.evidence, Mapping)
+                    else None
+                )
+                semantic = (
+                    subject.get("semantic_subject")
+                    if isinstance(subject, Mapping)
+                    else None
+                )
+                measurement = (
+                    subject.get("measurement_subject")
+                    if isinstance(subject, Mapping)
+                    else None
+                )
+                if isinstance(semantic, Mapping) and str(
+                    semantic.get("category") or ""
+                ) in {"grid_axis_span", "feature_span"}:
+                    klass = str(semantic.get("category") or "")
+                    admitted_by_class[klass] = admitted_by_class.get(klass, 0) + 1
+                elif (
+                    isinstance(measurement, Mapping)
+                    and str(measurement.get("admission") or "") != "admitted"
+                ):
+                    klass = str(measurement.get("subject_class") or "unknown")
+                    withheld_by_class[klass] = withheld_by_class.get(klass, 0) + 1
+                competing = (
+                    subject.get("competing_measurement_subjects")
+                    if isinstance(subject, Mapping)
+                    else None
+                )
+                for item in competing or []:
+                    if isinstance(item, Mapping):
+                        klass = str(item.get("subject_class") or "unknown")
+                        withheld_by_class[klass] = (
+                            withheld_by_class.get(klass, 0) + 1
+                        )
+            # The candidate is always persisted (admitted, withheld or
+            # competing); otherwise a competing subject would disappear.
+            counts["dimension_annotations"] = store_dimension_annotations(
+                self.db, run_id, page_uid, enriched
+            )
+            counts["measurement_subject_candidates"] = len(subject_candidates)
+            counts["measurement_subjects_admitted"] = sum(
+                admitted_by_class.values()
+            )
+            counts["measurement_subjects_withheld"] = sum(
+                withheld_by_class.values()
+            )
+            for klass, value in admitted_by_class.items():
+                counts[f"measurement_subjects_admitted_{klass}"] = value
+            for klass, value in withheld_by_class.items():
+                counts[f"measurement_subjects_withheld_{klass}"] = value
         counts["drawing_views"] = store_drawing_views(
             self.db, run_id, page_uid, annotation_detection.views
         )
@@ -997,3 +1147,4 @@ class IndexingController:
         )
         result["analysis_coverage"] = coverage.to_dict()
         return result
+

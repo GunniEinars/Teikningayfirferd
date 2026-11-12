@@ -394,7 +394,11 @@ def test_same_sheet_cross_view_exposes_both_validated_views_and_finding(tmp_path
 def test_cross_revision_comparison_has_no_view_relationship(tmp_path):
     db, run_id, _mapping = _run_revision(tmp_path)
     try:
-        comparisons = _comparisons(db, run_id)
+        comparisons = [
+            (row, payload)
+            for row, payload in _comparisons(db, run_id)
+            if payload.get("revision_pair")
+        ]
         assert comparisons
         for _row, payload in comparisons:
             assert payload["scope"] == CROSS_REVISION_SCOPE
@@ -410,7 +414,13 @@ def test_cross_revision_comparison_has_no_view_relationship(tmp_path):
             assert "target_view_key" not in relationship
 
         contract = _contract(db, run_id)
-        for item in contract["comparisons"]["items"]:
+        revision_items = [
+            item
+            for item in contract["comparisons"]["items"]
+            if item.get("revision_pair")
+        ]
+        assert revision_items
+        for item in revision_items:
             assert item["scope"] == CROSS_REVISION_SCOPE
             assert item["view_relationship_established"] is False
             assert item["revision_pair"]
@@ -578,9 +588,9 @@ def test_accepted_review_survives_relationship_truth_projection(tmp_path):
 
 
 def test_q7_versions_record_the_semantic_change():
-    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.15.0"
+    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.22.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
-    assert CONTRACT_VERSION == "1.38.0"
+    assert CONTRACT_VERSION == "1.60.0"
 
 
 def test_comparison_identity_is_not_changed_by_observation_or_relationship_keys(
@@ -606,3 +616,8 @@ def test_comparison_identity_is_not_changed_by_observation_or_relationship_keys(
     finally:
         db.close()
     assert first_keys == second_keys
+
+
+
+
+

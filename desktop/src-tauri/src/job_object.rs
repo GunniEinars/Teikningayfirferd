@@ -53,6 +53,11 @@ mod platform {
     /// when the last handle to the job is closed (which the kernel does when the
     /// owning process terminates).
     const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+    /// `JOB_OBJECT_LIMIT_BREAKAWAY_OK`: a child may leave the job when created
+    /// with `CREATE_BREAKAWAY_FROM_JOB`.
+    const JOB_OBJECT_LIMIT_BREAKAWAY_OK: u32 = 0x0000_0800;
+    /// `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK`: children silently leave the job.
+    const JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK: u32 = 0x0000_1000;
 
     /// `JOBOBJECTINFOCLASS::JobObjectExtendedLimitInformation`.
     const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: u32 = 9;
@@ -94,7 +99,7 @@ mod platform {
     extern "system" {
         fn CreateJobObjectW(
             lp_job_attributes: *mut c_void,
-            lp_name: *const u16,
+            lp_job_name: *const u16,
         ) -> *mut c_void;
         fn SetInformationJobObject(
             h_job: *mut c_void,
@@ -102,13 +107,20 @@ mod platform {
             lp_job_object_information: *const c_void,
             cb_job_object_information_length: u32,
         ) -> i32;
+        fn QueryInformationJobObject(
+            h_job: *mut c_void,
+            job_object_information_class: u32,
+            lp_job_object_information: *mut c_void,
+            cb_job_object_information_length: u32,
+            lp_return_length: *mut u32,
+        ) -> i32;
         fn AssignProcessToJobObject(h_job: *mut c_void, h_process: *mut c_void) -> i32;
-        #[cfg(test)]
         fn IsProcessInJob(
             process_handle: *mut c_void,
             job_handle: *mut c_void,
             result: *mut i32,
         ) -> i32;
+        fn GetCurrentProcess() -> *mut c_void;
         fn CloseHandle(h_object: *mut c_void) -> i32;
     }
 
@@ -166,6 +178,64 @@ mod platform {
             Ok(())
         }
 
+        /// Describe the job this desktop process is itself running inside, if any.
+        ///
+        /// Nested job assignment is allowed on Windows 8+, but not when any job
+        /// in the parent chain carries UI restrictions. A development IDE or
+        /// terminal often launches its children inside such a job, which is why
+        /// a live assignment can fail in development even though the packaged
+        /// application (started from Explorer, outside any job) succeeds. This
+        /// diagnostic makes that distinction explicit instead of hiding it.
+        pub fn parent_job_description() -> String {
+            unsafe {
+                let mut in_job: i32 = 0;
+                let ok = IsProcessInJob(GetCurrentProcess(), std::ptr::null_mut(), &mut in_job);
+                if ok == 0 {
+                    return format!(
+                        "parent job state unknown (IsProcessInJob error {})",
+                        io::Error::last_os_error()
+                    );
+                }
+                if in_job == 0 {
+                    return "parent process is not in any job".to_string();
+                }
+                // `NULL` queries the job associated with the calling process.
+                let mut info: JobObjectExtendedLimitInformation = std::mem::zeroed();
+                let q = QueryInformationJobObject(
+                    std::ptr::null_mut(),
+                    JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                    &mut info as *mut _ as *mut c_void,
+                    std::mem::size_of::<JobObjectExtendedLimitInformation>() as u32,
+                    std::ptr::null_mut(),
+                );
+                if q == 0 {
+                    return format!(
+                        "parent process is in a job (limits unavailable: {})",
+                        io::Error::last_os_error()
+                    );
+                }
+                let flags = info.basic_limit_information.limit_flags;
+                let mut notable = Vec::new();
+                if flags & JOB_OBJECT_LIMIT_BREAKAWAY_OK != 0 {
+                    notable.push("breakaway_ok");
+                }
+                if flags & JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK != 0 {
+                    notable.push("silent_breakaway");
+                }
+                if flags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE != 0 {
+                    notable.push("kill_on_job_close");
+                }
+                format!(
+                    "parent process is in an enclosing job (limit_flags=0x{flags:08x}{})",
+                    if notable.is_empty() {
+                        String::new()
+                    } else {
+                        format!(": {}", notable.join(","))
+                    }
+                )
+            }
+        }
+
         /// True when `child` is a member of this job (test/diagnostic helper).
         #[cfg(test)]
         pub fn contains(&self, child: &Child) -> io::Result<bool> {
@@ -190,6 +260,11 @@ mod platform {
                 let _ = CloseHandle(self.handle as *mut c_void);
             }
         }
+    }
+
+    /// Module-level diagnostic: describe the job this process runs inside.
+    pub fn parent_job_description() -> String {
+        JobObject::parent_job_description()
     }
 
     /// The process-wide crash-cleanup job, created once on first use.
@@ -238,10 +313,18 @@ mod platform {
             ))
         }
 
+        pub fn parent_job_description() -> String {
+            "job objects are unavailable on this platform".to_string()
+        }
+
         #[cfg(test)]
         pub fn contains(&self, _child: &Child) -> io::Result<bool> {
             Ok(false)
         }
+    }
+
+    pub fn parent_job_description() -> String {
+        "job objects are unavailable on this platform".to_string()
     }
 
     pub fn global() -> Option<&'static JobObject> {
@@ -252,21 +335,61 @@ mod platform {
 #[cfg(test)]
 pub use platform::JobObject;
 
+/// The outcome of trying to track a freshly spawned bridge child.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum JobAssignment {
+    /// The live child is now a member of the crash-cleanup job.
+    Assigned,
+    /// The crash-cleanup job could not be created at all.
+    NoJob,
+    /// The child had already exited, so there was nothing to contain. Assigning
+    /// a terminated process fails with `ERROR_ACCESS_DENIED` (5) and must not be
+    /// reported as a live containment failure.
+    ChildAlreadyExited,
+    /// A live child could not be assigned; the message carries the reason and
+    /// the enclosing-job diagnostic.
+    Failed(String),
+}
+
 /// Assign a freshly spawned bridge child to the process-wide crash-cleanup job.
 ///
 /// Best-effort: a failure is reported to stderr but never aborts the analysis,
 /// because the child is already running and a functioning analysis is preferable
 /// to a hard failure on an environment where job assignment is restricted.
-pub fn assign_child(child: &Child) {
+///
+/// The diagnostic distinguishes three cases that were previously collapsed into
+/// one warning:
+///
+/// * the child already exited (nothing can survive);
+/// * the desktop process is itself inside an enclosing job (development IDE or
+///   terminal) that prevents or restricts nested assignment;
+/// * a genuine live assignment failure.
+pub fn assign_child(child: &mut Child) -> JobAssignment {
     let Some(job) = platform::global() else {
-        return;
+        return JobAssignment::NoJob;
     };
-    if let Err(err) = job.assign(child) {
-        eprintln!(
-            "[bim] could not assign bridge child {} to the crash-cleanup job \
-             object: {err}",
-            child.id()
-        );
+    match job.assign(child) {
+        Ok(()) => JobAssignment::Assigned,
+        Err(err) => match child.try_wait() {
+            Ok(Some(status)) => {
+                eprintln!(
+                    "[bim] bridge child {} had already exited before crash-cleanup \
+                     assignment ({status}); nothing to track",
+                    child.id()
+                );
+                JobAssignment::ChildAlreadyExited
+            }
+            _ => {
+                eprintln!(
+                    "[bim] could not assign bridge child {} to the crash-cleanup job \
+                     object: {err} (win32 code {:?}); {}",
+                    child.id(),
+                    err.raw_os_error(),
+                    platform::parent_job_description()
+                );
+                JobAssignment::Failed(err.to_string())
+            }
+        },
     }
 }
 
@@ -378,6 +501,30 @@ mod tests {
         let _ = child.wait();
     }
     #[test]
+    fn an_already_exited_child_is_not_reported_as_a_live_containment_failure() {
+        // Assigning a process that has already terminated fails with Win32
+        // ERROR_ACCESS_DENIED (5). That is not a containment failure: a dead
+        // child cannot keep running, hold the database open or issue provider
+        // requests. The previous diagnostic reported it as if a live bridge
+        // child had escaped the crash-cleanup job.
+        let mut child = Command::new("cmd")
+            .args(["/C", "exit", "0"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .expect("short-lived child spawned");
+        let status = child.wait().expect("child reaped");
+        assert!(status.success());
+        assert_eq!(
+            assign_child(&mut child),
+            JobAssignment::ChildAlreadyExited,
+            "an exited child must not be reported as a live assignment failure"
+        );
+    }
+
+    #[test]
     fn killing_job_on_handle_close_terminates_assigned_child() {
         // Creating and dropping the job stands in for the parent process
         // terminating: the kernel closes the handle and KILL_ON_JOB_CLOSE fires.
@@ -418,8 +565,8 @@ mod tests {
         let Ok(pidfile) = std::env::var("BIM_JOB_HELPER_PIDFILE") else {
             return;
         };
-        let child = sleeper_command().spawn().expect("sleeper spawned");
-        assign_child(&child);
+        let mut child = sleeper_command().spawn().expect("sleeper spawned");
+        assert_eq!(assign_child(&mut child), JobAssignment::Assigned);
         std::fs::write(&pidfile, child.id().to_string()).expect("pid file written");
         // Stay alive until the parent test force-kills this process.
         loop {

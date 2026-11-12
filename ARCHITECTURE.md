@@ -1,25 +1,25 @@
 # ARCHITECTURE
 
-This document describes the actual architecture of TeikningayfirferÃ° as
+This document describes the actual architecture of Teikningayfirferð as
 implemented. Names and paths refer to real modules; if they diverge, fix the
 document.
 
 ## 1. Top-level shape
 
 ```
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ Tauri 2 desktop shell (Rust, x86_64-pc-windows-gnu)            â”‚
-â”‚  src-tauri/src/{lib,commands,bridge,jobs,registry,paths,...}.rsâ”‚
-â”‚  TypeScript UI (desktop/src)  â”€â”€  IPC commands                 â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–²â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                â”‚ stdio JSON protocol (bim_bridge)
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ Frozen Python engine  (bim_bridge.exe, PyInstaller)            â”‚
-â”‚  bim_engine: discovery â†’ extraction â†’ indexing â†’ reconcile â†’   â”‚
-â”‚  rules/detection â†’ visual planning â†’ visual execution â†’        â”‚
-â”‚  verification â†’ findings â†’ reporting                           â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–²â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                â”‚ SQLite (WAL), one file per project data root
+┌───────────────────────────────────────────────────────────────┐
+│ Tauri 2 desktop shell (Rust, x86_64-pc-windows-gnu)            │
+│  src-tauri/src/{lib,commands,bridge,jobs,registry,paths,...}.rs│
+│  TypeScript UI (desktop/src)  ──  IPC commands                 │
+└───────────────▲───────────────────────────────────────────────┘
+                │ stdio JSON protocol (bim_bridge)
+┌───────────────┴───────────────────────────────────────────────┐
+│ Frozen Python engine  (bim_bridge.exe, PyInstaller)            │
+│  bim_engine: discovery → extraction → indexing → reconcile →   │
+│  rules/detection → visual planning → visual execution →        │
+│  verification → findings → reporting                           │
+└───────────────▲───────────────────────────────────────────────┘
+                │ SQLite (WAL), one file per project data root
         %LOCALAPPDATA%\Teikningayfirferd\engine\<project>\bim_review.sqlite3
 ```
 
@@ -158,6 +158,534 @@ projection.
 OCR remains build-gated: the frozen installed shell refuses it without the
 explicit qualification marker. The source `--offline-full-review` path is a
 development/qualification profile, not an installed-release activation.
+
+### 2a-4b. Hard-bounded OCR inference worker (CONSTRUCTION REVIEW-29, 2026-11-10; containment corrected by CR29-R3, 2026-11-11)
+
+The page/region budgets in `ocr_integration` are checked between inference calls.
+A single native ONNX inference cannot be interrupted from Python, so CR29 moves
+the production OCR engine (`OcrEngine`, RapidOCR/ONNX Runtime) into one
+persistent child process owned by `bim_engine/ocr_worker.py`
+(`OCR_INFERENCE_WORKER_VERSION` 1.1.0, `OCR_INTEGRATION_VERSION` 1.5.0).
+
+CR29-R3 corrects the original containment claim. The venv/Store `python.exe` is
+a redirector: assigning only the launcher left the real interpreter outside the
+Windows Job. The worker now launches `sys.base_prefix\python.exe` directly (with
+CPython's `__PYVENV_LAUNCHER__` venv contract in a venv), so the Popen process is
+the actual interpreter. The child is created with `CREATE_SUSPENDED`, assigned to
+the owned Job **before it can run or spawn**, and only then resumed. Job
+creation, assignment, membership or resume failure is fail-closed: inference is
+not started and the public `backend_unavailable` contract is returned.
+
+- The parent sends a small request line and a staged rendered image; the child
+  returns one validated `OcrResult`. The parent checks the interpreter's PID,
+  Windows creation FILETIME, actual image path, protocol version, manifest/model
+  identity and the result's region/page/source/render identity before accepting
+  anything. A PID alone is never terminate authority.
+- `Config.ocr_inference_timeout_s` (default 90 s) is a hard per-inference wall
+  clock. On expiry the parent terminates the owned Windows Job object containing
+  the actual interpreter (`TerminateJobObject`, plus `KILL_ON_JOB_CLOSE`), reaps
+  the tree, and raises `OcrErrorCode.INFERENCE_TIMEOUT`. A verified
+  creation-time process handle is only a final fallback. A terminated inference
+  is **never** accepted as completed or empty; the region is `failed` and the
+  page is forced `partially_analyzed`.
+- Runtime facts are reported separately: `launcher_in_job`,
+  `interpreter_in_job`, `interpreter_pid`, `termination_authority` and the
+  actual termination outcome. `job_object` is true only when the actual
+  interpreter was verified inside the Job.
+- The next region may start a fresh child, so one bad region does not block the
+  rest of the page. Every start **attempt** (spawn failure, containment failure,
+  startup timeout, protocol/identity refusal) consumes the page/run budget;
+  `ocr_inference_max_timeouts_per_page` (2) and
+  `ocr_inference_max_timeouts_per_run` (4), plus a run-level worker-start cap,
+  bound restart loops. After a cap, remaining regions fail explicitly with
+  `backend_unavailable` rather than retrying without limit. A timeout stops all
+  further rotation/deskew attempts for the region; a retained earlier read is
+  distinguished from a withheld region.
+- The child has no database handle, no provider credential and no network
+  transport. Its environment is a strict allowlist rather than a scrub: only
+  OS/Python runtime values (and the explicit venv launcher variable) are
+  inherited, so dynamically configured credentials such as
+  `MY_PROVIDER_CREDENTIAL`, `GOOGLE_APPLICATION_CREDENTIALS`,
+  `MY_PROVIDER_AUTH` or `AWS_ACCESS_KEY_ID`, V2/visual consent flags and
+  app/data-root values cannot reach it. The child additionally watches the
+  parent process; the Job is the primary lifetime and termination authority.
+- A frozen PyInstaller build re-enters `bim_bridge.py --ocr-inference-worker`
+  from the same executable; the existing spec's `collect_submodules("bim_engine")`
+  includes the worker, and the approved OCR models are the already-bundled
+  verified payload. No second interpreter or model copy is added. The frozen path
+  uses the same suspended Job assignment. CR34-R1 (2026-11-11) verified the
+  frozen path: the frozen parent created its own Job, the
+  `bim_bridge.exe --ocr-inference-worker` process (and its conhost) were inside
+  that Job and the parent was not, and the worker was terminated on the 90 s
+  deadline, on `KILL_ON_JOB_CLOSE` and on parent death with no orphan. See
+  `CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
+- A native-only page never starts the child: the wrapper is created lazily and
+  the worker only on the first `recognize` call. Warm-cache hits also bypass it.
+- Measured on the controlled clean raster page: 14.5 s isolated vs 12.9 s direct
+  (12.3 % overhead; 1.53 s child startup; earlier 8.3 % run noted), peak combined
+  working set ~687 MiB.
+  The page budget remains the outer bound; the maximum overrun is now one
+  bounded inference, not an unbounded native call.
+- `REPORT_VERSION` 1.5.33 carries the exact inference-timeout limitation into
+  the final limitations section of both PDF kinds. The concise coverage section
+  alone truncated the list, so a timeout page could be partial in Results but
+  omit the boundary reason from the report.
+- Limitation: a naturally occurring ONNX hang was not reproduced. The CR29-R3
+  failure injection holds the Python GIL inside a native `Sleep`, so the child's
+  Python watcher cannot run; the parent still terminates the actual interpreter
+  through the Job. Rendering and PyMuPDF native calls are not isolated by this
+  change.
+
+No schema, `INDEX_RULE_VERSION`, comparator, provider, OCR model, scheduler,
+installer or installed-data change is involved. The inference child is not a
+second scheduling pipeline: it is a single-process execution boundary for one
+existing engine call.
+
+### 2a-5. Advisory OCR drawing-body documentary evidence (CONSTRUCTION REVIEW-5, 2026-11-09)
+
+`bim_engine/ocr_documentary_evidence.py` is a **read-only projection**, not an
+OCR pass and not an evidence store. It reads OCR observations from the current
+coverage-pass generation only (`OcrStore.get_observations` scoped by page and
+generation), selects documentary body roles (`body`, `notes`, `references`,
+`callouts`, `unknown`), and applies the CR4 conservative sheet-code shapes plus
+a cue (strict, or a bounded one-edit OCR-tolerant Icelandic stem). Candidates at
+confidence ≥ 0.80 are classified against the run's independently persisted
+printed identities. Every candidate is advisory
+(`authority=ocr_advisory_documentary_candidate`, `admission=not_admitted`) and
+creates no reference, relationship, identity, finding, comparison or
+missing-drawing claim.
+
+The projection is consumed additively by `analysis_coverage` (counts and
+limitations), the review contract (`ocr_documentary_evidence`), both PDFs,
+Results and the deterministic assistant. It does not change coverage status,
+the native reference/reconcile/R-D1 path, identity authority, view references,
+the comparator or the schema. `CONTRACT_VERSION` 1.43.0, `COVERAGE_VERSION`
+1.12.0, `REPORT_VERSION` 1.5.17, `ASSISTANT_VERSION` 1.3.5; `INDEX_RULE_VERSION`
+2.9.12, `RULE_SET_VERSION` 3.4.0 and schema v18 are unchanged.
+
+Raster engineering geometry was a **DEFER** decision in CR5: the packaged OpenCV
+Hough probe produced many raw segments on a real sheet (929) with no independent
+scale/termination authority. CR26 confirmed no raster engineering subject and
+CR27 (below) replaces the Hough approach with a bounded tick-segmentation
+advisory class. OCR body evidence remains documentary only.
+
+### 2a-5b. Narrow raster-qualified R-J1 evidence (CONSTRUCTION REVIEW-28, 2026-11-10)
+
+CONSTRUCTION REVIEW-28 connects the CR27 advisory apparatus to the existing R-J1
+rule through one **read-side** authority, not a new comparator or evidence store.
+
+- `raster_dimensions.qualify_raster_reading()` (`RASTER_QUALIFIED_READING_VERSION`
+  1.0.0) re-checks the persisted apparatus: corroborated status, real line and
+  both terminations, one agreeing declared scale, explicit/resolved view scale,
+  established mm unit, positive value, no competing segment, and
+  `value_independence=printed_value_not_used_to_select_segment`.
+- `dimension_chain` (`DIMENSION_CHAIN_VERSION` 1.1.0) loads raster-qualified
+  readings as `evidence_authority=raster_qualified`; the grouping key includes
+  the authority, so native and raster readings never form one chain.
+- `candidate_pages()` selects pages whose only chain evidence is a raster chain,
+  so the adaptive plan and the rule both reach them.
+- The persisted annotation is never mutated: it remains `status=observed`,
+  `comparison_eligible=0`, and no subject/comparison is written by the raster
+  pass. A discrepancy is an advisory `inquiry` with explicit raster provenance
+  (render hash, clip, DPI, ticks, scale checks, seed bbox), never a confirmed
+  defect.
+- `ocr_engineering_evidence.unit_declaration_spans()` (evidence version 1.3.0)
+  adds a printed OCR mm declaration to the view/unit detection spans; it carries
+  no length and cannot create an annotation.
+
+`INDEX_RULE_VERSION` 2.9.19 re-queues existing indexed runs for the OCR unit
+context; `RULE_SET_VERSION` 3.12.0 reflects the new reading authority.
+`COVERAGE_VERSION` 1.23.0 and `CONTRACT_VERSION` 1.58.0 expose
+`raster_qualified_chains/segments`. Schema v18 and the comparator are unchanged.
+See `CONSTRUCTION_REVIEW_28_RASTER_VERTICAL_SLICE.md`.
+
+### 2a-5a. Advisory raster dimension apparatus (CONSTRUCTION REVIEW-27, 2026-11-10)
+
+`bim_engine/raster_dimensions.py` (`RASTER_APPARATUS_VERSION` 1.0.0, method
+`segment_ticks_v1`) is a bounded advisory evidence pass inside an OCR-required
+page. It takes admitted numeric OCR text, renders a band around that text from
+the already-verified source snapshot, detects the dimension line and segments it
+at real perpendicular tick/extension crossings, and associates the text bbox to
+one segment by projection. The printed value never selects the line or segment.
+
+`PageOcrOutcome.raster_apparatus` carries the candidates to `indexing`, where
+`attach_raster_apparatus` writes `evidence_json["raster_apparatus"]` on OCR-only
+`observed` annotations that have no native geometry. A candidate is
+`corroborated_advisory` only when exactly one declared scale is within the
+existing 2% tolerance; otherwise it is `withheld` (no scale, value mismatch,
+competing segments) or `ambiguous`. The pass never sets `dimension_line`,
+`boundaries` or `span_pt`, never changes `status`, `comparison_eligible` or
+subject fields, and creates no subject, comparison, finding or request. It is
+disabled for native-only runs and for rotated pages.
+
+The additive coverage counters are
+`annotations_raster_apparatus_corroborated/withheld/ambiguous`
+(`COVERAGE_VERSION` 1.22.0, `CONTRACT_VERSION` 1.57.0). `INDEX_RULE_VERSION`
+2.9.18 and schema v18 are unchanged: a new analysis is required to record the
+new evidence, and existing indexes are not silently reinterpreted. See
+`CONSTRUCTION_REVIEW_27_RASTER_ORACLE_AND_SOURCE_QUALITY.md`.
+
+### 2a-6. OCR documentary qualification and scalable acquisition (CONSTRUCTION REVIEW-6, 2026-11-09)
+
+CR6 has two bounded parts and no new engine, provider, OCR model, planner,
+scheduler, comparator, evidence store, schema or migration.
+
+**Scalable acquisition.** `ocr_integration.py` (`OCR_INTEGRATION_VERSION` 1.4.0)
+elides duplicate quarter-turn inference without skipping a region or candidate:
+
+- a raster body tile tries the page-oriented pair first and a strong first-stage
+  read stops the search (the recogniser's line classifier already reads
+  quarter-turn text);
+- identity consensus is required only where the region has more than one plausible
+  orientation; a native title-block region uses its supported native direction;
+- a scanned title-block prior still gets the full page-oriented pair, but once a
+  first identity region has established the page orientation a later prior is
+  limited to that pair; the other-axis fallback is retained while orientation is
+  unsettled;
+- a sparse/line-work tile's cheap upright pass is followed by every remaining
+  quarter turn (only the duplicate upright pass is removed; removing the other
+  axis was rejected after a real Stage 3 coverage regression);
+- the page time budget, partial coverage, resume and retry behaviour are
+  unchanged.
+
+Measured on the 20-page mixed collection: cold index 696.51 s → 518.43 s
+(−25.6%; 29.2% against CR5's published 732.75 s), 291 → 201 inferences, warm
+re-index 3.77 s with zero inference. Title-block lines (918), printed identities
+(19), native references (15) and both OCR documentary candidates are preserved.
+
+**Qualification and action.** `ocr_documentary_qualification.py`
+(`OCR_DOCUMENTARY_QUALIFICATION_VERSION` 1.0.0) consumes the CR5 advisory
+projection. A normalized code becomes a qualified documentary reference only
+when explicit observations at confidence ≥ 0.90 on at least two distinct source
+pages agree on exactly one imported target whose printed identity authority is
+native or OCR-supported; the target is not a source page. A filename-only target
+and a not-present code are refused (a missing target is never turned into a
+confirmed missing drawing). The authority ladder is unchanged: qualified
+reference (`qualified_for_reviewer_confirmation`) is not a reference row, graph
+relationship, view relationship, engineering subject, comparison or defect, and
+an OCR-supported target is never labelled native.
+
+The new deterministic rule `R-D2`
+(`OcrDocumentaryReferenceConfirmation`, rule set 3.5.0) emits one advisory
+`inquiry` per qualified reference through the existing findings lifecycle. Its
+evidence carries exact source page/bbox/confidence for every observation and the
+candidate target. The review contract (`CONTRACT_VERSION` 1.44.0) exposes
+`ocr_documentary_qualification` and labels OCR evidence locations `approximate`
+with `evidence_origin="ocr"`; coverage (`COVERAGE_VERSION` 1.13.0), Results, both
+PDFs (`REPORT_VERSION` 1.5.18) and the assistant (`ASSISTANT_VERSION` 1.3.6)
+show the qualification. The adaptive plan selects `R-D2` only on pages with
+completed OCR body/documentary text and otherwise records `not_applicable`.
+`INDEX_RULE_VERSION` 2.9.12 and schema v18 are unchanged.
+
+### 2a-7. Consecutive dimension-chain arithmetic integrity (CONSTRUCTION REVIEW-7, 2026-11-09)
+
+CR7 adds one non-grid deterministic rule, `R-J1`
+(`bim_engine/dimension_chain.py`, `DIMENSION_CHAIN_VERSION` 1.0.0). It reuses
+the persisted `dimension_annotations` evidence (`supported` native
+`linear_dimension` rows) and the existing rule/finding lifecycle. It does not
+parse a PDF, call a model, write index rows or create a comparison pipeline.
+
+```
+supported native linear dimensions
+  -> group by page, grounded view, displayed orientation and explicit scale
+  -> cluster by dimension-line coordinate (0.5 pt)
+  -> require consecutive segments to share a termination (0.15 pt) with no gap/overlap
+  -> find exactly one distinct overall value on a parallel line whose endpoints
+     match the chain union (0.25 pt)
+  -> refuse a second distinct partition or a second overall value
+  -> THEN sum the printed segments and compare with the printed overall
+       exact -> consistent_exact
+       inside integer-mm rounding allowance -> consistent_within_rounding
+       beyond allowance -> one advisory inquiry (R-J1)
+```
+
+**Scale convention (CONSTRUCTION REVIEW-15).** `bim_engine/scale_convention.py`
+is the single shared scale recogniser. It converts the metric ratio `1:N` and the
+imperial architectural label `N/D" = F'-0"` (for example `1/8" = 1'-0"` → 96,
+`1/4" = 1'-0"` → 48, `1" = 30'-0"` → 360) to the same unitless denominator. The
+existing measurement code then computes model length as
+`span_pt * 25.4 / 72 * denominator` unchanged. It is consumed by
+`drawing_views._scale_tokens`, `dimension_annotations` scale reads,
+`tagged_dimensions`, `cross_view_comparison`, `duplicate_submission` and
+`printed_callouts`. The metric path is unchanged; a complete scale label is
+required (a ratio embedded in a note is not a standalone label); non-agreeing
+spans stay ambiguous/observed.
+`INDEX_RULE_VERSION` 2.9.13 re-queues existing indexes for the rebuilt scale
+evidence.
+
+**Scale cue prefix (CONSTRUCTION REVIEW-21).** A real producer commonly prints
+the cue and the value as one run: `SCALE: 1/4" =1'-0"`, `MÁLSTIKA: 1:50`,
+`MÆLIKVARÐI@A1: 1:50`. The shared parser now accepts one explicit leading cue
+(English/Icelandic, with ASCII variants and an optional `@A1` qualifier) before
+a **complete** metric/imperial label, and the common hyphenated mixed inch
+`1-1/2"`. A ratio embedded in prose (`see scale 1:50 for details`,
+`SCALE NOTE 1:50`) is still refused. `SCALE_CONVENTION_VERSION` 1.1.0,
+`VIEW_DETECTION_VERSION` 1.6.0, `DIMENSION_ANNOTATION_VERSION` 2.21.0 and
+`INDEX_RULE_VERSION` 2.9.18; no comparison, subject, finding, schema or policy
+rule changed.
+
+**Unified engineering quantity model (CONSTRUCTION REVIEW-16).**
+`bim_engine/engineering_quantity.py` (`ENGINEERING_QUANTITY_VERSION` 1.0.0) is
+the single shared parser for a printed measurement. It is metric-first — bare
+millimetres, `2400 mm`, `240 cm`, `2,40 m` (Icelandic decimal comma), `2.40 m`
+and space-grouped thousands — and also parses imperial architectural
+feet-and-inches exactly (`5'-6"`, `3 1/2"`, `2'-10 1/2"`, `20' - 2 3/8"`,
+`0'-8"`). Every accepted linear quantity is normalised to an exact millimetre
+value (`Fraction`; 1 in = 25.4 mm, 1 ft = 304.8 mm) while the original printed
+text, original unit, parsed number, precision and unit authority are preserved
+in `evidence_json.quantity`. Non-length quantities (nominal pipe designation
+`DN100`, diameter `Ø110`, slope `8"/12"`, scale ratio, angle, area, component
+designation `2x6`, elevation datum, drawing identifier) are refused with an
+explicit kind, never laundered into a length.
+
+`dimension_annotations` (`DIMENSION_ANNOTATION_VERSION` 2.17.0) now calls this
+parser at the candidate gate instead of the historical `^\d{2,5}$` bare-integer
+test, and `_candidate_lines` normalises through it too. Bare 2-5 digit integers
+parse byte-identically to before (same value, same inferred-mm/unresolved unit
+status). Metric values carrying their own unit and imperial feet-and-inches
+values are admitted and then validated by the unchanged
+`span_pt * 25.4 / 72 * denominator` millimetre check. This correction is a
+prerequisite: it produces qualified linear dimensions (stage C/D), not a new
+comparison rule, and it never uses the printed value to establish a subject.
+`INDEX_RULE_VERSION` 2.9.14 re-queues existing indexes for the rebuilt
+annotation evidence.
+
+The chain identity is value-independent: no printed value is used to establish
+the relationship. A different overall value therefore reaches the arithmetic
+check instead of being discarded by an equality admission rule.
+
+The rounding allowance is `max(p, 0.5·(n+1)·p)`, where `p` is 1 mm for integer
+printed text and 0.1 mm for one decimal. Refusals are explicit
+(`no_parallel_overall_dimension`, `competing_chain_candidates`,
+`same_extent_conflicting_values`, `ambiguous_overall_value`,
+`overlapping_or_zero_length_segment`); OCR-origin, non-mm, unresolved-view and
+non-explicit-scale readings are excluded. A 3 mm geometric endpoint mismatch at
+1:10 is a refusal, not an arithmetic disagreement.
+
+The adaptive plan selects R-J1 only on pages with at least two supported
+dimensions on one line; the rule re-qualifies every chain. Coverage
+(`COVERAGE_VERSION` 1.14.0) exposes `dimension_chain_coverage`; the contract
+(`CONTRACT_VERSION` 1.45.0), both PDFs (`REPORT_VERSION` 1.5.19) and the
+assistant (`ASSISTANT_VERSION` 1.3.7) report the completed checks, refusals and
+the advisory authority. `RULE_SET_VERSION` is 3.6.0. `INDEX_RULE_VERSION`
+2.9.12 and schema v18 are unchanged.
+
+Fresh real runs: 114 qualified chains/25 sheets/85 views on the 116-sheet
+structural collection (113 exact, 1 within rounding, 0 disagreements) and 20
+chains/6 sheets/four scales on the 17184 archive folder (20 exact, 0
+disagreements). No real arithmetic disagreement was found; a production-path
+synthetic 800 vs 810 chain proves the discrepancy path. The native
+Tauri/WebView2 Results screen was not exercised for the new rows. See
+`CONSTRUCTION_REVIEW_7_*.md`.
+
+### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
+
+CR8 adds the first non-grid, non-documentary construction-element capability and
+one cross-drawing, type-level check: `R-J2`
+(`bim_engine/foundation_pads.py`, `FOUNDATION_PAD_VERSION` 1.0.0). It reuses
+persisted native text, view, dimension-association, project and geometry
+evidence and the existing rule/finding lifecycle; it adds no parser, model,
+schema, comparator, scheduler or evidence store.
+
+```
+persisted drawing views + native title-block project number
+  -> dedicated "Undirstaða Ux" / "Foundation Fx" plan view at one explicit scale
+  -> one closed solid native footprint, pad-like (300–15 000 mm, aspect 0.4–2.5)
+  -> corroborated by a supported native mm dimension on at least one axis
+     (both axes if several pad-like candidates exist)
+  -> type identity = (native project number, printed type mark)
+     type extents = closed footprint measured at the view scale
+
+single-scale page-scope foundation plan
+  -> standalone printed Ux mark
+  -> exactly one adjacent (<= 45 pt, outside) pad-like closed solid footprint
+  -> nearest candidate >= 1.6x closer than the next; no competing mark
+  -> occurrence extents = closed footprint measured at the page scale
+
+compare rotation-invariantly with 1 % / 15 mm tolerance
+  -> equal -> completed check, no finding
+  -> different -> one advisory foundation_type_consistency inquiry
+```
+
+The type mark and geometry select the pair; printed values are never used to
+find or pair it. The claim is `scope=type_level`; the payload explicitly records
+`physical_instance_identity=false` and
+`printed_value_used_for_identity=false`, and the authority is
+`advisory_type_level_foundation_drawing_coordination`. Competing footprints,
+competing marks, a mark inside the footprint, non-pad strip/area types, missing
+or mismatched project authority, ambiguous type definitions and rotated sheets
+all fail closed.
+
+Coverage `COVERAGE_VERSION` 1.15.0 exposes `foundation_pad_coverage`; the
+contract `1.46.0`, both PDFs `1.5.20`, Results and the assistant `1.3.8`
+report the completed checks, consistent/inconsistent counts, refusals and the
+advisory authority. `RULE_SET_VERSION` 3.7.0; `INDEX_RULE_VERSION` 2.9.12 and
+schema v18 are unchanged.
+
+Real 116-sheet run: 6 type definitions (U2, U3, U6, U7, U8, U9), 34 plan
+occurrences on 12 pages, 34 completed comparisons, 34 consistent, 0 different,
+0 findings; U1/U4/U5/U10 and ambiguous/competing cases refuse. R-J2 direct cost
+1.76 s and full 116-page detection 4.70 s. The 44-sheet archive and the
+plumbing/electrical and structural/plumbing corpus cases have no foundation type
+evidence and are explicitly not applicable. Breadth is PARTIAL; rotated sheets
+are refused and the native Results screen was not exercised. See
+`CONSTRUCTION_REVIEW_8_*.md`.
+
+### 2a-9. Distinct issues, occurrence evidence and source roles (CONSTRUCTION REVIEW-9, 2026-11-09)
+
+CR9 adds a **read-only presentation projection**, not a new rule or store:
+`bim_engine/bulk_review.py` (`FINDING_ISSUE_GROUPING_VERSION` 1.0.0,
+`SOURCE_DOCUMENT_ROLE_VERSION` 1.0.0). It turns the persisted findings into two
+clearly separated products:
+
+```
+finding occurrence
+  = one findings row + its finding_drawings/finding_evidence + review state
+
+distinct issue
+  = stable_hash(version, rule_id, category, project_or_source_scope,
+                structured_subject)
+  R-E2: identifier + sorted exact target page set
+  R-E1: identifier + sorted page set
+  R-J2: project number + foundation type mark
+  other: stored deterministic group_key + source/target identifiers
+  no structured subject: singleton
+```
+
+Message text is never an identity. Different rules, categories, projects,
+target sets or revisions never merge. A single finding whose linked pages span
+projects is a **mixed-scope singleton** and is never merged with a pure-project
+group. The fixed 1,020 R-E2 rows in the real archive are 11 groups; R-E1 is 12
+groups; the archive is 25 issues / 1,034 occurrences.
+
+`build_document_roles` classifies every source file as individual drawing,
+compiled/repeated candidate, multi-page document, unidentified or uncertain from
+persisted page/identity overlap. It never excludes a file; the 47-page combined
+report is a candidate because all 12 of its identities also occur in individual
+PDFs.
+
+`build_review_contract` carries `finding_issue_groups`, `issue_grouping`,
+`counts.distinct_issue_groups`/`finding_occurrences`, per-finding `issue_key` and
+`inventory.document_roles`; `CONTRACT_VERSION` **1.47.0**. `counts.total` remains
+the raw finding count. Results renders issue cards with lazy bounded member
+expansion and a separate flat toggle; management (`REPORT_VERSION` 1.5.21) and
+detailed PDFs state both counts and the detailed report keeps a complete
+occurrence index while showing one narrative per issue. The deterministic
+assistant (`ASSISTANT_VERSION` 1.3.9) answers distinct/occurrences and names the
+compiled-source caveat. No schema, rule set, comparator, OCR/VLM, provider,
+scheduler or installer change is included. The apparent CR7 checkpoint mismatch
+was a BOM artifact, not corruption.
+
+### 2a-10. Architectural opening type-schedule coverage (CONSTRUCTION REVIEW-10, 2026-11-09)
+
+CR10 adds one bounded architectural element-correspondence capability:
+`bim_engine/opening_schedule.py` (`OPENING_SCHEDULE_VERSION` 1.0.0, rule `R-J3`,
+category `opening_schedule_consistency`). It is **type-level, value-independent
+documentary coordination**, not a measured-value comparison and not a
+physical-instance claim.
+
+```
+schedule page
+  printed door/window schedule title (title or drawing_type)
+  + >= 2 distinct native H/G type marks
+  + printed drawing number, non-filename identity
+
+defined type
+  identical printed mark (H = hurð/door, G = gluggi/window)
+  in the schedule's drawing-number series (13-16 -> 13)
+
+occurrence
+  architectural plan/elevation/section (GRUNNMYND, ÚTLIT, GATMÁL, SNEIÐING,
+  DEILI, plan/elevation/section/detail)
+  + printed drawing number in the schedule's series
+  + not a plumbing/electrical/ventilation/heating sheet
+
+check
+  referenced mark in defined set  -> completed, consistent
+  referenced mark not defined     -> one advisory inquiry per occurrence,
+                                     grouped by (series, mark)
+```
+
+The printed value is never used to select, pair or define a subject. The schedule
+states fabricated/clear sizes while plans/elevations may state rough openings (CR11
+verified a consistent +20 mm **observed difference**, not a documented
+allowance), so dimensions are recorded
+as reviewer evidence only and **never compared**. `D`/`V`/`W` type prefixes are
+refused because CR8 established those marks as detail/view identifiers in the
+available material. A plumbing legend that reuses `G1..G8` is excluded by the
+view/discipline/series gates and recorded as a coverage limitation, never a
+finding.
+
+The rule reads only already-persisted native `text_spans` and
+`drawing_identities`; it is registered in `ALL_RULES`, selected by the adaptive
+plan on pages with H/G marks, and projected through
+`analysis_coverage.opening_schedule_coverage` into the review contract, both PDFs,
+Results coverage rows and the assistant. It adds no schema, comparator, provider,
+OCR/VLM, scheduler, installer or evidence store. `RULE_SET_VERSION` 3.8.0,
+`CONTRACT_VERSION` 1.48.0, `COVERAGE_VERSION` 1.16.0, `REPORT_VERSION` 1.5.22,
+`ASSISTANT_VERSION` 1.3.10; `INDEX_RULE_VERSION` 2.9.12 and schema v18 are
+unchanged (no re-index is required). CR11 later bumps
+`OPENING_SCHEDULE_VERSION` to 1.0.1 and the other CR10 version numbers are
+historical. The real 19-family case `USK23070155`
+(schedule `13-16`, plans/elevations `13-01..13-13`) yields 1 schedule page, 11
+defined types, 10 occurrence pages (11 pages including the schedule), 128
+referenced marks, 128 defined, 0 undefined, and 2 plumbing pages correctly
+excluded.
+
+CR11 adds one bounded architectural property check:
+`bim_engine/opening_property_consistency.py` (`OPENING_PROPERTY_VERSION` 1.0.0,
+rule `R-J4`, category `opening_property_consistency`). It is **type-level
+same-basis measured coordination**, not a documentary membership check and not a
+physical-instance identity.
+
+```
+schedule page
+  printed door/window schedule title + explicit fabrication-basis note
+  (ÖLL MÁL ERU SMÍÐAMÁL / FABRICATION DIMENSION)
+
+hole page
+  printed GATMÁL / HOLE DIMENSION title
+
+observation
+  printed H/G type mark
+  + closed native opening rectangle (outer overall frame, not a panel)
+  + native width and height dimension texts
+  + value / drawn edge agrees with a scale declared on the same page
+  + native text + native vector + declared scale provenance
+
+comparison
+  same project + same series + same type mark + same property kind
+  + SAME measurement basis (fabrication↔fabrication or hole↔hole)
+  -> completed comparison (equal = no finding; different = one advisory inquiry)
+  fabrication↔hole -> explicit incompatible-measurement-basis refusal
+```
+
+The schedule's own fabrication note and the elevation's `GATMÁL` title are
+different engineering bases. The real 20 mm difference is recorded as a refused
+basis pair, never as a tolerance, transformation, comparison or finding. No
+documented conversion exists, so no transformation is applied. The source PDF is
+read only for schedule/`GATMÁL` pages after SHA-256 verification because the
+normal index does not persist zero-width hair outlines; no geometry/index row is
+written. A missing registered SHA-256 now refuses the read
+(`source_hash_unavailable`) before `fitz.open`.
+
+**CR12 correction (2026-11-09).** A page is not two independent views merely
+because it prints two scale cohorts. Readings of one type/property on one page
+collapse to one representative; a value disagreement refuses the claim
+(`same_page_disagreement`); the same-page comparison exception is removed. The
+projection reports `distinct_claims`, `collapsed_duplicates`,
+`incompatible_basis_pairs` and `incompatible_basis_claims` separately. The
+preserved real 75-page run gives **2 completed checks / 2 distinct claims**
+(2 consistent, 0 different), 12 collapsed duplicates, 8 raw basis refusal pairs
+and 4 distinct incompatible-basis claims. The two families are selected by
+printed native project origin (never OCR/fused scope) and, when absent, by the
+drawing series. The existing `skill_dimension.compare_dimension_pairs` and
+findings lifecycle are reused. `analysis_coverage.opening_property_coverage` is
+projected into the review contract, both PDFs and the assistant.
+`RULE_SET_VERSION` **3.10.0**, `CONTRACT_VERSION` **1.50.0**,
+`COVERAGE_VERSION` **1.18.0**, `REPORT_VERSION` **1.5.24**,
+`ASSISTANT_VERSION` **1.3.12**, `OPENING_PROPERTY_VERSION` **1.0.1**;
+`INDEX_RULE_VERSION` 2.9.12 and schema v18 unchanged.
 
 ### 2b. Offline Core 2R concurrency and truthfulness (2026-10-26)
 
@@ -398,6 +926,213 @@ schema, provider, OCR/VLM path, scheduler or second evidence store.
 See `GENERALIZATION_4H_AUTHORITY_AUDIT.md`,
 `GENERALIZATION_4H_REVIEW_COVERAGE.md` and
 `GENERALIZATION_4H_DRAFTER_QUALIFICATION.md`.
+
+### 2h. ADAPTIVE ENGINE-2A generalized measurement subject (2026-11-08)
+
+ADAPTIVE ENGINE-2A adds one reusable, value-independent **measurement-subject**
+representation and one non-rectangular subject class. It adds no comparator,
+finding route, schema, provider, OCR/VLM path, scheduler or second evidence store.
+
+- **Representation.** `bim_engine/measurement_subject.py`
+  (`MEASUREMENT_SUBJECT_VERSION` 1.0.0) builds a class-extensible payload with
+  subject class, identifier, explicit property meaning, direction, identity
+  scope, deterministic identity key, native evidence, competing candidates,
+  admission/refusal reason and an explicit comparison-authority block.
+- **Grid-axis span.** The first class is `grid_axis_span`, property
+  `grid_span_length`, identity scope `page_grid_axis_pair`. Its identity is a
+  stable hash of page uid, page-scoped grid-system id, displayed orientation,
+  border edge, axis families and the canonical axis pair. The printed value is
+  documentary and is absent from the identity.
+- **Evidence reuse.** The class consumes the existing read-only CORE-Q10
+  `bim_engine/grid_axes.py` classifier (two printed axes, two unique native grid
+  lines, a crossing dimension line, explicit mm scale and 0.1 % agreement) and
+  the existing A–G builder in `dimension_subject_binding.py`. Stage D must already
+  be qualified; stage E is admitted only then; stage F remains withheld
+  (`withheld_grid_axis_cross_page_identity_not_established`); stage G is false.
+- **Competing evidence.** An existing explicit element subject is never displaced;
+  the grid candidate is recorded as `withheld_competing_explicit_subject`.
+  Inset/face, ambiguous axis, ambiguous geometry and insufficient scale are
+  preserved as withheld evidence with their exact reasons. A non-grid or
+  non-native value creates no grid subject.
+- **Production path.** `indexing.index_page` runs the classifier after annotation
+  persistence, reusing the already-decoded geometry, and re-persists the enriched
+  `dimension_annotations.evidence_json` on the same rows. The comparator still
+  consumes only its existing evidence; no grid subject is compared.
+- **Coverage/presentation.** `analysis_coverage.measurement_subject_coverage`
+  additively reports class counts, qualified observations, distinct identities,
+  withheld observations/reasons and the comparison-authority gap.
+  `COVERAGE_VERSION` is 1.10.0, `CONTRACT_VERSION` 1.39.0 and
+  `REPORT_VERSION` 1.5.13; Results and both PDFs name the grid subjects and state
+  that no comparison is recorded.
+- **Versions/boundaries.** `DIMENSION_ANNOTATION_VERSION` 2.15.0,
+  `INDEX_RULE_VERSION` 2.9.11, `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION`
+  1.4.0, `ASSISTANT_VERSION` 1.3.1. Schema v18, `RULE_SET_VERSION` 3.3.0,
+  `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0 and the comparator are unchanged.
+  The identity is type-level and page-scoped; it is not a physical grid line and
+  is not cross-drawing correspondence.
+
+See `ADAPTIVE_ENGINE_2A_DESIGN.md` and
+`ADAPTIVE_ENGINE_2A_REAL_WORLD_EVALUATION.md`.
+
+### 2i. CONSTRUCTION REVIEW-17 native feature-span subject (2026-11-09)
+
+CONSTRUCTION REVIEW-17 adds a second measurement-subject class,
+`feature_span`, for a supported native linear dimension that has **no**
+closed-footprint association. It adds no building-element classifier, comparator,
+finding route, schema, provider, OCR/VLM path, scheduler or second evidence store.
+
+- **Reconstruction.** `bim_engine/measurement_subject.py`
+  (`FEATURE_SPAN_SUBJECT_VERSION` 1.0.0, `MEASUREMENT_SUBJECT_VERSION` 1.1.0)
+  collects native strokes perpendicular to the dimension line at each measured
+  boundary (`FEATURE_COORD_TOLERANCE_PT = 1.0`), merges collinear strokes
+  (`FEATURE_MERGE_GAP_PT = 6.0`), excludes every annotation's dimension-apparatus
+  stroke path on the page, and qualifies a run with length ≥ 20 pt (reach ≤ 60 pt).
+  It admits only when **exactly one** independent run meets each boundary. A run
+  spanning the dimension-line coordinate has distance 0.
+- **Identity.** `page_feature_pair` scope; stable hash of page, view, coordinate
+  orientation, the two measured boundaries, the two reconstructed feature extents
+  and the scale denominator. **The printed value is absent**; `value_independent`
+  is true and `value_used_for_identity` is false.
+- **Meaning and authority.** Property `feature_to_feature_spacing`, meaning "the
+  distance between the two native feature lines at the measured boundaries"; it is
+  a *geometric* subject and deliberately asserts no wall/opening/duct class.
+  `comparison.admitted = false`, no `visual_comparison` and no `visual_finding`.
+  Cross-view/cross-page identity is `not_established`.
+- **Stage model.** Stage E is reached only when stage D is qualified; the feature
+  candidate is withheld otherwise. An existing value-independent element subject
+  wins; the feature candidate is then `competing_measurement_subjects`.
+- **Production path.** `indexing.index_page` builds one `SpatialIndex` per page and
+  shares it with the grid pass, computes feature candidates, merges grid candidates
+  with precedence, and re-persists the enriched evidence. Failure is recorded and
+  never breaks indexing.
+- **Imperial arithmetic.** The existing R-J1 chain and R-I1 duplicate-extent
+  checks accept CR16's exact normalised `explicit_imperial_value_notation`
+  (`RULE_SET_VERSION` 3.11.0); thresholds, chain structure and severity are
+  unchanged.
+- **Versions.** `DIMENSION_ANNOTATION_VERSION` 2.18.0, `INDEX_RULE_VERSION` 2.9.15,
+  `SUBJECT_BINDING_VERSION`/`EVIDENCE_STAGE_VERSION` 1.5.0, `COVERAGE_VERSION`
+  1.19.0, `CONTRACT_VERSION` 1.51.0, `REPORT_VERSION` 1.5.25,
+  `ASSISTANT_VERSION` 1.3.13. Schema v18, the comparator, candidate-line selection
+  and `NATIVE_DIMENSION_COMPARISON_VERSION` 1.18.0 are unchanged.
+- **Real evidence.** WCU 49 pages: 132 admitted / 72 withheld, 132 distinct
+  identities, 0 comparisons, findings unchanged; R-J1 completes 8 imperial chains,
+  all consistent exact. Metric `case-USK24030047`: 11 admitted, annotation
+  status/association row-identical, 0 comparisons. Evaluation is non-blind.
+
+See `CONSTRUCTION_REVIEW_17_SUBJECT_BINDING_IMPLEMENTATION.md` and
+`CONSTRUCTION_REVIEW_17_REAL_WORLD_EVALUATION.md`.
+
+### 2j. CONSTRUCTION REVIEW-18 value-independent candidate geometry (2026-11-09)
+
+CR17's serialized `feature_span` identity excludes the printed value, but the
+annotation producer's candidate line is selected with a scale-agreement score
+and its termination correction is gated on the printed value. A byte-identical
+WCU A/B showed that changing only the number can select another real parallel
+line with different boundaries. CR18 therefore separates the **annotation
+association** from the **value-independent subject claim**:
+
+- `dimension_annotations.evidence_json` gains `candidate_selection`: basis,
+  `geometry_stable`, the plausible extents (two real terminations), the selected
+  and value-preferred line/boundaries, and the reconstruction stability. A line
+  group with two viable extents is marked unstable.
+- `feature_span_subject` admits only when every plausible line measures the same
+  extent; otherwise it returns `admission="withheld"` with
+  `annotation_geometry_selection_value_dependent` and no identifier. It never
+  writes a comparison or finding.
+- The annotation keeps its established value-validated line, status and
+  boundaries. Downstream consumers (R-J1, R-I1, R-J2–R-J4) are unchanged and do
+  not claim value independence from this record.
+- Coverage exposes the withheld reason; `REPORT_VERSION` 1.5.26 adds the
+  feature-span class, withheld count and value-dependent count to both PDFs with
+  the explicit non-building-element statement.
+- Versions: `DIMENSION_ANNOTATION_VERSION` 2.19.0, `INDEX_RULE_VERSION` 2.9.16,
+  `FEATURE_SPAN_SUBJECT_VERSION` 1.1.0, `MEASUREMENT_SUBJECT_VERSION` 1.2.0;
+  schema v18, `CONTRACT_VERSION` 1.51.0, `COVERAGE_VERSION` 1.19.0 and the
+  comparator are unchanged.
+- Real WCU A/B: 1,073 annotations / 244 supported with **zero** geometry
+  changes; feature subjects 132 → 111, withheld 72 → 94 (26 value-dependent),
+  subjects 171 → 150; 0 comparisons/findings.
+
+See `CONSTRUCTION_REVIEW_18_VALUE_INDEPENDENCE_AUDIT.md` and
+`CONSTRUCTION_REVIEW_18_IMPLEMENTATION_AND_TESTING.md`.
+
+### 2k. CONSTRUCTION REVIEW-19 geometry-first correspondence (2026-11-09/10)
+
+CR18 protected a subject when the value could select a different extent, but the
+selection itself remained value-influenced. CR19 separates the two operations
+inside the existing annotation owner:
+
+- **Operation A — geometric correspondence.** `_geometry_first_correspondence`
+  uses only the text bbox/reading direction, the candidate extent, the two real
+  terminations and the termination anchors. A candidate qualifies only when the
+  text centre is inside the extent, the extent midpoint lies under the printed
+  text box, the line is on the text's reading/baseline side, the reconstruction
+  is stable, and it beats every competing *different* extent by a clear alignment
+  margin. The anchored span never exceeds the drawn stroke span. No printed value
+  participates.
+- **Operation B — corroboration.** The printed value is compared with the
+  independently fixed spans; `measurement_corroboration` records
+  `corroborated`/`contradicted`/`no_declared_scale` and both values. A
+  contradiction is an advisory evidence state, not a finding.
+- **Selection.** The geometry-first candidate replaces the value-validated
+  candidate only when CR18 found competing plausible extents and the cue is
+  decisive. The original value-preferred line/boundaries remain in
+  `candidate_selection`; `geometry_first_applied` records the override.
+- **Stage D/E.** `dimension_subject_binding` may qualify stage D from a
+  geometry-first correspondence without value agreement; a contradictory value
+  does not delete the subject. The subject identity remains the value-free
+  geometric key. `feature_span_subject` admits when `geometry_stable` is true or
+  `geometry_first_applied` is true.
+- **Coverage/report.** `annotations_geometry_first_qualified`,
+  `annotations_geometry_first_applied` and `annotations_scale_contradicted` are
+  additive coverage counters; both PDFs state the recovered and contradiction
+  counts. `CONTRACT_VERSION` 1.52.0, `COVERAGE_VERSION` 1.20.0,
+  `REPORT_VERSION` 1.5.27.
+- **Versions:** `GEOMETRY_CORRESPONDENCE_VERSION` 1.0.0,
+  `DIMENSION_ANNOTATION_VERSION` 2.20.0, `INDEX_RULE_VERSION` 2.9.17,
+  `FEATURE_SPAN_SUBJECT_VERSION` 1.2.0, `MEASUREMENT_SUBJECT_VERSION` 1.3.0;
+  schema v18, `RULE_SET_VERSION` 3.11.0, `ASSISTANT_VERSION` 1.3.13 and the
+  comparator are unchanged.
+- **Real WCU A/B:** 1,073 annotations / 244 supported unchanged, 9 annotation
+  rows changed, 111 → 129 subjects, 0 lost, 18 recovered, 26 → 8 value-dependent
+  withheld, 0 comparisons, 3 findings.
+
+See `CONSTRUCTION_REVIEW_19_GEOMETRY_INDEPENDENCE.md` and
+`CONSTRUCTION_REVIEW_19_IMPLEMENTATION_AND_TESTING.md`.
+
+### 2l. CONSTRUCTION REVIEW-20 comparison invocation and page provenance (2026-11-10)
+
+CR20 did not add a comparison engine. It connected two existing components:
+
+- **Normal-review invocation.** `jobs.rs::pipeline_args` added
+  `--native-dimension-comparison` only for the `offline_full_review` profile.
+  The ordinary V1 `heild` detect step now also adds it; a V2 `detect` step and
+  the `grunn` steps are unchanged. The result is the same existing
+  `run_native_dimension_comparison` pass, not a second pipeline.
+- **Page-level provenance.** `_general_annotation_subjects` now returns the
+  admitted subject pairs, the CORE-Q7 validated relationship payload and a
+  separate page relationship payload. `_page_relationship_evidence` reads the
+  persisted `relationship_edges` (printed reference/callout/shared element mark)
+  and `_comparison_record` persists it as
+  `deterministic_json.page_relationship`. The payload states the edge type,
+  basis, confidence, resolution, reference type, target identifier, edge
+  orientation and evidence. It always sets
+  `view_relationship_established=false`,
+  `physical_instance_correspondence=false` and
+  `value_used_for_correspondence=false`. The CORE-Q7 `relationship` block is
+  unchanged: a page-level mention is not a view-to-view relationship.
+- **Contract.** `review_contract.py` exposes `page_relationship` on the
+  comparison item; `CONTRACT_VERSION` 1.53.0.
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.19.0.
+- **Verification.** The V2 local UI full review with `BIM_V2_DEV=1` produces the
+  same 18 comparisons as the CLI on the 44-sheet set; a V2-disabled project
+  falls back to `grunn` with 0 comparisons. The model-derived ARCH/STRUCT pair
+  produces one type-level equal comparison and the expected mutation/refusal
+  results. Real WCU remains 0 comparisons because it has no value-independent
+  target subject.
+
+See `CONSTRUCTION_REVIEW_20_IMPLEMENTATION_AND_TESTING.md` and
+`CONSTRUCTION_REVIEW_20_CORRESPONDENCE_AUDIT.md`.
 
 ## 3. Persistence (SQLite)
 
@@ -863,6 +1598,48 @@ Versions: `VIEW_REFERENCE_VERSION` `view-reference/1.4.0`, `CONTRACT_VERSION`
 same-component/same-property cross-view proof; no real example at that evidence
 level was available, so the milestone remains blocked.
 
+### 4.1e CONSTRUCTION REVIEW-4 body-text compact/prefixed references (2026-11-08)
+
+`bim_engine/references.py` has a second, cue-gated admission pass for printed
+body-text drawing references in the compact/prefixed identifier families used by
+plumbing, electrical and structural producers (`P0 000`, `P1 -11`, `B1 036`,
+`S-006`, `B201`). The standard pass already handled callout markers and
+dotted/structured identifiers; this pass adds the families whose separator is a
+space/hyphen or whose compact form has three or four digits.
+
+Admission requires all of:
+
+- `evidence_origin == "native"` (OCR-only and fused-with-OCR runs are refused);
+- an explicit reference cue in the same sentence immediately before the code
+  (`teikn*`, `drawing*`, `dwg`, `sheet`, `sjá`/`sja`, `sbr.`, `ref.`, `see`,
+  `refer*`, `vís*`), with an abbreviation period treated as part of the cue;
+- a conservative sheet-code shape (dotted, separated, compact, structured or
+  numeric composite) containing a printed letter and digit;
+- not a material/concrete grade, scale, date, standard, nominal diameter, paper
+  size, unit-suffixed measurement or lower-case spacing token;
+- outside the title block;
+- not the same normalized identifier at an already-admitted span. Two different
+  codes on one printed line (`P0 000 og P0 001`) are both admitted.
+
+The reference is stored in the existing `references` table with exact anchors,
+`method="body_text_reference_cue"`. `reconcile.py` resolves it against printed
+drawing identities exactly as before. R-D1 3.1.0 derives the drawing-series
+prefix from the printed raw token for body references only (an explicit
+separator, or the longest imported prefix for a compact token) and treats a
+series that matches the imported set or shares its alphabetic family as a
+missing sheet; an unrelated series stays external and creates no finding. The
+result is an advisory documentary inquiry, never a confirmed defect, engineering
+subject, comparison or physical-instance claim.
+
+`INDEX_RULE_VERSION` 2.9.12 re-queues existing indexes. `detection.py` builds
+collection prefix/arity from `-`, `.` and whitespace separators so
+`P1 -11`/`B1 036` have the same series structure as `C50.101`. The adaptive plan
+records R-D1 as selected on reference-bearing pages. The Results view-reference
+inspector, management and detailed PDFs consume the same existing
+`drawing_set_review` projection. See `CONSTRUCTION_REVIEW_4_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_4_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_4_ACCEPTANCE.md`.
+
 ### 4.2 Drawing-set reference coverage review (Phase 22)
 
 `bim_engine/drawing_set_review.py` is a deterministic, read-time projection over
@@ -910,20 +1687,83 @@ The bridge refuses stale persisted view evidence before building the review, and
 the evidence tool verified the real 116-drawing corpus read-only. See
 `PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md`.
 
+### 4.x CR32 user-centred missing-drawing projection
+
+`desktop/src/missing_drawings.ts` is a pure projection over the existing review
+contract. It selects only `issue_class="document_completeness"` findings, groups
+their persisted `evidence.target_references` by the missing target identifier,
+sums the recorded occurrences, collects only observed `source_locations`
+drawings and preserves the reviewer state. Results renders the result as
+**“Teikningar sem vantar í safnið”**: the missing identifier, resolution status,
+source drawings, occurrences and reviewer state, with the exact not-a-defect,
+remaining-impact and add-drawing wording.
+
+The actions reuse canonical infrastructure only: the existing `reveal_folder`
+command opens the project's source folder, and the existing ordinary local
+`start_analysis` path re-analyses the collection behind an explicit confirmation.
+No engine table, schema, comparator, reference store, second file manager or
+automatic retrieval is added. A full re-analysis creates a new immutable run;
+the prior run, its findings, its comparisons and accepted reviews remain as
+history. The card is unit-tested and is rendered in the isolated source
+Tauri/WebView2 app. See `CONSTRUCTION_REVIEW_32_ACCEPTANCE.md`.
+
+### 4.x CR33 in-application drawing completion
+
+The same card now also performs the action it describes. Two shell commands are
+added; both are thin adapters over the existing project folder and job guard:
+
+- `choose_pdf_files` opens the native multi-PDF picker and returns paths only
+  (nothing is copied).
+- `add_source_drawings` copies the selected PDFs into the project's registered
+  source folder (or its verified relink root). It holds the existing exclusive
+  job guard (refusing while an analysis is active or paused), validates every
+  file (absolute path, regular `.pdf` file, non-empty and size-bounded,
+  `%PDF-` header), refuses a file already inside the collection, skips a
+  pre-existing destination name instead of overwriting, stages into a unique
+  temporary name and renames into place, and rolls back every file added by the
+  call if any copy fails. The recursive PDF recount deliberately does not
+  traverse nested junctions or other reparse points, so a junction cycle cannot
+  make the synchronous command loop or recursively recount the collection; the
+  selected source path is still canonicalized, so a junction into the collection
+  is recognised as already present. The originals are only read. The result
+  refreshes `pdf_count`/`pdf_total_bytes`; the prior run's source hash is
+  deliberately untouched so source freshness truthfully reports the change until
+  the explicit re-analysis. `INDEX_RULE_VERSION`, schema and every engine table
+  are unchanged. CR34 adds executable tests for the real copy path: a mid-call
+  copy failure rolls back earlier files, a case-insensitive existing name is
+  never overwritten, an interrupted `.tmp` is neither counted nor reused, and
+  real junction cases are resolved without following a cycle. See
+  `CONSTRUCTION_REVIEW_34_FILE_IMPORT_PREFLIGHT.md`.
+
+Results offers **Bæta við teikningum…** with an explicit copy confirmation and
+then the ordinary local `start_analysis` path. There is no second store, file
+manager, incremental analyzer or automatic retrieval. See
+`CONSTRUCTION_REVIEW_33_USER_DRAWING_WORKFLOW.md`.
+
+### 4.x CR33 bridge crash-cleanup diagnostic
+
+`job_object::assign_child` reports a `JobAssignment` outcome. A failed
+`AssignProcessToJobObject` on an **already-exited** child (Win32 5,
+`ERROR_ACCESS_DENIED`) is reported as `ChildAlreadyExited`, not as a live
+containment failure; a genuine live failure reports the Win32 code and the
+parent/enclosing-job diagnostic. The process-wide Job and the CR29 OCR
+interpreter Job are unchanged, and no breakaway or bare-PID path was added. See
+`CONSTRUCTION_REVIEW_33_JOB_LIFECYCLE.md`.
+
 ## 5. Cross-drawing intelligence (Phase 9)
 
 `bim_engine/cross_drawing.py` is a **read-only projection** over the persisted
 graph, identities, markers and references (no new source of truth, no new
 pipeline). `build_cross_drawing_graph(db, run_id)` returns a `CrossDrawingGraph`:
 
-- `DrawingNode` â€” identifier, discipline, type, category, revision, scale,
+- `DrawingNode` — identifier, discipline, type, category, revision, scale,
   agreement, evidence-backed `view_kinds`, provenance, confidence;
-- `Relationship` â€” source/target, edge type, basis, confidence, reference id,
+- `Relationship` — source/target, edge type, basis, confidence, reference id,
   marker kind, **resolution status copied verbatim**, provenance, stable
   `dedupe_key`;
 - `missing_references` / `ambiguous_references` (including edge-less unresolved
   references);
-- `resolved_page_pairs()` and `candidate_pairs()` â€” the **narrowed** candidate
+- `resolved_page_pairs()` and `candidate_pairs()` — the **narrowed** candidate
   set (only pairs joined by stored evidence), consumed by the Phase 9 router so
   a collection is not treated as independent PDFs and unrelated drawings are
   never compared. The deterministic dimension comparison consumes the
@@ -951,7 +1791,7 @@ category only as a fallback hint; with no evidence it returns `("unknown",)`.
 Implemented in `visual_controller.py` (Phase 7):
 
 - a bounded worker pool (`max_concurrency`, clamped) with **atomic exactly-once
-  task claiming** (`UPDATE â€¦ WHERE status='pending'` and a claim index);
+  task claiming** (`UPDATE … WHERE status='pending'` and a claim index);
 - per-thread SQLite connections (short serialized WAL transactions);
 - priority bands, dependency-safe dispatch, a shared 429 rate-limit brake, retry
   budgets, and per-request-fingerprint reservation to prevent duplicate billable
@@ -967,9 +1807,9 @@ many workers; one worker may run many skills.
 
 ## 8. Skill registry and routing
 
-- `bim_engine/skills.py` â€” the versioned `Skill` contract, `SkillRegistry`, and
+- `bim_engine/skills.py` — the versioned `Skill` contract, `SkillRegistry`, and
   the pure `route()` used since Phase 8.
-- `bim_engine/skill_router.py` (Phase 9) â€” `SkillRouter` builds a `RoutingPlan`
+- `bim_engine/skill_router.py` (Phase 9) — `SkillRouter` builds a `RoutingPlan`
   of `SkillDecision`s for page scope and relationship scope. Each decision
   records **why** a skill was selected (`reason`), why it was skipped
   (`skipped_reason`: `not_applicable` / `prerequisite_unmet` /
@@ -1072,9 +1912,9 @@ many workers; one worker may run many skills.
     extractor v2.7.0; schema v13 `dimension_annotations` + `drawing_views`) are
   deliberately weaker than the S2 family and do not depend on it. The evidence
   stages are explicit:
-  - **A â€” located printed value**: a standalone native integer text span with a
+  - **A — located printed value**: a standalone native integer text span with a
     dimension-compatible size and axis orientation;
-  - **B â€” located annotation geometry**: the printed text is centred on a real
+  - **B — located annotation geometry**: the printed text is centred on a real
     dimension line (including a line broken around the text) with real
     perpendicular extension lines or termination ticks at both boundaries, and
     the drawn span agrees with a scale declaration grounded to the annotation's
@@ -1090,7 +1930,7 @@ many workers; one worker may run many skills.
     disagrees is not admitted. `termination_json.boundary_basis` records
     `dimension_line_stroke` or `dimension_line_termination` and the replaced
     stroke span is preserved as `stroke_span_pt`;
-  - **C â€” local geometric association**: the two measured boundaries coincide
+  - **C — local geometric association**: the two measured boundaries coincide
     with the opposite edges of one closed native footprint. This is a geometric
     association only; the property remains `measured_extent_along_annotation_axis`,
     not width, thickness or spacing;
@@ -1242,7 +2082,7 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
 
 ## 12. Runtime data flows
 
-1. **Ingest:** `discovery` hashes PDFs â†’ `extraction` stores spans/geometry â†’
+1. **Ingest:** `discovery` hashes PDFs → `extraction` stores spans/geometry →
    `controller` drives the run and checkpointing.
 2. **Index:** `indexing` writes identities/markers/references; `reconcile` builds
    the graph.
@@ -1487,12 +2327,12 @@ the engine, and none accepts a filesystem path from the frontend.
   contains or is contained by it), and resolve strictly inside the root, without
   overlapping any registered source folder. Ownership is the registration plus
   that confinement, not the directory name, so an imported project under the root
-  is deletable while an external directory fails closed; see `SECURITY.md` Â§10.
+  is deletable while an external directory fails closed; see `SECURITY.md` §10.
 - **Orphaned-data cleanup** (`commands::scan_orphaned_projects` /
   `commands::delete_orphaned_project_data`, `orphans.rs`): a read-only scan (run
   off the command thread) lists the immediate children of the engine data root
   that no registration points at, classifying each as *orphaned* (a readable
-  project database â€” deletable), *ambiguous* (no/invalid database, unexpected
+  project database — deletable), *ambiguous* (no/invalid database, unexpected
   name), or *unsafe* (a link or an unreadable tree). Deletion probes the engine
   (bounded, before the lock) and then re-verifies registration, ownership and
   confinement under the registry mutation lock immediately before removal.
@@ -1590,6 +2430,25 @@ Sequencing: the original roadmap Stage 1 (evidence reuse / output efficiency /
 resilience) is **deferred, not cancelled** — see `ARCHITECTURE_V2.md` §M. Phases 1
 and 2 are contract/projection/verification layers; they do not enable any
 unfinished V2 pipeline or orchestrator runtime.
+
+**CR22 integration (2026-11-10).** The canonical `DrawingModel` (`1.4.0`) now
+projects the already-persisted, admitted general printed-dimension annotation
+subjects through the existing `skill_dimension.general_annotation_dimensions`
+adapter. It does not re-extract, re-associate or re-scale anything. The V2
+planner/routing/execution path (`1.9.0`) consumes the same value-independent
+subjects and the existing `native_dimension_comparison.shared_section_context_pairs`
+sibling relation through a mandatory subject allow-list; a pair relation never
+widens a comparison to every note two pages share. The V2 comparison record
+(`1.2.0`) persists `scope=type_level` for a general printed-mark claim, and the
+review contract (`1.54.0`) keeps a V2 row that restates a V1 claim as duplicate
+provenance rather than a second claim. On the preserved 44-sheet run the V2 pass
+schedules 4 relationship-scope requirements, records 13 equal type-level
+comparisons, and leaves the canonical current count at 18 with 10 distinct claims;
+a repeat pass inserts 0 and deduplicates 13. The follow-up planner now builds the
+per-page envelope projection once, removing an O(open-questions × all-pages)
+rebuild (`run_from_plan` 43.1 s → 1.03 s on that run). No schema, comparator,
+`INDEX_RULE_VERSION`, provider, OCR/VLM or installed-data change is included.
+
 
 ## 17. Opt-in V2 engineering analysis mode (Phase 12, off by default)
 
@@ -3581,3 +4440,306 @@ no developer-only command. Versions: `RULE_SET_VERSION` 3.3.0,
 `ADAPTIVE_ENGINE_1_IMPLEMENTATION.md`,
 `ADAPTIVE_ENGINE_1_REAL_WORLD_EVALUATION.md`,
 `ADAPTIVE_ENGINE_1_ACCEPTANCE.md` and `snapshots/adaptive_engine_1/`.
+
+## CONSTRUCTION REVIEW-1 cross-page grid-system comparison (unreleased, 2026-11-08)
+
+`bim_engine/grid_subject_comparison.py` (`GRID_SUBJECT_COMPARISON_VERSION` 1.0.0)
+connects the CORE-Q12 read-only cross-page grid-system correspondence with the
+ADAPTIVE ENGINE-2A admitted page-scoped `grid_axis_span` measurement subjects.
+Inside a `CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE` system it matches the
+same value-independent canonical axis pair on both pages and produces two
+`DimensionObservation`s for the unchanged
+`skill_dimension.compare_dimension_pairs`. The printed value never selects a pair;
+a page with two different readings for one axis pair, a non-mm unit, a non-native
+value, a missing scale agreement or an axis pair outside the confirmed interval is
+refused. The comparison is type-level (`scope=cross_page_grid_system`), not a
+physical grid-line instance and not engineering sign-off. A refusal keeps coverage
+partial; an equality creates no finding.
+
+`run_native_dimension_comparison` runs the adapter in a bounded pass after the
+duplicate-submission pass and persists through the same comparison/finding store.
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.16.0 adds the grid report block and the
+`grid_correspondence` provenance; `CONTRACT_VERSION` 1.40.0 exposes it in the
+review contract; `COVERAGE_VERSION` 1.10.1, `REPORT_VERSION` 1.5.14 and
+`ASSISTANT_VERSION` 1.3.2 add truthful coverage, PDF and assistant text.
+`INDEX_RULE_VERSION` 2.9.11 and schema v18 are unchanged. On the 44-sheet
+reference: 2 confirmed systems, 5 value-independent axis pairs, 5 equal
+comparisons, 0 different/refused/findings and 18 current comparisons. See
+`CONSTRUCTION_REVIEW_1_ARCHITECTURE.md`,
+`CONSTRUCTION_REVIEW_1_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_1_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_1_ACCEPTANCE.md` and
+`snapshots/construction_review_1/`.
+
+**CR13 first-pass correction (2026-11-09).** The grid pass originally read the
+confirming `shared_section_reference_context` only from persisted
+`visual_comparisons` rows. On a fresh full review no such rows exist yet, so it
+admitted **0** grid comparisons until a second pass. `run_native_dimension_comparison`
+now computes the admitted annotation subjects and their graph-derived
+shared-section relationship **before** the grid pass and passes that bounded,
+value-independent evidence to
+`find_grid_subject_correspondences(independent_shared_section=...)`; persisted
+relationship evidence is merged, not replaced. No gate, comparator, schema or
+version changed. A fresh 44-sheet first pass now produces the accepted 2 systems
+/ 5 grid comparisons (13 + 5 = 18 current, 10 claims); a repeat inserts 0. See
+`CONSTRUCTION_REVIEW_13_COMPARISON_PATH_EVALUATION.md`.
+
+**CR14 cross-discipline source gate (2026-11-09).** No production capability was
+added. The intake audit found no newly supplied, authorized coherent real
+construction project, so the cross-discipline engineering gate remains **BLOCKED
+BY SOURCE EVIDENCE**. The preserved corpus provides no native architectural plan
+paired with a native structural plan from the same project;
+`case-USK24100226` has native MEP sheets but raster-only architectural A-series
+sheets, and `case-0-51` is all-discipline but raster-only. The exact required
+source package is in `CONSTRUCTION_REVIEW_14_EVIDENCE_READINESS.md`. No
+comparator, correspondence contract, view/subject layer, schema, provider,
+scheduler, installer or version changed.
+
+## CONSTRUCTION REVIEW-2 value-independent cross-drawing correspondence (unreleased, 2026-11-08)
+
+The accepted CORE-Q12 rule confirms a cross-page grid-system correspondence only
+when the shared printed values and scale-normalised spacings agree. That is sound
+for proving one grid system, but it cannot detect a disagreement in the values it
+requires to agree. CONSTRUCTION REVIEW-2 adds a second, additive tier.
+
+`bim_engine/correspondence_contract.py` (`CORRESPONDENCE_CONTRACT_VERSION`
+1.0.0) is a reusable evidence vocabulary. It separates
+`identity_inputs` (value-independent evidence) from `observed_value_inputs` (the
+values to compare), refuses any overlap, and always records
+`physical_instance_correspondence=false`. A provider must therefore prove the
+correspondence before the values are examined.
+
+`build_grid_correspondence(..., correspondence_mode="value_independent")` reuses
+every CORE-Q12 identity, authority, scale, progression, ambiguity and
+shared-section gate. It removes only the requirement that the printed span values
+agree. Each page's own printed value must still match its own native geometry
+under the existing CORE-Q10 rule; that is a page-scoped consistency check, not a
+cross-page identity. The printed values are carried as observed values to the
+unchanged `skill_dimension.compare_dimension_pairs`. A different value therefore
+reaches the existing `visual_comparisons`/`visual_findings` lifecycle and becomes
+an advisory `conflicting_dimension` inquiry, never a confirmed defect. If the
+values agree but the native spacings disagree, the rule fails closed.
+
+The accepted `value_agreement` mode remains the default and is unchanged.
+`grid_subject_comparison.py` 1.1.0 consumes both confirmed tiers, reports
+value-independent systems/pairs and pairs with a value difference, and validates
+the comparison-eligibility contract when present.
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.17.0, `CONTRACT_VERSION` 1.41.0,
+`COVERAGE_VERSION` 1.10.2, `REPORT_VERSION` 1.5.15 and `ASSISTANT_VERSION` 1.3.3
+expose the result through persistence, Results, both PDFs and the deterministic
+assistant. `INDEX_RULE_VERSION` 2.9.11, `RULE_SET_VERSION` 3.3.0 and schema v18
+are unchanged.
+
+On the real 44-sheet reference the structural rule confirms exactly the same 2
+systems and 5 axis pairs as CORE-Q12 (both Q12-corroborated), with 5 equal, 0
+different, 0 refused and 0 grid findings; the 13 existing type-level comparisons,
+18 current comparisons, 10 claims and the 1 stored R-H1 inquiry are preserved.
+No real different-value correspondence was found. The different-value path is
+proven with materialised production-pipeline PDFs and at the production
+comparison/finding boundary, so real-world Gate B is **PARTIAL**. Plan/section/
+detail, cross-discipline and physical-instance correspondence remain unsupported.
+See `CONSTRUCTION_REVIEW_2_ARCHITECTURE.md`,
+`CONSTRUCTION_REVIEW_2_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_2_REAL_WORLD_EVALUATION.md`,
+`CONSTRUCTION_REVIEW_2_ACCEPTANCE.md` and
+`snapshots/construction_review_2/`.
+
+## CONSTRUCTION REVIEW-3 project-scoped explicit-property consistency (unreleased, 2026-11-08)
+
+`bim_engine/project_property_consistency.py`
+(`PROJECT_PROPERTY_CONSISTENCY_VERSION` 1.0.0) adds one bounded **non-grid**
+drawing-set capability. It runs inside the existing V1 comparison pass (which
+`DetectionController.detect` already invokes) and reuses the native extractor,
+`DimensionObservation`, the unchanged `compare_dimension_pairs`, the existing
+`visual_comparisons`/`visual_findings` lifecycle, and the persisted
+`drawing_identities`/`titleblock_fields` contract.
+
+The pass has two coupled outcomes.
+
+1. **Project identity coherence.** A page contributes a project number only from a
+   native printed `titleblock_fields.project_number` and a single distinct value.
+   The drawing-number series is derived from the normalised identifier. Within a
+   series, a single project number is coherent; a strict majority forms the project
+   scope and each minority sheet is an advisory `conflicting_project_identity`
+   inquiry and is excluded from the property comparison; a tie or unresolved
+   authority is `project_identity_unresolved` and is never guessed. A filename,
+   OCR-only or fused field with no native origin is not authority.
+2. **Explicit-property comparison.** Inside a resolved scope, native tagged levels
+   (`+41.000 TC10`) and concrete-cover declarations (`Súlur: 40 mm` inside a
+   `Steypuhulur:` note block) are read by `extract_native_dimensions`. The subject
+   is `(printed element identifier, property, direction)`; the project datum scopes
+   levels, and the printed value is never used for correspondence. One
+   representative per value group is compared through the unchanged comparator.
+   Equal → completed comparison with no finding. Different → completed comparison
+   plus an advisory `conflicting_explicit_property` inquiry. A same-page value
+   conflict is a separate inquiry and excludes that page from cross-sheet
+   comparison. The payload records `physical_instance_identity=false` and
+   `printed_value_used_for_identity=false`.
+
+`NativeComparisonReport` carries a `project_property` mapping spread into the flat
+`project_property_*` contract fields. `engineering_complete` and
+`engineering_gap_reason` treat minority project numbers, same-page conflicts and
+incompatible pairs as coverage gaps; a completed difference is a completed outcome.
+`adaptive_analysis.py` registers `v1_project_identity_coherence` and
+`v1_project_property_consistency`, probes pages for a tagged level or
+`Steypuhulur` heading, and selects the property check only on pages with explicit
+property evidence.
+
+Real evidence: the 44-sheet reference (native-only run) reports 4
+`conflicting_project_identity` inquiries for `C50.001/.101/.102/.103` (printed
+`03076` vs the C50 majority `17184`), preserves its 13 type-level equal comparisons
+and the R-H1 inquiry, and is truthfully partial because the four sheets are
+excluded. The 116-sheet real acceptance collection has 111/116 pages with explicit
+property evidence, 12 tagged-level identities (349 readings), 8 cover classes
+(426 readings), 20 equal comparisons, 0 different/refused/findings, 24 current
+comparisons total and complete engineering coverage. No real different-value pair
+was found; the difference path is proven with production-pipeline PDFs.
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.18.0, `CONTRACT_VERSION` 1.42.0,
+`COVERAGE_VERSION` 1.11.0, `REPORT_VERSION` 1.5.16 and `ASSISTANT_VERSION` 1.3.4;
+`INDEX_RULE_VERSION` 2.9.11, `RULE_SET_VERSION` 3.3.0 and schema v18 unchanged.
+See `CONSTRUCTION_REVIEW_3_SCOPE_DECISION.md`,
+`CONSTRUCTION_REVIEW_3_IMPLEMENTATION.md`,
+`CONSTRUCTION_REVIEW_3_REAL_WORLD_EVALUATION.md` and
+`CONSTRUCTION_REVIEW_3_ACCEPTANCE.md`.
+
+## CONSTRUCTION REVIEW-24 cross-drawing revision admission (unreleased, 2026-11-10)
+
+The existing V1 type-level comparison refused any page pair whose revision
+strings differed. That is correct for two revisions of one base drawing (CORE 3B)
+but wrong for two distinct, explicitly cross-referenced drawings with independent
+revision histories. `_cross_drawing_revision_evidence()` adds one bounded
+exemption inside the existing `REVISION_MISMATCH` branch of
+`run_native_dimension_comparison`.
+
+The exemption is evidence-gated, not value-gated. It requires a resolved printed
+`drawing_references_drawing`/`drawing_mentions_drawing` edge whose target names
+the other page; an explicit `callout_target`/`note_reference` reference type;
+distinct complete printed title-block identifiers; no same-base printed identity;
+equal native project identity; distinct, unambiguous, native revisions; native
+`native_general_annotation` or `native_tagged_chain` observations with a
+`TYPELEVEL:*` mark subject; and a mark property
+(`marked_element_extent`, `cross_section_width`, `cross_section_depth`,
+`member_transverse_extent`). Levels, grid spans, OCR-only evidence, filename-only
+identity, bare body numbers and manual/inferred edges are refused. The printed
+value is never read by the admission decision.
+
+The record persists `revision_basis =
+different_sheet_identifiers_explicit_cross_drawing_reference` and a
+`cross_drawing_revision` payload with both page UIDs, identifiers, revisions,
+optional disciplines, project, edge/reference type, resolution and confidence. It
+explicitly records `revision_order_known=false`,
+`same_base_revision_pair=false`, `physical_instance_correspondence=false` and
+`value_used_for_correspondence=false`. The CORE 3B same-base path, the
+shared-section path, the comparator, the evidence store, the finding lifecycle and
+issue grouping are unchanged.
+
+`review_contract.py` exposes `revision_basis` and `cross_drawing_revision` on the
+comparison item. `NATIVE_DIMENSION_COMPARISON_VERSION` **1.20.0** and
+`CONTRACT_VERSION` **1.55.0**; `REPORT_VERSION` 1.5.29,
+`INDEX_RULE_VERSION` 2.9.18, `RULE_SET_VERSION` 3.11.0, coverage 1.20.0,
+assistant 1.3.13 and schema v18 are unchanged.
+
+The controlled buildingSMART Medical-Dental Clinic benchmark (five model-derived
+IFC2X3 disciplines, CC BY 4.0, hidden oracle, PDFs only to the engine) produces
+one equal A/S `K1` column-width comparison, one advisory different comparison
+when the architectural value is changed, and the existing three `ST1/ST2/ST3`
+project-property level comparisons. The real 44-sheet V1 baseline remains 18
+current comparisons (13 type-level + 5 grid) with 0 new cross-drawing admissions.
+Native GUI, native Save As and installed/frozen acceptance are not verified. See
+`CONSTRUCTION_REVIEW_24_SCOPE_AND_BASELINE.md`,
+`CONSTRUCTION_REVIEW_24_SOURCE_ACQUISITION.md`,
+`CONSTRUCTION_REVIEW_24_CORRESPONDENCE_GAP.md`,
+`CONSTRUCTION_REVIEW_24_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_24_ACCEPTANCE.md` and
+`snapshots/construction_review_24/`.
+
+## CONSTRUCTION REVIEW-25 cross-drawing correspondence authority (unreleased, 2026-11-10)
+
+CR25 confirms adversarially that a *page-level* printed note/mention is
+relationship evidence only. It does not establish that two same-printed-mark
+type-level subjects are the same engineering type or property. The
+`_cross_drawing_revision_evidence()` admission therefore gains a mandatory
+`subject_local_admitted` argument; the production caller sets it only when the
+existing CORE-Q5 `view_reference_pairs[(subject, page_pair)]` binding is admitted
+(printed callout to exactly one target view, both readings inside the referenced
+views).
+
+A page note, mention, callout to a view carrying another subject, same-mark reuse
+and an ambiguous target view are refused with
+`cross_drawing_subject_local_reference_unproven`. The cross-drawing evidence adds
+`relationship_authority=subject_local_admitted_view_reference`,
+`revision_claim=false` and
+`revision_semantics=independent_drawing_revision_histories_no_order`. The
+comparison remains type-level only; no revision chronology or physical-instance
+identity is created. CORE 3B same-base revision ownership, the comparator, the
+evidence store, schema v18, the candidate/geometry rules and the CR1–CR13 rules
+are unchanged.
+
+`NATIVE_DIMENSION_COMPARISON_VERSION` **1.21.0**, `CONTRACT_VERSION` **1.56.0**,
+`REPORT_VERSION` **1.5.30**; `INDEX_RULE_VERSION` 2.9.18,
+`RULE_SET_VERSION` 3.11.0, coverage 1.20.0, assistant 1.3.13 and schema v18 are
+unchanged. The real 44-sheet baseline remains 18 current comparisons (13
+type-level + 5 grid) with 0 new cross-drawing admissions and 4 findings. The CR24
+model-derived clinic page-note equal/changed cases are correctly refused under
+CR25; a controlled subject-local callout pair remains a valid equal/different
+case. See `CONSTRUCTION_REVIEW_25_CORRESPONDENCE_AUTHORITY_AUDIT.md`,
+`CONSTRUCTION_REVIEW_25_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_25_ACCEPTANCE.md` and
+`snapshots/construction_review_25/`.
+
+## CONSTRUCTION REVIEW-26: raster coverage truth
+
+A page whose completeness row says `ocr_required = 1` is not automatically
+engineering-complete. `analysis_coverage.build_coverage_summary` now builds the
+set of OCR-required pages and subtracts pages with a `supported` dimension
+annotation or a qualified geometric measurement (stage D/E/F/G). If any unqualified
+page remains and the caller requested `engineering_rules="complete"`, the
+effective engineering rule state becomes `partial`, the engineering analysis
+status becomes `partial`, the overall status becomes `partially_analyzed`, and an
+explicit limitation is added. Read coverage, annotations, subjects, comparisons,
+findings, review events and schema v18 are unchanged; the correction is a
+read-time coverage projection and needs no re-index.
+
+This is not raster engineering support. CR26's benchmark found that raster
+dimension lines and terminations are recoverable, but no genuine raster scan
+established a scale-corroborated annotation, a qualified engineering subject or
+a completed engineering check, so no raster admission path was added. The
+production rule consumers (R-J1 and R-I1) still require native evidence. See
+`CONSTRUCTION_REVIEW_26_RASTER_BENCHMARK_AND_DECISION.md`,
+`CONSTRUCTION_REVIEW_26_IMPLEMENTATION_AND_TESTING.md`,
+`CONSTRUCTION_REVIEW_26_ACCEPTANCE.md` and
+`snapshots/construction_review_26/`.
+## CONSTRUCTION REVIEW-31: R-J6 authority and finding precision
+
+R-J6 (`bim_engine/level_consistency.py`, `LEVEL_CONSISTENCY_VERSION` 1.1.0)
+remains a read-only cross-drawing level check, but it is now explicit that the
+correspondence is the **ascending rank of distinct printed GK values**, not an
+independently identified storey. Every comparison requires a defensible native
+project identity: a native printed `project_number` (a plausible identifier), or
+the single native project number present in the whole run. A run with two
+plausible project numbers cannot merge them; ambiguous or missing identity is a
+refusal. The report records `independent_storey_identity=false`,
+`rank_correlated=true`, `printed_value_order_used_for_rank=true`,
+`correspondence_proven=false` and
+`identity_tier=numerically_rank_correlated_level`. A bounded signature-level
+compatible-subgroup pass can recover pages that the modal reference excluded.
+
+Finding rules now separate evidence quality from defect language:
+
+- R-B1: an unknown marker kind is `insufficient_evidence`, not a finding.
+- R-D1: an absent target is `document_completeness` (never an engineering
+  defect, never suppressed); malformed and foreign references are
+  `reference_quality`.
+- R-E1: an overlapping compiled submission is one `duplicate_submission_context`
+  when distinct source hashes, agreeing printed title/scale/revision context and
+  a compiled source are present; independent single-sheet duplicates remain a
+  conflict warning.
+
+`bulk_review` exposes a `document_completeness` issue class and groups absent
+targets and duplicate-submission contexts by their document evidence, without
+mutating findings. `analysis_coverage` exposes reference dispositions. The V1
+native comparison report adds a read-only
+`related_page_pairs_without_subject_by_reason` breakdown; it does not create a
+subject or a comparison. Schema v18, the comparator, `INDEX_RULE_VERSION`
+2.9.19 and the provider/OCR/scheduler paths are unchanged. See
+`CONSTRUCTION_REVIEW_31_ACCEPTANCE.md`.

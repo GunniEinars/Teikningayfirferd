@@ -34,9 +34,76 @@ from .textgroups import SpanRef, TextRun, in_bbox
 # A short sheet number in body text is admitted only with an explicit drawing
 # reference cue (or collection membership / a callout marker). This keeps room
 # labels and detail callouts from becoming drawing references by shape alone.
+# Inflected Icelandic forms ("teikningu", "teikningar", "sérteikn.") are matched
+# by stem, not by the exact singular noun.
 _REFERENCE_CUE_RE = re.compile(
-    r"\b(?:see|refer|reference|ref\.?|drawing|dwg|sheet|sj[áa]|teikning|vísa|visa)\b",
+    r"(?:see|refer\w*|ref\.?|drawing\w*|dwg|sheet|sj[áa]|teikn\w*|v[ií]s\w*)",
     re.IGNORECASE,
+)
+
+# CONSTRUCTION REVIEW-4: printed body-text drawing references in the compact and
+# prefixed identifier families used by plumbing/electrical/structural producers
+# (``P1 -11``, ``B1 036``, ``P0 000``, ``S-006``, ``B201``). These are admitted
+# only in native text, immediately after an explicit reference cue, and only in
+# a conservative sheet-code shape. A code-shaped token with no cue is never a
+# reference (``45x95 c/c400``, rebar mark ``K12``, steel grade ``S235``).
+_BODY_REFERENCE_CUE_RE = re.compile(
+    r"(?:teikn\w*|drawing\w*|\bdwg\b|\bsheet\b|\bsj[áa]\b|\bsbr\.?|"
+    r"\bsee\b|\brefer\w*|\bref\.?|\bv[ií]s\w*)",
+    re.IGNORECASE,
+)
+_BODY_CUE_MAX_GAP = 32
+_BODY_CODE_MAX_LEN = 48
+_BODY_CODE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "dotted",
+        re.compile(
+            r"(?i)(?<![A-Za-z0-9._\-])(?P<id>[A-Z]{1,3}\d{2,3}\.\d{2,4})"
+            r"(?![A-Za-z0-9_\-])(?!\.\w)"
+        ),
+    ),
+    (
+        "separated",
+        re.compile(
+            r"(?i)(?<![A-Za-z0-9._\-])"
+            r"(?P<id>[A-Z]{1,3}\d{0,2}[ \t]*-[ \t]*\d{2,4}|"
+            r"[A-Z]{1,3}\d{1,2}[ \t]+\d{2,4})"
+            r"(?![A-Za-z0-9_\-])(?!\.\w)"
+        ),
+    ),
+    (
+        "compact",
+        re.compile(
+            r"(?i)(?<![A-Za-z0-9._\-])(?P<id>[A-Z]{1,3}\d{3,4})"
+            r"(?![A-Za-z0-9_\-])(?!\.\w)"
+        ),
+    ),
+    (
+        "structured",
+        re.compile(
+            r"(?i)(?<![A-Za-z0-9._\-])"
+            r"(?P<id>[A-Z0-9]{2,12}(?:-[A-Z0-9]{1,12}){2,9})"
+            r"(?![A-Za-z0-9_\-])"
+        ),
+    ),
+    (
+        "numeric_composite",
+        re.compile(
+            r"(?<![\w.,/\-])"
+            r"(?P<id>\d{1,4}(?:[.,]\d{1,4})+(?:[-/ ]\d{1,4}(?:[.,]\d{1,4})*)+)"
+            r"(?![A-Za-z0-9.,/\-])"
+        ),
+    ),
+)
+# Tokens that are code-shaped but are not drawing identifiers. These are
+# material/concrete grades, nominal diameters, standards, paper sizes and
+# explicit scales. Publication/inspection codes are never guessed from context.
+_BODY_NON_SHEET_RE = re.compile(
+    r"(?i)^(?:S\d{2,3}|C\d{2,3}|DN\d{1,3}|EN\d{2,5}|A[0-4]|\d{1,2}:\d{1,3})$"
+)
+_BODY_DATE_RE = re.compile(r"^(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$")
+_BODY_UNIT_TAIL_RE = re.compile(
+    r"(?i)^(?:mm|cm|m|kn|mpa|m2|m²|m3|m³|kg|%)\b"
 )
 
 
@@ -206,6 +273,188 @@ def _notes_region(
     x1 = tb_region[0] if tb_region[0] > x0 else page_width
     y1 = page_height
     return (x0, y0, x1, y1)
+
+
+def _body_cue_before(text: str, start: int) -> re.Match[str] | None:
+    """Return the nearest reference cue that immediately precedes ``start``.
+
+    The cue must be in the same sentence: a period, semicolon or newline between
+    the cue and the code means the code is not part of that reference statement.
+    """
+
+    best: re.Match[str] | None = None
+    for match in _BODY_REFERENCE_CUE_RE.finditer(text, 0, start):
+        best = match
+    if best is None:
+        return None
+    gap = start - best.end()
+    if gap < 0 or gap > _BODY_CUE_MAX_GAP:
+        return None
+    between = text[best.end() : start]
+    cue_text = best.group(0).casefold().rstrip(".")
+    # ``teikn.``/``sbr.`` are abbreviations of the cue itself; their sentence
+    # period is not a boundary. A full word followed by a period is a boundary.
+    if between.startswith(".") and (
+        cue_text in {"teikn", "sbr", "ref", "nr", "t.d"}
+        or cue_text.endswith("teikn")
+    ):
+        between = between[1:]
+    if any(character in between for character in ".;\n\r"):
+        return None
+    return best
+
+
+def _valid_body_code(raw: str) -> bool:
+    """Conservative sheet-code shape test for a cue-gated body mention."""
+
+    value = raw.strip()
+    if not value or len(value) > _BODY_CODE_MAX_LEN:
+        return False
+    if _BODY_NON_SHEET_RE.match(value) or _BODY_DATE_RE.match(value):
+        return False
+    if not any(character.isalpha() for character in value):
+        # A numeric composite is only a sheet code when it has a decimal/
+        # separator group (``85.01-101``); a plain date or measurement is not.
+        return bool(re.search(r"[.,]", value))
+    if not any(character.isupper() for character in value):
+        # Printed sheet codes are upper-case in the accepted corpora. A lower-
+        # case token such as ``c400`` is a spacing/steel note, not a reference.
+        return False
+    if not any(character.isdigit() for character in value):
+        return False
+    if re.search(r"[ \t\-.]", value):
+        return True
+    # Compact family: at least three digits after the letter prefix (``B201``).
+    return bool(re.fullmatch(r"[A-Z]{1,3}\d{3,4}", value))
+
+
+def _body_code_followed_by_unit(text: str, end: int) -> bool:
+    tail = text[end : end + 6].lstrip()
+    return bool(_BODY_UNIT_TAIL_RE.match(tail))
+
+
+def _bbox_overlap_ratio(
+    first: tuple[float, float, float, float],
+    second: tuple[float, float, float, float],
+) -> float:
+    x0 = max(first[0], second[0])
+    y0 = max(first[1], second[1])
+    x1 = min(first[2], second[2])
+    y1 = min(first[3], second[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    intersection = (x1 - x0) * (y1 - y0)
+    area = max(1e-9, (first[2] - first[0]) * (first[3] - first[1]))
+    return intersection / area
+
+
+def _extract_body_references(
+    runs: Sequence[TextRun],
+    identity: DrawingIdentity,
+    tb_region: tuple[float, float, float, float],
+    notes_region: tuple[float, float, float, float] | None,
+    existing: Sequence[Reference],
+) -> list[Reference]:
+    """Extract native, cue-gated compact/prefixed printed drawing references.
+
+    This is the CONSTRUCTION REVIEW-4 extension. The standard pass above already
+    handles dotted/structured identifiers and callout markers. This pass adds the
+    identifier families that plumbing, electrical and structural producers print
+    in body text, without weakening any existing gate:
+
+    * only native text (an OCR misread can never create a documentary finding);
+    * the code must immediately follow an explicit reference cue in the same
+      sentence;
+    * the code shape is conservative (no grades, scales, dates or measurements);
+    * a code inside the title block is the page's own identity, not a mention;
+    * a span that already produced a reference is never duplicated.
+    """
+
+    out: list[Reference] = []
+    occupied: list[tuple[tuple[float, float, float, float], str]] = [
+        ((ref.x0, ref.y0, ref.x1, ref.y1), ref.normalized_identifier)
+        for ref in existing
+    ]
+    for run in runs:
+        origin = str(getattr(run, "evidence_origin", "native") or "native")
+        if origin != "native":
+            continue
+        text = run.text or ""
+        if len(text) < 4:
+            continue
+        for _grammar, pattern in _BODY_CODE_PATTERNS:
+            for match in pattern.finditer(text):
+                raw = (match.group("id") or "").strip()
+                if not _valid_body_code(raw):
+                    continue
+                start, end = match.start("id"), match.end("id")
+                cue = _body_cue_before(text, start)
+                if cue is None:
+                    continue
+                if in_concrete_grade(text, start, end):
+                    continue
+                if _body_code_followed_by_unit(text, end):
+                    continue
+                spans = run.spans_for_range(start, end)
+                if not spans:
+                    continue
+                bbox = _union([(s.x0, s.y0, s.x1, s.y1) for s in spans])
+                cx = (bbox[0] + bbox[2]) / 2.0
+                cy = (bbox[1] + bbox[3]) / 2.0
+                if in_bbox(cx, cy, tb_region):
+                    continue
+                normalized = norm_identifier(raw)
+                if not normalized:
+                    continue
+                # Two *different* codes can share one printed text span/line
+                # (``teikningu P0 000 og P0 001``). Only the same normalized
+                # identifier at the same location is a duplicate; a bbox
+                # overlap alone must not suppress the second code.
+                if any(
+                    other_normalized == normalized
+                    and _bbox_overlap_ratio(bbox, other_bbox) >= 0.5
+                    for other_bbox, other_normalized in occupied
+                ):
+                    continue
+                ref_type = (
+                    REF_NOTE
+                    if notes_region is not None and in_bbox(cx, cy, notes_region)
+                    else REF_BODY
+                )
+                cue_text = cue.group(0).casefold()
+                confidence = (
+                    0.7
+                    if (
+                        "teikn" in cue_text
+                        or "drawing" in cue_text
+                        or "dwg" in cue_text
+                        or "sheet" in cue_text
+                    )
+                    else 0.6
+                )
+                out.append(
+                    Reference(
+                        reference_type=ref_type,
+                        raw_identifier=raw,
+                        normalized_identifier=normalized,
+                        x0=bbox[0],
+                        y0=bbox[1],
+                        x1=bbox[2],
+                        y1=bbox[3],
+                        context_text=text.strip()[:200],
+                        method="body_text_reference_cue",
+                        confidence=confidence,
+                        is_self_reference=(
+                            normalized == identity.normalized_identifier
+                            and bool(identity.normalized_identifier)
+                        ),
+                        marker_index=None,
+                        anchors=[Anchor("target", span) for span in spans],
+                        evidence_origin="native",
+                    )
+                )
+                occupied.append((bbox, normalized))
+    return out
 
 
 def extract_markers_and_references(
@@ -390,4 +639,7 @@ def extract_markers_and_references(
         for s in marker_run.members:
             used_marker_addr.add(s.address)
 
+    references.extend(
+        _extract_body_references(runs, identity, tb_region, notes_region, references)
+    )
     return references, markers

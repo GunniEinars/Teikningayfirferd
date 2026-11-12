@@ -277,6 +277,7 @@ def run_pair(
     page_pairs: Iterable[Sequence[str]] | None = None,
     seed_identities: bool = True,
     stale_source_name: str | None = None,
+    correspondence_mode: str | None = None,
 ):
     """Write two real PDFs, run the production path and the projection."""
     from bim_engine.grid_correspondence import build_grid_correspondence
@@ -366,6 +367,11 @@ def run_pair(
         page_pairs=pairs,
         page_relationships=relationships,
         expected_source_sha256=expected,
+        **(
+            {"correspondence_mode": correspondence_mode}
+            if correspondence_mode is not None
+            else {}
+        ),
     )
     return db, run_id, mapping, projection
 

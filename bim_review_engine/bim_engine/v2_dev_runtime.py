@@ -83,7 +83,9 @@ from .specialist_planning import (
     STATUS_ERROR,
     STATUS_INSUFFICIENT,
     STATUS_SKIPPED,
+    comparison_connected_pairs,
     plan_specialist_work,
+    shared_section_annotation_pair_subjects,
 )
 from .storage import Database
 from .v2_durable import (
@@ -145,7 +147,7 @@ from .visual_schema import ValidationContext
 #: projections and the request-scoped uncertain-release contract.
 #: ``1.2.0`` (Stage 4C-2): optional, explicitly configured bounded concurrent
 #: provider dispatch (``worker_pilot > 1``); the default remains sequential.
-V2_DEV_RUNTIME_VERSION = "1.2.0"
+V2_DEV_RUNTIME_VERSION = "1.3.0"
 #: The Stage 4C-2 worker-pilot contract version (configuration + invariants).
 V2_WORKER_PILOT_VERSION = "1.0.0"
 #: The authorized pilot worker counts.  A higher count requires the explicit
@@ -1438,6 +1440,13 @@ class _DurableRequirement:
     requirement_id: str
     skill_id: str | None
     skill_version: str | None
+    # The review contract reads the durable scope/page identity to distinguish
+    # planned page-scope work from planned relationship-scope pairs. Omitting
+    # these fields made every relationship row persist as NULL scope and forced
+    # the contract into its legacy "derive pairs from comparison rows" fallback.
+    scope: str | None = None
+    page_uid: str | None = None
+    target_page_uid: str | None = None
 
 
 def _dedupe_key(req: Any) -> str:
@@ -1468,6 +1477,9 @@ def _plan_durable(durable: V2DurableRun, plan: Any, snapshot: Any) -> int:
                         requirement_id=_dedupe_key(req),
                         skill_id=req.skill_id,
                         skill_version=req.skill_version,
+                        scope=getattr(req, "scope", None),
+                        page_uid=getattr(req, "page_uid", None),
+                        target_page_uid=getattr(req, "target_page_uid", None),
                     ),
                 )
             )
@@ -1966,7 +1978,16 @@ def _consume_materialized_evidence(
     """
     collection = build_collection_model(db, run_id, visual_run_id=visual_run_id)
     graph = build_cross_drawing_graph(db, run_id)
-    plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
+    additional_pair_subjects = shared_section_annotation_pair_subjects(
+        db, run_id, collection, graph=graph
+    )
+    connected_pairs = comparison_connected_pairs(
+        db, run_id, collection, graph=graph
+    )
+    plan = plan_specialist_work(
+        db, run_id, collection=collection, graph=graph,
+        additional_pair_subjects=additional_pair_subjects,
+    )
     snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
     _plan_durable(durable, plan, snapshot)
     durable.reopen_deferred(tuple(_dedupe_key(r) for r in plan.requirements))
@@ -1976,6 +1997,7 @@ def _consume_materialized_evidence(
         prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
         prior_evidence_keys=prior_evidence_keys,
         localized_escalation=localized_escalation,
+        connected_pairs=connected_pairs,
     )
     _mirror_results(durable, plan, execution)
     return collection, graph, plan, snapshot, execution
@@ -2271,7 +2293,16 @@ def _run_pass(
     materialized_vrid = existing_materialized_visual_run_id(db, run_id)
     collection = build_collection_model(db, run_id, visual_run_id=materialized_vrid)
     graph = build_cross_drawing_graph(db, run_id)
-    plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
+    additional_pair_subjects = shared_section_annotation_pair_subjects(
+        db, run_id, collection, graph=graph
+    )
+    connected_pairs = comparison_connected_pairs(
+        db, run_id, collection, graph=graph
+    )
+    plan = plan_specialist_work(
+        db, run_id, collection=collection, graph=graph,
+        additional_pair_subjects=additional_pair_subjects,
+    )
     snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
     timings["plan"] = (time.perf_counter() - t0) * 1000.0
 
@@ -2333,6 +2364,7 @@ def _run_pass(
         prior_evidence_keys=prior_evidence_keys,
         localized_escalation=localized_escalation,
         reuse=reuse,
+        connected_pairs=connected_pairs,
     )
     timings["orchestrate"] = (time.perf_counter() - t0) * 1000.0
     timings["reused_results"] = float(len(execution.reused_results))

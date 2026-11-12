@@ -59,13 +59,20 @@ from .extraction import (
     try_page_frame,
 )
 from .dimension_subject_binding import (
+    MEASUREMENT_SUBJECT_CATEGORIES,
     STAGE_E,
     STAGE_F,
     STAGE_NAMES,
     build_subject_evidence,
     cross_view_correspondence_payload,
 )
+from .engineering_quantity import parse_linear_quantity
 from .printed_callouts import detect_printed_callouts
+from .scale_convention import (
+    is_scale_notation,
+    parse_scale_denominator,
+    scale_denominator_in_text,
+)
 from .source_pointer import (
     STATUS_COMPONENT as SOURCE_POINTER_COMPONENT,
     STATUS_REGION as SOURCE_POINTER_REGION,
@@ -91,6 +98,7 @@ __all__ = [
     "DimensionAnnotationDetection",
     "classify_candidate_text",
     "detect_dimension_annotations",
+    "attach_measurement_subjects",
     "store_dimension_annotations",
     "store_drawing_views",
 ]
@@ -157,12 +165,63 @@ __all__ = [
 #: 2.14.0 adds GENERALIZATION-4F source-pointer localization and the explicit
 #: region/assembly stage-F outcome. The evidence is additive; it never admits a
 #: comparison.
-DIMENSION_ANNOTATION_VERSION = "2.14.0"
+#: 2.15.0 (ADAPTIVE ENGINE-2A): an admitted native grid-axis span may additionally
+#: carry a value-independent measurement subject. The subject is added after the
+#: annotation row and the read-only grid classification settle, so it never
+#: changes a status, association, comparison or finding.
+#: 2.16.0 (CONSTRUCTION REVIEW-15): scale reads accept imperial architectural
+#: scales through the shared ``scale_convention`` parser; the metric path is
+#: unchanged. This lets scale-dependent validation run on imperial sheet sets.
+#: 2.17.0 (CONSTRUCTION REVIEW-16): the candidate gate admits any printed text
+#: that the unified ``engineering_quantity`` parser classifies as a linear
+#: length, not only bare 2-5 digit integers. Metric values carrying their own
+#: unit (``2400 mm``, ``240 cm``, ``2,40 m``) and imperial feet-and-inches
+#: notation (``9' - 0"``, ``3 1/2"``) are normalised to exact millimetres before
+#: the unchanged scale/termination validation. Non-length quantities (nominal
+#: designations, diameters, slopes, scales, angles, areas, datums) are refused,
+#: and the bare-integer path is byte-identical to 2.16.0.
+#: 2.20.0 (CONSTRUCTION REVIEW-19): geometry-first correspondence. When the
+#: printed value can select between competing plausible parallel lines, the
+#: source text layout is now used as an independent cue: the dimension text is
+#: normally centred on the extent midpoint of its own line and sits on the
+#: reading/baseline side of that line. A unique, decisive cue fixes the selected
+#: line and the termination-anchored measured extent without consulting the
+#: value; the value is then only used for corroboration. A value that contradicts
+#: the independently established span is recorded as a contradiction and never
+#: silently switches the subject.
+#: 2.21.0 (CONSTRUCTION REVIEW-21): the shared scale parser now recognises a
+#: complete label preceded by an explicit printed cue (``SCALE: 1/4" = 1'-0"``),
+#: so scale-dependent annotations on such sheets can be supported. The
+#: annotation geometry, admission and comparison rules are unchanged.
+DIMENSION_ANNOTATION_VERSION = "2.21.0"
+
+#: CONSTRUCTION REVIEW-19 geometry-first correspondence contract. The cue is
+#: purely layout/vector evidence: the text centre along the measurement axis,
+#: the extent midpoint, the reading-side placement and the termination anchors.
+#: It never uses the printed value to choose a line or an extent.
+GEOMETRY_CORRESPONDENCE_VERSION = "1.0.0"
+#: Maximum distance (pt) between the printed text centre and the measured
+#: extent midpoint for the alignment cue to be usable. Larger offsets mean the
+#: text is not centred on that line (for example a label placed at the end of a
+#: long chain) and the cue is not decisive.
+GEOMETRY_FIRST_MAX_ALIGNMENT_PT = 2.5
+#: Minimum alignment advantage (pt) over the best competing extent. A smaller
+#: margin is not decisive and the annotation keeps its value-validated
+#: association with a withheld value-independent subject.
+GEOMETRY_FIRST_MIN_MARGIN_PT = 3.5
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
 #: termination-corroborated measurement; the correction never widens it.
 SCALE_AGREEMENT_TOLERANCE = 0.02
+
+#: CONSTRUCTION REVIEW-18: a parallel candidate line is *plausible* when it
+#: carries real termination geometry at both boundaries. The printed value can
+#: choose between plausible lines under a different value, so a subject built
+#: from such an annotation is not described as value-independent.
+#:
+#: The stability criteria themselves live in ``_selection_geometry_stable`` so
+#: the recorded evidence and the subject guard use one definition.
 
 # The native printed-text band. Real producers emit dimension text above the
 # former 10 pt ceiling; the reference production set uses exactly 10.0 pt for
@@ -220,12 +279,6 @@ _VIEW_LABEL_WORD_RE = re.compile(
 #: A conventional single-letter view identifier (``V1``, ``V-2``). The shape
 #: alone is never a decision: the role is decided from the printed heading.
 _V_FAMILY_RE = re.compile(r"^V[- ]?\d{1,3}$")
-#: A scale ratio embedded in a printed title (``ÁSYND 1:50``). The boundary
-#: guards stop a numeric dimension or a project number from matching.
-_TITLE_SCALE_RE = re.compile(
-    r"(?<![\w.])1\s*:\s*\d+(?:[.,]\d+)?(?![\w.])",
-    re.IGNORECASE,
-)
 #: Structural profile and reinforcement designations. ``HEB260`` and ``UPN220``
 #: are member sizes, not type marks whose plan extent may be compared.
 _PROFILE_MARK_PREFIXES = (
@@ -438,6 +491,12 @@ class _LineCandidate:
     #: The stroke-endpoint span, kept as source evidence whenever a correction
     #: replaced it. ``None`` when the boundaries were never corrected.
     stroke_span_pt: float | None = None
+    #: CONSTRUCTION REVIEW-18: whether the measured boundaries were fixed by
+    #: source geometry alone. ``False`` means the same line group offered two
+    #: viable reconstructions with different boundaries, so the printed value
+    #: influenced which extent was measured. Such a candidate is never claimed as
+    #: a value-independent subject.
+    geometry_selection_stable: bool = True
 
     @property
     def terminations(self) -> int:
@@ -461,6 +520,7 @@ class _LineCandidate:
                 if self.stroke_span_pt is not None
                 else None
             ),
+            "geometry_selection_stable": self.geometry_selection_stable,
             "reconstruction": self.reconstruction,
             "span_pt": round(self.span_pt, 3),
             "declared_scale": self.scale_denominator,
@@ -685,7 +745,7 @@ def classify_candidate_text(text: str | None) -> str | None:
         return None
     if _REBAR_COMPOSITE_RE.fullmatch(compact):
         return None
-    if _SCALE_RE.fullmatch(compact):
+    if _SCALE_RE.fullmatch(compact) or is_scale_notation(text):
         return None
     if _ELEMENT_MARK_RE.fullmatch(compact):
         return "element_mark"
@@ -785,7 +845,7 @@ def _title_has_scale(word: _TextSpan, spans: Sequence[_TextSpan]) -> str | None:
     title rather than an unrelated note. A page-level scale elsewhere on the
     sheet is not part of this cluster.
     """
-    if _TITLE_SCALE_RE.search(word.text or ""):
+    if scale_denominator_in_text(word.text or "") is not None:
         return "inline"
     for other in spans:
         if other is word:
@@ -796,7 +856,7 @@ def _title_has_scale(word: _TextSpan, spans: Sequence[_TextSpan]) -> str | None:
             <= NATIVE_ANNOTATION_MAX_SIZE_PT
         ):
             continue
-        if not _SCALE_RE.fullmatch((other.text or "").strip()):
+        if not is_scale_notation((other.text or "").strip()):
             continue
         if _title_relative(word, other) in ("same_line", "stacked"):
             return "adjacent"
@@ -1836,18 +1896,13 @@ def _read_scales(spans: Sequence[_TextSpan], fallback: str | None) -> list[int]:
     """
     found: set[int] = set()
     for span in spans:
-        match = _SCALE_RE.fullmatch((span.text or "").strip())
-        if not match:
-            continue
-        denominator = int(match.group(1))
-        if 5 <= denominator <= 500:
+        denominator = parse_scale_denominator(span.text)
+        if denominator is not None and 5 <= denominator <= 500:
             found.add(denominator)
     if fallback:
-        match = _SCALE_RE.fullmatch(fallback.strip())
-        if match:
-            denominator = int(match.group(1))
-            if 5 <= denominator <= 500:
-                found.add(denominator)
+        denominator = parse_scale_denominator(fallback.strip())
+        if denominator is not None and 5 <= denominator <= 500:
+            found.add(denominator)
     return sorted(found)
 
 
@@ -2138,7 +2193,10 @@ def _candidate_lines(
         else:
             groups.append({"coord": coord, "segments": [segment]})
 
-    printed_value = float(span.text)
+    quantity = parse_linear_quantity(span.text)
+    if quantity is None:
+        return []
+    printed_value = quantity.normalized_mm
     candidates: list[_LineCandidate] = []
     for group in groups:
         coord = float(group["coord"])
@@ -2158,6 +2216,10 @@ def _candidate_lines(
             intervals.append((a, b, segment))
 
         best: tuple[float, float, float, str, tuple[Segment, ...]] | None = None
+        #: Every reconstruction that the source geometry supports for this line
+        #: group. If two different extents are viable, the printed value decides
+        #: which one is measured, so the boundaries are not geometrically fixed.
+        viable_extents: list[tuple[float, float]] = []
         for a, b, segment in intervals:
             if not (a - 0.75 <= text_mid <= b + 0.75):
                 continue
@@ -2168,6 +2230,7 @@ def _candidate_lines(
                 alignment <= max(1.5 * size, text_extent / 2.0 + 1.5 * size)
                 and length >= max(0.8 * size, text_extent * 0.3)
             ):
+                viable_extents.append((a, b))
                 error, _ = _scale_error(length, printed_value, scales)
                 score = (0.0 if error <= 0.02 else 1000.0) + alignment + abs(coord - line_coord)
                 if best is None or score < best[0]:
@@ -2187,6 +2250,7 @@ def _candidate_lines(
                 alignment = abs(midpoint - text_mid)
                 if alignment <= max(1.5 * size, text_extent / 2.0 + 1.5 * size):
                     length = right[1] - left[0]
+                    viable_extents.append((left[0], right[1]))
                     error, _ = _scale_error(length, printed_value, scales)
                     score = (
                         (0.0 if error <= 0.02 else 1000.0)
@@ -2200,6 +2264,9 @@ def _candidate_lines(
         if best is None:
             continue
         score, boundary0, boundary1, reconstruction, used = best
+        geometry_selection_stable = len(
+            {(round(a, 2), round(b, 2)) for a, b in viable_extents}
+        ) <= 1
         span_pt = abs(boundary1 - boundary0)
         error, denominator = _scale_error(span_pt, printed_value, scales)
         terminators = (
@@ -2264,6 +2331,7 @@ def _candidate_lines(
                 termination_radius=max(2.0, 1.0 * size),
                 boundary_basis=boundary_basis,
                 stroke_span_pt=stroke_span_pt,
+                geometry_selection_stable=geometry_selection_stable,
             )
         )
     return candidates
@@ -2293,6 +2361,336 @@ def _text_line_gap(
     if candidate.line > x1:
         return candidate.line - x1
     return 0.0
+
+
+def _selection_geometry_stable(
+    candidates: Sequence[_LineCandidate],
+) -> tuple[bool, list[_LineCandidate]]:
+    """Whether every value-plausible line measures the same extent.
+
+    CONSTRUCTION REVIEW-18. A parallel line is a *plausible alternative* when it
+    carries real termination geometry at both boundaries: for some printed value
+    and one of the view's declared scales it could become the supported line.
+    If two plausible lines measure different extents, the printed value is what
+    chooses between them, so the selected extent is not geometrically fixed. The
+    annotation remains a valid value-validated dimension, but no engineering
+    subject built from it may be described as value-independent.
+
+    Returns ``(stable, plausible_candidates)``.
+    """
+
+    plausible = [item for item in candidates if item.terminations == 2]
+    extents = {(round(item.boundary0, 2), round(item.boundary1, 2)) for item in plausible}
+    stable = (
+        len(extents) <= 1
+        and all(item.geometry_selection_stable for item in plausible)
+    )
+    return stable, plausible
+
+
+def _reading_side_vector(span: _TextSpan) -> tuple[float, float] | None:
+    """The direction from the printed text baseline towards its dimension line.
+
+    A producer writes dimension text with its baseline offset from its own
+    dimension line. The offset direction is a rotation of the text reading
+    direction, not a page-global direction: upright horizontal text is above its
+    line (downwards towards the line), text reading bottom-to-top has its line to
+    the right, top-to-bottom to the left, and upside-down text above/below
+    accordingly. This is text-layout evidence and does not use the number.
+    """
+
+    dx = float(span.direction_x or 0.0)
+    dy = float(span.direction_y or 0.0)
+    magnitude = math.hypot(dx, dy)
+    if magnitude <= 0.0:
+        return None
+    dx /= magnitude
+    dy /= magnitude
+    if span.orientation == "H":
+        # Screen coordinates have +y downwards. For left-to-right text the
+        # baseline sits below the glyphs, so the line is below the bbox; for
+        # right-to-left text it is above.
+        return (0.0, 1.0 if dx >= 0.0 else -1.0)
+    # Vertical text: rotate the reading direction by +90 degrees in the stored
+    # (y-down) frame. (0,-1) reads bottom-to-top and gives (1,0) (line right);
+    # (0,1) reads top-to-bottom and gives (-1,0) (line left).
+    return (-dy, dx)
+
+
+def _reading_side_gap(span: _TextSpan, candidate: _LineCandidate) -> float | None:
+    """Signed distance from the text bbox to the line on its reading side.
+
+    ``None`` means the text line direction and the candidate orientation are not
+    compatible, so placement cannot be used as evidence. A small positive value
+    means the line is immediately on the expected side; a small negative value
+    means the text slightly overlaps its line, which producers also draw.
+    """
+
+    side = _reading_side_vector(span)
+    if side is None:
+        return None
+    if candidate.orientation == "H":
+        if abs(side[1]) < 0.5:
+            return None
+        return (
+            candidate.line - span.y1
+            if side[1] > 0.0
+            else span.y0 - candidate.line
+        )
+    if abs(side[0]) < 0.5:
+        return None
+    return (
+        candidate.line - span.x1
+        if side[0] > 0.0
+        else span.x0 - candidate.line
+    )
+
+
+def _candidate_alignment(span: _TextSpan, candidate: _LineCandidate) -> float:
+    """Distance between the printed text centre and the measured extent midpoint."""
+
+    text_center = span.cx if candidate.orientation == "H" else span.cy
+    midpoint = (candidate.boundary0 + candidate.boundary1) / 2.0
+    return abs(midpoint - text_center)
+
+
+def _geometry_first_correspondence(
+    span: _TextSpan,
+    candidates: Sequence[_LineCandidate],
+    *,
+    max_gap: float,
+) -> tuple[dict[str, Any], _LineCandidate | None]:
+    """Fix a dimension line and extent from text/vector layout, without the value.
+
+    CONSTRUCTION REVIEW-19. The cue is deliberately conservative and has two
+    independent components that must agree:
+
+    1. the printed text is centred on the candidate's measured extent, and
+    2. the candidate line lies on the text's reading/baseline side at close
+       placement distance.
+
+    The winning candidate must be stable (one extent for its line group) and must
+    beat every competing *different* extent by a clear alignment margin. If that
+    is not true the cue is not decisive and the caller keeps the established
+    value-validated association; the subject layer then withholds. No printed
+    value participates in this decision.
+    """
+
+    size = float(span.size or 0.0)
+    text_extent = (
+        (span.x1 - span.x0) if span.orientation == "H" else (span.y1 - span.y0)
+    )
+    # A producer may left/right-align the number inside its own text box. The
+    # robust centring test is therefore "does the extent midpoint fall under the
+    # printed text box?", with the alignment distance used as the ranking margin.
+    alignment_limit = max(
+        GEOMETRY_FIRST_MAX_ALIGNMENT_PT, 0.5 * text_extent + 1.0
+    )
+    margin_limit = max(GEOMETRY_FIRST_MIN_MARGIN_PT, 0.35 * size)
+    containment_tolerance = max(1.0, 0.5 * size)
+    text_low = span.x0 if span.orientation == "H" else span.y0
+    text_high = span.x1 if span.orientation == "H" else span.y1
+    plausible = [
+        item
+        for item in candidates
+        if item.terminations == 2 and item.geometry_selection_stable
+    ]
+    payload: dict[str, Any] = {
+        "correspondence_version": GEOMETRY_CORRESPONDENCE_VERSION,
+        "status": "not_qualified",
+        "basis": "text_centre_extent_midpoint_and_reading_side",
+        "value_used": False,
+        "printed_value_used_for_selection": False,
+        "thresholds": {
+            "maximum_alignment_pt": round(alignment_limit, 3),
+            "minimum_alignment_margin_pt": round(margin_limit, 3),
+            "containment_tolerance_pt": round(containment_tolerance, 3),
+            "maximum_reading_side_gap_pt": round(max_gap, 3),
+        },
+        "plausible_stable_count": len(plausible),
+        "reason": None,
+        "winner": None,
+        "runner_up": None,
+    }
+    if not plausible:
+        payload["reason"] = "no_stable_plausible_geometric_candidate"
+        return payload, None
+
+    text_center = span.cx if span.orientation == "H" else span.cy
+    scored: list[tuple[tuple[float, int, float, float], _LineCandidate, float, float | None, bool, bool]] = []
+    for item in plausible:
+        alignment = _candidate_alignment(span, item)
+        gap = _reading_side_gap(span, item)
+        on_side = (
+            gap is not None
+            and -1.0 <= gap <= max_gap
+        )
+        containment = (
+            min(item.boundary0, item.boundary1) - containment_tolerance
+            <= text_center
+            <= max(item.boundary0, item.boundary1) + containment_tolerance
+        )
+        extent_midpoint = (item.boundary0 + item.boundary1) / 2.0
+        centred = (
+            text_low - containment_tolerance
+            <= extent_midpoint
+            <= text_high + containment_tolerance
+        )
+        key = (
+            round(alignment, 6),
+            0 if on_side else 1,
+            round(abs(gap), 6) if gap is not None else 999.0,
+            round(item.line, 6),
+        )
+        scored.append((key, item, alignment, gap, containment, centred))
+    scored.sort(key=lambda entry: entry[0])
+    (
+        winner_key,
+        winner,
+        winner_alignment,
+        winner_gap,
+        winner_contained,
+        winner_centred,
+    ) = scored[0]
+    winner_extent = (round(winner.boundary0, 2), round(winner.boundary1, 2))
+    competitors = [
+        entry
+        for entry in scored[1:]
+        if (round(entry[1].boundary0, 2), round(entry[1].boundary1, 2))
+        != winner_extent
+    ]
+    runner_up = competitors[0] if competitors else None
+    margin = (
+        runner_up[2] - winner_alignment
+        if runner_up is not None
+        else float("inf")
+    )
+    payload.update(
+        {
+            "text_centre_along_axis": round(text_center, 3),
+            "reading_side_vector": (
+                [round(value, 4) for value in _reading_side_vector(span) or ()]
+                or None
+            ),
+            "winner": {
+                "dimension_line": round(winner.line, 3),
+                "boundaries": [
+                    round(winner.boundary0, 3),
+                    round(winner.boundary1, 3),
+                ],
+                "reconstruction": winner.reconstruction,
+                "alignment_pt": round(winner_alignment, 3),
+                "reading_side_gap_pt": (
+                    round(winner_gap, 3) if winner_gap is not None else None
+                ),
+                "contained": winner_contained,
+                "centred_under_text": winner_centred,
+            },
+            "runner_up": (
+                {
+                    "dimension_line": round(runner_up[1].line, 3),
+                    "boundaries": [
+                        round(runner_up[1].boundary0, 3),
+                        round(runner_up[1].boundary1, 3),
+                    ],
+                    "alignment_pt": round(runner_up[2], 3),
+                }
+                if runner_up is not None
+                else None
+            ),
+            "alignment_error_pt": round(winner_alignment, 3),
+            "alignment_margin_pt": (
+                round(margin, 3) if math.isfinite(margin) else None
+            ),
+            "identical_competing_extents": runner_up is None,
+            "reading_side_gap_pt": (
+                round(winner_gap, 3) if winner_gap is not None else None
+            ),
+        }
+    )
+    if not winner_contained:
+        payload["reason"] = "text_centre_outside_measured_extent"
+        return payload, None
+    if not winner_centred:
+        payload["reason"] = "extent_midpoint_not_under_printed_text"
+        return payload, None
+    if winner_gap is None or not (-1.0 <= winner_gap <= max_gap):
+        payload["reason"] = "text_not_on_reading_side_of_line"
+        return payload, None
+    if winner_alignment > alignment_limit:
+        payload["reason"] = "text_not_centred_on_measured_extent"
+        return payload, None
+    if runner_up is not None and margin < margin_limit:
+        payload["reason"] = "competing_extent_alignment_margin_too_small"
+        return payload, None
+    payload["status"] = "qualified"
+    payload["reason"] = "text_centre_and_reading_side_fix_the_extent"
+    return payload, winner
+
+
+def _value_independent_boundaries(
+    candidate: _LineCandidate,
+) -> tuple[float, float, str]:
+    """Measured extent from termination anchors, never from the printed value.
+
+    The producer's extension lines/termination ticks mark the measured points;
+    the dimension-line stroke may run past them. When both ends carry a real
+    anchor the anchored span is the independent measurement. The anchored span
+    may never exceed the drawn stroke span (the same conservative rule as the
+    value-validated correction), so this cannot widen a measurement.
+    """
+
+    if candidate.terminations == 2:
+        first, second = candidate.terminators
+        if first is not None and second is not None:
+            anchor0 = _termination_anchor(first, candidate.orientation)
+            anchor1 = _termination_anchor(second, candidate.orientation)
+            if anchor0 is not None and anchor1 is not None:
+                low, high = sorted((anchor0, anchor1))
+                span = high - low
+                if 0.0 < span <= candidate.span_pt + 1e-6:
+                    return low, high, BOUNDARY_BASIS_TERMINATION
+    return (
+        candidate.boundary0,
+        candidate.boundary1,
+        candidate.boundary_basis,
+    )
+
+
+def _geometry_first_candidate(
+    candidate: _LineCandidate,
+    *,
+    printed_value: float,
+    scales: Sequence[int],
+) -> _LineCandidate:
+    """Return the same line with value-independent termination-bounded extents."""
+
+    low, high, basis = _value_independent_boundaries(candidate)
+    span_pt = abs(high - low)
+    error, denominator = _scale_error(span_pt, printed_value, scales)
+    if (
+        abs(low - candidate.boundary0) <= 1e-9
+        and abs(high - candidate.boundary1) <= 1e-9
+        and abs(span_pt - candidate.span_pt) <= 1e-9
+    ):
+        return candidate
+    stroke_span = (
+        candidate.stroke_span_pt
+        if candidate.stroke_span_pt is not None
+        else candidate.span_pt
+    )
+    return replace(
+        candidate,
+        boundary0=low if candidate.boundary0 <= candidate.boundary1 else high,
+        boundary1=high if candidate.boundary0 <= candidate.boundary1 else low,
+        span_pt=span_pt,
+        scale_error=error,
+        scale_denominator=denominator,
+        boundary_basis=basis,
+        stroke_span_pt=(
+            stroke_span if abs(stroke_span - span_pt) > 1e-9 else None
+        ),
+    )
 
 
 def _status_for(candidate: _LineCandidate) -> str:
@@ -2852,7 +3250,70 @@ def _subject_evidence_for(annotation: DimensionAnnotation) -> dict[str, Any]:
         ),
         page_rotation=evidence.get("page_rotation"),
         evidence_origin=evidence.get("evidence_origin") or "native",
+        measurement_subject=evidence.get("measurement_subject_candidate"),
+        geometry_first_qualified=bool(
+            (
+                (evidence.get("candidate_selection") or {}).get("geometry_first")
+                or {}
+            ).get("status")
+            == "qualified"
+            and (evidence.get("candidate_selection") or {}).get(
+                "geometry_first_applied"
+            )
+            is True
+            and (evidence.get("candidate_selection") or {}).get(
+                "subject_geometry_qualified"
+            )
+            is True
+        ),
     )
+
+
+def attach_measurement_subjects(
+    annotations: Sequence[DimensionAnnotation],
+    candidates: Mapping[str, Mapping[str, Any]] | None,
+) -> list[DimensionAnnotation]:
+    """Attach one page's measurement-subject candidates to its annotations.
+
+    ADAPTIVE ENGINE-2A. The grid-axis classifier runs over already persisted
+    annotation geometry and views, so this step is deliberately separate from
+    annotation reconstruction. A candidate never changes the annotation status,
+    its dimension geometry or its existing element subject. When the candidate
+    is admitted at stage E it supplies the annotation's engineering property;
+    otherwise it stays explicit withheld evidence.
+    """
+
+    if not candidates:
+        return list(annotations)
+    out: list[DimensionAnnotation] = []
+    for annotation in annotations:
+        candidate = candidates.get(annotation.annotation_key)
+        if not isinstance(candidate, Mapping):
+            out.append(annotation)
+            continue
+        evidence = dict(annotation.evidence)
+        evidence["measurement_subject_candidate"] = dict(candidate)
+        provisional = replace(annotation, evidence=evidence)
+        subject = _subject_evidence_for(provisional)
+        evidence.pop("measurement_subject_candidate", None)
+        evidence["geometric_subject"] = subject
+        semantic = subject.get("semantic_subject") or {}
+        if (
+            str(subject.get("highest_stage") or "") == STAGE_E
+            and str(semantic.get("category") or "")
+            in MEASUREMENT_SUBJECT_CATEGORIES
+        ):
+            updated = replace(
+                provisional,
+                evidence=evidence,
+                property_name=semantic.get("property"),
+                identity_scope=semantic.get("identity_scope"),
+                element_type=None,
+            )
+        else:
+            updated = replace(provisional, evidence=evidence)
+        out.append(updated)
+    return out
 
 
 def _stage_subject_record(
@@ -3284,7 +3745,13 @@ def detect_dimension_annotations(
     annotations: list[DimensionAnnotation] = []
 
     for span in normalised:
-        if not _NUMBER_RE.fullmatch(span.text):
+        # CONSTRUCTION REVIEW-16: admit any printed text the shared unified
+        # quantity model classifies as a linear length. This widens the historical
+        # bare-integer gate to metric values carrying their own unit and to
+        # imperial feet-and-inches notation, while refusing non-length
+        # quantities. The bare-integer path is unchanged.
+        quantity = parse_linear_quantity(span.text)
+        if quantity is None:
             continue
         size_ok = (
             NATIVE_ANNOTATION_MIN_SIZE_PT
@@ -3306,7 +3773,7 @@ def detect_dimension_annotations(
         display_direction = frame.to_display_direction(
             span.direction_x, span.direction_y
         )
-        printed_value = float(span.text)
+        printed_value = quantity.normalized_mm
         if not (20.0 <= printed_value <= 20000.0):
             continue
         assignment = view_detection.assignment_for(span.bbox)
@@ -3316,17 +3783,21 @@ def detect_dimension_annotations(
             )
         )
         printed_values += 1
+        explicit_quantity_unit = quantity.unit is not None
         candidates = _candidate_lines(span, index, local_scales)
         if not candidates:
             # Stage A is a valid observation even when no line geometry was
             # found. Persist it as `observed` so the reviewer can see the exact
             # missing evidence instead of the value disappearing from the audit.
             without_line += 1
-            unit, unit_status = unit_status_for(
-                annotation_kind="unclassified_numeric_annotation",
-                scale_authority=assignment.scale_authority,
-                unit_authority=view_detection.unit_authority,
-            )
+            if explicit_quantity_unit:
+                unit, unit_status = "mm", quantity.unit_status
+            else:
+                unit, unit_status = unit_status_for(
+                    annotation_kind="unclassified_numeric_annotation",
+                    scale_authority=assignment.scale_authority,
+                    unit_authority=view_detection.unit_authority,
+                )
             annotations.append(
                 DimensionAnnotation(
                     annotation_key=_stable_annotation_key(
@@ -3374,6 +3845,7 @@ def detect_dimension_annotations(
                         "evidence_origin": span.evidence_origin,
                         "unit": unit,
                         "unit_status": unit_status,
+                        "quantity": quantity.to_evidence(),
                         "notation_kind": classify_printed_notation(span.text),
                         "declared_scales": list(local_scales),
                         "view": assignment.to_evidence(),
@@ -3400,9 +3872,13 @@ def detect_dimension_annotations(
                     view_scale_status=assignment.status,
                     applicable_scales=assignment.applicable_scales,
                     scale_authority=assignment.scale_authority,
-                    printed_unit=unit,
+                    printed_unit=("mm" if explicit_quantity_unit else unit),
                     unit_status=unit_status,
-                    annotation_kind="unclassified_numeric_annotation",
+                    annotation_kind=(
+                        "linear_dimension"
+                        if explicit_quantity_unit
+                        else "unclassified_numeric_annotation"
+                    ),
                     property_status="none",
                 )
             )
@@ -3441,6 +3917,7 @@ def detect_dimension_annotations(
                         view_detection, geometry_view, span.bbox
                     )
         candidates.sort(key=lambda item: (item.score, item.line, item.boundary0))
+        score_preferred = candidates[0]
         force_ambiguous_scale = False
         resolved_best = None
         if assignment.assignment == "ambiguous_local":
@@ -3483,13 +3960,97 @@ def detect_dimension_annotations(
                 # Different declarations agree with different candidate lines.
                 # That is not a unique scale, so validation must stay refused.
                 force_ambiguous_scale = True
-        best = resolved_best or candidates[0]
+        best = resolved_best or score_preferred
+        geometry_selection_stable, plausible_candidates = (
+            _selection_geometry_stable(candidates)
+        )
+        value_validated_basis = (
+            "single_plausible_line"
+            if len(plausible_candidates) <= 1
+            else "identical_plausible_extent"
+            if geometry_selection_stable
+            else "value_validated_competing_extent"
+        )
+        selection_basis = value_validated_basis
+        # CONSTRUCTION REVIEW-19: Operation A. The layout/vector cue fixes the
+        # line and the measured extent without the printed value. It is applied
+        # only where CR18 established that the value could have selected a
+        # different extent, so already-stable annotations are unchanged.
+        geometry_first_payload, geometry_first_candidate = (
+            _geometry_first_correspondence(
+                span,
+                candidates,
+                max_gap=max(5.0, 2.4 * span.size),
+            )
+        )
+        geometry_first_applied = False
+        if (
+            geometry_first_payload.get("status") == "qualified"
+            and geometry_first_candidate is not None
+            and not geometry_selection_stable
+            and not force_ambiguous_scale
+            and assignment.status == "explicit"
+            and str(getattr(span, "evidence_origin", "native") or "native") == "native"
+        ):
+            best = _geometry_first_candidate(
+                geometry_first_candidate,
+                printed_value=printed_value,
+                scales=local_scales,
+            )
+            selection_basis = "geometry_first_correspondence"
+            geometry_first_applied = True
+        subject_geometry_qualified = bool(
+            geometry_selection_stable or geometry_first_applied
+        )
         status = _status_for(best)
         if force_ambiguous_scale:
             status = STATUS_AMBIGUOUS
+        # CONSTRUCTION REVIEW-19: Operation B. The printed value is now only a
+        # corroboration of the independently established extent.
+        measured_mm: float | None = None
+        relative_error: float | None = None
+        corroboration_denominator = (
+            best.scale_denominator if assignment.status == "explicit" else None
+        )
+        if corroboration_denominator is not None and best.span_pt:
+            measured_mm = (
+                float(best.span_pt) * 25.4 / 72.0 * float(corroboration_denominator)
+            )
+            relative_error = abs(measured_mm - printed_value) / max(
+                printed_value, 1.0
+            )
+        if not subject_geometry_qualified:
+            corroboration_status = "not_independently_established"
+        elif corroboration_denominator is None or measured_mm is None:
+            corroboration_status = "no_declared_scale"
+        elif (
+            relative_error is not None
+            and relative_error <= SCALE_AGREEMENT_TOLERANCE
+        ):
+            corroboration_status = "corroborated"
+        else:
+            corroboration_status = "contradicted"
+        measurement_corroboration = {
+            "status": corroboration_status,
+            "measured_span_mm": (
+                round(measured_mm, 3) if measured_mm is not None else None
+            ),
+            "printed_value_mm": round(printed_value, 3),
+            "relative_error_ratio": (
+                round(relative_error, 6) if relative_error is not None else None
+            ),
+            "tolerance_ratio": SCALE_AGREEMENT_TOLERANCE,
+            "declared_scale_denominator": corroboration_denominator,
+            "printed_value_used_for_measurement": False,
+            "independent_extent_source": (
+                "termination_anchor_geometry"
+                if best.boundary_basis == BOUNDARY_BASIS_TERMINATION
+                else "dimension_line_stroke"
+            ),
+        }
         edge_candidate = _candidate_is_footprint_edge(best, index)
         anchor_reason = None
-        if status == STATUS_SUPPORTED:
+        if status == STATUS_SUPPORTED and not geometry_first_applied:
             close = [
                 item
                 for item in candidates[1:]
@@ -3551,6 +4112,30 @@ def detect_dimension_annotations(
             elif edge_candidate:
                 status = STATUS_AMBIGUOUS
         reason = _reason_for(best, status)
+        if geometry_first_applied:
+            reason = (
+                "the printed value could select among competing parallel lines, "
+                "but the printed text centre and its reading-side placement "
+                "independently fix this line and its termination-anchored extent; "
+                "the measured geometry does not use the number. "
+                + reason
+            )
+            if corroboration_status == "contradicted":
+                reason = (
+                    "the printed value disagrees with the independently measured "
+                    "extent at the declared local scale; the disagreement is "
+                    "recorded and is not converted into a confirmed defect. "
+                    + reason
+                )
+        elif not geometry_selection_stable:
+            reason = (
+                "the printed value selects this line among competing parallel "
+                "lines with different measured extents; the annotation stays a "
+                "value-validated dimension, but its measured geometry is not "
+                "value-independent and is never promoted to a value-independent "
+                "engineering subject. "
+                + reason
+            )
         if assignment.status == "ambiguous":
             reason = (
                 "the local view has conflicting or co-equal scale declarations; "
@@ -3622,14 +4207,20 @@ def detect_dimension_annotations(
             if item is not best
         )
         annotation_kind = "linear_dimension"
-        unit, unit_status = unit_status_for(
-            annotation_kind=annotation_kind,
-            scale_authority=assignment.scale_authority,
-            unit_authority=view_detection.unit_authority,
-        )
+        if explicit_quantity_unit:
+            # The printed text carried its own unit; printed_value is exact mm.
+            unit, unit_status = "mm", quantity.unit_status
+        else:
+            unit, unit_status = unit_status_for(
+                annotation_kind=annotation_kind,
+                scale_authority=assignment.scale_authority,
+                unit_authority=view_detection.unit_authority,
+            )
         printed_unit = (
             unit
-            if unit_status in (
+            if explicit_quantity_unit
+            or unit_status
+            in (
                 "explicit_drawing_declaration",
                 "explicit_note_notation",
             )
@@ -3827,6 +4418,7 @@ def detect_dimension_annotations(
                 "evidence_origin": span.evidence_origin,
                 "unit": unit,
                 "unit_status": unit_status,
+                "quantity": quantity.to_evidence(),
                 "printed_unit": None,
                 "printed_units_per_pt": (
                     round(printed_units_per_pt, 6)
@@ -3844,6 +4436,46 @@ def detect_dimension_annotations(
                 "leader_component_association": leader_component_association,
                 "leader_component_refusal": leader_component_refusal,
                 "geometry_version": geometry_version,
+                # CONSTRUCTION REVIEW-18: which independent cue fixed the
+                # measured geometry, and whether the printed value could have
+                # selected a different extent. A value-independent subject claim
+                # is allowed only when this says the geometry was stable.
+                "candidate_selection": {
+                    "basis": selection_basis,
+                    "value_validated_basis": value_validated_basis,
+                    "geometry_stable": geometry_selection_stable,
+                    "geometry_first_applied": geometry_first_applied,
+                    "subject_geometry_qualified": subject_geometry_qualified,
+                    "geometry_first": geometry_first_payload,
+                    "plausible_geometry_count": len(plausible_candidates),
+                    "plausible_extents": [
+                        {
+                            "dimension_line": round(item.line, 3),
+                            "boundaries": [
+                                round(item.boundary0, 3),
+                                round(item.boundary1, 3),
+                            ],
+                            "reconstruction": item.reconstruction,
+                            "reconstruction_stable": item.geometry_selection_stable,
+                        }
+                        for item in plausible_candidates[:8]
+                    ],
+                    "value_preferred_line": round(score_preferred.line, 3),
+                    "value_preferred_boundaries": [
+                        round(score_preferred.boundary0, 3),
+                        round(score_preferred.boundary1, 3),
+                    ],
+                    "selected_line": round(best.line, 3),
+                    "selected_boundaries": [
+                        round(best.boundary0, 3),
+                        round(best.boundary1, 3),
+                    ],
+                    "candidate_count": len(candidates),
+                },
+                # CONSTRUCTION REVIEW-19: Operation B evidence. The printed
+                # value is corroboration only; a disagreement is recorded and
+                # never changes the independently established geometry.
+                "measurement_corroboration": measurement_corroboration,
                 "line_segments": [segment.to_dict() for segment in best.line_segments],
                 "text_bbox": [round(value, 3) for value in span.bbox],
                 "text_direction": [round(span.direction_x, 4), round(span.direction_y, 4)],

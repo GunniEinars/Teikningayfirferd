@@ -24,6 +24,7 @@ from .constants import (
     INDEX_INDEXED,
     INDEX_PENDING,
     INDEX_PROCESSING,
+    MEASUREMENT_SUBJECT_VERSION,
     PAGE_ALTERNATIVE_REQUIRED,
     PAGE_EXTRACTED,
     PAGE_FAILED,
@@ -56,7 +57,20 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: 1.9.0 (Adaptive Engine-1) additively carries the persisted adaptive plan
 #: limitations and the bounded duplicate-dimension check outcome in the coverage
 #: projection. No existing count or status changes meaning.
-COVERAGE_VERSION = "1.9.0"
+#: 1.10.0 (ADAPTIVE ENGINE-2A) additively carries non-rectangular measurement
+#: subject coverage (currently native grid-axis spans) and its comparison
+#: authority gap. Existing counts and statuses are unchanged.
+#: 1.10.2 (CONSTRUCTION REVIEW-2) keeps the same coverage fields but makes the
+#: grid limitation truthful for the value-independent structural correspondence
+#: (a printed-value difference is a comparison result, not an analysis gap).
+#: 1.14.0 (CONSTRUCTION REVIEW-7) additively carries the completed consecutive
+#: dimension-chain arithmetic check. It changes no existing count or status.
+#: 1.21.0 (CONSTRUCTION REVIEW-26) makes raster/OCR engineering coverage
+#: truthful: a page that required a raster/OCR read is not engineering-complete
+#: when no scale-corroborated annotation or qualified geometric measurement was
+#: established on it. Read coverage, findings, comparisons and admissions are
+#: unchanged; only the engineering completeness claim and its limitation change.
+COVERAGE_VERSION = "1.25.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -105,6 +119,32 @@ class CoverageSummary:
     # native vector geometry and scale agreement supported it.
     engineering_evidence: dict[str, int] = None  # type: ignore[assignment]
     ocr_engineering_evidence: dict[str, int] = None  # type: ignore[assignment]
+    # ADAPTIVE ENGINE-2A: additive, non-rectangular measurement-subject coverage.
+    measurement_subject_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CONSTRUCTION REVIEW-5: advisory OCR drawing-body documentary candidates.
+    # They are evidence visibility, not admitted references or findings, and do
+    # not change the coverage status.
+    ocr_documentary_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CONSTRUCTION REVIEW-6: repeat-observation qualification of the advisory
+    # documentary candidates. Also advisory; the actionable reviewer item is the
+    # R-D2 finding. This nested record never changes the coverage status.
+    ocr_documentary_qualification: dict[str, Any] = None  # type: ignore[assignment]
+    # CONSTRUCTION REVIEW-7: completed consecutive dimension-chain arithmetic
+    # integrity. It is a completed deterministic check, not a coverage claim.
+    dimension_chain_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CONSTRUCTION REVIEW-8: foundation type vs plan occurrence geometry. A
+    # completed type-level coordination check, never a physical-instance claim.
+    foundation_pad_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CONSTRUCTION REVIEW-10: door/window type schedule coverage. A completed
+    # documentary coordination check, never a physical-instance claim.
+    opening_schedule_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CR11: same-basis door/window opening property consistency. A completed
+    # type-level geometry check; incompatible fabrication/hole readings are
+    # refused, never treated as a numeric discrepancy.
+    opening_property_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # CR30: cross-drawing storey-level consistency. A completed type-level
+    # coordination check, never a physical-instance or revision claim.
+    level_consistency_coverage: dict[str, Any] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.identity_coverage is None:
@@ -113,6 +153,22 @@ class CoverageSummary:
             object.__setattr__(self, "engineering_evidence", {})
         if self.ocr_engineering_evidence is None:
             object.__setattr__(self, "ocr_engineering_evidence", {})
+        if self.measurement_subject_coverage is None:
+            object.__setattr__(self, "measurement_subject_coverage", {})
+        if self.ocr_documentary_coverage is None:
+            object.__setattr__(self, "ocr_documentary_coverage", {})
+        if self.ocr_documentary_qualification is None:
+            object.__setattr__(self, "ocr_documentary_qualification", {})
+        if self.dimension_chain_coverage is None:
+            object.__setattr__(self, "dimension_chain_coverage", {})
+        if self.foundation_pad_coverage is None:
+            object.__setattr__(self, "foundation_pad_coverage", {})
+        if self.opening_schedule_coverage is None:
+            object.__setattr__(self, "opening_schedule_coverage", {})
+        if self.opening_property_coverage is None:
+            object.__setattr__(self, "opening_property_coverage", {})
+        if self.level_consistency_coverage is None:
+            object.__setattr__(self, "level_consistency_coverage", {})
 
     @property
     def fully_read(self) -> bool:
@@ -150,6 +206,14 @@ class CoverageSummary:
             "identity_coverage": dict(self.identity_coverage),
             "engineering_evidence": dict(self.engineering_evidence),
             "ocr_engineering_evidence": dict(self.ocr_engineering_evidence),
+            "measurement_subject_coverage": dict(self.measurement_subject_coverage),
+            "ocr_documentary_coverage": dict(self.ocr_documentary_coverage),
+            "ocr_documentary_qualification": dict(self.ocr_documentary_qualification),
+            "dimension_chain_coverage": dict(self.dimension_chain_coverage),
+            "foundation_pad_coverage": dict(self.foundation_pad_coverage),
+            "opening_schedule_coverage": dict(self.opening_schedule_coverage),
+            "opening_property_coverage": dict(self.opening_property_coverage),
+            "level_consistency_coverage": dict(self.level_consistency_coverage),
             "overall_status": self.overall_status,
             "limitations": list(self.limitations),
         }
@@ -932,6 +996,38 @@ def build_coverage_summary(
         limitations.append(
             f"{unresolved_references} reference(s) are unresolved or ambiguous"
         )
+    # CR31 reference completeness.  A target drawing that is simply not in the
+    # supplied subset is document-completeness information, not an engineering
+    # defect.  Counts come from the persisted R-D1 disposition, never from
+    # message text.
+    reference_dispositions: dict[str, int] = {}
+    try:
+        for row in db.conn.execute(
+            "SELECT comparison_json FROM findings "
+            "WHERE run_id = ? AND rule_id = 'R-D1'",
+            (run_id,),
+        ):
+            payload = json.loads(row["comparison_json"] or "{}")
+            disposition = str(payload.get("disposition") or "").strip()
+            if disposition:
+                reference_dispositions[disposition] = (
+                    reference_dispositions.get(disposition, 0) + 1
+                )
+    except Exception:
+        reference_dispositions = {}
+    document_completeness_references = int(
+        reference_dispositions.get("document_completeness", 0)
+    )
+    reference_quality_questions = int(
+        reference_dispositions.get("reference_quality", 0)
+    )
+    if document_completeness_references:
+        limitations.append(
+            f"{document_completeness_references} reference(s) point to drawings "
+            "that are not present in the supplied collection. That is recorded as "
+            "document completeness information, not as an engineering defect and "
+            "not as proof that the reference is wrong"
+        )
 
     # Offline Core 1 engineering-evidence accounting. This reports what evidence
     # existed and its origin; it does not reinterpret an annotation or compare it.
@@ -945,6 +1041,14 @@ def build_coverage_summary(
         "annotations_refused": 0,
         "annotations_partial": 0,
         "annotations_with_subject_scope": 0,
+        "annotations_geometry_first_qualified": 0,
+        "annotations_geometry_first_applied": 0,
+        "annotations_scale_contradicted": 0,
+        # CONSTRUCTION REVIEW-27: advisory raster apparatus evidence. These are
+        # OCR-only annotation rows, never supported native dimensions.
+        "annotations_raster_apparatus_corroborated": 0,
+        "annotations_raster_apparatus_withheld": 0,
+        "annotations_raster_apparatus_ambiguous": 0,
         "qualified_geometric_spans": 0,
         "qualified_semantic_subjects": 0,
         "cross_view_correspondences": 0,
@@ -952,6 +1056,42 @@ def build_coverage_summary(
         "pages_with_annotations": 0,
         "pages_with_qualified_geometric_span": 0,
     }
+    measurement_subject_coverage: dict[str, Any] = {
+        "measurement_subject_version": MEASUREMENT_SUBJECT_VERSION,
+        "authority": "subject_evidence_not_comparison",
+        "subject_class_counts": {},
+        "qualified_observations": 0,
+        "qualified_distinct_identities": 0,
+        "withheld_observations": 0,
+        "withheld_by_reason": {},
+        "comparison_admitted_subjects": 0,
+        "comparison_authority": "not_established",
+        "note": (
+            "A qualified non-rectangular measurement subject is evidence, not a "
+            "comparison. A page-scoped grid-axis identity cannot be compared "
+            "across drawings until a cross-page grid-system correspondence and a "
+            "comparison-partner authority are independently established. A "
+            "feature-line span is a generic geometric spacing: it asserts no "
+            "building-element class and has no cross-page identity."
+        ),
+    }
+    measurement_identities: set[str] = set()
+    # CONSTRUCTION REVIEW-26: a page that required a raster/OCR read is not an
+    # engineering measurement merely because OCR completed. It has engineering
+    # coverage only when a scale-corroborated annotation or a qualified geometric
+    # measurement was established on that page. These sets are populated from the
+    # current pass and from the persisted annotation rows below.
+    annotation_pages: set[str] = set()
+    supported_annotation_pages: set[str] = set()
+    geometric_subject_pages: set[str] = set()
+    ocr_pages: set[str] = set()
+    ocr_required_page_set: set[str] = set()
+    for completeness_row in completeness_rows:
+        if int(_row_value(completeness_row, "ocr_required") or 0):
+            page_uid = str(_row_value(completeness_row, "page_uid") or "")
+            if page_uid:
+                ocr_required_page_set.add(page_uid)
+    unqualified_ocr_pages: set[str] = set()
     # OCR engineering evidence is counted in two explicit populations:
     #
     # * ``annotations_total`` — every persisted OCR annotation ever derived for
@@ -991,9 +1131,6 @@ def build_coverage_summary(
             "FROM dimension_annotations WHERE run_id = ?",
             (run_id,),
         )
-        annotation_pages: set[str] = set()
-        geometric_subject_pages: set[str] = set()
-        ocr_pages: set[str] = set()
         current_pages: set[str] = set()
         stale_pages: set[str] = set()
         for row in annotation_rows:
@@ -1023,6 +1160,21 @@ def build_coverage_summary(
                 "partial",
             ):
                 engineering_evidence[f"annotations_{status_key}"] += 1
+                if status_key == "supported" and page_uid:
+                    supported_annotation_pages.add(page_uid)
+            raster = evidence.get("raster_apparatus")
+            if isinstance(raster, Mapping):
+                raster_status = str(raster.get("status") or "")
+                if raster_status == "corroborated_advisory":
+                    engineering_evidence[
+                        "annotations_raster_apparatus_corroborated"
+                    ] += 1
+                elif raster_status == "ambiguous":
+                    engineering_evidence[
+                        "annotations_raster_apparatus_ambiguous"
+                    ] += 1
+                else:
+                    engineering_evidence["annotations_raster_apparatus_withheld"] += 1
             geometric = evidence.get("geometric_subject")
             stage = (
                 str(geometric.get("stage") or "").strip().upper()
@@ -1041,6 +1193,88 @@ def build_coverage_summary(
                 engineering_evidence["comparison_admitted_subjects"] += 1
             if _row_value(row, "identity_scope") not in (None, ""):
                 engineering_evidence["annotations_with_subject_scope"] += 1
+            # CONSTRUCTION REVIEW-19: report the independent geometry-first cue
+            # and any printed-value contradiction separately from the status
+            # totals. A contradiction is evidence, never a confirmed defect.
+            candidate_selection = evidence.get("candidate_selection")
+            candidate_selection = (
+                candidate_selection
+                if isinstance(candidate_selection, Mapping)
+                else {}
+            )
+            geometry_first = candidate_selection.get("geometry_first")
+            geometry_first = (
+                geometry_first if isinstance(geometry_first, Mapping) else {}
+            )
+            if str(geometry_first.get("status") or "") == "qualified":
+                engineering_evidence["annotations_geometry_first_qualified"] += 1
+            corroboration = evidence.get("measurement_corroboration")
+            corroboration = (
+                corroboration if isinstance(corroboration, Mapping) else {}
+            )
+            if candidate_selection.get("geometry_first_applied") is True:
+                engineering_evidence["annotations_geometry_first_applied"] += 1
+                if str(corroboration.get("status") or "") == "contradicted":
+                    engineering_evidence["annotations_scale_contradicted"] += 1
+            semantic_subject = (
+                geometric.get("semantic_subject")
+                if isinstance(geometric, dict)
+                else None
+            )
+            semantic_category = (
+                str(semantic_subject.get("category") or "")
+                if isinstance(semantic_subject, dict)
+                else ""
+            )
+            if stage in ("E", "F", "G") and semantic_category:
+                key = f"qualified_semantic_subjects_{semantic_category}"
+                engineering_evidence[key] = engineering_evidence.get(key, 0) + 1
+            measurement = (
+                geometric.get("measurement_subject")
+                if isinstance(geometric, dict)
+                else None
+            )
+            competing_measurements = (
+                geometric.get("competing_measurement_subjects")
+                if isinstance(geometric, dict)
+                else None
+            )
+            for measurement_payload in (
+                ([measurement] if isinstance(measurement, Mapping) else [])
+                + [
+                    item
+                    for item in (competing_measurements or [])
+                    if isinstance(item, Mapping)
+                ]
+            ):
+                admission = str(measurement_payload.get("admission") or "")
+                subject_class = str(
+                    measurement_payload.get("subject_class") or "unknown"
+                )
+                if admission == "admitted" and stage in ("E", "F", "G"):
+                    measurement_subject_coverage["qualified_observations"] += 1
+                    class_counts = measurement_subject_coverage[
+                        "subject_class_counts"
+                    ]
+                    class_counts[subject_class] = class_counts.get(subject_class, 0) + 1
+                    identity = str(measurement_payload.get("identity_key") or "")
+                    if identity:
+                        measurement_identities.add(identity)
+                    comparison = measurement_payload.get("comparison")
+                    if isinstance(comparison, Mapping) and comparison.get("admitted"):
+                        measurement_subject_coverage[
+                            "comparison_admitted_subjects"
+                        ] += 1
+                else:
+                    measurement_subject_coverage["withheld_observations"] += 1
+                    reason = str(
+                        measurement_payload.get("admission_reason")
+                        or measurement_payload.get("refusal_reason")
+                        or measurement_payload.get("status")
+                        or "unknown"
+                    )
+                    reasons = measurement_subject_coverage["withheld_by_reason"]
+                    reasons[reason] = reasons.get(reason, 0) + 1
             if str(evidence.get("evidence_origin") or "") != "ocr":
                 engineering_evidence["annotations_native"] += 1
                 continue
@@ -1088,6 +1322,66 @@ def build_coverage_summary(
         ocr_engineering_evidence["pages"] = len(ocr_pages)
         ocr_engineering_evidence["pages_current"] = len(current_pages)
         ocr_engineering_evidence["pages_stale"] = len(stale_pages - current_pages)
+        measurement_subject_coverage["qualified_distinct_identities"] = len(
+            measurement_identities
+        )
+
+    # CR26: a page has engineering coverage only when some annotation is
+    # scale-corroborated or a geometric/subject stage was qualified. An OCR-only
+    # observed value on a page with neither remains located text, not a
+    # measurement. This is computed even when the annotation table is absent so a
+    # legacy database cannot be presented as engineering-complete merely because
+    # no annotation row exists.
+    unqualified_ocr_pages = (
+        ocr_required_page_set - supported_annotation_pages - geometric_subject_pages
+    )
+
+    subject_classes = measurement_subject_coverage["subject_class_counts"] or {}
+    if measurement_subject_coverage["qualified_observations"]:
+        grid_count = int(subject_classes.get("grid_axis_span", 0))
+        feature_count = int(subject_classes.get("feature_span", 0))
+        parts: list[str] = []
+        if grid_count:
+            parts.append(f"{grid_count} native grid-axis span subject(s)")
+        if feature_count:
+            parts.append(f"{feature_count} native feature-line span subject(s)")
+        described = " and ".join(parts) or (
+            f"{measurement_subject_coverage['qualified_observations']} native "
+            "measurement subject(s)"
+        )
+        limitations.append(
+            f"{described} "
+            f"({measurement_subject_coverage['qualified_distinct_identities']} "
+            "distinct identities) were qualified as value-independent subject "
+            "evidence. A subject is not a comparison: a grid subject requires a "
+            "confirmed cross-page grid-system correspondence, and a feature-span "
+            "subject is a generic geometric spacing that asserts no "
+            "building-element class and has no cross-page identity"
+        )
+    if measurement_subject_coverage["withheld_observations"]:
+        limitations.append(
+            f"{measurement_subject_coverage['withheld_observations']} measurement-"
+            "subject candidate(s) were withheld from admission; their exact "
+            "refusal reasons are preserved in the annotation evidence"
+        )
+    geometry_first_qualified = int(
+        engineering_evidence["annotations_geometry_first_applied"]
+    )
+    if geometry_first_qualified:
+        limitations.append(
+            f"{geometry_first_qualified} annotation(s) used a geometry-first "
+            "correspondence: the printed text centre and reading-side placement "
+            "fixed the dimension line and measured extent independently of the "
+            "printed value. The value was used only to corroborate the measured "
+            "span"
+        )
+    scale_contradicted = int(engineering_evidence["annotations_scale_contradicted"])
+    if scale_contradicted:
+        limitations.append(
+            f"{scale_contradicted} printed value(s) disagree with an independently "
+            "measured extent at the declared scale. The disagreement is recorded "
+            "with both values and is not a confirmed construction defect"
+        )
 
     if ocr_engineering_evidence["annotations_total"]:
         limitations.append(
@@ -1138,6 +1432,211 @@ def build_coverage_summary(
             "inspected_no_text); that is an accounted-for inspection, not a text read"
         )
 
+    # CONSTRUCTION REVIEW-5: advisory OCR drawing-body documentary candidates.
+    # This is a read-only projection over the current coverage pass's persisted
+    # OCR observations. Advisory evidence is NOT a coverage gap: its counts and
+    # its own advisory limitations stay in this nested record (rendered by
+    # Results, both reports and the assistant) and must never downgrade the
+    # top-level coverage status or be appended to the engineering-gap list.
+    ocr_documentary_coverage: dict[str, Any] = {}
+    try:
+        from .ocr_documentary_evidence import summarise_for_coverage
+
+        ocr_documentary_coverage = summarise_for_coverage(db, run_id)
+    except Exception:
+        ocr_documentary_coverage = {}
+
+    # CONSTRUCTION REVIEW-6: stricter qualification of the advisory candidates.
+    # It remains nested and advisory; it never enters the engineering-gap list.
+    ocr_documentary_qualification: dict[str, Any] = {}
+    try:
+        from .ocr_documentary_qualification import summarise_for_coverage
+
+        ocr_documentary_qualification = summarise_for_coverage(db, run_id)
+    except Exception:
+        ocr_documentary_qualification = {}
+
+    # CONSTRUCTION REVIEW-7: consecutive dimension-chain arithmetic integrity.
+    # This is a completed deterministic check over persisted native evidence, not
+    # a new coverage claim. Its counts are nested; a disagreement is an advisory
+    # inquiry and never a confirmed design defect. The scope boundary is stated
+    # explicitly so a completed chain check is not over-read.
+    dimension_chain_coverage: dict[str, Any] = {}
+    try:
+        from .dimension_chain import summarise_for_coverage
+
+        dimension_chain_coverage = summarise_for_coverage(db, run_id)
+    except Exception:
+        dimension_chain_coverage = {}
+    if dimension_chain_coverage.get("qualified_chains"):
+        limitations.append(
+            f"{int(dimension_chain_coverage['qualified_chains'])} samfelld "
+            "víddarkeðja var athuguð með tilliti til samlagningar við samsíða "
+            "heildarmál; þetta staðfestir ekki stærðir einstakra byggingarhluta, "
+            "opnunarskrá eða samsvörun milli teikninga"
+        )
+    if dimension_chain_coverage.get("arithmetic_disagreements"):
+        limitations.append(
+            f"{int(dimension_chain_coverage['arithmetic_disagreements'])} "
+            "samfelld víddarkeðja ber samlagningarmun sem er vélræn ábending, "
+            "ekki staðfest hönnunarvilla"
+        )
+    if dimension_chain_coverage.get("refused_candidates"):
+        refined = sum(int(v or 0) for v in dimension_chain_coverage["refused_candidates"].values())
+        if refined:
+            limitations.append(
+                f"{refined} hugsanleg víddarkeðja var ekki samþykkt vegna "
+                "ófullnægjandi eða misvísandi rúmfræðilegra sannana"
+            )
+
+    # CONSTRUCTION REVIEW-8: foundation type vs plan occurrence geometry. The
+    # comparison is type-level and value-independent; a difference is an
+    # advisory inquiry, not a confirmed design defect and not a physical-instance
+    # identity. Refused candidates are an explicit limitation, not a clean pass.
+    foundation_pad_coverage: dict[str, Any] = {}
+    try:
+        from .foundation_pads import summarise_for_coverage as foundation_coverage
+
+        foundation_pad_coverage = foundation_coverage(db, run_id)
+    except Exception:
+        foundation_pad_coverage = {}
+    if foundation_pad_coverage.get("completed_checks"):
+        limitations.append(
+            f"{int(foundation_pad_coverage['completed_checks'])} "
+            "undirstöðugerð var borin saman við grunnmynd; samanburðurinn er "
+            "gerðarstigs-rúmfræði, staðfestir ekki hönnun og fullyrðir ekki að um "
+            "sama líkamlega undirstöðu sé að ræða"
+        )
+    if foundation_pad_coverage.get("inconsistent"):
+        limitations.append(
+            f"{int(foundation_pad_coverage['inconsistent'])} undirstaða á "
+            "grunnmynd passar ekki við gerðarteikningu; það er vélræn ábending, "
+            "ekki staðfest hönnunarvilla"
+        )
+    if foundation_pad_coverage.get("refused_candidates"):
+        refined = sum(
+            int(v or 0)
+            for v in foundation_pad_coverage["refused_candidates"].values()
+        )
+        if refined:
+            limitations.append(
+                f"{refined} hugsanleg undirstöðugerð var ekki samþykkt vegna "
+                "ófullnægjandi eða misvísandi rúmfræðilegra sannana"
+            )
+
+    # CONSTRUCTION REVIEW-10: door/window type schedule coverage. The comparison
+    # is type-level and value-independent; an undefined mark is an advisory
+    # documentary inquiry, not a confirmed design defect and not a physical
+    # opening instance. Excluded/discipline-mismatched pages are limitations.
+    opening_schedule_coverage: dict[str, Any] = {}
+    try:
+        from .opening_schedule import summarise_for_coverage as opening_coverage
+
+        opening_schedule_coverage = opening_coverage(db, run_id)
+    except Exception:
+        opening_schedule_coverage = {}
+    if opening_schedule_coverage.get("completed_checks"):
+        limitations.append(
+            f"{int(opening_schedule_coverage['completed_checks'])} "
+            "prentuð opnunartákn voru borin saman við hurða- og "
+            "gluggateikningu; samanburðurinn er gerðarstigs-skráningarvottun, "
+            "staðfestir ekki hönnun og fullyrðir ekki að um eina líkamlega hurð "
+            "eða glugga sé að ræða"
+        )
+    if opening_schedule_coverage.get("inconsistent"):
+        limitations.append(
+            f"{int(opening_schedule_coverage['inconsistent'])} opnunartákn á "
+            "arkitektúrteikningu passar ekki við skráðar tegundir í hurða- og "
+            "gluggateikningu; það er vélræn ábending um skráningarvöntun, ekki "
+            "staðfest hönnunarvilla"
+        )
+    if opening_schedule_coverage.get("excluded_pages"):
+        limitations.append(
+            f"{int(opening_schedule_coverage['excluded_pages'])} blaðsíða með "
+            "H/G-merkjum var ekki metin í opnunarskráningu vegna hlutverks, "
+            "teikningaseríu eða fags (til dæmis lagna-/raflagnateikningar)"
+        )
+
+    # CR11: same-basis opening property consistency. Fabrication and hole
+    # readings are different engineering quantities; the refusal is explicit
+    # and is never presented as a numeric discrepancy or a finding.
+    opening_property_coverage: dict[str, Any] = {}
+    try:
+        from .opening_property_consistency import (
+            summarise_for_coverage as opening_property_coverage_summary,
+        )
+
+        opening_property_coverage = opening_property_coverage_summary(db, run_id)
+    except Exception:
+        opening_property_coverage = {}
+    if opening_property_coverage.get("completed_checks"):
+        limitations.append(
+            f"{int(opening_property_coverage['completed_checks'])} "
+            "hurða-/gluggaeiginleikar voru bornir saman á sama mæligrunni "
+            f"({int(opening_property_coverage.get('distinct_claims') or 0)} ólík "
+            "tegund/eiginleiki; "
+            f"{int(opening_property_coverage.get('consistent') or 0)} samræmast, "
+            f"{int(opening_property_coverage.get('inconsistent') or 0)} víkja frá); "
+            "samanburðurinn er gerðarstigs-rúmfræði og vélræn ábending, ekki "
+            "staðfest hönnunarvilla og ekki fullyrðing um eina líkamlega opnun"
+        )
+    if opening_property_coverage.get("incompatible_basis_pairs"):
+        limitations.append(
+            f"{int(opening_property_coverage['incompatible_basis_pairs'])} pör "
+            "smíðamála og gatmála voru ekki borin saman "
+            f"({int(opening_property_coverage.get('incompatible_basis_claims') or 0)} "
+            "ólík tegund/eiginleiki) vegna þess að um ólíkan "
+            "mæligrunn er að ræða; engin skjalfest umreikningsheimild fannst og "
+            "tölulegur munur (til dæmis 20 mm) er ekki túlkaður sem leyfilegur "
+            "munur eða staðfest ósamræmi"
+        )
+    if opening_property_coverage.get("refused_counts"):
+        limitations.append(
+            "Sumar hurða-/gluggaopnanir voru ekki metnar vegna ófullnægjandi "
+            "eða misvísandi rúmfræði, mælikvarða eða mæligrunns; það er hlutlæg "
+            "þekjutakmörkun, ekki hrein niðurstaða"
+        )
+
+    # CR30: cross-drawing storey-level consistency. The correspondence is the
+    # ascending GK level rank corroborated by all-but-one agreeing levels; the
+    # printed value is the property under comparison, never the identity. A
+    # difference is an advisory cross-drawing inquiry, not a confirmed defect,
+    # not a revision chronology and not a physical-instance identity.
+    level_consistency_coverage: dict[str, Any] = {}
+    try:
+        from .level_consistency import (
+            summarise_for_coverage as level_consistency_coverage_summary,
+        )
+
+        level_consistency_coverage = level_consistency_coverage_summary(db, run_id)
+    except Exception:
+        level_consistency_coverage = {}
+    if level_consistency_coverage.get("completed_checks"):
+        limitations.append(
+            f"{int(level_consistency_coverage['completed_checks'])} "
+            "GK-hæðarsett var borin saman milli teikninga í sama staðfesta "
+            "verkefni og sömu teikningaseríu "
+            f"({int(level_consistency_coverage.get('consistent') or 0)} samræmast, "
+            f"{int(level_consistency_coverage.get('inconsistent') or 0)} víkja frá); "
+            "hæðirnar eru paraðar eftir hækkandi röð innan hæðarsettsins, þannig "
+            "að samanburðurinn er töluleg röðunartenging en ekki sjálfstætt "
+            "auðkennd hæð. Hann er gerðarstigs-hæðarsamræmi milli teikninga og "
+            "vélræn ábending, ekki staðfest hönnunarvilla, ekki útgáfuröð og ekki "
+            "fullyrðing um sama líkamlega ástand"
+        )
+    if level_consistency_coverage.get("refused_counts"):
+        refined = sum(
+            int(v or 0)
+            for v in level_consistency_coverage["refused_counts"].values()
+        )
+        if refined:
+            limitations.append(
+                f"{refined} hugsanlegt GK-hæðarsett var ekki borið saman vegna "
+                "ófullnægjandi eða misvísandi röðunar, fjölda hæða eða "
+                "teikningasafns; það er hlutlæg þekjutakmörkun, ekki hrein "
+                "niðurstaða"
+            )
+
     # Stale OCR engineering evidence is an explicit engineering gap: the run
     # cannot be described as engineering-complete merely because the *task*
     # finished and the source PDF hash is unchanged.
@@ -1147,6 +1646,21 @@ def build_coverage_summary(
         and ocr_engineering_evidence["annotations_stale"]
     ):
         effective_engineering_rules = "partial"
+    # CONSTRUCTION REVIEW-26: reading a raster/OCR page is not an engineering
+    # measurement. When a page required OCR and no scale-corroborated annotation
+    # or qualified geometric measurement was established on it, the rule set may
+    # have completed, but raster engineering coverage is partial. This never
+    # changes a finding, comparison or admission; it only prevents a text-only or
+    # OCR-without-apparatus page from being presented as an engineering-complete
+    # review.
+    if effective_engineering_rules == "complete" and unqualified_ocr_pages:
+        effective_engineering_rules = "partial"
+        limitations.append(
+            f"{len(unqualified_ocr_pages)} page(s) required a raster/OCR read but "
+            "no scale-corroborated dimension annotation or qualified geometric "
+            "measurement was established on those pages. Raster engineering "
+            "coverage is partial and the absence of findings is not a clean result"
+        )
 
     engineering_status = ENGINEERING_NOT_EVALUATED
     if effective_engineering_rules == "complete":
@@ -1250,6 +1764,9 @@ def build_coverage_summary(
             "references": references_total,
             "pages_with_references": reference_pages,
             "resolution_states": dict(sorted(resolution.items())),
+            "finding_dispositions": dict(sorted(reference_dispositions.items())),
+            "document_completeness_references": document_completeness_references,
+            "reference_quality_questions": reference_quality_questions,
         },
         engineering_rules=effective_engineering_rules,
         engineering_analysis_status=engineering_status,
@@ -1275,6 +1792,14 @@ def build_coverage_summary(
         ocr_regions_no_text=regions_no_text,
         engineering_evidence=dict(engineering_evidence),
         ocr_engineering_evidence=dict(ocr_engineering_evidence),
+        measurement_subject_coverage=dict(measurement_subject_coverage),
+        ocr_documentary_coverage=dict(ocr_documentary_coverage),
+        ocr_documentary_qualification=dict(ocr_documentary_qualification),
+        dimension_chain_coverage=dict(dimension_chain_coverage),
+        foundation_pad_coverage=dict(foundation_pad_coverage),
+        opening_schedule_coverage=dict(opening_schedule_coverage),
+        opening_property_coverage=dict(opening_property_coverage),
+        level_consistency_coverage=dict(level_consistency_coverage),
     )
 
 __all__ = [
@@ -1289,3 +1814,4 @@ __all__ = [
     "build_coverage_summary",
     "identity_status_from_evidence",
 ]
+

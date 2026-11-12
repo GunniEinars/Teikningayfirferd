@@ -58,6 +58,7 @@ from typing import Any, Mapping, Sequence
 from .constants import DIM_DIRECTION_HORIZONTAL, DIM_DIRECTION_VERTICAL
 from .index_store import stable_hash
 from .profiles import norm_identifier
+from .scale_convention import scale_denominator_in_text
 from .skill_dimension import DimensionObservation, VALID_OK
 from .storage import Database
 
@@ -414,13 +415,8 @@ def _scale_normalizer(value: str) -> str:
 
 def _scale_denominator(value: str | None) -> int | None:
     text = _text(value).strip()
-    match = re.fullmatch(r"1\s*:\s*(\d{1,5})", text)
-    if not match:
-        return None
-    try:
-        return int(match.group(1))
-    except ValueError:
-        return None
+    denominator = scale_denominator_in_text(text)
+    return denominator if denominator and denominator > 0 else None
 
 
 def _date_tokens(value: str | None) -> list[str]:

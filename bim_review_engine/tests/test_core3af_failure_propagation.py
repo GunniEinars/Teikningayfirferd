@@ -158,7 +158,11 @@ def _assert_pdf_full(tmp_path: Path, db: Database, run_id: str) -> None:
         text = _build_pdf(tmp_path, db, run_id, kind)
         assert "Hluta" not in text, kind
         if kind == "management":
-            assert "Full verkfræðileg þekja" in text, kind
+            # CR22: a completed rule pass is reported as "engineering rules ran",
+            # not as full engineering coverage. The PDF extractor loses some
+            # Icelandic glyphs in this label, so match the stable ASCII core.
+            assert "reglur keyr" in text, kind
+            assert "Full verkfr" not in text, kind
 
 
 

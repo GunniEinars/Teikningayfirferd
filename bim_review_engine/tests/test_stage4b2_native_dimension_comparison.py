@@ -188,13 +188,37 @@ def _detect(db, cfg: Config, run_id: str, *, enabled: bool = True):
     ).detect(run_id)
 
 
+def _is_project_property(row: dict) -> bool:
+    try:
+        payload = json.loads(row.get("deterministic_json") or "{}")
+    except Exception:
+        return False
+    return payload.get("pipeline") == "v1_project_property"
+
+
 def _visual_rows(db, run_id: str, table: str):
-    return [
+    rows = [
         dict(row)
         for row in db.conn.execute(
             f"SELECT * FROM {table} WHERE run_id = ? ORDER BY 1", (run_id,)
         )
     ]
+    if table == "visual_comparisons":
+        # CONSTRUCTION REVIEW-3 adds a legitimate project-property pass to the
+        # same native comparison container. These tests exercise the V1
+        # type-level dimension comparison only.
+        rows = [row for row in rows if not _is_project_property(row)]
+    return rows
+
+
+def _type_level_comparison_count(contract: dict) -> int:
+    return len(
+        [
+            item
+            for item in contract["comparisons"]["items"]
+            if item.get("scope") == "type_level"
+        ]
+    )
 
 
 def _comparison_details(db, run_id: str):
@@ -205,6 +229,7 @@ def _comparison_details(db, run_id: str):
             "WHERE run_id = ? ORDER BY comparison_id",
             (run_id,),
         )
+        if not _is_project_property(dict(row))
     ]
 
 
@@ -229,7 +254,7 @@ def test_same_marked_type_same_dimension_is_a_completed_equal_comparison(tmp_pat
         )
         assert detail["source"]["direction"] in {"horizontal", "vertical"}
     contract = build_review_contract(db, run_id)
-    assert contract["counts"]["comparisons"] == 2
+    assert _type_level_comparison_count(contract) == 2
     assert contract["counts"]["visual"] == 0
     assert outcome.analysis_coverage["status"] == "analyzed_with_no_reportable_findings"
     db.conn.close()
@@ -283,7 +308,7 @@ def test_grounded_different_dimension_is_one_advisory_candidate_per_property(tmp
     contract = build_review_contract(db, run_id)
     assert contract["counts"]["native_dimension_comparison_findings"] == 2
     assert contract["counts"]["provider_visual_findings"] == 0
-    assert contract["comparisons"]["count"] == 2
+    assert _type_level_comparison_count(contract) == 2
     assert all(f["origin"] == "native_dimension_comparison" for f in contract["findings"])
     assert any("type-level" in note.lower() or "gerð" in note for note in contract["notes"])
     assert any("not a confirmed design defect" in note for note in contract["notes"])
@@ -566,7 +591,9 @@ def test_second_v1_pass_is_idempotent_and_avoids_duplicates(tmp_path):
     assert first["findings_inserted"] == 2
     second = _detect(db, cfg, run_id).native_dimension_comparison
     assert second["comparisons_inserted"] == 0
-    assert second["comparisons_deduplicated"] == 2
+    # Two type-level V1 comparisons plus the CONSTRUCTION REVIEW-3 cover
+    # comparison are all deduplicated on the repeat pass.
+    assert second["comparisons_deduplicated"] == 3
     assert second["findings_inserted"] == 0
     assert second["findings_refreshed"] == 2
     assert second["duplicate_findings_avoided"] == 2
@@ -596,7 +623,7 @@ def test_existing_v2_after_v1_reuses_the_same_issue_identity(tmp_path):
     # The durable rows may carry two provenance kinds, but the operator-facing
     # comparison projection collapses the same logical pair to one item.
     contract = build_review_contract(db, run_id)
-    assert contract["comparisons"]["count"] == 2
+    assert _type_level_comparison_count(contract) == 2
     assert len(_visual_rows(db, run_id, "visual_findings")) == 2
     assert contract["counts"]["native_dimension_comparison_findings"] == 2
     db.conn.close()

@@ -131,7 +131,7 @@ def test_changed_source_report_text_is_valid_icelandic(tmp_path):
                 output_path=out,
             )
             text = _pdf_text(out)
-            assert result.to_dict()["report_version"] == REPORT_VERSION == "1.5.12"
+            assert result.to_dict()["report_version"] == REPORT_VERSION == "1.5.35"
             assert "Upprunateikningar hafa breyst" in text
             if kind == "detailed":
                 assert "Úreltar niðurstöður" in text
@@ -203,3 +203,7 @@ def test_single_finding_summary_uses_singular_icelandic(tmp_path):
         assert "1 bíður mannlegrar yfirferðar" in text
     finally:
         db.close()
+
+
+
+

@@ -385,8 +385,13 @@ def test_dimension_connecting_two_views_is_not_recovered():
 
 def test_annotation_version_marks_the_new_evidence_layer():
     # GENERALIZATION-4F advanced the additive evidence layer with source-pointer
-    # localization; the G4C stage-D subject evidence is unchanged.
-    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
+    # localization; the G4C stage-D subject evidence is unchanged. CONSTRUCTION
+    # REVIEW-18 advanced it (2.19.0) with candidate-selection evidence only.
+    # CONSTRUCTION REVIEW-19 advances it (2.20.0) with the additive geometry-first
+    # correspondence record; the G4C stage-D rule itself is unchanged.
+    # CONSTRUCTION REVIEW-21 advances it (2.21.0) only for scale-cue recognition;
+    # the G4C stage-D rule is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
 
 
 # ---------------------------------------------------------------------------

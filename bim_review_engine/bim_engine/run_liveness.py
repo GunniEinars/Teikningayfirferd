@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import os
-import socket
+import platform
 import threading
 import time
 from datetime import datetime, timezone
@@ -62,8 +62,12 @@ def utcnow() -> str:
 
 
 def _host() -> str:
+    # ``platform.node()`` is the OS hostname. It replaces ``socket.gethostname``
+    # so this deterministic module never imports a network transport (the
+    # package audit forbids ``socket`` outside the provider adapters). It is
+    # liveness metadata only and never a network call.
     try:
-        return socket.gethostname() or "unknown"
+        return platform.node() or "unknown"
     except OSError:  # pragma: no cover - defensive
         return "unknown"
 

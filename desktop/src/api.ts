@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  AddSourceDrawingsResult,
   AiSettings,
   AppInfo,
   BulkReviewItem,
@@ -121,6 +122,17 @@ export const api = {
     call<EngineRunsResponse>("list_engine_runs", { engineDataDir }),
   revealFolder: (path: string) => call<void>("reveal_folder", { path }),
   chooseFolder: () => call<string | null>("choose_folder"),
+  /** Native multi-PDF picker for the missing-drawing completion workflow. */
+  choosePdfFiles: () => call<string[]>("choose_pdf_files"),
+  /**
+   * Copy the selected drawings into the project's registered source collection.
+   * Originals are only read; nothing is overwritten; a separate explicit
+   * re-analysis is required before results reflect the added drawings.
+   */
+  addSourceDrawings: (projectId: string, files: string[]) =>
+    call<AddSourceDrawingsResult>("add_source_drawings", {
+      req: { project_id: projectId, files },
+    }),
 
   readReviewContract: (projectId: string) =>
     call<ReviewContract>("read_review_contract", { projectId }),

@@ -1144,7 +1144,7 @@ def test_f13_all_known_statuses_have_icelandic_labels():
 
 def test_f19_assistant_info_declares_capability_and_exact_intent_count():
     info = ra.assistant_info()
-    assert info["version"] == "1.3.0"
+    assert info["version"] == "1.3.18"
     assert info["capabilities"]["review_assistant"] is True
     assert info["capabilities"]["model_required"] is False
     assert info["capabilities"]["english_question_variants"] is True
@@ -1234,4 +1234,5 @@ def test_short_followup_does_not_override_an_explicit_question():
         context=context,
     )
     assert explicit["intent"] == "findings.by_id"
+
 

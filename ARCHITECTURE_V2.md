@@ -830,6 +830,10 @@ approval. The only cost-shaped control is the anomaly circuit-breaker for
 - **Evidence validity** (share of candidates with complete provenance and a
   legitimate evidence level).
 - **Cross-drawing relationship coverage.**
+  CR25 note: the V1 cross-drawing revision admission now requires the CORE-Q5
+  subject-local printed-callout binding; a page-level note/mention is refused as
+  subject identity with `cross_drawing_subject_local_reference_unproven`. The V2
+  engine, planner, ledger and comparison policy are unchanged.
 - **Unresolved-question accounting** (open/deferred/needs-human counts).
 - **Useful tasks vs redundant tasks** (unique new observations per task/crop).
 - **Provider requests and tokens** (per stage/kind).
@@ -1604,6 +1608,18 @@ nothing). A new PROPOSED, content-bound manifest
 (`snapshots/phase9-corrective/deepseek-requalification-manifest.json`) is prepared
 for a future, separately authorized run; it does **not** amend the previous
 authorized manifest and authorizes nothing.
+
+**Current CR22 implementation note (2026-11-10).** The shipped planner is
+`SPECIALIST_PLANNER_VERSION = 1.9.0`, the canonical drawing model is `1.4.0`, the
+V2 comparison contract is `1.2.0` and the durable runtime is `1.3.0`. The drawing
+model now projects the already-admitted general printed-dimension annotation
+subjects, and the V2 plan/routing/execution path consumes the existing shared
+section/detail sibling relation with a mandatory exact subject allow-list. The
+V2 duplicate of a V1 value-specific claim is retained as provenance and not
+counted twice. The historical versions and design reasoning above are preserved
+as the record of the earlier phases; see `CONSTRUCTION_REVIEW_22_*` for the
+current evidence and limitations.
+
 
 **§M.7 Durable findings (assessed — projection design, not a gap).** The V2 dev
 report's `findings` list is an **advisory projection** recomputed deterministically

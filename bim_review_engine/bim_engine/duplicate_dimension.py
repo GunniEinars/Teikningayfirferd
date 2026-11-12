@@ -68,14 +68,18 @@ VALUE_RELATIVE_TOLERANCE = 0.001
 #: produce a conflict.
 CONFLICT_PROXIMITY_PT = 60.0
 
-#: Only a dimension whose printed unit is established as millimetres can enter
-#: this comparison. The inferred construction convention is explicitly marked as
-#: inferred, and is never presented as an explicit declaration.
+#: Only a dimension whose printed value is established as an exact millimetre
+#: length can enter this comparison. CR16 normalises explicit imperial
+#: feet-and-inches notation to an exact millimetre value, so the extent comparison
+#: is unit-agnostic once normalised; the raw printed text is always retained. The
+#: inferred construction convention is explicitly marked as inferred, and is never
+#: presented as an explicit declaration.
 _MM_UNIT_STATUSES = frozenset(
     {
         "inferred_construction_mm_convention",
         "explicit_drawing_declaration",
         "explicit_note_notation",
+        "explicit_imperial_value_notation",
     }
 )
 

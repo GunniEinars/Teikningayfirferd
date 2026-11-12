@@ -34,14 +34,14 @@ newest.
 ## 2. Inventory of similarly named directories (before cleanup)
 
 Names were treated as exact filesystem identities. The mis-encoded
-(`YfirferÃ° ...`) directory is a literal different name, not a display form of
+(`Yfirferð ...`) directory is a literal different name, not a display form of
 the canonical folder.
 
 | Exact directory | Size before | Files | Git | Classification | Action |
 |---|---:|---:|---|---|---|
 | `Yfirferð teikninga númera sniða` | 11,111.1 MiB | 20,502 | Yes | Canonical repository | Retained |
 | `ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14` | 6.3 MiB | 538 | Bare backup | Historical bare repository + bundle | Moved to archive |
-| `YfirferÃ° teikninga nÃºmera sniÃ°a` | 0.3 MiB | 2 | No | Older WP3 evidence under a mis-encoded name | Moved to archive |
+| `Yfirferð teikninga númera sniða` | 0.3 MiB | 2 | No | Older WP3 evidence under a mis-encoded name | Moved to archive |
 | `Yfirferð teikninga númera snída` | 0.0 MiB | 0 | No | Empty stale sibling | Removed |
 | `Yfirferð teikninga númera sníða ` (trailing space) | 0.1 MiB | 11 | No | Only `.pytest_cache`/`__pycache__` | Removed |
 | `Yfirferð teikninga númera snýða` | 0.0 MiB | 0 | No | Empty stale sibling | Removed |

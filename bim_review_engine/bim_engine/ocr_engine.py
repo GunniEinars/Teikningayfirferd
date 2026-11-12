@@ -60,6 +60,10 @@ class OcrErrorCode(str, Enum):
     BACKEND_UNAVAILABLE = "backend_unavailable"
     IMAGE_INVALID = "image_invalid"
     BUDGET_EXCEEDED = "budget_exceeded"
+    # CONSTRUCTION REVIEW-29: one native inference exceeded its hard wall-clock
+    # budget and its isolated worker process was terminated. This is never a
+    # successful or empty OCR region.
+    INFERENCE_TIMEOUT = "inference_timeout"
     INFERENCE_FAILED = "inference_failed"
     INVALID_REQUEST = "invalid_request"
 

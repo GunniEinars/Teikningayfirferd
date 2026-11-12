@@ -95,8 +95,13 @@ def test_annotation_version_is_recorded_for_core_q2():
     """The subject-association rule set is versioned evidence."""
 
     # GENERALIZATION-4F advanced the additive evidence layer (2.14.0); the
-    # CORE-Q2 competing-mark refusal is unchanged.
-    assert DIMENSION_ANNOTATION_VERSION == "2.14.0"
+    # CORE-Q2 competing-mark refusal is unchanged. CONSTRUCTION REVIEW-18
+    # advanced it again (2.19.0) with candidate-selection evidence; the refusal
+    # is unchanged. CONSTRUCTION REVIEW-19 advances it (2.20.0) with the additive
+    # geometry-first correspondence record; the refusal is unchanged.
+    # CONSTRUCTION REVIEW-21 advances it (2.21.0) only for scale-cue recognition;
+    # the refusal is unchanged.
+    assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
 
 
 # ---------------------------------------------------------------------------

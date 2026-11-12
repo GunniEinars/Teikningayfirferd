@@ -1,4 +1,4 @@
-// WP6B grounded review assistant — wiring and safety contract.
+﻿// WP6B grounded review assistant — wiring and safety contract.
 //
 // Static checks prevent the desktop surface from drifting away from the engine
 // contract (for example advertising a question type the engine does not support)
@@ -79,7 +79,7 @@ for (const id of [
 }
 assert.ok(engine.includes("capabilities"), "engine capability contract");
 assert.ok(engine.includes('"review_assistant": True'), "review-assistant capability");
-assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.0\""), "assistant version");
+assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.14\""), "assistant version");
 assert.ok(
   engine.includes('"english_question_variants": True'),
   "English question variants capability",
@@ -195,3 +195,4 @@ assert.equal(info.data?.intents?.length, intentIds.length, "bridge intent count"
 console.log(
   `Review assistant contract OK: ${intentIds.length} question families, read-only scoped transport, evidence navigation reused.`,
 );
+

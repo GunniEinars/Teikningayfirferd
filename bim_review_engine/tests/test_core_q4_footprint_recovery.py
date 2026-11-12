@@ -203,14 +203,30 @@ def test_scene_matches_its_engineering_ground_truth(tmp_path, scene):
                     assert association is None
 
                 if expected["subject"] is None:
-                    assert row["identity_scope"] is None, (
-                        f"{scene}: {value} mm must not claim a subject, got "
+                    # No printed-mark/element subject may be claimed. CONSTRUCTION
+                    # REVIEW-17 adds a *generic geometric* feature-span subject (the
+                    # two measured boundaries coincide with real native lines); it
+                    # is not an element identity and must never be a printed-mark
+                    # subject. Accept only that explicit class here.
+                    assert row["identity_scope"] in (None, "page_feature_pair"), (
+                        f"{scene}: {value} mm must not claim an element subject, got "
                         f"{row['identity_scope']} via "
                         f"{json.loads(row['evidence_json'] or '{}').get('mark_association')}"
                     )
+                    if row["identity_scope"] == "page_feature_pair":
+                        measurement = (
+                            json.loads(row["evidence_json"] or "{}")
+                            .get("geometric_subject", {})
+                            .get("measurement_subject")
+                        )
+                        assert isinstance(measurement, dict)
+                        assert measurement.get("subject_class") == "feature_span"
+                        assert measurement.get("value_independent") is True
+                        assert measurement.get("value_used_for_identity") is False
                     assert row["property_name"] in (
                         None,
                         "measured_extent_along_annotation_axis",
+                        "feature_to_feature_spacing",
                     ), row["property_name"]
                     continue
                 evidence = json.loads(row["evidence_json"] or "{}")

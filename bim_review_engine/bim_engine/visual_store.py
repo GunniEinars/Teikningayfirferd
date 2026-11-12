@@ -682,9 +682,16 @@ class VisualStore:
         ``comparison_key``). A single ``BEGIN IMMEDIATE`` transaction performs the
         existence check and the insert, so replaying the same logical evidence
         pair can never append a second comparison record. Returns
-        ``(comparison_id, inserted, actual_visual_run_id)``; a replay returns the
-        existing row's id and *its* container, never the requested one. Historical
-        rows are never rewritten.
+        ``(comparison_id, inserted, actual_visual_run_id)``; a replay inside the
+        same visual run returns the existing row's id and container, never the
+        requested one. Historical rows are never rewritten.
+
+        V1 native comparison rows are generation-scoped: when a *new* comparison
+        visual run re-admits the same deterministic claim (for example after an
+        index-rule re-index supersedes the old run), a new row is inserted under
+        the current run so the claim is not left in a stale container. V2 and
+        provider rows keep cross-run dedupe so a resume or retry cannot
+        duplicate work.
         """
         deterministic = deterministic or {}
         encoded = _json(deterministic)
@@ -692,15 +699,27 @@ class VisualStore:
             row = cur.execute(
                 "SELECT comparison_id, visual_run_id FROM visual_comparisons "
                 "WHERE run_id = ? AND comparison_kind = ? "
-                "AND deterministic_json = ? ORDER BY comparison_id LIMIT 1",
+                "AND deterministic_json = ? ORDER BY comparison_id DESC LIMIT 1",
                 (run_id, comparison_kind, encoded),
             ).fetchone()
             if row is not None:
-                return (
-                    int(row["comparison_id"]),
-                    False,
-                    str(row["visual_run_id"]),
-                )
+                existing_run = str(row["visual_run_id"])
+                # V1 native comparison rows are generation-scoped. When a new
+                # comparison visual run re-admits the same claim (for example
+                # after an index-rule re-index, where the old run is superseded),
+                # the claim must be current under the new run instead of being
+                # left in a stale container. A replay inside the same run still
+                # deduplicates. V2/provider rows keep cross-run dedupe so a
+                # resume or retry can never duplicate work.
+                if not (
+                    comparison_kind == "v1_native_dimension_consistency"
+                    and existing_run != str(visual_run_id)
+                ):
+                    return (
+                        int(row["comparison_id"]),
+                        False,
+                        existing_run,
+                    )
             cur.execute(
                 """
                 INSERT INTO visual_comparisons (visual_run_id, run_id, comparison_kind,

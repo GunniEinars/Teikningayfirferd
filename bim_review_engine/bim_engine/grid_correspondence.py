@@ -73,6 +73,10 @@ from .constants import (
     PAGE_EXTRACTED,
     SCHEMA_VERSION,
 )
+from .correspondence_contract import (
+    CORRESPONDENCE_CONTRACT_VERSION,
+    build_correspondence_contract,
+)
 from .cross_drawing import build_cross_drawing_graph
 from .dimension_annotations import DIMENSION_ANNOTATION_VERSION
 from .grid_axes import (
@@ -147,6 +151,13 @@ MIN_CORRESPONDENCE_SHARED_SPANS = 2
 #: compared with a 1:50 page without weakening the per-page rule.
 GRID_CORRESPONDENCE_SPACING_TOLERANCE = GRID_SPAN_VALUE_TOLERANCE
 
+#: The existing deterministic comparator's default numeric tolerance for a
+#: length property (``bim_engine.visual_comparison``). A value-independent grid
+#: correspondence records a printed-value difference at this tolerance so the
+#: correspondence evidence and the resulting comparison agree. It is not used by
+#: the accepted CORE-Q12 value-agreement gate, which keeps its own 0.1 % rule.
+GRID_VALUE_COMPARISON_TOLERANCE_MM = 0.5
+
 #: Minimum distinct native line separation for two neighbouring axes. This is
 #: the existing CORE-Q10 ``AXIS_LABEL_LINE_TOL_PT`` (6 pt); a smaller separation
 #: is not two distinguishable axes.
@@ -155,6 +166,14 @@ MIN_AXIS_SEPARATION_PT = AXIS_LABEL_LINE_TOL_PT
 # --- correspondence classifications -----------------------------------------
 
 CORRESPONDENCE_CONFIRMED = "CORRESPONDENCE_CONFIRMED_BY_SUPPORTED_EVIDENCE"
+#: CONSTRUCTION REVIEW-2: a correspondence whose identity comes from independent
+#: structure (shared canonical axes, native grid lines, declared scale,
+#: coordinate progression, native identity and an existing shared-section
+#: relationship) and deliberately *not* from agreement of the printed span
+#: values. The printed values are compared afterwards by the existing comparator.
+CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT = (
+    "CORRESPONDENCE_CONFIRMED_BY_VALUE_INDEPENDENT_STRUCTURE"
+)
 CORRESPONDENCE_CANDIDATE = "CORRESPONDENCE_CANDIDATE_REQUIRES_REVIEW"
 AMBIGUOUS_OR_COMPETING = "AMBIGUOUS_OR_COMPETING_GRID_SYSTEM"
 INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
@@ -162,11 +181,37 @@ UNSUPPORTED = "UNSUPPORTED"
 
 CLASSIFICATIONS = (
     CORRESPONDENCE_CONFIRMED,
+    CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT,
     CORRESPONDENCE_CANDIDATE,
     AMBIGUOUS_OR_COMPETING,
     INSUFFICIENT_EVIDENCE,
     UNSUPPORTED,
 )
+
+#: Correspondence modes. ``value_agreement`` is the accepted CORE-Q12 rule and
+#: remains the default. ``value_independent`` applies the CONSTRUCTION REVIEW-2
+#: structural rule and is additive: it never changes the accepted CORE-Q12
+#: result when the caller asks for the default mode.
+CORRESPONDENCE_MODE_VALUE_AGREEMENT = "value_agreement"
+CORRESPONDENCE_MODE_VALUE_INDEPENDENT = "value_independent"
+CORRESPONDENCE_MODES = (
+    CORRESPONDENCE_MODE_VALUE_AGREEMENT,
+    CORRESPONDENCE_MODE_VALUE_INDEPENDENT,
+)
+
+#: Behavioural version of the value-independent structural rule.
+VALUE_INDEPENDENT_GRID_CORRESPONDENCE_VERSION = "1.0.0"
+
+#: The confirmed classifications consumed by the comparison adapter.
+CONFIRMED_CLASSIFICATIONS = frozenset(
+    {CORRESPONDENCE_CONFIRMED, CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT}
+)
+
+
+def is_confirmed_classification(value: Any) -> bool:
+    """Whether a classification is one of the confirmed correspondence tiers."""
+
+    return str(value or "") in CONFIRMED_CLASSIFICATIONS
 
 # --- relationship bases ------------------------------------------------------
 
@@ -1176,6 +1221,14 @@ def _base_result(
         "shared_axis_labels": [],
         "shared_span_count": 0,
         "matched_spans": [],
+        "value_differences": [],
+        "value_agreement_observed": None,
+        "q12_value_agreement_corroborated": None,
+        "correspondence_mode": None,
+        "correspondence_qualification": None,
+        "value_independent_identity": None,
+        "printed_value_used_for_correspondence": None,
+        "correspondence_contract": None,
         "relationship": None,
         "independent_support": [],
         "consistency_gates": [],
@@ -1197,7 +1250,7 @@ def _classify_result(
 ) -> dict[str, Any]:
     result["classification"] = classification
     if reason:
-        if classification == CORRESPONDENCE_CONFIRMED:
+        if is_confirmed_classification(classification):
             result["supporting_reasons"].append(reason)
         else:
             result["refusal_reasons"].append(reason)
@@ -1218,11 +1271,23 @@ def _evaluate_system_pair(
     relationship: Mapping[str, Any] | None,
     *,
     expected_source_sha256: Mapping[str, str] | None = None,
+    correspondence_mode: str = CORRESPONDENCE_MODE_VALUE_AGREEMENT,
 ) -> dict[str, Any]:
-    """Evaluate one page pair for one shared grid system."""
+    """Evaluate one page pair for one shared grid system.
+
+    ``correspondence_mode`` selects the accepted CORE-Q12 value-agreement rule
+    (default) or the additive CONSTRUCTION REVIEW-2 structural rule. The
+    structural rule uses the same identity, scale, progression, ambiguity and
+    relationship gates; it removes only the requirement that the printed span
+    values agree, because those values are the property the comparator will
+    examine.
+    """
+    if correspondence_mode not in CORRESPONDENCE_MODES:
+        raise ValueError(f"unknown correspondence mode: {correspondence_mode}")
     result = _base_result(
         left_meta.page_uid, right_meta.page_uid, left, left_meta, right_meta
     )
+    result["correspondence_mode"] = correspondence_mode
     result["relationship"] = _public_relationship(relationship)
 
     # The caller supplies the full page system map separately; competing-family
@@ -1317,8 +1382,14 @@ def _evaluate_system_pair(
             ),
         )
 
-    # Compare every shared consecutive span.
+    # Compare every shared consecutive span. In value-agreement mode the printed
+    # values are a correspondence gate (the accepted CORE-Q12 rule). In
+    # value-independent mode they are the property the comparator will examine:
+    # a difference is recorded, never used to refuse the correspondence.
     spans: list[dict[str, Any]] = []
+    value_differences: list[dict[str, Any]] = []
+    value_agreement = True
+    q12_corroborated = True
     scale_denominators: set[int] = set()
     progression_signs: set[int] = set()
     for index in range(len(interval) - 1):
@@ -1349,27 +1420,83 @@ def _evaluate_system_pair(
         value_difference = _relative_difference(
             left_annotation.printed_value, right_annotation.printed_value
         )
+        value_mm_difference = abs(
+            float(left_annotation.printed_value)
+            - float(right_annotation.printed_value)
+        )
         spacing_difference = _relative_difference(
             left_annotation.grid_line_span_mm, right_annotation.grid_line_span_mm
         )
-        if value_difference > GRID_CORRESPONDENCE_SPACING_TOLERANCE:
-            return _classify_result(
-                result,
-                AMBIGUOUS_OR_COMPETING,
-                conflict=(
-                    "the two pages print different values for the same shared axis "
-                    "pair"
-                ),
+        # CORE-Q12 value-agreement tolerances. They are tracked separately so a
+        # structurally qualified record truthfully reports whether the accepted
+        # rule would also have corroborated it.
+        q12_value_agrees = (
+            value_difference <= GRID_CORRESPONDENCE_SPACING_TOLERANCE
+        )
+        q12_spacing_agrees = (
+            spacing_difference <= GRID_CORRESPONDENCE_SPACING_TOLERANCE
+        )
+        if correspondence_mode == CORRESPONDENCE_MODE_VALUE_AGREEMENT:
+            if not q12_value_agrees:
+                return _classify_result(
+                    result,
+                    AMBIGUOUS_OR_COMPETING,
+                    conflict=(
+                        "the two pages print different values for the same shared axis "
+                        "pair"
+                    ),
+                )
+            if not q12_spacing_agrees:
+                return _classify_result(
+                    result,
+                    AMBIGUOUS_OR_COMPETING,
+                    conflict=(
+                        "the scale-normalised native grid spacings disagree for a "
+                        "shared axis pair"
+                    ),
+                )
+        else:
+            # CONSTRUCTION REVIEW-2: the correspondence is established by
+            # independent structure. The printed value is the property under
+            # investigation, not an identity or refusal criterion.
+            value_agrees = (
+                value_mm_difference <= GRID_VALUE_COMPARISON_TOLERANCE_MM
             )
-        if spacing_difference > GRID_CORRESPONDENCE_SPACING_TOLERANCE:
-            return _classify_result(
-                result,
-                AMBIGUOUS_OR_COMPETING,
-                conflict=(
-                    "the scale-normalised native grid spacings disagree for a "
-                    "shared axis pair"
-                ),
-            )
+            if not value_agrees:
+                value_agreement = False
+                value_differences.append(
+                    {
+                        "axis_pair": [interval[index], interval[index + 1]],
+                        "source_printed_value": _round(
+                            left_annotation.printed_value, 3
+                        ),
+                        "target_printed_value": _round(
+                            right_annotation.printed_value, 3
+                        ),
+                        "difference_mm": _round(value_mm_difference, 3),
+                        "relative_difference": _round(value_difference, 9),
+                        "source_scale_denominator": int(
+                            left_annotation.scale_denominator
+                        ),
+                        "target_scale_denominator": int(
+                            right_annotation.scale_denominator
+                        ),
+                    }
+                )
+            elif not q12_spacing_agrees:
+                # Both pages claim the same value but draw a different native
+                # spacing. That is an internal geometry inconsistency, not a
+                # value comparison; fail closed.
+                return _classify_result(
+                    result,
+                    AMBIGUOUS_OR_COMPETING,
+                    conflict=(
+                        "the scale-normalised native grid spacings disagree for a "
+                        "shared axis pair"
+                    ),
+                )
+            if not (q12_value_agrees and q12_spacing_agrees):
+                q12_corroborated = False
 
         left_coord_a = left.axis_coordinate(interval[index])
         left_coord_b = left.axis_coordinate(interval[index + 1])
@@ -1408,6 +1535,7 @@ def _evaluate_system_pair(
                 "source_grid_line_span_mm": _round(left_annotation.grid_line_span_mm, 3),
                 "target_grid_line_span_mm": _round(right_annotation.grid_line_span_mm, 3),
                 "spacing_relative_difference": _round(spacing_difference, 9),
+                "value_relative_difference": _round(value_difference, 9),
                 "source_grid_relative_error": _round(
                     left_annotation.grid_relative_error, 9
                 ),
@@ -1431,8 +1559,14 @@ def _evaluate_system_pair(
 
     result["shared_span_count"] = len(spans)
     result["matched_spans"] = spans
+    result["value_differences"] = value_differences
+    result["value_agreement_observed"] = bool(value_agreement)
+    result["q12_value_agreement_corroborated"] = bool(
+        correspondence_mode == CORRESPONDENCE_MODE_VALUE_AGREEMENT
+        or q12_corroborated
+    )
     result["derived_observations"] = [
-        "printed values",
+        "printed values (observed, not identity)",
         "declared scale denominators",
         "scale-normalised native grid spacing",
         "native grid-line coordinates",
@@ -1729,8 +1863,118 @@ def _evaluate_system_pair(
         "native printed drawing identity and field authority",
         "shared canonical axis labels: " + ", ".join(interval),
         f"{len(spans)} matched native grid spans",
-        "scale-normalised spacing agreement within 0.1 %",
+        (
+            "scale-normalised spacing agreement within 0.1 %"
+            if value_agreement
+            else "printed span values differ; they are not a correspondence gate"
+        ),
     ]
+    result["subject_identity_is_value_independent"] = True
+    if correspondence_mode == CORRESPONDENCE_MODE_VALUE_INDEPENDENT:
+        # The printed values are the property under investigation. They are
+        # recorded as observed value inputs and are deliberately absent from the
+        # identity inputs. A difference therefore cannot refuse the
+        # correspondence; it is left for the unchanged comparator.
+        result["correspondence_qualification"] = "value_independent_structural"
+        result["value_independent_identity"] = True
+        result["printed_value_used_for_correspondence"] = False
+        result["correspondence_contract"] = build_correspondence_contract(
+            qualification="value_independent_structural",
+            qualification_version=VALUE_INDEPENDENT_GRID_CORRESPONDENCE_VERSION,
+            documentary_navigation=True,
+            view_relationship=False,
+            region_assembly=False,
+            type_level_subject=True,
+            engineering_property=True,
+            comparison_eligible=True,
+            identity_inputs=(
+                "page-scoped native grid-axis classification: source",
+                "page-scoped native grid-axis classification: target",
+                "shared contiguous canonical axis interval",
+                "native grid-line coordinates",
+                "declared scale denominator",
+                "stored-coordinate progression direction",
+                "native project number",
+                "native discipline",
+                "native printed drawing identity",
+                "existing shared-section page relationship",
+                "shared section/detail target identifiers",
+            ),
+            observed_value_inputs=(
+                "printed span values",
+                "native grid-line span in millimetres",
+            ),
+            refusal_reasons=(
+                "a shared span's own printed value and native geometry must "
+                "already agree within the CORE-Q10 tolerance"
+            ),
+            provenance={
+                "primary_subject_identity": "canonical_axis_pair+orientation",
+                "value_inputs": [
+                    "printed span values",
+                    "native grid-line span in millimetres",
+                ],
+                "identity_value_inputs": [],
+                "q12_value_agreement_corroborated": result[
+                    "q12_value_agreement_corroborated"
+                ],
+                "value_difference_count": len(value_differences),
+                "value_differences": list(value_differences),
+            },
+        )
+        return _classify_result(
+            result,
+            CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT,
+            reason=(
+                "two pages independently classify a contiguous shared axis "
+                "interval from native grid lines; the shared scale cohort, "
+                "coordinate progression, native project/discipline/drawing "
+                "identity and an existing shared-section page relationship are "
+                "value-independent, so correspondence does not require the "
+                "printed span values to agree. The values are compared afterwards "
+                "by the existing comparator"
+            ),
+        )
+
+    result["correspondence_qualification"] = "value_agreement"
+    result["value_independent_identity"] = True
+    result["printed_value_used_for_correspondence"] = True
+    result["correspondence_contract"] = build_correspondence_contract(
+        qualification="value_agreement",
+        qualification_version=GRID_CORRESPONDENCE_VERSION,
+        documentary_navigation=True,
+        view_relationship=False,
+        region_assembly=False,
+        type_level_subject=True,
+        engineering_property=True,
+        comparison_eligible=True,
+        identity_inputs=(
+            "page-scoped native grid-axis classification: source",
+            "page-scoped native grid-axis classification: target",
+            "shared contiguous canonical axis interval",
+            "native grid-line coordinates",
+            "declared scale denominator",
+            "stored-coordinate progression direction",
+            "native project number",
+            "native discipline",
+            "native printed drawing identity",
+            "existing shared-section page relationship",
+            "shared section/detail target identifiers",
+        ),
+        # The accepted CORE-Q12 rule uses the printed values as an additional
+        # correspondence gate. They are declared here, and the identity inputs
+        # above deliberately do not contain them, so the subject identity is still
+        # the value-independent canonical axis pair.
+        observed_value_inputs=(
+            "printed span values",
+            "native grid-line span in millimetres",
+        ),
+        provenance={
+            "primary_subject_identity": "canonical_axis_pair+orientation",
+            "value_agreement_gate": True,
+            "identity_value_inputs": [],
+        },
+    )
     return _classify_result(
         result,
         CORRESPONDENCE_CONFIRMED,
@@ -1793,6 +2037,8 @@ def _pair_classification(records: Sequence[dict[str, Any]]) -> str:
         return AMBIGUOUS_OR_COMPETING
     if CORRESPONDENCE_CONFIRMED in classifications:
         return CORRESPONDENCE_CONFIRMED
+    if CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT in classifications:
+        return CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT
     if CORRESPONDENCE_CANDIDATE in classifications:
         return CORRESPONDENCE_CANDIDATE
     if INSUFFICIENT_EVIDENCE in classifications:
@@ -1822,6 +2068,17 @@ def _pair_summary(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 "refusal_reasons": item["refusal_reasons"],
                 "conflicts": item["conflicts"],
                 "limitations": item["limitations"],
+                "correspondence_qualification": item.get(
+                    "correspondence_qualification"
+                ),
+                "value_agreement_observed": item.get("value_agreement_observed"),
+                "q12_value_agreement_corroborated": item.get(
+                    "q12_value_agreement_corroborated"
+                ),
+                "value_difference_count": len(item.get("value_differences") or ()),
+                "printed_value_used_for_correspondence": item.get(
+                    "printed_value_used_for_correspondence"
+                ),
             }
             for item in records
         ],
@@ -1835,6 +2092,7 @@ def build_grid_correspondence(
     page_pairs: Iterable[Sequence[str]] | None = None,
     page_relationships: Mapping[frozenset[str], Mapping[str, Any]] | None = None,
     expected_source_sha256: Mapping[str, str] | None = None,
+    correspondence_mode: str = CORRESPONDENCE_MODE_VALUE_AGREEMENT,
 ) -> dict[str, Any]:
     """Build the read-only cross-page grid-system correspondence projection.
 
@@ -1854,10 +2112,17 @@ def build_grid_correspondence(
     expected_source_sha256:
         Optional current source hashes keyed by ``page_uid``. A mismatch marks
         the pair ``INSUFFICIENT_EVIDENCE`` (changed source).
+    correspondence_mode:
+        ``value_agreement`` (default) is the accepted CORE-Q12 rule.
+        ``value_independent`` applies the additive CONSTRUCTION REVIEW-2
+        structural rule and emits ``CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT``
+        records. It never changes the default rule.
 
     The function issues SELECT statements only and never writes a
     ``visual_comparison``, ``visual_finding``, subject identity or review row.
     """
+    if correspondence_mode not in CORRESPONDENCE_MODES:
+        raise ValueError(f"unknown correspondence mode: {correspondence_mode}")
     meta = _load_page_meta(db, run_id)
     relationships = (
         dict(page_relationships)
@@ -1945,6 +2210,7 @@ def build_grid_correspondence(
                 meta[target_uid],
                 pair_relationship,
                 expected_source_sha256=expected_source_sha256,
+                correspondence_mode=correspondence_mode,
             )
             # Attach the caller-level competing-family view. A page with two
             # confirmed families on one border makes every correspondence on
@@ -1990,6 +2256,9 @@ def build_grid_correspondence(
 
     return {
         "version": GRID_CORRESPONDENCE_VERSION,
+        "value_independent_version": VALUE_INDEPENDENT_GRID_CORRESPONDENCE_VERSION,
+        "correspondence_mode": correspondence_mode,
+        "correspondence_contract_version": CORRESPONDENCE_CONTRACT_VERSION,
         "authority": GRID_CORRESPONDENCE_AUTHORITY,
         "read_only": True,
         "run_id": run_id,
@@ -1997,6 +2266,10 @@ def build_grid_correspondence(
         "cross_page_identity": CROSS_PAGE_IDENTITY_SUPPORTED,
         "engine_versions": {
             "grid_correspondence": GRID_CORRESPONDENCE_VERSION,
+            "value_independent_grid_correspondence": (
+                VALUE_INDEPENDENT_GRID_CORRESPONDENCE_VERSION
+            ),
+            "correspondence_contract": CORRESPONDENCE_CONTRACT_VERSION,
             "grid_axis_classification": GRID_AXIS_CLASSIFICATION_VERSION,
             "dimension_annotation": DIMENSION_ANNOTATION_VERSION,
             "spatial_geometry": SPATIAL_GEOMETRY_VERSION,
@@ -2020,6 +2293,27 @@ def build_grid_correspondence(
                 if pair["classification"] == CORRESPONDENCE_CONFIRMED
             ),
             "confirmed_systems": by_classification.get(CORRESPONDENCE_CONFIRMED, 0),
+            "value_independent_confirmed_page_pairs": sum(
+                1
+                for pair in pair_projection
+                if pair["classification"]
+                == CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT
+            ),
+            "value_independent_confirmed_systems": by_classification.get(
+                CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT, 0
+            ),
+            "value_agreement_confirmed_systems": sum(
+                1
+                for record in records
+                if is_confirmed_classification(record["classification"])
+                and record.get("q12_value_agreement_corroborated")
+            ),
+            "value_different_confirmed_systems": sum(
+                1
+                for record in records
+                if is_confirmed_classification(record["classification"])
+                and record.get("value_differences")
+            ),
             "visual_comparisons_created": 0,
             "visual_findings_created": 0,
             "subject_identities_created": 0,
@@ -2046,9 +2340,12 @@ def build_grid_correspondence(
             ),
         ),
         "note": (
-            "Read-only cross-page grid-system correspondence. A confirmed "
-            "correspondence is not engineering sign-off and does not authorise a "
-            "visual comparison, finding, subject identity or review decision."
+            "Read-only cross-page grid-system correspondence. In "
+            "value_independent mode the structural correspondence does not use "
+            "the printed span values, so a consumer may compare those values via "
+            "the existing comparator; the projection itself writes nothing. A "
+            "confirmed correspondence is not engineering sign-off and is never a "
+            "physical-instance identity."
         ),
     }
 
@@ -2069,6 +2366,7 @@ def _empty_system() -> _System:
 
 __all__ = [
     "GRID_CORRESPONDENCE_VERSION",
+    "VALUE_INDEPENDENT_GRID_CORRESPONDENCE_VERSION",
     "GRID_CORRESPONDENCE_AUTHORITY",
     "EQUALITY_WITNESS_VERSION",
     "EQUALITY_WITNESS_NORMALIZATION",
@@ -2077,11 +2375,17 @@ __all__ = [
     "MIN_CORRESPONDENCE_SHARED_AXES",
     "MIN_CORRESPONDENCE_SHARED_SPANS",
     "CORRESPONDENCE_CONFIRMED",
+    "CORRESPONDENCE_CONFIRMED_VALUE_INDEPENDENT",
     "CORRESPONDENCE_CANDIDATE",
     "AMBIGUOUS_OR_COMPETING",
     "INSUFFICIENT_EVIDENCE",
     "UNSUPPORTED",
     "CLASSIFICATIONS",
+    "CONFIRMED_CLASSIFICATIONS",
+    "CORRESPONDENCE_MODE_VALUE_AGREEMENT",
+    "CORRESPONDENCE_MODE_VALUE_INDEPENDENT",
+    "CORRESPONDENCE_MODES",
+    "is_confirmed_classification",
     "RELATIONSHIP_SHARED_SECTION",
     "RELATIONSHIP_EXISTING_COMPARISON",
     "RELATIONSHIP_DRAWING_REFERENCE",

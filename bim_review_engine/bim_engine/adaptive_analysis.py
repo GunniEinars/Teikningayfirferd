@@ -32,8 +32,26 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
+from .dimension_chain import (
+    DIMENSION_CHAIN_RULE_ID,
+    candidate_pages as dimension_chain_candidate_pages,
+)
 from .duplicate_dimension import DUPLICATE_DIMENSION_RULE_ID, candidate_pages
+from .foundation_pads import (
+    FOUNDATION_PAD_RULE_ID,
+    candidate_pages as foundation_pad_candidate_pages,
+)
 from .index_store import stable_hash
+from .opening_schedule import (
+    OPENING_SCHEDULE_RULE_ID,
+    candidate_pages as opening_schedule_candidate_pages,
+)
+from .opening_property_consistency import OPENING_PROPERTY_RULE_ID
+from .level_consistency import (
+    LEVEL_CONSISTENCY_RULE_ID,
+    candidate_pages as level_consistency_candidate_pages,
+)
+from .skill_dimension import classify_level_text
 
 ADAPTIVE_ANALYSIS_VERSION = "1.0.0"
 ADAPTIVE_PLAN_EVENT_KIND = "adaptive_analysis_plan"
@@ -122,6 +140,24 @@ CHECK_REGISTRY: tuple[dict[str, Any], ...] = (
         "discipline_specific": False,
     },
     {
+        "check_id": "R-D2",
+        "title_is": "Staðfesta þarf OCR-tilvísun úr skönnuðu blaði",
+        "scope": "reference",
+        "implemented": True,
+        "owner": "bim_engine.rules.OcrDocumentaryReferenceConfirmation",
+        "required_evidence": (
+            "current OCR body lines",
+            "repeat explicit observations of one printed code",
+            "unique imported target identity",
+        ),
+        "supported_conditions": (
+            "the page has completed OCR body/documentary lines",
+            "at least two distinct source pages agree on one imported target",
+        ),
+        "alternative_routes": ("printed reference resolution", "drawing-set review"),
+        "discipline_specific": False,
+    },
+    {
         "check_id": "R-E1",
         "title_is": "Tvö blöð bera sama auðkenni teikningar",
         "scope": "drawing",
@@ -205,6 +241,122 @@ CHECK_REGISTRY: tuple[dict[str, Any], ...] = (
         "discipline_specific": False,
     },
     {
+        "check_id": DIMENSION_CHAIN_RULE_ID,
+        "title_is": "Samfelld víddarkeðja stenst ekki samlagningu",
+        "scope": "drawing",
+        "implemented": True,
+        "owner": "bim_engine.dimension_chain.DimensionChainClosure",
+        "required_evidence": (
+            "supported native printed dimensions",
+            "real dimension lines and both terminations",
+            "same grounded view and explicit scale",
+            "a parallel overall dimension over the same extent",
+            "established millimetre unit",
+        ),
+        "supported_conditions": (
+            "two or more consecutive segments share one dimension line and one "
+            "parallel overall dimension bounds exactly the same extent",
+        ),
+        "alternative_routes": (
+            "termination/extension-line geometric association",
+            "view-local scale investigation",
+        ),
+        "discipline_specific": False,
+    },
+    {
+        "check_id": FOUNDATION_PAD_RULE_ID,
+        "title_is": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+        "scope": "collection",
+        "implemented": True,
+        "owner": "bim_engine.foundation_pads.FoundationPadTypeConsistency",
+        "required_evidence": (
+            "dedicated foundation type view with a native printed class and mark",
+            "explicit view-local plan scale",
+            "closed native footprint corroborated by plan dimensions",
+            "native printed project number on both the type and the plan sheet",
+            "a single page-scope foundation plan with one explicit scale",
+        ),
+        "supported_conditions": (
+            "one printed foundation type mark appears next to exactly one "
+            "pad-like closed native footprint",
+        ),
+        "alternative_routes": (
+            "foundation schedule / type-detail review",
+            "marked element footprint comparison",
+        ),
+        "discipline_specific": True,
+    },
+    {
+        "check_id": OPENING_SCHEDULE_RULE_ID,
+        "title_is": "Opnunartákn vísar í tegund sem hurða- og gluggateikning skilgreinir ekki",
+        "scope": "drawing",
+        "implemented": True,
+        "owner": "bim_engine.opening_schedule.OpeningScheduleCoverage",
+        "required_evidence": (
+            "positively identified door/window schedule drawing",
+            "printed native H (door) / G (window) type marks",
+            "architectural plan/elevation in the same drawing series",
+            "printed drawing numbers for schedule and occurrence",
+        ),
+        "supported_conditions": (
+            "a printed opening type mark on a plan/elevation shares the "
+            "schedule's drawing series",
+        ),
+        "alternative_routes": (
+            "door/window type-designation review",
+            "architectural schedule cross-check",
+        ),
+        "discipline_specific": True,
+    },
+    {
+        "check_id": OPENING_PROPERTY_RULE_ID,
+        "title_is": "HurÃ°a- eÃ°a gluggategund ber ekki sama eiginleika Ã­ tveimur sÃ½num",
+        "scope": "collection",
+        "implemented": True,
+        "owner": "bim_engine.opening_property_consistency.OpeningPropertyConsistency",
+        "required_evidence": (
+            "positively identified door/window schedule with an explicit "
+            "fabrication-dimension basis statement",
+            "elevation page explicitly titled GATMÁL / hole dimensions",
+            "native printed H (door) / G (window) type mark",
+            "closed native opening rectangle and two native dimension texts",
+            "declared millimetre scale on the same page",
+        ),
+        "supported_conditions": (
+            "the same type mark carries two independent readings in one "
+            "compatible measurement basis",
+        ),
+        "alternative_routes": (
+            "documented fabrication-to-hole transformation (not present in the "
+            "reference corpus; never inferred from the numeric difference)",
+            "human review of the schedule and elevation",
+        ),
+        "discipline_specific": True,
+    },
+    {
+        "check_id": LEVEL_CONSISTENCY_RULE_ID,
+        "title_is": "Hæðarkóti sömu hæðar er ólíkur á tveimur teikningum",
+        "scope": "collection",
+        "implemented": True,
+        "owner": "bim_engine.level_consistency.LevelElevationConsistency",
+        "required_evidence": (
+            "explicit native GK finished-floor level markers",
+            "native printed drawing identity on each page",
+            "the same native drawing-set/series scope",
+            "rank-aligned level sets with at least three distinct levels",
+            "all but one level agreeing within the documented tolerance",
+        ),
+        "supported_conditions": (
+            "two independently identified drawings print the same number of "
+            "GK levels and their rank-aligned sets differ in exactly one level",
+        ),
+        "alternative_routes": (
+            "storey-level schedule review",
+            "elevation/section datum investigation",
+        ),
+        "discipline_specific": False,
+    },
+    {
         "check_id": "v1_native_frame_comparison",
         "title_is": "V1 deterministic type-level dimension comparison",
         "scope": "relationship",
@@ -277,6 +429,49 @@ CHECK_REGISTRY: tuple[dict[str, Any], ...] = (
         "alternative_routes": ("printed reference resolution",),
         "discipline_specific": False,
     },
+    {
+        "check_id": "v1_project_identity_coherence",
+        "title_is": "CONSTRUCTION REVIEW-3 project identity coherence",
+        "scope": "collection",
+        "implemented": True,
+        "owner": (
+            "bim_engine.project_property_consistency."
+            "find_project_property_correspondences"
+        ),
+        "required_evidence": (
+            "native printed project number",
+            "drawing-number series",
+            "at least two identified sheets",
+        ),
+        "supported_conditions": (
+            "native title-block project numbers and a recognizable drawing series",
+        ),
+        "alternative_routes": ("title-block project identity",),
+        "discipline_specific": False,
+    },
+    {
+        "check_id": "v1_project_property_consistency",
+        "title_is": "CONSTRUCTION REVIEW-3 project-scoped explicit-property consistency",
+        "scope": "collection",
+        "implemented": True,
+        "owner": (
+            "bim_engine.project_property_consistency."
+            "find_project_property_correspondences"
+        ),
+        "required_evidence": (
+            "native printed project number",
+            "drawing-number series",
+            "native tagged level or concrete-cover declaration",
+        ),
+        "supported_conditions": (
+            "at least one page carries an explicit printed property identity",
+        ),
+        "alternative_routes": (
+            "title-block project identity",
+            "native level/cover extraction",
+        ),
+        "discipline_specific": False,
+    },
 )
 
 CHECK_BY_ID: Mapping[str, Mapping[str, Any]] = {
@@ -330,8 +525,13 @@ class PageEvidenceProfile:
     marker_count: int
     relationship_count: int
     titleblock_field_count: int
+    explicit_property_evidence: bool
     ocr_status: str | None
     strategy: str
+    #: CR6: completed OCR body/documentary lines persisted for this page. Used
+    #: only to select the OCR documentary-confirmation check; the rule itself
+    #: re-scopes to the current coverage-pass generation.
+    ocr_body_line_count: int = 0
     checks: dict[str, str] = field(default_factory=dict)
     escalations: tuple[dict[str, Any], ...] = ()
 
@@ -362,8 +562,10 @@ class PageEvidenceProfile:
             "marker_count": self.marker_count,
             "relationship_count": self.relationship_count,
             "titleblock_field_count": self.titleblock_field_count,
+            "explicit_property_evidence": bool(self.explicit_property_evidence),
             "ocr_status": self.ocr_status,
             "strategy": self.strategy,
+            "ocr_body_line_count": int(self.ocr_body_line_count),
             "checks": dict(self.checks),
             "escalations": [dict(e) for e in self.escalations],
         }
@@ -481,6 +683,34 @@ def _ocr_status_by_page(db: Any, run_id: str) -> dict[str, str]:
     return out
 
 
+def _explicit_property_pages(db: Any, run_id: str) -> set[str]:
+    """Pages that carry a native tagged level or a concrete-cover heading.
+
+    This is a cheap planning probe, not the comparison itself.  It never treats
+    the mere presence of a number as an explicit property identity; the production
+    pass still applies the native extractor's admission rules.
+    """
+
+    pages: set[str] = set()
+    try:
+        rows = db.conn.execute(
+            "SELECT page_uid, text FROM text_spans "
+            "WHERE page_uid IN (SELECT page_uid FROM run_pages WHERE run_id = ?)",
+            (run_id,),
+        ).fetchall()
+    except Exception:
+        return pages
+    for row in rows:
+        text = str(row["text"] or "").strip()
+        if not text:
+            continue
+        if classify_level_text(text) is not None:
+            pages.add(str(row["page_uid"]))
+        elif "steypuhulur" in text.casefold():
+            pages.add(str(row["page_uid"]))
+    return pages
+
+
 def _group_count(
     db: Any, sql: str, args: tuple[Any, ...]
 ) -> dict[str, int]:
@@ -525,6 +755,7 @@ def _page_rows(db: Any, run_id: str) -> list[Mapping[str, Any]]:
 def _per_page_counts(
     db: Any, run_id: str
 ) -> tuple[
+    dict[str, int],
     dict[str, int],
     dict[str, int],
     dict[str, int],
@@ -632,6 +863,24 @@ def _per_page_counts(
             (run_id,),
         ).fetchall():
             relationships[str(row["page_uid"])] = int(row["n"] or 0)
+    # CR6: completed OCR body/documentary lines per page. This is the evidence
+    # that lets the plan select the OCR documentary-confirmation check. The rule
+    # re-validates the current pass generation; the plan is observational only.
+    ocr_body_lines: dict[str, int] = {}
+    if _table_exists(db, "ocr_lines") and _table_exists(db, "ocr_regions"):
+        ocr_body_lines = _group_count(
+            db,
+            """
+            SELECT l.page_uid, COUNT(*)
+            FROM ocr_lines l
+            JOIN ocr_regions r ON r.region_id = l.region_id
+            JOIN run_pages rp ON rp.page_uid = l.page_uid AND rp.run_id = ?
+            WHERE r.status = 'completed'
+              AND r.role IN ('body', 'notes', 'references', 'callouts', 'unknown', '')
+            GROUP BY l.page_uid
+            """,
+            (run_id,),
+        )
     return (
         primitive,
         views,
@@ -641,7 +890,7 @@ def _per_page_counts(
         annotation_associated,
         references,
         markers,
-    ) + (titleblock_fields, relationships)  # type: ignore[return-value]
+    ) + (titleblock_fields, relationships, ocr_body_lines)  # type: ignore[return-value]
 
 
 # ---------------------------------------------------------------------------
@@ -670,6 +919,11 @@ def _page_checks(
     profile: PageEvidenceProfile,
     *,
     is_duplicate_page: bool,
+    is_chain_page: bool,
+    is_foundation_page: bool,
+    is_opening_page: bool = False,
+    is_level_page: bool = False,
+    run_page_count: int = 0,
 ) -> dict[str, str]:
     """Select the supported checks whose required evidence is present."""
 
@@ -706,8 +960,50 @@ def _page_checks(
             checks[check_id] = DECISION_NOT_APPLICABLE
     checks["R-C1"] = DECISION_UNSUPPORTED
     checks["R-G1"] = DECISION_UNSUPPORTED
+    # CR6: the OCR documentary-confirmation check is selected only where current
+    # OCR body/documentary text actually exists. It is not applicable on a page
+    # that produced no OCR text; that is an explicit decision, not a silent skip.
+    checks["R-D2"] = (
+        DECISION_SELECTED
+        if int(getattr(profile, "ocr_body_line_count", 0) or 0) > 0
+        else DECISION_NOT_APPLICABLE
+    )
     checks[DUPLICATE_DIMENSION_RULE_ID] = (
         DECISION_SELECTED if is_duplicate_page else DECISION_NOT_APPLICABLE
+    )
+    # CR7: consecutive dimension-chain arithmetic integrity is selected only
+    # where at least two supported dimensions share one dimension line. The rule
+    # re-validates the chain, overall, view and scale; this plan selection is
+    # never evidence by itself.
+    checks[DIMENSION_CHAIN_RULE_ID] = (
+        DECISION_SELECTED if is_chain_page else DECISION_NOT_APPLICABLE
+    )
+    # CR8: foundation type/plan consistency is selected where a foundation type
+    # heading or a foundation-plan mark exists. The rule re-reads the view,
+    # scale, project scope and closed footprints; the plan is never evidence.
+    checks[FOUNDATION_PAD_RULE_ID] = (
+        DECISION_SELECTED if is_foundation_page else DECISION_NOT_APPLICABLE
+    )
+    # CR10: door/window type-schedule coverage is selected where a native H/G
+    # type mark exists. The rule re-reads the schedule title, the drawing
+    # series, the architectural view role and the discipline; this selection is
+    # never evidence by itself.
+    checks[OPENING_SCHEDULE_RULE_ID] = (
+        DECISION_SELECTED if is_opening_page else DECISION_NOT_APPLICABLE
+    )
+    # CR11: opening-property consistency needs the schedule/GATMÁL evidence that
+    # the opening-schedule selection already identifies. The rule re-reads the
+    # source geometry, basis statement and scale; this selection is never
+    # evidence by itself.
+    checks[OPENING_PROPERTY_RULE_ID] = (
+        DECISION_SELECTED if is_opening_page else DECISION_NOT_APPLICABLE
+    )
+    # CR30: cross-drawing storey-level consistency is selected where a page
+    # carries at least three explicit native GK level markers. The rule
+    # re-reads the set/series scope, the level rank alignment and every
+    # corroborating level; this selection is never evidence by itself.
+    checks[LEVEL_CONSISTENCY_RULE_ID] = (
+        DECISION_SELECTED if is_level_page else DECISION_NOT_APPLICABLE
     )
 
     # V1 engineering passes are run-level. A page is eligible when it can
@@ -738,6 +1034,30 @@ def _page_checks(
     checks["v1_duplicate_submission_comparison"] = (
         DECISION_ELIGIBLE
         if profile.identity_authority in ("native_printed", "fused")
+        else DECISION_NOT_APPLICABLE
+    )
+    # Project identity coherence is a documentary, collection-scoped check: it
+    # needs a native printed project number and at least one peer sheet.  The
+    # pass itself resolves the series and refuses a tie.
+    checks["v1_project_identity_coherence"] = (
+        DECISION_ELIGIBLE
+        if (
+            run_page_count >= 2
+            and profile.identity_authority in ("native_printed", "fused")
+            and profile.titleblock_field_count > 0
+        )
+        else DECISION_NOT_APPLICABLE
+    )
+    # Project-scoped explicit properties additionally need at least one explicit
+    # printed property identity on the page.  The pass still re-validates every
+    # reading and resolves the project scope.
+    checks["v1_project_property_consistency"] = (
+        DECISION_ELIGIBLE
+        if (
+            profile.explicit_property_evidence
+            and profile.identity_authority in ("native_printed", "fused")
+            and profile.titleblock_field_count > 0
+        )
         else DECISION_NOT_APPLICABLE
     )
     return checks
@@ -899,9 +1219,15 @@ def build_adaptive_plan(
         markers,
         titleblock_fields,
         relationships,
+        ocr_body_lines,
     ) = _per_page_counts(db, run_id)
     duplicate_pages = set(candidate_pages(db, run_id))
+    chain_pages = set(dimension_chain_candidate_pages(db, run_id))
+    foundation_pages = set(foundation_pad_candidate_pages(db, run_id))
+    opening_pages = set(opening_schedule_candidate_pages(db, run_id))
+    level_pages = set(level_consistency_candidate_pages(db, run_id))
     ocr_status = _ocr_status_by_page(db, run_id)
+    explicit_property_pages = _explicit_property_pages(db, run_id)
 
     profiles: list[PageEvidenceProfile] = []
     for row in rows:
@@ -960,11 +1286,19 @@ def build_adaptive_plan(
             marker_count=int(markers.get(page_uid, 0) or 0),
             relationship_count=int(relationships.get(page_uid, 0) or 0),
             titleblock_field_count=int(titleblock_fields.get(page_uid, 0) or 0),
+            explicit_property_evidence=page_uid in explicit_property_pages,
             ocr_status=ocr_status.get(page_uid),
             strategy=strategy,
+            ocr_body_line_count=int(ocr_body_lines.get(page_uid, 0) or 0),
         )
         checks = _page_checks(
-            profile, is_duplicate_page=page_uid in duplicate_pages
+            profile,
+            is_duplicate_page=page_uid in duplicate_pages,
+            is_chain_page=page_uid in chain_pages,
+            is_foundation_page=page_uid in foundation_pages,
+            is_opening_page=page_uid in opening_pages,
+            is_level_page=page_uid in level_pages,
+            run_page_count=len(rows),
         )
         escalations = _page_escalations(
             profile,
@@ -982,7 +1316,9 @@ def build_adaptive_plan(
         )
 
     profiles.sort(key=lambda p: (p.page_index if p.page_index is not None else 0, p.page_uid))
-    selection = _selection_summary(profiles, duplicate_pages)
+    selection = _selection_summary(
+        profiles, duplicate_pages, chain_pages, foundation_pages, opening_pages, level_pages
+    )
     limitations = _plan_limitations(profiles)
     return AdaptiveAnalysisPlan(
         version=ADAPTIVE_ANALYSIS_VERSION,
@@ -1006,6 +1342,10 @@ def _duplicate_version() -> str:
 def _selection_summary(
     profiles: Sequence[PageEvidenceProfile],
     duplicate_pages: Iterable[str],
+    chain_pages: Iterable[str] = (),
+    foundation_pages: Iterable[str] = (),
+    opening_pages: Iterable[str] = (),
+    level_pages: Iterable[str] = (),
 ) -> dict[str, Any]:
     by_check: dict[str, dict[str, Any]] = {}
     for profile in profiles:
@@ -1044,11 +1384,18 @@ def _selection_summary(
         "strategies": strategies,
         "pages_total": len(profiles),
         "pages_selected_for_duplicate_check": len(set(duplicate_pages)),
+        "pages_selected_for_dimension_chain_check": len(set(chain_pages)),
+        "pages_selected_for_foundation_check": len(set(foundation_pages)),
+        "pages_selected_for_opening_schedule_check": len(set(opening_pages)),
+        "pages_selected_for_level_consistency_check": len(set(level_pages)),
         "pages_with_supported_annotations": sum(
             1 for p in profiles if p.annotation_supported
         ),
         "pages_with_associated_annotations": sum(
             1 for p in profiles if p.annotation_associated
+        ),
+        "pages_with_explicit_property_evidence": sum(
+            1 for p in profiles if p.explicit_property_evidence
         ),
         "pages_with_relationships": sum(1 for p in profiles if p.relationship_count),
         "pages_with_references": sum(1 for p in profiles if p.reference_count),

@@ -54,6 +54,7 @@ from .native_dimension_comparison import (
     cross_revision_engineering_gap,
     cross_view_engineering_gap,
     duplicate_submission_engineering_gap,
+    grid_correspondence_engineering_gap,
     latest_native_dimension_comparison,
     run_native_dimension_comparison,
 )
@@ -170,7 +171,10 @@ class DetectionController:
             full = ident["full_identifier"]
             if not full:
                 continue
-            parts = [p for p in re.split(r"[-.]", full) if p]
+            # A whitespace-separated printed code (``P1 -11``, ``B1 036``) has
+            # the same series structure as a dash/dot-separated one. Preserve
+            # that structure for convention and reference classification.
+            parts = [p for p in re.split(r"[-.\s]+", full) if p]
             prefixes.add(parts[0])
             arities[len(parts)] += 1
         canonical_arity = arities.most_common(1)[0][0] if arities else 0
@@ -721,6 +725,7 @@ class DetectionController:
             + _cross_revision_coverage_limitations(comparison_status)
             + _view_reference_coverage_limitations(comparison_status)
             + _duplicate_submission_coverage_limitations(comparison_status)
+            + _grid_correspondence_coverage_limitations(comparison_status)
         )
         if (
             comparison_status is not None
@@ -974,6 +979,141 @@ def _duplicate_submission_coverage_limitations(
             "exact dimension geometry could not be proven. A refusal is not "
             "agreement; engineering coverage is partial." + suffix
         )
+    return tuple(out)
+
+
+def _grid_correspondence_coverage_limitations(
+    comparison_status: dict | None,
+) -> tuple[str, ...]:
+    """Human-readable CONSTRUCTION REVIEW-1 grid-correspondence limitations.
+
+    A set with no confirmed grid-system correspondence has nothing this pass can
+    admit, so it is neutral. A failed pass or a refused axis-pair candidate is an
+    explicit engineering gap and must keep the coverage partial. A completed
+    pass with admitted equalities is not a defect claim and is disclosed as a
+    type-level correspondence, never as engineering sign-off.
+    """
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    out: list[str] = []
+    gap_status = grid_correspondence_engineering_gap(comparison_status)
+    if gap_status:
+        reason = str(
+            comparison_status.get("grid_correspondence_reason") or ""
+        ).strip()
+        suffix = f" Reason: {reason}." if reason else ""
+        out.append(
+            "The cross-page grid-system correspondence pass did not complete "
+            f"(status {gap_status}); engineering coverage is partial and no "
+            "completed grid correspondence comparison is claimed." + suffix
+        )
+    refused = int(
+        comparison_status.get("grid_correspondence_pairs_refused") or 0
+    )
+    if refused:
+        counts = (
+            comparison_status.get("grid_correspondence_refusal_counts") or {}
+        )
+        detail = (
+            ", ".join(f"{key}={value}" for key, value in sorted(counts.items()))
+            if isinstance(counts, dict) and counts
+            else ""
+        )
+        suffix = f" Reasons: {detail}." if detail else ""
+        out.append(
+            f"{refused} grid-axis span candidate(s) inside a structurally "
+            "qualified grid system were refused because one page carried "
+            "conflicting or unsupported readings for the same value-independent "
+            "axis pair. A refusal is not agreement; engineering coverage is "
+            "partial." + suffix
+        )
+    admitted = int(
+        comparison_status.get("grid_correspondence_pairs_admitted") or 0
+    )
+    value_independent = int(
+        comparison_status.get(
+            "grid_correspondence_value_independent_pairs_admitted"
+        )
+        or 0
+    )
+    different = int(
+        comparison_status.get("grid_correspondence_different_comparisons") or 0
+    )
+    if admitted:
+        qualification = (
+            "a value-independent structural cross-page grid-system "
+            "correspondence"
+            if value_independent
+            else "confirmed cross-page grid-system correspondence"
+        )
+        if different:
+            out.append(
+                f"{admitted} grid-axis span(s) were compared inside {qualification}; "
+                f"{different} carried a different printed value and are reported as "
+                "advisory inquiry comparisons, not confirmed construction defects. "
+                "The correspondence did not require the compared values to agree. "
+                "These are type-level observations, not physical grid-line "
+                "instances and not engineering sign-off."
+            )
+        else:
+            out.append(
+                f"{admitted} grid-axis span(s) were compared inside {qualification}. "
+                "These are type-level agreements, not physical grid-line instances "
+                "and not engineering sign-off. The correspondence did not require "
+                "the compared values to agree."
+            )
+    return tuple(out)
+
+
+def _project_property_coverage_limitations(
+    comparison_status: dict | None,
+) -> tuple[str, ...]:
+    """Human-readable CONSTRUCTION REVIEW-3 project-property limitations."""
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    out: list[str] = []
+    status = str(comparison_status.get("project_property_status") or "").strip()
+    if status and status not in ("completed", "not_applicable"):
+        reason = str(
+            comparison_status.get("project_property_reason") or ""
+        ).strip()
+        suffix = f" Ástæða: {reason}." if reason else ""
+        out.append(
+            "Verkefnaskýrði eiginleikasamanburðurinn lauk ekki "
+            f"(staða {status}); verkfræðileg þekja er hlutlæg." + suffix
+        )
+    conflicts = int(
+        comparison_status.get("project_property_identity_conflicts") or 0
+    )
+    if conflicts:
+        out.append(
+            f"{conflicts} blað/plötur bera prentað verkefnisnúmer sem víkur frá "
+            "meirihluta sömu teikningarafðar. Þau voru ekki blönduð í "
+            "eiginleikasamanburðinn; staðfesta þarf prentaða verkefnisnúmerið."
+        )
+    same_page = int(
+        comparison_status.get("project_property_same_page_conflicts") or 0
+    )
+    if same_page:
+        out.append(
+            f"{same_page} skýrt prentuð eiginleikamerki bera fleiri en eitt gildi "
+            "á sama blaði. Slíkur innanblaðságreiningur er varðveittur sem "
+            "rannsóknarathugun og er ekki tekinn sem samræmi milli blaða."
+        )
+    incompatible = int(
+        comparison_status.get("project_property_incompatible_comparisons") or 0
+    )
+    if incompatible:
+        out.append(
+            f"{incompatible} pör skýrðra eiginleika voru ekki borin saman vegna "
+            "þess að eining, viðmið eða samanburðarskilyrði voru ekki staðfest."
+        )
+    # A completed equality/difference is a completed comparison, not a coverage
+    # limitation. The counts are exposed in the coverage projection and the
+    # difference is a finding; adding an "admitted" limitation here would
+    # incorrectly downgrade a fully analysed run to partial.
     return tuple(out)
 
 

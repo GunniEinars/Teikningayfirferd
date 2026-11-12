@@ -71,7 +71,7 @@ from .tagged_dimensions import is_supported_dimension_number_text
 # Offline Core 1R-C: admission now distinguishes a corroborated annotation from
 # a comparison-admitted Level C observation, and rejects OCR candidate strings
 # that are not dimension numbers. The persisted contract therefore changes.
-OCR_ENGINEERING_EVIDENCE_VERSION = "1.2.0"
+OCR_ENGINEERING_EVIDENCE_VERSION = "1.3.0"
 
 ADMISSION_OCR_ONLY = "ocr_only"
 ADMISSION_CONFLICT_ALTERNATIVE = "conflict_alternative"
@@ -233,6 +233,53 @@ def admitted_dimension_spans(
         "refused": dict(refused),
     }
     return admitted, summary
+
+
+def unit_declaration_spans(
+    observations: Sequence[OcrObservation],
+    *,
+    page_uid: str,
+    max_spans: int = 4,
+) -> list[dict[str, Any]]:
+    """Return page-level printed unit declarations recovered by OCR.
+
+    A scanned sheet's unit note is normally not a dimension-value token, so it
+    never enters :func:`admitted_dimension_spans`. The annotation detector still
+    needs it to establish the page's millimetre authority. These context spans
+    are added only to the span set used for view/unit detection; they carry no
+    numeric length and therefore never create an annotation.
+    """
+
+    from .drawing_views import is_page_unit_declaration
+
+    selected: list[dict[str, Any]] = []
+    seen: set[tuple[str, tuple[float, ...]]] = set()
+    ordered = sorted(
+        observations,
+        key=lambda obs: (
+            str(obs.region_key),
+            int(obs.line_index),
+            round(float(obs.bbox[0]), 2),
+            round(float(obs.bbox[1]), 2),
+        ),
+    )
+    for observation in ordered:
+        if str(observation.page_uid) != str(page_uid):
+            continue
+        text = str(observation.normalized_text or observation.raw_text or "")
+        if not is_page_unit_declaration(text):
+            continue
+        key = (
+            " ".join(text.split()).casefold(),
+            tuple(round(float(v), 1) for v in observation.bbox),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(selected) >= max(0, int(max_spans)):
+            break
+        selected.append(_span_row(observation, len(selected), "unit_declaration_context"))
+    return selected
 
 
 def _canonical_text(text: str) -> str:

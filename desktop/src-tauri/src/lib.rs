@@ -373,6 +373,8 @@ pub fn run() {
             commands::project_verify,
             commands::relink_project,
             commands::choose_folder,
+            commands::choose_pdf_files,
+            commands::add_source_drawings,
             commands::inspect_folder,
             commands::draft_project,
             commands::draft_project_ai,

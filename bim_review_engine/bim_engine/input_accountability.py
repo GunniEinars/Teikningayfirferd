@@ -648,7 +648,17 @@ def merge_visual_completeness(
             unresolved_mandatory = 0
             unresolved_advisory = 0
             unresolved = 0
-        v2_uncertain_external = v2_uncertain
+        # A deferred/uncertain *local* task is outstanding work, not evidence
+        # that an external provider request may have been transmitted. Only the
+        # explicit provider accounting supplied by the caller may raise the
+        # external-request count; missing accounting stays at zero (fail closed
+        # towards "nothing was sent", never towards "something may have been").
+        try:
+            v2_uncertain_external = max(
+                0, int(visual.get("uncertain_external_requests") or 0)
+            )
+        except (TypeError, ValueError):
+            v2_uncertain_external = 0
         v2_uncertain += max(0, unresolved)
         v2_complete = bool(
             v2_status == "completed"

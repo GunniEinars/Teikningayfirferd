@@ -838,6 +838,53 @@ async function main() {
       }
       await page.close();
     }
+
+    // CR32: rendered proof of the user-centred missing-drawing card. The demo
+    // scenario is synthetic; this asserts the real Results view renders it and
+    // exposes the documented next step without inventing a file manager.
+    const missingPage = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    const missingErrors = [];
+    missingPage.on("pageerror", (e) => missingErrors.push(String(e)));
+    await missingPage.goto(`http://127.0.0.1:${port}/?missingdemo=1`, { waitUntil: "load" });
+    await missingPage.waitForSelector(".missing-drawings", { timeout: 15000, state: "attached" });
+    const missing = await missingPage.evaluate(() => {
+      const table = document.querySelector(".missing-drawings");
+      const card = table?.closest(".card");
+      const rows = table?.querySelectorAll("tbody tr") ?? [];
+      const text = card?.textContent ?? "";
+      const buttons = Array.from(card?.querySelectorAll("button") ?? []).map((b) =>
+        (b.textContent ?? "").trim(),
+      );
+      return {
+        heading: card?.querySelector("h2")?.textContent?.trim() ?? "",
+        rows: rows.length,
+        firstRow: rows[0]?.textContent?.trim() ?? "",
+        buttons,
+        explainsNotDefect: /ekki verkfræðileg villa/.test(text),
+        explainsAddStep: /Bæta við teikningum/.test(text),
+        explainsImpact: /ekki hægt að staðfesta samsvarandi skilgreiningu/.test(text),
+      };
+    });
+    const missingProblems = [];
+    if (missing.heading !== "Teikningar sem vantar í safnið") missingProblems.push("heading");
+    if (missing.rows !== 1) missingProblems.push(`rows=${missing.rows}`);
+    if (!missing.firstRow.includes("SYNISHORN-20100-3-00-001")) missingProblems.push("target row");
+    if (!missing.buttons.some((b) => b.includes("Bæta við teikningum"))) missingProblems.push("add drawings button");
+    if (!missing.buttons.some((b) => b.includes("Opna teikningamöppu"))) missingProblems.push("open folder button");
+    if (!missing.buttons.some((b) => b.includes("Endurgreina eftir viðbót"))) missingProblems.push("reanalyze button");
+    if (!missing.explainsNotDefect) missingProblems.push("not-a-defect copy");
+    if (!missing.explainsAddStep) missingProblems.push("add-drawing copy");
+    if (!missing.explainsImpact) missingProblems.push("analysis-impact copy");
+    if (missingErrors.length) missingProblems.push(`page errors: ${missingErrors.join(" | ")}`);
+    if (missingProblems.length) {
+      failures++;
+      console.log(`  FAIL  missing-drawing card: ${missingProblems.join(", ")}`);
+    } else {
+      console.log(
+        "  PASS  missing-drawing card (heading, 1 target, add/open/reanalyse actions, honesty copy)",
+      );
+    }
+    await missingPage.close();
   } finally {
     await browser.close();
     await new Promise((r) => server.close(r));

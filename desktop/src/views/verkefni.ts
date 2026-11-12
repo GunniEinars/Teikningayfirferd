@@ -1065,10 +1065,30 @@ function v2ComparisonCoverage(): V2ComparisonCoverage | null {
   if (!contract || !v2 || !mode || mode.mode === "v1") return null;
   const cmp = contract.comparisons;
   if (!cmp || !cmp.pair_coverage) return null;
-  const pc = cmp.pair_coverage;
-  const byState = cmp.by_state ?? {};
+  const basePc = cmp.pair_coverage;
+  // The V2 pass records its own comparison count and pair accounting. The
+  // combined current-comparison projection remains the canonical review list
+  // (and is where a duplicate V2 claim is attached to the V1 row as provenance),
+  // so this card must not present the combined count or pair set as if V2 had
+  // performed every one of those comparisons.
+  const v2Summary = v2.comparisons?.summary;
+  const byState = v2Summary?.by_state ?? cmp.by_state ?? {};
+  const pc: ComparisonPairCoverage = v2Summary
+    ? {
+        ...basePc,
+        planned_pair_requirements: Number(v2Summary.pairs ?? 0),
+        planned_pairs: Number(v2Summary.pairs ?? 0),
+        pairs_compared: Number(v2Summary.pairs_compared ?? 0),
+        pairs_refused: Number(v2Summary.pairs_refused ?? 0),
+        pairs_unexamined: Number(v2Summary.pairs_unexamined ?? 0),
+        pairs_not_eligible: Math.max(
+          0,
+          Number(basePc.candidate_pairs_total ?? 0) - Number(v2Summary.pairs ?? 0),
+        ),
+      }
+    : basePc;
   return {
-    total: cmp.count ?? 0,
+    total: Number(v2Summary?.records ?? cmp.count ?? 0),
     equal: Number(byState.comparable_equal ?? 0),
     different: Number(byState.comparable_different ?? 0),
     notComparable: Number(byState.not_comparable ?? 0),

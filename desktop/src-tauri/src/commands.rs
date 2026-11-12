@@ -485,6 +485,395 @@ pub async fn choose_folder(app: tauri::AppHandle) -> AppResult<Option<String>> {
 }
 
 // ---------------------------------------------------------------------------
+// User-assisted drawing completion (add missing source drawings)
+// ---------------------------------------------------------------------------
+
+/// Native multi-file picker for the missing-drawing workflow.
+///
+/// Only PDF files are offered. The picker returns paths; nothing is copied or
+/// modified until the user confirms the separate `add_source_drawings` step.
+#[tauri::command]
+pub async fn choose_pdf_files(app: tauri::AppHandle) -> AppResult<Vec<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("PDF-teikningar", &["pdf"])
+            .blocking_pick_files()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("val á teikningum mistókst: {e}")))?;
+    Ok(picked
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|f| f.into_path().ok())
+        .map(|p| p.display().to_string())
+        .collect())
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AddSourceDrawingsReq {
+    pub project_id: String,
+    pub files: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AddedSourceDrawing {
+    pub file_name: String,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RefusedSourceDrawing {
+    pub file: String,
+    pub reason_is: String,
+}
+
+#[derive(Debug, Default)]
+struct CopyDrawingsOutcome {
+    added: Vec<AddedSourceDrawing>,
+    skipped_existing: Vec<String>,
+    refused: Vec<RefusedSourceDrawing>,
+}
+
+/// Largest single drawing the add workflow will copy. A drawing PDF is a few
+/// hundred kilobytes to a few tens of megabytes; this bound rejects an obvious
+/// wrong selection without imposing a practical limit.
+const MAX_ADDED_DRAWING_BYTES: u64 = 512 * 1024 * 1024;
+/// Upper bound on one add action, so a mistaken folder selection cannot copy an
+/// unbounded number of files.
+const MAX_ADDED_DRAWING_COUNT: usize = 200;
+
+/// Monotonic suffix for the temporary copy file, so two concurrent adds (they
+/// are serialized by the job guard, but tests may run in parallel) never collide.
+static ADD_DRAWING_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Windows path comparison key (case-insensitive, separator-normalised).
+fn path_key(path: &Path) -> String {
+    #[cfg(windows)]
+    {
+        path.to_string_lossy().replace('/', "\\").to_lowercase()
+    }
+    #[cfg(not(windows))]
+    {
+        path.to_string_lossy().to_string()
+    }
+}
+
+/// True when `child` is `root` or lies inside it (Windows case-insensitive).
+fn path_is_within(child: &Path, root: &Path) -> bool {
+    let child_key = path_key(child);
+    let root_key = path_key(root);
+    if child_key == root_key {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        child_key.starts_with(&format!("{root_key}\\"))
+    }
+    #[cfg(not(windows))]
+    {
+        child_key.starts_with(&format!("{root_key}/"))
+    }
+}
+
+fn read_pdf_header_ok(path: &Path) -> std::io::Result<bool> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let mut head = [0u8; 1024];
+    let read = file.read(&mut head)?;
+    Ok(head[..read].windows(5).any(|window| window == b"%PDF-"))
+}
+
+/// True for a symbolic link, junction or other reparse point. Recursive folder
+/// scans must not follow these: a junction can point back into an ancestor and
+/// would otherwise make the count loop forever. The project folder itself is
+/// allowed to be a junction (it is canonicalized once by the caller), but no
+/// nested reparse point is traversed.
+fn path_is_reparse_point(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        std::fs::symlink_metadata(path)
+            .map(|metadata| metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+            .unwrap_or(false)
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::symlink_metadata(path)
+            .map(|metadata| metadata.file_type().is_symlink())
+            .unwrap_or(false)
+    }
+}
+
+fn count_collection_pdfs(root: &Path) -> (u64, u64) {
+    fn walk(dir: &Path, count: &mut u64, bytes: &mut u64) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_dir() {
+                if path_is_reparse_point(&path) {
+                    continue;
+                }
+                walk(&path, count, bytes);
+            } else if file_type.is_file()
+                && path
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ext.eq_ignore_ascii_case("pdf"))
+                    .unwrap_or(false)
+            {
+                *count += 1;
+                if let Ok(metadata) = entry.metadata() {
+                    *bytes += metadata.len();
+                }
+            }
+        }
+    }
+    let mut count = 0u64;
+    let mut bytes = 0u64;
+    walk(root, &mut count, &mut bytes);
+    (count, bytes)
+}
+
+/// Copy user-selected PDFs into the project's source collection.
+///
+/// The original selected files are only read. A file is never overwritten: a
+/// pre-existing destination name is reported as skipped. If any copy fails, every
+/// file added by this call is removed again, so the collection is either fully
+/// updated or unchanged.
+fn copy_source_drawings(
+    target: &Path,
+    files: &[String],
+) -> AppResult<CopyDrawingsOutcome> {
+    copy_source_drawings_with(target, files, copy_drawing_bytes)
+}
+
+/// The single real copy operation: read the source, write a new temporary file
+/// beside the destination, fsync it and rename it into place. Kept separate so
+/// the rollback path can be exercised with an injected failure in tests without
+/// changing what production does.
+fn copy_drawing_bytes(source: &Path, tmp: &Path, destination: &Path) -> std::io::Result<()> {
+    let mut reader = std::fs::File::open(source)?;
+    let mut writer = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(tmp)?;
+    std::io::copy(&mut reader, &mut writer)?;
+    writer.sync_all()?;
+    drop(writer);
+    std::fs::rename(tmp, destination)
+}
+
+fn copy_source_drawings_with<F>(
+    target: &Path,
+    files: &[String],
+    copy_file: F,
+) -> AppResult<CopyDrawingsOutcome>
+where
+    F: Fn(&Path, &Path, &Path) -> std::io::Result<()>,
+{
+    let target = target.canonicalize().map_err(|e| {
+        AppError::InvalidPath(format!(
+            "teikningamappa verkefnisins fannst ekki ({}): {e}",
+            target.display()
+        ))
+    })?;
+    let mut outcome = CopyDrawingsOutcome::default();
+    let mut rollback: Vec<PathBuf> = Vec::new();
+    let mut selected_names: HashSet<String> = HashSet::new();
+
+    for (index, raw) in files.iter().enumerate() {
+        let candidate = PathBuf::from(raw);
+        if !candidate.is_absolute() {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "slóðin er ekki algild".to_string(),
+            });
+            continue;
+        }
+        let source = match candidate.canonicalize() {
+            Ok(path) => path,
+            Err(_) => {
+                outcome.refused.push(RefusedSourceDrawing {
+                    file: raw.clone(),
+                    reason_is: "skráin er ekki til eða er ekki aðgengileg".to_string(),
+                });
+                continue;
+            }
+        };
+        let metadata = match std::fs::metadata(&source) {
+            Ok(metadata) if metadata.is_file() => metadata,
+            _ => {
+                outcome.refused.push(RefusedSourceDrawing {
+                    file: raw.clone(),
+                    reason_is: "slóðin er ekki venjuleg skrá".to_string(),
+                });
+                continue;
+            }
+        };
+        let is_pdf = source
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(|ext| ext.eq_ignore_ascii_case("pdf"))
+            .unwrap_or(false);
+        if !is_pdf {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "aðeins er hægt að bæta við PDF-teikningum".to_string(),
+            });
+            continue;
+        }
+        if metadata.len() == 0 {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "skráin er tóm".to_string(),
+            });
+            continue;
+        }
+        if metadata.len() > MAX_ADDED_DRAWING_BYTES {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "skráin er of stór".to_string(),
+            });
+            continue;
+        }
+        match read_pdf_header_ok(&source) {
+            Ok(true) => {}
+            Ok(false) => {
+                outcome.refused.push(RefusedSourceDrawing {
+                    file: raw.clone(),
+                    reason_is: "skráin er ekki PDF-teikning".to_string(),
+                });
+                continue;
+            }
+            Err(err) => {
+                outcome.refused.push(RefusedSourceDrawing {
+                    file: raw.clone(),
+                    reason_is: format!("ekki tókst að lesa skrána: {err}"),
+                });
+                continue;
+            }
+        }
+        if path_is_within(&source, &target) {
+            outcome.skipped_existing.push(
+                source
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_string())
+                    .unwrap_or_else(|| raw.clone()),
+            );
+            continue;
+        }
+        let Some(file_name) = source.file_name().map(|name| name.to_os_string()) else {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "skráarnafn fannst ekki".to_string(),
+            });
+            continue;
+        };
+        let file_name = file_name.to_string_lossy().to_string();
+        let name_key = file_name.to_lowercase();
+        if !selected_names.insert(name_key) {
+            outcome.refused.push(RefusedSourceDrawing {
+                file: raw.clone(),
+                reason_is: "sama skrá var valin oftar en einu sinni".to_string(),
+            });
+            continue;
+        }
+        let destination = target.join(&file_name);
+        if destination.exists() {
+            outcome.skipped_existing.push(file_name);
+            continue;
+        }
+        let tmp = target.join(format!(
+            ".bim-add-{}-{}-{}.tmp",
+            std::process::id(),
+            index,
+            ADD_DRAWING_COUNTER.fetch_add(1, Ordering::Relaxed)
+        ));
+        if let Err(err) = copy_file(&source, &tmp, &destination) {
+            let _ = std::fs::remove_file(&tmp);
+            for added in rollback.iter() {
+                let _ = std::fs::remove_file(added);
+            }
+            return Err(AppError::Message(format!(
+                "ekki tókst að afrita „{file_name}“ í teikningamöppuna: {err}. \
+                 Engin skrá var bætt við."
+            )));
+        }
+        rollback.push(destination);
+        outcome.added.push(AddedSourceDrawing {
+            file_name,
+            bytes: metadata.len(),
+        });
+    }
+    Ok(outcome)
+}
+
+/// Add user-selected drawings to an existing project's source collection.
+///
+/// This is the concrete, in-application completion of the CR32 missing-drawing
+/// card: the user picks the drawing(s) they already have, the shell validates and
+/// copies them into the project's registered source folder (or its verified
+/// relink root), and the ordinary full review then reads the completed
+/// collection. Originals are never moved, modified or deleted, and no file is
+/// overwritten. A new analysis is still a separate, explicit user action.
+#[tauri::command]
+pub fn add_source_drawings(
+    state: State<'_, AppState>,
+    req: AddSourceDrawingsReq,
+) -> AppResult<Value> {
+    if req.files.is_empty() {
+        return Err(AppError::Message("Engin teikning var valin.".to_string()));
+    }
+    if req.files.len() > MAX_ADDED_DRAWING_COUNT {
+        return Err(AppError::Message(format!(
+            "Of margar skrár valdar í einu (hámark {MAX_ADDED_DRAWING_COUNT})."
+        )));
+    }
+    // An active or paused analysis owns the collection. Adding a file underneath
+    // it could change the verified source snapshot mid-run, so refuse instead of
+    // racing the engine. The exclusive guard also blocks a concurrent remove and
+    // prevents a new analysis from starting during the copy.
+    let _exclusive = state.jobs.begin_exclusive(&req.project_id).map_err(|_| {
+        AppError::Message(
+            "Stöðvaðu greininguna áður en teikningum er bætt við safnið.".to_string(),
+        )
+    })?;
+    let project = state.project(&req.project_id)?;
+    let root = project_root_override(&project).unwrap_or_else(|| project.folder.clone());
+    let target = validate_folder(&root)?;
+
+    let outcome = copy_source_drawings(&target, &req.files)?;
+    let (pdf_count, total_bytes) = count_collection_pdfs(&target);
+    if !outcome.added.is_empty() {
+        let mut updated = state.project(&req.project_id)?;
+        updated.pdf_count = pdf_count;
+        updated.pdf_total_bytes = total_bytes;
+        updated.updated_at = now_iso();
+        // The previous run's `source_folder_hash` deliberately stays untouched:
+        // it records what was analyzed, and the review contract's source
+        // freshness check reports the added file as a change until a new run.
+        state.registry.upsert(updated)?;
+    }
+    Ok(json!({
+        "target_folder": target.display().to_string(),
+        "added": outcome.added,
+        "skipped_existing": outcome.skipped_existing,
+        "refused": outcome.refused,
+        "collection_changed": !outcome.added.is_empty(),
+        "pdf_count": pdf_count,
+        "total_bytes": total_bytes,
+    }))
+}
+
+// ---------------------------------------------------------------------------
 // Folder inspection & AI-assisted project drafting
 // ---------------------------------------------------------------------------
 
@@ -3875,6 +4264,386 @@ mod review_tests {
         drop(first);
         assert!(!first_path.exists());
         drop(second);
+    }
+}
+
+#[cfg(test)]
+mod add_drawings_tests {
+    use super::{
+        copy_drawing_bytes, copy_source_drawings, copy_source_drawings_with, count_collection_pdfs,
+        path_is_within,
+    };
+    use std::fs;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn temp(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "bim-add-drawings-{}-{}",
+            tag,
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn valid_pdf(path: &std::path::Path) {
+        fs::write(path, b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\ntrailer\n%%EOF\n").unwrap();
+    }
+
+    #[test]
+    fn a_valid_pdf_is_copied_and_the_original_is_left_untouched() {
+        let source_dir = temp("source-valid");
+        let target = temp("target-valid");
+        let source = source_dir.join("21031-sheet-116.pdf");
+        valid_pdf(&source);
+        let before = fs::read(&source).unwrap();
+
+        let outcome = copy_source_drawings(
+            &target,
+            &[source.display().to_string()],
+        )
+        .expect("copy succeeds");
+
+        assert_eq!(outcome.added.len(), 1);
+        assert_eq!(outcome.added[0].file_name, "21031-sheet-116.pdf");
+        assert_eq!(
+            fs::read(target.join("21031-sheet-116.pdf")).unwrap(),
+            before
+        );
+        assert_eq!(fs::read(&source).unwrap(), before, "original was modified");
+        assert!(outcome.refused.is_empty());
+        assert!(outcome.skipped_existing.is_empty());
+        assert!(fs::read_dir(&target)
+            .unwrap()
+            .flatten()
+            .all(|entry| !entry.file_name().to_string_lossy().ends_with(".tmp")));
+        assert_eq!(count_collection_pdfs(&target), (1, before.len() as u64));
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn invalid_selections_are_refused_or_skipped_and_never_overwritten() {
+        let source_dir = temp("source-invalid");
+        let target = temp("target-invalid");
+        let good = source_dir.join("good.pdf");
+        valid_pdf(&good);
+        let text = source_dir.join("notes.txt");
+        fs::write(&text, b"not a drawing").unwrap();
+        let fake = source_dir.join("fake.pdf");
+        fs::write(&fake, b"not really a pdf").unwrap();
+        let already_there = source_dir.join("existing.pdf");
+        valid_pdf(&already_there);
+        let inside = target.join("already-in-collection.pdf");
+        valid_pdf(&inside);
+        // Pre-existing destination with different content must not be overwritten.
+        fs::write(target.join("existing.pdf"), b"KEEP").unwrap();
+
+        let outcome = copy_source_drawings(
+            &target,
+            &[
+                good.display().to_string(),
+                text.display().to_string(),
+                fake.display().to_string(),
+                already_there.display().to_string(),
+                inside.display().to_string(),
+                good.display().to_string(),
+            ],
+        )
+        .expect("selection is processed");
+
+        let added: Vec<&str> = outcome
+            .added
+            .iter()
+            .map(|item| item.file_name.as_str())
+            .collect();
+        assert_eq!(added, vec!["good.pdf"]);
+        assert_eq!(
+            fs::read(target.join("existing.pdf")).unwrap(),
+            b"KEEP",
+            "a pre-existing drawing was overwritten"
+        );
+        assert!(outcome
+            .skipped_existing
+            .iter()
+            .any(|name| name == "existing.pdf"));
+        assert!(outcome
+            .skipped_existing
+            .iter()
+            .any(|name| name == "already-in-collection.pdf"));
+        assert_eq!(outcome.refused.len(), 3, "txt, fake, duplicate selection");
+        assert_eq!(
+            outcome.refused[0].file,
+            text.display().to_string()
+        );
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn a_source_inside_the_project_folder_is_recognised() {
+        let target = temp("within-target");
+        let inside = target.join("nested").join("a.pdf");
+        fs::create_dir_all(inside.parent().unwrap()).unwrap();
+        valid_pdf(&inside);
+        assert!(path_is_within(&inside, &target));
+        assert!(!path_is_within(
+            &PathBuf::from(r"C:\Users\someone\elsewhere\a.pdf"),
+            &PathBuf::from(r"C:\Users\someone\project")
+        ));
+        // A sibling with a shared name prefix is not inside.
+        assert!(!path_is_within(
+            &PathBuf::from(r"C:\projects\project-other\a.pdf"),
+            &PathBuf::from(r"C:\projects\project")
+        ));
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    fn assert_no_new_temp_files(target: &std::path::Path, allowed_existing: usize) {
+        let temps = fs::read_dir(target)
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(temps, allowed_existing, "unexpected temporary file left");
+    }
+
+    #[test]
+    fn a_failed_copy_rolls_back_every_file_added_by_the_same_call() {
+        let source_dir = temp("rollback-source");
+        let target = temp("rollback-target");
+        let first = source_dir.join("first.pdf");
+        let second = source_dir.join("second.pdf");
+        valid_pdf(&first);
+        valid_pdf(&second);
+
+        let calls = AtomicUsize::new(0);
+        let result = copy_source_drawings_with(
+            &target,
+            &[first.display().to_string(), second.display().to_string()],
+            |source, tmp, destination| {
+                if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                    copy_drawing_bytes(source, tmp, destination)
+                } else {
+                    Err(std::io::Error::other("injected copy failure"))
+                }
+            },
+        );
+
+        assert!(result.is_err(), "the failing call must report an error");
+        let message = format!("{:?}", result.unwrap_err());
+        assert!(
+            message.contains("Engin skrá var bætt við"),
+            "the failure must state that nothing was added: {message}"
+        );
+        assert!(
+            !target.join("first.pdf").exists(),
+            "the file added before the failure must be rolled back"
+        );
+        assert!(!target.join("second.pdf").exists());
+        assert_no_new_temp_files(&target, 0);
+        assert_eq!(count_collection_pdfs(&target), (0, 0));
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn a_case_insensitive_existing_name_is_never_overwritten() {
+        let source_dir = temp("case-source");
+        let target = temp("case-target");
+        let source = source_dir.join("sheet.pdf");
+        valid_pdf(&source);
+        fs::write(target.join("SHEET.PDF"), b"KEEP-EXISTING").unwrap();
+
+        let outcome =
+            copy_source_drawings(&target, &[source.display().to_string()]).expect("processed");
+
+        assert!(outcome.added.is_empty());
+        assert!(outcome
+            .skipped_existing
+            .iter()
+            .any(|name| name == "sheet.pdf"));
+        assert_eq!(fs::read(target.join("SHEET.PDF")).unwrap(), b"KEEP-EXISTING");
+        assert!(fs::read(&source).unwrap().starts_with(b"%PDF-"));
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn uppercase_pdf_extension_and_zero_byte_inputs_are_handled() {
+        let source_dir = temp("extension-source");
+        let target = temp("extension-target");
+        let uppercase = source_dir.join("PLAN.PDF");
+        valid_pdf(&uppercase);
+        let empty = source_dir.join("empty.pdf");
+        fs::write(&empty, b"").unwrap();
+
+        let outcome = copy_source_drawings(
+            &target,
+            &[uppercase.display().to_string(), empty.display().to_string()],
+        )
+        .expect("processed");
+
+        assert_eq!(outcome.added.len(), 1);
+        assert_eq!(outcome.added[0].file_name, "PLAN.PDF");
+        assert!(target.join("PLAN.PDF").exists());
+        assert!(outcome
+            .refused
+            .iter()
+            .any(|item| item.reason_is == "skráin er tóm"));
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn duplicate_names_with_different_content_keep_the_first_selection_only() {
+        let first_dir = temp("same-name-first");
+        let second_dir = temp("same-name-second");
+        let target = temp("same-name-target");
+        let first = first_dir.join("same.pdf");
+        let second = second_dir.join("same.pdf");
+        valid_pdf(&first);
+        fs::write(
+            &second,
+            b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n% different submission\n%%EOF\n",
+        )
+        .unwrap();
+
+        let outcome = copy_source_drawings(
+            &target,
+            &[first.display().to_string(), second.display().to_string()],
+        )
+        .expect("processed");
+
+        assert_eq!(outcome.added.len(), 1);
+        assert!(outcome
+            .refused
+            .iter()
+            .any(|item| item.reason_is == "sama skrá var valin oftar en einu sinni"));
+        assert_eq!(fs::read(target.join("same.pdf")).unwrap(), fs::read(&first).unwrap());
+
+        let _ = fs::remove_dir_all(&first_dir);
+        let _ = fs::remove_dir_all(&second_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn an_existing_directory_at_the_destination_name_is_skipped_intact() {
+        let source_dir = temp("dir-collision-source");
+        let target = temp("dir-collision-target");
+        let source = source_dir.join("drawing.pdf");
+        valid_pdf(&source);
+        let occupied = target.join("drawing.pdf");
+        fs::create_dir(&occupied).unwrap();
+        fs::write(occupied.join("keep.txt"), b"keep").unwrap();
+
+        let outcome =
+            copy_source_drawings(&target, &[source.display().to_string()]).expect("processed");
+
+        assert!(outcome.added.is_empty());
+        assert!(outcome
+            .skipped_existing
+            .iter()
+            .any(|name| name == "drawing.pdf"));
+        assert!(occupied.is_dir());
+        assert_eq!(fs::read(occupied.join("keep.txt")).unwrap(), b"keep");
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[test]
+    fn an_interrupted_copy_temp_is_not_counted_or_reused() {
+        let source_dir = temp("leftover-source");
+        let target = temp("leftover-target");
+        let source = source_dir.join("fresh.pdf");
+        valid_pdf(&source);
+        let leftover = target.join(".bim-add-1-0-0.tmp");
+        fs::write(&leftover, b"partial earlier crash").unwrap();
+
+        let outcome =
+            copy_source_drawings(&target, &[source.display().to_string()]).expect("processed");
+
+        assert_eq!(outcome.added.len(), 1);
+        assert_eq!(fs::read(&leftover).unwrap(), b"partial earlier crash");
+        assert_no_new_temp_files(&target, 1);
+        assert_eq!(count_collection_pdfs(&target).0, 1);
+
+        let _ = fs::remove_dir_all(&source_dir);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[cfg(windows)]
+    fn make_junction(link: &std::path::Path, target: &std::path::Path) {
+        let status = std::process::Command::new("cmd")
+            .arg("/C")
+            .arg("mklink")
+            .arg("/J")
+            .arg(link)
+            .arg(target)
+            .status()
+            .expect("run mklink");
+        assert!(status.success(), "mklink /J failed for {}", link.display());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_junction_source_is_resolved_and_a_junction_cycle_is_not_followed() {
+        let target = temp("junction-target");
+        let external = temp("junction-external");
+        let incoming = target.join("incoming");
+        make_junction(&incoming, &external);
+        valid_pdf(&external.join("through-junction.pdf"));
+
+        let selected = incoming.join("through-junction.pdf");
+        let outcome =
+            copy_source_drawings(&target, &[selected.display().to_string()]).expect("processed");
+        assert_eq!(outcome.added.len(), 1);
+        assert!(target.join("through-junction.pdf").exists());
+
+        // A junction that points back at the collection must not make the
+        // recursive count loop (or recurse into the same tree repeatedly).
+        let loop_link = target.join("loop");
+        make_junction(&loop_link, &target);
+        let (count, bytes) = count_collection_pdfs(&target);
+        assert_eq!(count, 1, "the cycle must not multiply the counted PDFs");
+        assert_eq!(bytes, fs::metadata(target.join("through-junction.pdf")).unwrap().len());
+
+        fs::remove_dir(&loop_link).unwrap();
+        fs::remove_dir(&incoming).unwrap();
+        let _ = fs::remove_dir_all(&external);
+        let _ = fs::remove_dir_all(&target);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_source_reached_through_a_junction_into_the_collection_is_skipped() {
+        let target = temp("junction-self-target");
+        let sub = target.join("sub");
+        fs::create_dir_all(&sub).unwrap();
+        valid_pdf(&sub.join("inside.pdf"));
+        let self_link = target.join("self");
+        make_junction(&self_link, &target);
+
+        let selected = self_link.join("sub").join("inside.pdf");
+        let outcome =
+            copy_source_drawings(&target, &[selected.display().to_string()]).expect("processed");
+
+        assert!(outcome.added.is_empty());
+        assert!(outcome.skipped_existing.iter().any(|name| name == "inside.pdf"));
+        assert_eq!(fs::read_dir(&target).unwrap().flatten().filter(|e| {
+            e.file_name().to_string_lossy() == "inside.pdf"
+        }).count(), 0, "the file must not be duplicated at the root");
+
+        fs::remove_dir(&self_link).unwrap();
+        let _ = fs::remove_dir_all(&target);
     }
 }
 

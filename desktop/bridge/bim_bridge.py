@@ -4709,8 +4709,19 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # CONSTRUCTION REVIEW-29: the frozen bridge executable is also the private
+    # OCR inference worker launcher. The sentinel is handled before argparse so
+    # no normal bridge command can ever be mistaken for it. This is what makes
+    # the hard per-inference timeout work in a packaged build without a second
+    # interpreter or a bundled Python installation.
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "--ocr-inference-worker":
+        _ensure_engine_on_path()
+        from bim_engine.ocr_worker import main as ocr_worker_main
+
+        return int(ocr_worker_main(raw_argv[1:]))
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(raw_argv)
     try:
         return int(args.func(args))
     except KeyboardInterrupt:  # pragma: no cover
