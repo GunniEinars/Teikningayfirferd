@@ -90,10 +90,10 @@ for. Noticed problems outside scope go in the report under "Observations", not i
    those assertions deliberately; the Phase 5H/5I registry hashes are re-baselined only with the
    existing logged generator (find it by Grep; never hand-edit hashes).
 8. **Documentation is a completion gate for any behaviour change.** Use anchored edits only:
-   Grep a distinctive nearby phrase, then Edit with enough context. `AGENTS.md` (~290 KB),
-   `ARCHITECTURE.md` and `CHANGELOG.md` are huge: never read or rewrite them whole. Detail goes
+   Grep a distinctive nearby phrase, then Edit with enough context. `AGENTS.md` (now ~25 KB; slice history is archived in
+   `docs/history/AGENTS_SLICE_HISTORY.md`), `ARCHITECTURE.md` and `CHANGELOG.md` are large: never read or rewrite them whole. Detail goes
    in the phase's report/acceptance file, plus ONE line each in `CHANGELOG.md` and `TESTING.md`.
-   Add at most 3 lines to `AGENTS.md`. Do not rewrite history; add successor notes.
+   Add at most 3 lines to `AGENTS.md` (under "Latest slice state"; the reviewer archives older ones). Do not rewrite history; add successor notes.
 9. **UI.** Never use `window.confirm`/`alert`/`prompt` (Tauri makes them async and always
    truthy). Use in-DOM confirmation. Keep Icelandic strings in `desktop/src/i18n.ts`.
 
