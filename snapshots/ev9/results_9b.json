@@ -1,0 +1,238 @@
+{
+  "families": [
+    {
+      "cohort": "known",
+      "eligible_pages": 49,
+      "family": "bench-wcu",
+      "files_sampled": 1,
+      "selected": 12
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 39,
+      "family": "case-USK23020107",
+      "files_sampled": 4,
+      "selected": 9
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 2,
+      "family": "case-USK23050295",
+      "files_sampled": 1,
+      "selected": 2
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 75,
+      "family": "case-USK23070155",
+      "files_sampled": 10,
+      "selected": 11
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 45,
+      "family": "case-USK23100364",
+      "files_sampled": 2,
+      "selected": 2
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 31,
+      "family": "case-USK24020089",
+      "files_sampled": 1,
+      "selected": 12
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 20,
+      "family": "case-USK24030047",
+      "files_sampled": 4,
+      "selected": 9
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 76,
+      "family": "case-USK24100226",
+      "files_sampled": 2,
+      "selected": 2
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 407,
+      "family": "i1-f01",
+      "files_sampled": 2,
+      "selected": 8
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 1,
+      "family": "i1-f03",
+      "files_sampled": 1,
+      "selected": 1
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 44,
+      "family": "i1-f07",
+      "files_sampled": 1,
+      "selected": 12
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 68,
+      "family": "i1-f08",
+      "files_sampled": 3,
+      "selected": 11
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 5,
+      "family": "i1-f10",
+      "files_sampled": 3,
+      "selected": 5
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 5,
+      "family": "i1-f12",
+      "files_sampled": 1,
+      "selected": 3
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 6,
+      "family": "i1-f13",
+      "files_sampled": 1,
+      "selected": 2
+    },
+    {
+      "cohort": "blind",
+      "eligible_pages": 46,
+      "family": "i1-f16",
+      "files_sampled": 1,
+      "selected": 5
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 116,
+      "family": "set-a",
+      "files_sampled": 7,
+      "selected": 7
+    },
+    {
+      "cohort": "known",
+      "eligible_pages": 44,
+      "family": "set-b",
+      "files_sampled": 7,
+      "selected": 7
+    }
+  ],
+  "frame": "stored CropBox-unrotated frame of persisted text_spans",
+  "layout_coverage": {
+    "covered": 39,
+    "uncovered": [],
+    "universe": 39
+  },
+  "layout_signatures_sample": [
+    "approved_by+checked_by+company+date+designer+discipline+drawing_number+drawing_type+drawn_by+issue+land_number+milestone+place_ref+project+project_number+project_stage+revision_note+scale+status",
+    "approved_by+checked_by+company+date+designer+discipline+drawing_number+drawing_type+drawn_by+issue+land_number+milestone+place_ref+project+project_number+project_stage+scale+status",
+    "approved_by+company+date+drawing_number+drawing_title+drawn_by+issue+project",
+    "checked_by+date+designer+discipline+drawing_number+drawn_by+issue+revision_note+scale",
+    "checked_by+date+designer+discipline+drawn_by+project_number",
+    "checked_by+date+designer+drawing_label+drawing_number+drawn_by+issue+project+project_number+scale",
+    "checked_by+date+designer+drawing_label+drawn_by+issue+project+revision_note+scale",
+    "checked_by+date+designer+drawing_label+drawn_by+issue+project+scale",
+    "checked_by+date+designer+drawing_number+drawn_by+issue+revision_note+scale",
+    "checked_by+date+designer+drawing_number+drawn_by+issue+scale",
+    "checked_by+date+designer+drawing_number+drawn_by+project_number+revision_note+scale",
+    "checked_by+date+designer+drawing_number+drawn_by+scale",
+    "checked_by+date+designer+scale",
+    "checked_by+date+drawn_by+issue+land_number+place_ref+project_number+scale",
+    "checked_by+date+drawn_by+issue+project_number+scale",
+    "company+date+drawing_number+drawing_title+drawn_by+issue+owner+project",
+    "date",
+    "date+designer+drawing_label+drawing_number+issue",
+    "date+designer+drawing_label+issue+project_number+revision_note",
+    "date+designer+drawing_number+drawing_title+drawing_type+drawn_by+issue+project",
+    "date+designer+drawing_number+drawing_title+drawn_by+issue+project",
+    "date+designer+drawing_number+drawn_by+issue+scale",
+    "date+drawing_label+drawing_number+drawn_by+revision_note+scale",
+    "date+drawing_label+drawing_number+drawn_by+scale",
+    "date+drawing_number+drawing_title+drawing_type+drawn_by+issue+owner+project",
+    "date+drawing_number+drawing_title+drawing_type+drawn_by+issue+project",
+    "date+drawing_number+drawing_title+drawn_by+issue+owner+project",
+    "date+drawing_number+drawing_title+drawn_by+issue+project",
+    "date+drawing_number+drawing_title+drawn_by+issue+project+scale",
+    "date+issue",
+    "drawing_number+drawing_title+issue+project_number",
+    "drawing_number+drawing_title+issue+project_number+revision_note",
+    "drawing_number+drawn_by+land_number+place_ref+project_number+scale",
+    "drawing_title+revision_note",
+    "drawing_type",
+    "drawn_by",
+    "drawn_by+issue+project+project_number",
+    "issue",
+    "revision_note"
+  ],
+  "note": "Counts and class names only. No drawing text, drawing number, title, project name, file name or path is stored here.",
+  "phase": "EV-9B",
+  "privacy_scan": {},
+  "regions": {
+    "family_cap": 12,
+    "lower_right": [
+      0.65,
+      0.65,
+      1.0,
+      1.0
+    ],
+    "right_strip": [
+      0.75,
+      0.0,
+      1.0,
+      1.0
+    ]
+  },
+  "seed": "ev9b-titleblock-truth-sheet-v1",
+  "shortfalls": [],
+  "strata": [
+    {
+      "eligible": 694,
+      "name": "no_titleblock_number",
+      "quota": 40,
+      "selected": 40
+    },
+    {
+      "eligible": 385,
+      "name": "has_titleblock_number",
+      "quota": 40,
+      "selected": 40
+    },
+    {
+      "eligible": 32,
+      "name": "shared_identifier",
+      "quota": 20,
+      "selected": 20
+    },
+    {
+      "eligible": 230,
+      "name": "revision_nonempty",
+      "quota": 20,
+      "selected": 20
+    }
+  ],
+  "totals": {
+    "distinct_layouts_sample": 39,
+    "distinct_layouts_uncovered": 0,
+    "distinct_layouts_universe": 39,
+    "families_selected": 18,
+    "files_selected": 52,
+    "sample_pages_without_labels": 27,
+    "sample_pages_without_native_text_lower_right": 15,
+    "sample_pages_without_native_text_right_strip": 10,
+    "selected_pages": 120,
+    "text_document_pages_selected": 14,
+    "universe_pages_without_labels": 673,
+    "universe_pages_without_native_text_lower_right": 223,
+    "universe_pages_without_native_text_right_strip": 193
+  }
+}
