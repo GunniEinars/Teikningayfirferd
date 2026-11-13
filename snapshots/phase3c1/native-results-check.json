@@ -1,0 +1,52 @@
+{
+  "view": "http://127.0.0.1:1420/",
+  "keys": [
+    "phase3_finding:5",
+    "phase3_finding:6",
+    "phase3_finding:7",
+    "phase3_finding:8"
+  ],
+  "rows": [
+    {
+      "key": "phase3_finding:5",
+      "badges": [
+        "Misræmi í auðkenni teikningar",
+        "Staðfest mótsögn",
+        "Viðvörun",
+        "Samþykkt"
+      ],
+      "text": "#5R-A121031-TC-902-20200-1-00-A41–Ósamræmi í auðkenni teikningar (skráarnafn á móti titilblokkar)Auðkenni teikningar 21031-TC-902-20200-1-00-A41 er ósamræmi: skráarnafn segir „21031-TC-902-20200-1-00-"
+    },
+    {
+      "key": "phase3_finding:6",
+      "badges": [
+        "Misræmi í auðkenni teikningar",
+        "Staðfest mótsögn",
+        "Viðvörun",
+        "Frestað"
+      ],
+      "text": "#6R-A121031-TC-902-20200-1-00-A46–Ósamræmi í auðkenni teikningar (skráarnafn á móti titilblokkar)Auðkenni teikningar 21031-TC-902-20200-1-00-A46 er ósamræmi: skráarnafn segir „21031-TC-902-20200-1-00-"
+    },
+    {
+      "key": "phase3_finding:7",
+      "badges": [
+        "Tilvísun óleyst",
+        "Vísun á ófundna teikningu",
+        "Mögulegt misræmi",
+        "Fyrirspurn",
+        "Óyfirfarið"
+      ],
+      "text": "#7R-D121031-TC-902-20200-1-00-A4121031-TC-902-20200-3-10-999Tilvísun óleystTilvísun í teikningu sem er ekki í afhentu safninuTilvísun „21031-TC-902-20200-3-10-999“ passar við verkefnið en teikningin e"
+    },
+    {
+      "key": "phase3_finding:8",
+      "badges": [
+        "Óvænt tvítekning auðkennis",
+        "Staðfest mótsögn",
+        "Viðvörun",
+        "Óyfirfarið"
+      ],
+      "text": "#8R-E1––Tvö blöð bera sama auðkenni teikningar2 blöð bera auðkennið „21031-TC-902-20200-1-00-A41“.Óvænt tvítekning auðkennisStaðfest mótsögnViðvörunÓyfirfarið"
+    }
+  ]
+}

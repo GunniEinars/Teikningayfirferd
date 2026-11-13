@@ -1,0 +1,44 @@
+{
+  "phase": "EV-3A",
+  "version": "1.0.0",
+  "p1_production_parity": {
+    "databases": 18,
+    "output_digests_identical_before_after": true,
+    "qualified_chains": 634,
+    "consistent_exact": 629,
+    "consistent_within_rounding": 5,
+    "arithmetic_disagreements": 0,
+    "eligible_readings": 20315,
+    "pages_examined": 704
+  },
+  "p2_planted_recall": {
+    "plants": 16,
+    "eligible": 12,
+    "set_a_eligible": 7,
+    "set_a_signature": 5,
+    "set_b_eligible": 5,
+    "set_b_signature": 5,
+    "signature_without_gate": 10,
+    "signature_with_gate": 10,
+    "misses": 2,
+    "miss_reason": "mutated_reading_excluded_unit_not_millimetre"
+  },
+  "p3_untouched": {
+    "families": 10,
+    "pages": 497,
+    "annotations": 9683,
+    "readings_included": 5336,
+    "chains_examined": 144,
+    "all_members_agree_chains": 63,
+    "contradicted_readings": 760,
+    "gate_passing_contradicted": 481,
+    "with_usable_ends": 202,
+    "in_reconstructed_chain": 11,
+    "in_reconstructed_chain_with_usable_ends": 3,
+    "signature_without_gate": 2,
+    "signature_with_gate": 0,
+    "gated_out": 2
+  },
+  "p4_deterministic": true,
+  "p5_read_only": true
+}

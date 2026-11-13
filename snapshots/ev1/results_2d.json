@@ -1,0 +1,2069 @@
+{
+ "faithfulness": {
+  "families": {
+   "bench-wcu": {
+    "annotations": 1073,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 384,
+      "ends_differ": 168,
+      "ends_equal_selected": 216,
+      "ends_not_two_extension_lines": 174,
+      "frame_same": 558,
+      "rows": 558
+     },
+     "dimension_line_termination": {
+      "ends_available": 169,
+      "ends_equal_selected": 169,
+      "frame_same": 169,
+      "rows": 169
+     },
+     "none": {
+      "ends_ends_missing": 346,
+      "frame_not_recorded": 346,
+      "rows": 346
+     }
+    },
+    "pages": 49,
+    "totals": {
+     "ends_available": 553,
+     "ends_differ": 168,
+     "ends_ends_missing": 346,
+     "ends_equal_selected": 385,
+     "ends_not_two_extension_lines": 174,
+     "frame_not_recorded": 346,
+     "frame_same": 727,
+     "left_1_5_pt": 115,
+     "left_eq_001": 428,
+     "left_under_1_pt": 10,
+     "right_1_5_pt": 107,
+     "right_eq_001": 432,
+     "right_under_1_pt": 14,
+     "rows": 1073,
+     "span_1_5_pt": 101,
+     "span_eq_001": 385,
+     "span_over_5_pt": 53,
+     "span_under_1_pt": 14
+    }
+   },
+   "case-USK23020107": {
+    "annotations": 112,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 27,
+      "ends_equal_selected": 27,
+      "ends_not_two_extension_lines": 5,
+      "frame_mismatch": 32,
+      "frame_mismatch_not_two_extension_lines": 5,
+      "frame_mismatch_usable": 27,
+      "rows": 32
+     },
+     "dimension_line_termination": {
+      "ends_available": 1,
+      "ends_equal_selected": 1,
+      "frame_mismatch": 1,
+      "frame_mismatch_usable": 1,
+      "rows": 1
+     },
+     "none": {
+      "ends_ends_missing": 79,
+      "frame_not_recorded": 79,
+      "rows": 79
+     }
+    },
+    "pages": 39,
+    "totals": {
+     "ends_available": 28,
+     "ends_ends_missing": 79,
+     "ends_equal_selected": 28,
+     "ends_not_two_extension_lines": 5,
+     "frame_mismatch": 33,
+     "frame_mismatch_not_two_extension_lines": 5,
+     "frame_mismatch_usable": 28,
+     "frame_not_recorded": 79,
+     "left_eq_001": 28,
+     "right_eq_001": 28,
+     "rows": 112,
+     "span_eq_001": 28
+    }
+   },
+   "case-USK23050295": {
+    "annotations": 7,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 1,
+      "ends_differ": 1,
+      "ends_not_two_extension_lines": 1,
+      "frame_same": 2,
+      "rows": 2
+     },
+     "none": {
+      "ends_ends_missing": 5,
+      "frame_not_recorded": 5,
+      "rows": 5
+     }
+    },
+    "pages": 2,
+    "totals": {
+     "ends_available": 1,
+     "ends_differ": 1,
+     "ends_ends_missing": 5,
+     "ends_not_two_extension_lines": 1,
+     "frame_not_recorded": 5,
+     "frame_same": 2,
+     "left_under_1_pt": 1,
+     "right_1_5_pt": 1,
+     "rows": 7,
+     "span_1_5_pt": 1
+    }
+   },
+   "case-USK23070155": {
+    "annotations": 1731,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 40,
+      "ends_differ": 5,
+      "ends_equal_selected": 35,
+      "ends_not_two_extension_lines": 212,
+      "frame_mismatch": 252,
+      "frame_mismatch_not_two_extension_lines": 212,
+      "frame_mismatch_usable": 40,
+      "rows": 252
+     },
+     "dimension_line_termination": {
+      "ends_available": 3,
+      "ends_equal_selected": 3,
+      "frame_mismatch": 3,
+      "frame_mismatch_usable": 3,
+      "rows": 3
+     },
+     "none": {
+      "ends_ends_missing": 1476,
+      "frame_not_recorded": 1476,
+      "rows": 1476
+     }
+    },
+    "pages": 75,
+    "totals": {
+     "ends_available": 43,
+     "ends_differ": 5,
+     "ends_ends_missing": 1476,
+     "ends_equal_selected": 38,
+     "ends_not_two_extension_lines": 212,
+     "frame_mismatch": 255,
+     "frame_mismatch_not_two_extension_lines": 212,
+     "frame_mismatch_usable": 43,
+     "frame_not_recorded": 1476,
+     "left_1_5_pt": 1,
+     "left_eq_001": 42,
+     "right_1_5_pt": 4,
+     "right_eq_001": 39,
+     "rows": 1731,
+     "span_1_5_pt": 5,
+     "span_eq_001": 38
+    }
+   },
+   "case-USK23100364": {
+    "annotations": 26,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 11,
+      "ends_differ": 5,
+      "ends_equal_selected": 6,
+      "ends_not_two_extension_lines": 1,
+      "frame_mismatch": 12,
+      "frame_mismatch_not_two_extension_lines": 1,
+      "frame_mismatch_usable": 11,
+      "rows": 12
+     },
+     "none": {
+      "ends_ends_missing": 14,
+      "frame_not_recorded": 14,
+      "rows": 14
+     }
+    },
+    "pages": 45,
+    "totals": {
+     "ends_available": 11,
+     "ends_differ": 5,
+     "ends_ends_missing": 14,
+     "ends_equal_selected": 6,
+     "ends_not_two_extension_lines": 1,
+     "frame_mismatch": 12,
+     "frame_mismatch_not_two_extension_lines": 1,
+     "frame_mismatch_usable": 11,
+     "frame_not_recorded": 14,
+     "left_1_5_pt": 1,
+     "left_eq_001": 7,
+     "left_under_1_pt": 3,
+     "right_eq_001": 10,
+     "right_under_1_pt": 1,
+     "rows": 26,
+     "span_1_5_pt": 1,
+     "span_eq_001": 6,
+     "span_under_1_pt": 4
+    }
+   },
+   "case-USK24020089": {
+    "annotations": 161,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 126,
+      "ends_differ": 7,
+      "ends_equal_selected": 119,
+      "frame_mismatch": 126,
+      "frame_mismatch_usable": 126,
+      "rows": 126
+     },
+     "none": {
+      "ends_ends_missing": 35,
+      "frame_not_recorded": 35,
+      "rows": 35
+     }
+    },
+    "pages": 31,
+    "totals": {
+     "ends_available": 126,
+     "ends_differ": 7,
+     "ends_ends_missing": 35,
+     "ends_equal_selected": 119,
+     "frame_mismatch": 126,
+     "frame_mismatch_usable": 126,
+     "frame_not_recorded": 35,
+     "left_1_5_pt": 7,
+     "left_eq_001": 119,
+     "right_1_5_pt": 6,
+     "right_eq_001": 120,
+     "rows": 161,
+     "span_1_5_pt": 1,
+     "span_eq_001": 119,
+     "span_over_5_pt": 6
+    }
+   },
+   "case-USK24030047": {
+    "annotations": 252,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 222,
+      "ends_equal_selected": 222,
+      "ends_not_two_extension_lines": 7,
+      "frame_mismatch": 229,
+      "frame_mismatch_not_two_extension_lines": 7,
+      "frame_mismatch_usable": 222,
+      "rows": 229
+     },
+     "dimension_line_termination": {
+      "ends_available": 1,
+      "ends_equal_selected": 1,
+      "ends_not_two_extension_lines": 1,
+      "frame_mismatch": 2,
+      "frame_mismatch_not_two_extension_lines": 1,
+      "frame_mismatch_usable": 1,
+      "rows": 2
+     },
+     "none": {
+      "ends_ends_missing": 21,
+      "frame_not_recorded": 21,
+      "rows": 21
+     }
+    },
+    "pages": 20,
+    "totals": {
+     "ends_available": 223,
+     "ends_ends_missing": 21,
+     "ends_equal_selected": 223,
+     "ends_not_two_extension_lines": 8,
+     "frame_mismatch": 231,
+     "frame_mismatch_not_two_extension_lines": 8,
+     "frame_mismatch_usable": 223,
+     "frame_not_recorded": 21,
+     "left_eq_001": 223,
+     "right_eq_001": 223,
+     "rows": 252,
+     "span_eq_001": 223
+    }
+   },
+   "case-USK24100226": {
+    "annotations": 2,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 2,
+      "ends_equal_selected": 2,
+      "frame_mismatch": 2,
+      "frame_mismatch_usable": 2,
+      "rows": 2
+     }
+    },
+    "pages": 76,
+    "totals": {
+     "ends_available": 2,
+     "ends_equal_selected": 2,
+     "frame_mismatch": 2,
+     "frame_mismatch_usable": 2,
+     "left_eq_001": 2,
+     "right_eq_001": 2,
+     "rows": 2,
+     "span_eq_001": 2
+    }
+   },
+   "set-a": {
+    "annotations": 3279,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 2809,
+      "ends_differ": 10,
+      "ends_equal_selected": 2799,
+      "ends_not_two_extension_lines": 189,
+      "frame_same": 2998,
+      "rows": 2998
+     },
+     "dimension_line_termination": {
+      "ends_available": 2,
+      "ends_equal_selected": 2,
+      "frame_same": 2,
+      "rows": 2
+     },
+     "none": {
+      "ends_ends_missing": 279,
+      "frame_not_recorded": 279,
+      "rows": 279
+     }
+    },
+    "pages": 116,
+    "totals": {
+     "ends_available": 2811,
+     "ends_differ": 10,
+     "ends_ends_missing": 279,
+     "ends_equal_selected": 2801,
+     "ends_not_two_extension_lines": 189,
+     "frame_not_recorded": 279,
+     "frame_same": 3000,
+     "left_1_5_pt": 4,
+     "left_eq_001": 2804,
+     "left_under_1_pt": 3,
+     "right_1_5_pt": 3,
+     "right_eq_001": 2805,
+     "right_under_1_pt": 3,
+     "rows": 3279,
+     "span_1_5_pt": 6,
+     "span_eq_001": 2801,
+     "span_under_1_pt": 4
+    }
+   },
+   "set-b": {
+    "annotations": 3040,
+    "by_basis": {
+     "dimension_line_stroke": {
+      "ends_available": 626,
+      "ends_differ": 265,
+      "ends_equal_selected": 361,
+      "ends_not_two_extension_lines": 1325,
+      "ends_zero_span": 2,
+      "frame_mismatch": 190,
+      "frame_mismatch_not_two_extension_lines": 32,
+      "frame_mismatch_usable": 158,
+      "frame_same": 1763,
+      "rows": 1953
+     },
+     "dimension_line_termination": {
+      "ends_available": 322,
+      "ends_equal_selected": 322,
+      "ends_not_two_extension_lines": 491,
+      "frame_mismatch": 218,
+      "frame_mismatch_not_two_extension_lines": 5,
+      "frame_mismatch_usable": 213,
+      "frame_same": 595,
+      "rows": 813
+     },
+     "none": {
+      "ends_ends_missing": 274,
+      "frame_not_recorded": 274,
+      "rows": 274
+     }
+    },
+    "pages": 44,
+    "totals": {
+     "ends_available": 948,
+     "ends_differ": 265,
+     "ends_ends_missing": 274,
+     "ends_equal_selected": 683,
+     "ends_not_two_extension_lines": 1816,
+     "ends_zero_span": 2,
+     "frame_mismatch": 408,
+     "frame_mismatch_not_two_extension_lines": 37,
+     "frame_mismatch_usable": 371,
+     "frame_not_recorded": 274,
+     "frame_same": 2358,
+     "left_1_5_pt": 154,
+     "left_eq_001": 727,
+     "left_over_5_pt": 8,
+     "left_under_1_pt": 59,
+     "right_1_5_pt": 170,
+     "right_eq_001": 723,
+     "right_over_5_pt": 2,
+     "right_under_1_pt": 53,
+     "rows": 3040,
+     "span_1_5_pt": 158,
+     "span_eq_001": 700,
+     "span_over_5_pt": 64,
+     "span_under_1_pt": 26
+    }
+   }
+  },
+  "plant_identity_vs_mutated_ends": {
+   "different": 1,
+   "plants": 16,
+   "same": 15
+  },
+  "plant_rows": [
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2a",
+    "plan_class": "digit_swap",
+    "position": 0
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2a",
+    "plan_class": "dropped_digit",
+    "position": 1
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "qualification_lost",
+    "family": "set-a",
+    "phase": "ev2a",
+    "plan_class": "extra_zero",
+    "position": 2
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2a",
+    "plan_class": "wrong_digit",
+    "position": 3
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2a",
+    "plan_class": "digit_swap",
+    "position": 4
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "both",
+    "family": "set-b",
+    "phase": "ev2a",
+    "plan_class": "dropped_digit",
+    "position": 5
+   },
+   {
+    "anchor_identity": "different",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2a",
+    "plan_class": "extra_zero",
+    "position": 6
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2a",
+    "plan_class": "wrong_digit",
+    "position": 7
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 0
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "qualification_lost",
+    "family": "set-a",
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 1
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2b",
+    "plan_class": "high",
+    "position": 2
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2b",
+    "plan_class": "swap",
+    "position": 3
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "none",
+    "family": "set-a",
+    "phase": "ev2b",
+    "plan_class": "swap",
+    "position": 4
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 5
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 6
+   },
+   {
+    "anchor_identity": "same",
+    "drift": "extent_shifted",
+    "family": "set-b",
+    "phase": "ev2b",
+    "plan_class": "high",
+    "position": 7
+   }
+  ],
+  "statement": "ends_extent is a copy of persisted native termination geometry: it never reads the printed value, and on every plant whose anchor set exists on both rows the identity and mutated rows carry the same two coordinates",
+  "step": "2_ends_anchor_faithfulness",
+  "totals": {
+   "ends_available": 4746,
+   "ends_differ": 461,
+   "ends_ends_missing": 2529,
+   "ends_equal_selected": 4285,
+   "ends_not_two_extension_lines": 2406,
+   "ends_zero_span": 2,
+   "families": 10,
+   "frame_mismatch": 1067,
+   "frame_mismatch_not_two_extension_lines": 263,
+   "frame_mismatch_usable": 804,
+   "frame_not_recorded": 2529,
+   "frame_same": 6087,
+   "left_1_5_pt": 282,
+   "left_eq_001": 4380,
+   "left_over_5_pt": 8,
+   "left_under_1_pt": 76,
+   "right_1_5_pt": 291,
+   "right_eq_001": 4382,
+   "right_over_5_pt": 2,
+   "right_under_1_pt": 71,
+   "rows": 9683,
+   "span_1_5_pt": 273,
+   "span_eq_001": 4302,
+   "span_over_5_pt": 123,
+   "span_under_1_pt": 48
+  }
+ },
+ "frame_scope": {
+  "frame_mismatch": 1067,
+  "frame_mismatch_not_two_extension_lines": 263,
+  "frame_mismatch_usable": 804,
+  "frame_not_recorded": 2529,
+  "frame_same": 6087
+ },
+ "generated_at": "2026-11-13T09:01:16Z",
+ "method": {
+  "application": "every reconstructed row uses ends_extent when it exists and falls back to the selected boundaries otherwise; never conditional on status, basis or the printed value",
+  "buckets": "extent and span differences are published as equal within 0.01 pt, under 1 pt, 1-5 pt and over 5 pt",
+  "ends_extent": "the two coordinates of the persisted termination_json.ends extension lines along the dimension axis, sorted; a copy of persisted native geometry, never a function of the printed value",
+  "frame": "the perpendicularity test uses termination_json.coordinate_orientation (the unrotated CropBox frame the segment coordinates are stored in) and falls back to the row orientation only when it is absent; production dimension_annotations._termination_anchor receives the same stored-frame orientation",
+  "gates": "plausible_geometry_count = 1 and geometry_stable = true on the signature's contradicted member",
+  "reconstruction": "the unchanged EV-2A read-only replay of the production grouping rules over every persisted status"
+ },
+ "not_established": [
+  "sample size is small and the sets are known (non-blind)",
+  "no human adjudication of any mutation, chain or untouched signature",
+  "the persistence of the ends coordinates is shown; that the selector chose that termination set without using the printed value is not",
+  "a reconstructed chain is not a production detection and not a defect",
+  "only rows whose terminators are both extension lines carry ends_extent"
+ ],
+ "note": "Counts, class names, booleans and buckets only. Plant plans, private ledgers, the untouched-signature locator and every mutated/identity root stay under the private temporary root and were not copied here.",
+ "phase": "EV-2D",
+ "planted": {
+  "by_drift": {
+   "both": {
+    "base_signature": 0,
+    "ends_miss": 1,
+    "ends_signature": 0,
+    "plants": 1
+   },
+   "extent_shifted": {
+    "base_signature": 0,
+    "ends_miss": 1,
+    "ends_signature": 5,
+    "plants": 6
+   },
+   "none": {
+    "base_signature": 5,
+    "ends_miss": 2,
+    "ends_signature": 5,
+    "plants": 7
+   },
+   "qualification_lost": {
+    "base_signature": 0,
+    "ends_miss": 2,
+    "ends_signature": 0,
+    "plants": 2
+   }
+  },
+  "by_family": {
+   "set-a": {
+    "base_signature_all": 5,
+    "eligible": 7,
+    "eligible_base_signature": 5,
+    "eligible_ends_miss": 2,
+    "eligible_ends_signature": 5,
+    "eligible_miss_chain_class_not_in_chain": 2,
+    "ends_signature_all": 5,
+    "plants": 9
+   },
+   "set-b": {
+    "base_signature_all": 0,
+    "eligible": 5,
+    "eligible_base_signature": 0,
+    "eligible_ends_signature": 5,
+    "ends_signature_all": 5,
+    "plants": 7
+   }
+  },
+  "plants": [
+   {
+    "base_chain_class": "signature",
+    "base_signature": true,
+    "drift": "none",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "digit_swap",
+    "position": 0
+   },
+   {
+    "base_chain_class": "one_contradicted_other_uncorroborated",
+    "base_signature": false,
+    "drift": "none",
+    "eligible": false,
+    "ends_chain_class": "one_contradicted_other_uncorroborated",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "other_member_not_corroborated"
+    ],
+    "ends_signature": false,
+    "family": "set-a",
+    "identity_class": "no_contradiction_other_uncorroborated",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "dropped_digit",
+    "position": 1
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "qualification_lost",
+    "eligible": true,
+    "ends_chain_class": "not_in_chain",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "not_in_chain"
+    ],
+    "ends_signature": false,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": "unit_not_millimetre",
+    "mutated_reading_present": false,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "extra_zero",
+    "position": 2
+   },
+   {
+    "base_chain_class": "one_contradicted_other_uncorroborated",
+    "base_signature": false,
+    "drift": "none",
+    "eligible": false,
+    "ends_chain_class": "one_contradicted_other_uncorroborated",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "other_member_not_corroborated"
+    ],
+    "ends_signature": false,
+    "family": "set-a",
+    "identity_class": "no_contradiction_other_uncorroborated",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "wrong_digit",
+    "position": 3
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-b",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "digit_swap",
+    "position": 4
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "both",
+    "eligible": false,
+    "ends_chain_class": "not_in_chain",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "not_in_chain"
+    ],
+    "ends_signature": false,
+    "family": "set-b",
+    "identity_class": "no_contradiction_other_uncorroborated",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": "unit_not_millimetre",
+    "mutated_reading_present": false,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "dropped_digit",
+    "position": 5
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": false,
+    "ends_chain_class": "not_in_chain",
+    "ends_identity_vs_mutated": "different",
+    "ends_reasons": [
+     "not_in_chain"
+    ],
+    "ends_signature": false,
+    "family": "set-b",
+    "identity_class": "no_contradiction_other_uncorroborated",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "extra_zero",
+    "position": 6
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-b",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2a",
+    "plan_class": "wrong_digit",
+    "position": 7
+   },
+   {
+    "base_chain_class": "signature",
+    "base_signature": true,
+    "drift": "none",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 0
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "qualification_lost",
+    "eligible": true,
+    "ends_chain_class": "not_in_chain",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "not_in_chain"
+    ],
+    "ends_signature": false,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": "unit_not_millimetre",
+    "mutated_reading_present": false,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 1
+   },
+   {
+    "base_chain_class": "signature",
+    "base_signature": true,
+    "drift": "none",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "high",
+    "position": 2
+   },
+   {
+    "base_chain_class": "signature",
+    "base_signature": true,
+    "drift": "none",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "swap",
+    "position": 3
+   },
+   {
+    "base_chain_class": "signature",
+    "base_signature": true,
+    "drift": "none",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-a",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "swap",
+    "position": 4
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-b",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 5
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-b",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "mid",
+    "position": 6
+   },
+   {
+    "base_chain_class": "not_in_chain",
+    "base_signature": false,
+    "drift": "extent_shifted",
+    "eligible": true,
+    "ends_chain_class": "signature",
+    "ends_identity_vs_mutated": "same",
+    "ends_reasons": [
+     "signature"
+    ],
+    "ends_signature": true,
+    "family": "set-b",
+    "identity_class": "all_members_agree",
+    "identity_ends_reason": "available",
+    "identity_frame_source": "coordinate_orientation",
+    "identity_row_has_ends": true,
+    "mutated_ends_reason": "available",
+    "mutated_frame_source": "coordinate_orientation",
+    "mutated_reading_excluded": null,
+    "mutated_reading_present": true,
+    "mutated_row_has_ends": true,
+    "phase": "ev2b",
+    "plan_class": "high",
+    "position": 7
+   }
+  ],
+  "step": "4a_planted_recall_ends_anchor",
+  "totals": {
+   "base_signature_all": 5,
+   "eligible": 12,
+   "eligible_base_signature": 5,
+   "eligible_ends_signature": 10,
+   "eligible_ends_signature_with_gate_geometry_stable_true": 10,
+   "eligible_ends_signature_with_gate_plausible_geometry_count_eq_1": 10,
+   "eligible_ends_signature_with_gate_plausible_one_and_geometry_stable": 10,
+   "eligible_gate_pass_geometry_stable_true": 12,
+   "eligible_gate_pass_plausible_geometry_count_eq_1": 12,
+   "eligible_gate_pass_plausible_one_and_geometry_stable": 12,
+   "eligible_miss_chain_class_not_in_chain": 2,
+   "ends_signature_all": 10,
+   "plants": 16
+  }
+ },
+ "privacy": {
+  "dimension_like": 0,
+  "file_like": 0,
+  "numeric_only": 0,
+  "percent_figures": 0,
+  "string_values": 375,
+  "suspicious": 0,
+  "too_long": 0
+ },
+ "separation": {
+  "base_signature_all_plants": 5,
+  "base_signature_eligible": 5,
+  "base_signature_unmutated": 2,
+  "eligible_plants": 12,
+  "ends_anchor_applied_unmutated": 4043,
+  "ends_signature_all_plants": 10,
+  "ends_signature_eligible": 10,
+  "ends_signature_unmutated": 2,
+  "rule": "the ends anchor is separable only if it stays rare on untouched sheets and fires on the planted typos whose extent it restores",
+  "targetable_base_members": 110,
+  "targetable_ends_members": 110,
+  "unmutated_pages": 497
+ },
+ "unmutated": {
+  "chain_class_transitions": {
+   "bench-wcu": {
+    "all_members_agree->all_members_agree": 6,
+    "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 2,
+    "two_or_more_contradicted->two_or_more_contradicted": 1
+   },
+   "case-USK24030047": {
+    "all_members_agree->all_members_agree": 1,
+    "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 1
+   },
+   "set-a": {
+    "all_members_agree->all_members_agree": 44,
+    "no_contradiction_other_uncorroborated->chain_disappeared": 1,
+    "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 59
+   },
+   "set-b": {
+    "all_members_agree->all_members_agree": 12,
+    "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 8,
+    "signature->signature": 2,
+    "two_or_more_contradicted->two_or_more_contradicted": 8
+   }
+  },
+  "contradicted_row_class_transitions": {
+   "signature->signature": 2,
+   "two_or_more_contradicted->two_or_more_contradicted": 19
+  },
+  "families": [
+   {
+    "anchor_application": {
+     "ends_extent": 351,
+     "selected_boundaries": 11
+    },
+    "annotations": 1073,
+    "base": {
+     "by_class": {
+      "all_members_agree": 6,
+      "no_contradiction_other_uncorroborated": 2,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 1
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "no_parallel_overall_dimension": 48,
+     "same_extent_conflicting_values": 1,
+     "single_member_run_not_a_chain": 193
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {
+     "all_members_agree->all_members_agree": 6,
+     "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 2,
+     "two_or_more_contradicted->two_or_more_contradicted": 1
+    },
+    "contradicted_row_class_transitions": {
+     "two_or_more_contradicted->two_or_more_contradicted": 3
+    },
+    "ends": {
+     "by_class": {
+      "all_members_agree": 6,
+      "no_contradiction_other_uncorroborated": 2,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 1
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "no_parallel_overall_dimension": 48,
+     "same_extent_conflicting_values": 1,
+     "single_member_run_not_a_chain": 193
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "bench-wcu",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 49,
+    "readings_included": 362,
+    "reconstructed_chains_base": 9,
+    "reconstructed_chains_ends": 9,
+    "targetable": {
+     "base": {
+      "agree_chain_members": 12,
+      "agree_chains": 6
+     },
+     "ends": {
+      "agree_chain_members": 12,
+      "agree_chains": 6
+     }
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 28
+    },
+    "annotations": 112,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "no_parallel_overall_dimension": 6,
+     "single_member_run_not_a_chain": 15
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "no_parallel_overall_dimension": 6,
+     "single_member_run_not_a_chain": 15
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK23020107",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 39,
+    "readings_included": 28,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {},
+    "annotations": 7,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {},
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {},
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK23050295",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 2,
+    "readings_included": 0,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 43,
+     "selected_boundaries": 4
+    },
+    "annotations": 1731,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "same_extent_conflicting_values": 4,
+     "single_member_run_not_a_chain": 37
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "same_extent_conflicting_values": 4,
+     "single_member_run_not_a_chain": 37
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK23070155",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 75,
+    "readings_included": 47,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {},
+    "annotations": 26,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {},
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {},
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK23100364",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 45,
+    "readings_included": 0,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 9
+    },
+    "annotations": 161,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "no_parallel_overall_dimension": 1,
+     "single_member_run_not_a_chain": 7
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "no_parallel_overall_dimension": 1,
+     "single_member_run_not_a_chain": 7
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK24020089",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 31,
+    "readings_included": 9,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 44,
+     "selected_boundaries": 1
+    },
+    "annotations": 252,
+    "base": {
+     "by_class": {
+      "all_members_agree": 1,
+      "no_contradiction_other_uncorroborated": 1,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "no_parallel_overall_dimension": 10,
+     "single_member_run_not_a_chain": 16
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {
+     "all_members_agree->all_members_agree": 1,
+     "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 1
+    },
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 1,
+      "no_contradiction_other_uncorroborated": 1,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "no_parallel_overall_dimension": 10,
+     "single_member_run_not_a_chain": 16
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK24030047",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 20,
+    "readings_included": 45,
+    "reconstructed_chains_base": 2,
+    "reconstructed_chains_ends": 2,
+    "targetable": {
+     "base": {
+      "agree_chain_members": 2,
+      "agree_chains": 1,
+      "chains_with_targetable_member": 1,
+      "targetable_members": 2
+     },
+     "ends": {
+      "agree_chain_members": 2,
+      "agree_chains": 1,
+      "chains_with_targetable_member": 1,
+      "targetable_members": 2
+     }
+    }
+   },
+   {
+    "anchor_application": {},
+    "annotations": 2,
+    "base": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {},
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {},
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {},
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "case-USK24100226",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 76,
+    "readings_included": 0,
+    "reconstructed_chains_base": 0,
+    "reconstructed_chains_ends": 0,
+    "targetable": {
+     "base": {},
+     "ends": {}
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 2685,
+     "selected_boundaries": 3
+    },
+    "annotations": 3279,
+    "base": {
+     "by_class": {
+      "all_members_agree": 44,
+      "no_contradiction_other_uncorroborated": 60,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "base_refused": {
+     "ambiguous_overall_value": 7,
+     "competing_chain_candidates": 31,
+     "no_parallel_overall_dimension": 394,
+     "same_extent_conflicting_values": 11,
+     "single_member_run_not_a_chain": 941
+    },
+    "base_signature_per_100_sheets": 0.0,
+    "chain_class_transitions": {
+     "all_members_agree->all_members_agree": 44,
+     "no_contradiction_other_uncorroborated->chain_disappeared": 1,
+     "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 59
+    },
+    "contradicted_row_class_transitions": {},
+    "ends": {
+     "by_class": {
+      "all_members_agree": 44,
+      "no_contradiction_other_uncorroborated": 59,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 0
+     },
+     "signature": 0
+    },
+    "ends_duplicate_of_base": false,
+    "ends_refused": {
+     "ambiguous_overall_value": 7,
+     "competing_chain_candidates": 32,
+     "no_parallel_overall_dimension": 394,
+     "same_extent_conflicting_values": 11,
+     "single_member_run_not_a_chain": 941
+    },
+    "ends_signature_per_100_sheets": 0.0,
+    "family": "set-a",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 0,
+      "base_surviving": 0,
+      "ends_signature": 0,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 116,
+    "readings_included": 2688,
+    "reconstructed_chains_base": 104,
+    "reconstructed_chains_ends": 103,
+    "targetable": {
+     "base": {
+      "agree_chain_members": 110,
+      "agree_chains": 44,
+      "chains_with_targetable_member": 41,
+      "targetable_members": 90
+     },
+     "ends": {
+      "agree_chain_members": 110,
+      "agree_chains": 44,
+      "chains_with_targetable_member": 41,
+      "targetable_members": 90
+     }
+    }
+   },
+   {
+    "anchor_application": {
+     "ends_extent": 883,
+     "selected_boundaries": 1274
+    },
+    "annotations": 3040,
+    "base": {
+     "by_class": {
+      "all_members_agree": 12,
+      "no_contradiction_other_uncorroborated": 8,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 2,
+      "two_or_more_contradicted": 8
+     },
+     "signature": 2
+    },
+    "base_refused": {
+     "competing_chain_candidates": 2,
+     "no_parallel_overall_dimension": 279,
+     "same_extent_conflicting_values": 9,
+     "single_member_run_not_a_chain": 1158
+    },
+    "base_signature_per_100_sheets": 4.545,
+    "chain_class_transitions": {
+     "all_members_agree->all_members_agree": 12,
+     "no_contradiction_other_uncorroborated->no_contradiction_other_uncorroborated": 8,
+     "signature->signature": 2,
+     "two_or_more_contradicted->two_or_more_contradicted": 8
+    },
+    "contradicted_row_class_transitions": {
+     "signature->signature": 2,
+     "two_or_more_contradicted->two_or_more_contradicted": 16
+    },
+    "ends": {
+     "by_class": {
+      "all_members_agree": 12,
+      "no_contradiction_other_uncorroborated": 8,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 2,
+      "two_or_more_contradicted": 8
+     },
+     "signature": 2
+    },
+    "ends_duplicate_of_base": true,
+    "ends_refused": {
+     "competing_chain_candidates": 2,
+     "no_parallel_overall_dimension": 282,
+     "same_extent_conflicting_values": 9,
+     "single_member_run_not_a_chain": 1128
+    },
+    "ends_signature_per_100_sheets": 4.545,
+    "family": "set-b",
+    "gates": {
+     "geometry_stable_true": {
+      "base_signature": 2,
+      "base_surviving": 0,
+      "ends_signature": 2,
+      "ends_surviving": 0
+     },
+     "plausible_geometry_count_eq_1": {
+      "base_signature": 2,
+      "base_surviving": 0,
+      "ends_signature": 2,
+      "ends_surviving": 0
+     },
+     "plausible_one_and_geometry_stable": {
+      "base_signature": 2,
+      "base_surviving": 0,
+      "ends_signature": 2,
+      "ends_surviving": 0
+     }
+    },
+    "pages": 44,
+    "readings_included": 2157,
+    "reconstructed_chains_base": 30,
+    "reconstructed_chains_ends": 30,
+    "targetable": {
+     "base": {
+      "agree_chain_members": 27,
+      "agree_chains": 12,
+      "chains_with_targetable_member": 11,
+      "targetable_members": 18
+     },
+     "ends": {
+      "agree_chain_members": 27,
+      "agree_chains": 12,
+      "chains_with_targetable_member": 11,
+      "targetable_members": 18
+     }
+    }
+   }
+  ],
+  "gates": {
+   "geometry_stable_true": {
+    "base_signature": 2,
+    "base_surviving": 0,
+    "ends_signature": 2,
+    "ends_surviving": 0
+   },
+   "plausible_geometry_count_eq_1": {
+    "base_signature": 2,
+    "base_surviving": 0,
+    "ends_signature": 2,
+    "ends_surviving": 0
+   },
+   "plausible_one_and_geometry_stable": {
+    "base_signature": 2,
+    "base_surviving": 0,
+    "ends_signature": 2,
+    "ends_surviving": 0
+   }
+  },
+  "set_b_signatures": {
+   "base_signature": 2,
+   "ends_signature": 2,
+   "gates": {
+    "geometry_stable_true": {
+     "base_surviving": 0,
+     "ends_surviving": 0
+    },
+    "plausible_geometry_count_eq_1": {
+     "base_surviving": 0,
+     "ends_surviving": 0
+    },
+    "plausible_one_and_geometry_stable": {
+     "base_surviving": 0,
+     "ends_surviving": 0
+    }
+   }
+  },
+  "step": "4b_unmutated_noise_ends_anchor",
+  "totals": {
+   "annotations": 9683,
+   "base_chains": 145,
+   "base_signature": 2,
+   "base_signature_per_100_sheets": 0.402,
+   "ends_anchor_applied": 4043,
+   "ends_chains": 144,
+   "ends_signature": 2,
+   "ends_signature_per_100_sheets": 0.402,
+   "families": 10,
+   "pages": 497,
+   "readings_included": 5336,
+   "selected_fallback": 1293,
+   "targetable_base_chains": 53,
+   "targetable_base_members": 110,
+   "targetable_ends_chains": 53,
+   "targetable_ends_members": 110
+  }
+ },
+ "untouched_signature_verdict": {
+  "chains": [
+   {
+    "chain": 0,
+    "contradicted_member_count": 1,
+    "ends_geometry_each_member_vs_printed": [
+     "le_5pct",
+     "le_2pct"
+    ],
+    "ends_geometry_sum_vs_overall": "le_2pct",
+    "extents_contiguous_after_anchor": true,
+    "extents_match_overall_after_anchor": true,
+    "family": "set-b",
+    "members": [
+     {
+      "boundary_basis": "dimension_line_termination",
+      "corroboration": "contradicted",
+      "ends_extent_available": false,
+      "ends_reason": "not_two_extension_lines",
+      "frame_source": "coordinate_orientation",
+      "geometry_stable": false,
+      "plausible_geometry_class": "two_or_more",
+      "relative_error_bucket": "le_5pct",
+      "status": "ambiguous"
+     },
+     {
+      "boundary_basis": "dimension_line_termination",
+      "corroboration": "corroborated",
+      "ends_extent_available": false,
+      "ends_reason": "not_two_extension_lines",
+      "frame_source": "coordinate_orientation",
+      "geometry_stable": true,
+      "plausible_geometry_class": "one",
+      "relative_error_bucket": "le_2pct",
+      "status": "supported"
+     }
+    ],
+    "members_declared": 2,
+    "members_present": 2,
+    "overall": {
+     "boundary_basis": "dimension_line_termination",
+     "corroboration": "corroborated",
+     "ends_extent_available": false,
+     "ends_reason": "not_two_extension_lines",
+     "frame_source": "coordinate_orientation",
+     "geometry_stable": true,
+     "plausible_geometry_class": "one",
+     "relative_error_bucket": "le_2pct",
+     "status": "supported"
+    },
+    "overall_present": true,
+    "page_located": true,
+    "printed_member_sum_vs_overall": "le_0_5pct",
+    "signature_base": true,
+    "signature_base_survives_geometry_stable_true": false,
+    "signature_base_survives_plausible_geometry_count_eq_1": false,
+    "signature_base_survives_plausible_one_and_geometry_stable": false,
+    "signature_ends": true,
+    "signature_ends_survives_geometry_stable_true": false,
+    "signature_ends_survives_plausible_geometry_count_eq_1": false,
+    "signature_ends_survives_plausible_one_and_geometry_stable": false,
+    "verdict_class": "selection_ambiguity_not_printed_inconsistency"
+   },
+   {
+    "chain": 1,
+    "contradicted_member_count": 1,
+    "ends_geometry_each_member_vs_printed": [
+     "le_5pct",
+     "le_2pct"
+    ],
+    "ends_geometry_sum_vs_overall": "le_2pct",
+    "extents_contiguous_after_anchor": true,
+    "extents_match_overall_after_anchor": true,
+    "family": "set-b",
+    "members": [
+     {
+      "boundary_basis": "dimension_line_termination",
+      "corroboration": "contradicted",
+      "ends_extent_available": false,
+      "ends_reason": "not_two_extension_lines",
+      "frame_source": "coordinate_orientation",
+      "geometry_stable": false,
+      "plausible_geometry_class": "two_or_more",
+      "relative_error_bucket": "le_5pct",
+      "status": "ambiguous"
+     },
+     {
+      "boundary_basis": "dimension_line_termination",
+      "corroboration": "corroborated",
+      "ends_extent_available": false,
+      "ends_reason": "not_two_extension_lines",
+      "frame_source": "coordinate_orientation",
+      "geometry_stable": true,
+      "plausible_geometry_class": "one",
+      "relative_error_bucket": "le_2pct",
+      "status": "supported"
+     }
+    ],
+    "members_declared": 2,
+    "members_present": 2,
+    "overall": {
+     "boundary_basis": "dimension_line_termination",
+     "corroboration": "corroborated",
+     "ends_extent_available": false,
+     "ends_reason": "not_two_extension_lines",
+     "frame_source": "coordinate_orientation",
+     "geometry_stable": true,
+     "plausible_geometry_class": "one",
+     "relative_error_bucket": "le_2pct",
+     "status": "supported"
+    },
+    "overall_present": true,
+    "page_located": true,
+    "printed_member_sum_vs_overall": "le_0_5pct",
+    "signature_base": true,
+    "signature_base_survives_geometry_stable_true": false,
+    "signature_base_survives_plausible_geometry_count_eq_1": false,
+    "signature_base_survives_plausible_one_and_geometry_stable": false,
+    "signature_ends": true,
+    "signature_ends_survives_geometry_stable_true": false,
+    "signature_ends_survives_plausible_geometry_count_eq_1": false,
+    "signature_ends_survives_plausible_one_and_geometry_stable": false,
+    "verdict_class": "selection_ambiguity_not_printed_inconsistency"
+   }
+  ],
+  "signature_recheck": {
+   "base_survives_geometry_stable_true": 0,
+   "base_survives_plausible_geometry_count_eq_1": 0,
+   "base_survives_plausible_one_and_geometry_stable": 0,
+   "ends_survives_geometry_stable_true": 0,
+   "ends_survives_plausible_geometry_count_eq_1": 0,
+   "ends_survives_plausible_one_and_geometry_stable": 0,
+   "signature_base": 2,
+   "signature_ends": 2
+  },
+  "step": "untouched_signature_verdict",
+  "totals": {
+   "selection_ambiguity_not_printed_inconsistency": 2
+  }
+ }
+}

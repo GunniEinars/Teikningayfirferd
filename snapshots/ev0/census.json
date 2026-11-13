@@ -1,0 +1,2148 @@
+{
+  "phase": "EV-0B",
+  "census_version": "1.0.0",
+  "generated_at": "2026-11-12T20:31:07Z",
+  "note": "Counts, class names and engine reason codes only. No drawing text, drawing number, title, project/client name or file name is stored. Families with zero native pages are excluded from per-class counts and listed once as raster_only.",
+  "definitions": {
+    "censusable": "indexed families with native_pages > 0; raster-only families are excluded and not reported as zeros",
+    "single_sheet": "distinct printed identities occurring on exactly one sheet",
+    "multiple_sheets": "distinct printed identities occurring on >= 2 sheets",
+    "comparable_in_principle": "multi-sheet identity with a printed value present on >= 2 of those sheets (class-specific definition recorded per class)",
+    "compared_today": "comparable identity covered by a CURRENT comparison or finding: the latest V1 native comparison container when its persisted pass report is completed, and findings whose last_seen_detection_id is the latest detection pass",
+    "withheld_reasons": "the engine's own persisted status/reason codes; no new category is invented here"
+  },
+  "property_vocabulary": {
+    "concrete_class": "\\bC\\s?\\d{2}\\s?/\\s?\\d{2}\\b",
+    "steel_grade": "\\bS(?:235|275|355|420|460)(?:JR|J0|J2|K2)?\\b",
+    "fire_rating": "\\b(?:REI|EI)\\s?\\d{2,3}\\b",
+    "concrete_cover": "(?:steypuhul\\w*|concrete\\s+cover)\\D{0,24}?(\\d{2,3})\\s*mm",
+    "insulation_thickness": "(?:einangrun\\w*|insulation)\\D{0,24}?(\\d{2,3})\\s*mm"
+  },
+  "families": [
+    {
+      "family": "case-USK23020107",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-195932-7664652f",
+      "native_pages": 15,
+      "current_comparison_run": "7e6ac079b27f45b156103830abe3d98c18b5575c56905ae7317339f8cc8b7c45",
+      "current_comparison_records": 0,
+      "current_findings": 4,
+      "current_findings_by_rule": {
+        "R-D1": 4
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_observed": 79,
+            "annotation_status_refused": 5,
+            "supported_without_printed_mark": 28
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {},
+          "sheets_by_property": {},
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 32,
+          "distinct_identities": 9,
+          "single_sheet": 5,
+          "multiple_sheets": 4,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 1,
+          "compared_today": 0,
+          "remainder": 1,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {
+            "resolved_self": 1,
+            "resolved_unique": 9,
+            "target_absent": 34
+          },
+          "reference_types": {
+            "body_standalone": 44
+          },
+          "remainder_by_reason": {
+            "navigation_only_no_comparison_writer": 1
+          }
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": false,
+        "engineering_gap_reason": "no_comparable_subjects",
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 5,
+        "related_page_pairs_without_subject": 5,
+        "cross_view_status": "not_applicable",
+        "cross_view_reason": "no_page_with_two_identified_views",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {
+          "both_pages_without_a_qualified_subject": 5
+        },
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 39
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK23050295",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200025-4ecf82bc",
+      "native_pages": 2,
+      "current_comparison_run": "2c39d2e38d6c73e95d61bd39cd770367c4759bfb834aeccd30a708f1fdd3de0d",
+      "current_comparison_records": 0,
+      "current_findings": 0,
+      "current_findings_by_rule": {},
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 1,
+            "annotation_status_observed": 5,
+            "annotation_status_refused": 1
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {},
+          "sheets_by_property": {},
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {},
+          "reference_types": {},
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": true,
+        "engineering_gap_reason": null,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 0,
+        "related_page_pairs_without_subject": 0,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {},
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 2
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK23070155",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200029-d2b9edaf",
+      "native_pages": 40,
+      "current_comparison_run": "46e1f4ebc7964d974a4c4b7bfac750004cd3c8149fdc6322ff612c673f93c41c",
+      "current_comparison_records": 1,
+      "current_findings": 9,
+      "current_findings_by_rule": {
+        "R-E1": 8,
+        "R-J6": 1
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 36,
+            "annotation_status_observed": 1476,
+            "annotation_status_partial": 5,
+            "annotation_status_refused": 203,
+            "supported_without_printed_mark": 11
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 1,
+            "defined_marks": 11,
+            "occurrence_marks": 11,
+            "occurrences": 128,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 11,
+            "compared_today": 0,
+            "completed_checks_today": 128,
+            "refusals": {
+              "page_is_not_an_architectural_view": 2
+            },
+            "excluded_pages": 2,
+            "remainder": 11
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 26,
+          "distinct_identities": 8,
+          "single_sheet": 1,
+          "multiple_sheets": 7,
+          "multiple_sheets_value_on_two": 7,
+          "comparable_in_principle": 7,
+          "compared_today": 1,
+          "remainder": 6,
+          "completed_checks_today": 4,
+          "withheld_pages_by_reason": {
+            "ambiguous_level_set_alignment": 4,
+            "fewer_than_three_levels": 3,
+            "level_set_count_mismatch": 2
+          },
+          "remainder_by_reason": {
+            "consistent_checks_not_persisted_per_identity": 6
+          }
+        },
+        "printed_property_statement": {
+          "occurrences": 7,
+          "distinct_identities": 3,
+          "single_sheet": 1,
+          "multiple_sheets": 2,
+          "multiple_sheets_value_on_two": 2,
+          "comparable_in_principle": 2,
+          "compared_today": 0,
+          "remainder": 2,
+          "occurrences_by_property": {
+            "fire_rating": 25
+          },
+          "sheets_by_property": {
+            "fire_rating": 5
+          },
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {
+            "no_engine_comparison_path_for_property": 2
+          }
+        },
+        "drawing_reference": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {},
+          "reference_types": {
+            "title_block_identity": 30
+          },
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": false,
+        "engineering_gap_reason": "duplicate_submission_refused",
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 1,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 0,
+        "related_page_pairs_without_subject": 0,
+        "cross_view_status": "not_applicable",
+        "cross_view_reason": "no_page_with_two_identified_views",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "completed",
+        "duplicate_submission_reason": null,
+        "duplicate_submission_pairs_considered": 13,
+        "duplicate_submission_pairs_admitted": 1,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_explicit_property_evidence",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {},
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {
+          "duplicate_submission_date_not_distinct": 3,
+          "duplicate_submission_printed_identity_conflict": 2
+        },
+        "duplicate_submission_screened_counts": {
+          "duplicate_submission_structural_similarity_below_floor": 7
+        },
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 54
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK23100364",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200213-3f209b7e",
+      "native_pages": 16,
+      "current_comparison_run": "e1215b0742f928fb7d321eb69157a0aa904a7bf055dc12653f90fb7e010e10d1",
+      "current_comparison_records": 0,
+      "current_findings": 0,
+      "current_findings_by_rule": {},
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 12,
+            "annotation_status_observed": 14
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {},
+          "sheets_by_property": {},
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {},
+          "reference_types": {},
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": true,
+        "engineering_gap_reason": null,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 0,
+        "related_page_pairs_without_subject": 0,
+        "cross_view_status": "not_applicable",
+        "cross_view_reason": "no_page_with_two_identified_views",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {},
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 45
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK24020089",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200257-fa6194d9",
+      "native_pages": 19,
+      "current_comparison_run": "665530738e43928b3ec22592b840000c164384172cfd8960bef2b972010180fc",
+      "current_comparison_records": 0,
+      "current_findings": 0,
+      "current_findings_by_rule": {},
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 126,
+            "annotation_status_observed": 35
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 1,
+          "distinct_identities": 1,
+          "single_sheet": 1,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {
+            "insulation_thickness": 1
+          },
+          "sheets_by_property": {
+            "insulation_thickness": 1
+          },
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {},
+          "reference_types": {},
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": true,
+        "engineering_gap_reason": null,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 0,
+        "related_page_pairs_without_subject": 0,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {},
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 31
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK24030047",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200327-9267596a",
+      "native_pages": 10,
+      "current_comparison_run": "692a1314a776678fb66ae546b519db2bf128353682478d73126bc82f00e45c0f",
+      "current_comparison_records": 0,
+      "current_findings": 1,
+      "current_findings_by_rule": {
+        "R-D1": 1
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 1,
+          "distinct_identities": 1,
+          "single_sheet": 1,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 186,
+            "annotation_status_observed": 21,
+            "annotation_status_refused": 2,
+            "leader_component_refusal_ambiguous": 2,
+            "supported_without_printed_mark": 39
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 2,
+          "distinct_identities": 2,
+          "single_sheet": 2,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {
+            "steel_grade": 2
+          },
+          "sheets_by_property": {
+            "steel_grade": 2
+          },
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 12,
+          "distinct_identities": 12,
+          "single_sheet": 12,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {
+            "resolved_self": 5,
+            "resolved_unique": 8,
+            "target_absent": 2
+          },
+          "reference_types": {
+            "body_standalone": 10,
+            "callout_target": 5
+          },
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": false,
+        "engineering_gap_reason": "no_comparable_subjects",
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 5,
+        "related_page_pairs_without_subject": 5,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {
+          "both_pages_without_a_qualified_subject": 5
+        },
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 20
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "case-USK24100226",
+      "kind": "corpus_development_partition",
+      "run_id": "run-20261112-200345-14366975",
+      "native_pages": 25,
+      "current_comparison_run": "c7df721b3adb9d0a17954694e6cdc60d71bb30ed814519731c4151348000fc69",
+      "current_comparison_records": 0,
+      "current_findings": 0,
+      "current_findings_by_rule": {},
+      "classes": {
+        "element_mark": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 2
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {},
+          "sheets_by_property": {},
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {},
+          "reference_types": {},
+          "remainder_by_reason": {}
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": true,
+        "engineering_gap_reason": null,
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 0,
+        "related_page_pairs_without_subject": 0,
+        "cross_view_status": "not_applicable",
+        "cross_view_reason": "no_page_with_two_identified_views",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {},
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 76
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "set-a",
+      "kind": "real_set",
+      "run_id": "run-20261112-200518-0b4b5e4e",
+      "native_pages": 116,
+      "current_comparison_run": "b40c08b5b2f041ddb2d2c7cf166b95493cd288100ab79a7f636f08df4e2d8e2c",
+      "current_comparison_records": 24,
+      "current_findings": 18,
+      "current_findings_by_rule": {
+        "R-D1": 18
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 6,
+          "distinct_identities": 4,
+          "single_sheet": 3,
+          "multiple_sheets": 1,
+          "multiple_sheets_value_on_two": 1,
+          "comparable_in_principle": 1,
+          "compared_today": 0,
+          "remainder": 1,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 265,
+            "annotation_status_observed": 279,
+            "annotation_status_partial": 3,
+            "annotation_status_refused": 181,
+            "mark_association_ambiguous": 4,
+            "supported_without_printed_mark": 2543
+          },
+          "remainder_by_reason": {
+            "highest_evidence_stage_no_persisted_geometric_subject": 1
+          }
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 6,
+            "occurrences": 34,
+            "occurrence_marks": 5,
+            "comparable_in_principle": 2,
+            "compared_today": 0,
+            "completed_checks_today": 34,
+            "refusals": {
+              "mark_inside_footprint": 1,
+              "no_unique_pad_footprint": 2,
+              "type_footprint_not_pad_shaped": 4
+            },
+            "remainder": 2
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 206,
+          "distinct_identities": 8,
+          "single_sheet": 3,
+          "multiple_sheets": 5,
+          "multiple_sheets_value_on_two": 5,
+          "comparable_in_principle": 5,
+          "compared_today": 0,
+          "remainder": 5,
+          "occurrences_by_property": {
+            "concrete_class": 282,
+            "concrete_cover": 1,
+            "steel_grade": 15
+          },
+          "sheets_by_property": {
+            "concrete_class": 83,
+            "concrete_cover": 1,
+            "steel_grade": 14
+          },
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {
+            "no_engine_comparison_path_for_property": 5
+          }
+        },
+        "drawing_reference": {
+          "occurrences": 500,
+          "distinct_identities": 108,
+          "single_sheet": 36,
+          "multiple_sheets": 72,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 51,
+          "compared_today": 0,
+          "remainder": 51,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {
+            "ambiguous": 12,
+            "resolved_self": 41,
+            "resolved_unique": 732,
+            "target_absent": 519
+          },
+          "reference_types": {
+            "body_standalone": 38,
+            "callout_target": 608,
+            "note_reference": 658,
+            "title_block_identity": 116
+          },
+          "remainder_by_reason": {
+            "navigation_only_no_comparison_writer": 51
+          }
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 1,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": true,
+        "engineering_gap_reason": null,
+        "pairs_considered": 6,
+        "pairs_admitted": 4,
+        "pairs_refused": 0,
+        "equal_comparisons": 4,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 24,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 304,
+        "related_page_pairs_without_subject": 301,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": null,
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 20,
+        "project_property_pairs_admitted": 20,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {
+          "both_pages_without_a_qualified_subject": 284,
+          "one_page_without_a_qualified_subject": 17
+        },
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {},
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "set-b",
+      "kind": "real_set",
+      "run_id": "run-20261112-200711-c0051f64",
+      "native_pages": 44,
+      "current_comparison_run": "f6d898dba64c5ed5a2e2034a4fb51e5187ab259569a69d0c5aa7da9cfdb5faae",
+      "current_comparison_records": 18,
+      "current_findings": 3,
+      "current_findings_by_rule": {
+        "R-D1": 1,
+        "R-H1": 1,
+        "R-I1": 1
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 15,
+          "distinct_identities": 8,
+          "single_sheet": 5,
+          "multiple_sheets": 3,
+          "multiple_sheets_value_on_two": 3,
+          "comparable_in_principle": 3,
+          "compared_today": 3,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 1153,
+            "annotation_status_observed": 274,
+            "annotation_status_partial": 4,
+            "annotation_status_refused": 159,
+            "leader_component_refusal_ambiguous": 1,
+            "mark_association_ambiguous": 5,
+            "mark_association_not_overall": 1,
+            "supported_without_printed_mark": 1376
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 101,
+          "distinct_identities": 7,
+          "single_sheet": 2,
+          "multiple_sheets": 5,
+          "multiple_sheets_value_on_two": 5,
+          "comparable_in_principle": 5,
+          "compared_today": 0,
+          "remainder": 5,
+          "occurrences_by_property": {
+            "concrete_class": 65,
+            "concrete_cover": 20,
+            "steel_grade": 36
+          },
+          "sheets_by_property": {
+            "concrete_class": 28,
+            "concrete_cover": 20,
+            "steel_grade": 14
+          },
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {
+            "comparable_property_not_matched_to_current_comparison": 1,
+            "no_engine_comparison_path_for_property": 4
+          }
+        },
+        "drawing_reference": {
+          "occurrences": 203,
+          "distinct_identities": 36,
+          "single_sheet": 5,
+          "multiple_sheets": 31,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 30,
+          "compared_today": 0,
+          "remainder": 30,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {
+            "resolved_self": 121,
+            "resolved_unique": 617,
+            "target_absent": 50
+          },
+          "reference_types": {
+            "body_standalone": 241,
+            "callout_target": 494,
+            "note_reference": 53,
+            "title_block_identity": 44
+          },
+          "remainder_by_reason": {
+            "navigation_only_no_comparison_writer": 30
+          }
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 70,
+          "distinct_identities": 10,
+          "single_sheet": 0,
+          "multiple_sheets": 10,
+          "multiple_sheets_value_on_two": 10,
+          "comparable_in_principle": 10,
+          "compared_today": 5,
+          "remainder": 5,
+          "remainder_by_reason": {
+            "admitted_grid_axis_span_without_current_comparison": 5
+          }
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": false,
+        "engineering_gap_reason": "project_property_engineering_gap",
+        "pairs_considered": 25,
+        "pairs_admitted": 13,
+        "pairs_refused": 0,
+        "equal_comparisons": 13,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 18,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 131,
+        "related_page_pairs_without_subject": 131,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "completed",
+        "grid_correspondence_reason": null,
+        "grid_correspondence_pairs_considered": 5,
+        "grid_correspondence_pairs_admitted": 5,
+        "project_property_status": "completed",
+        "project_property_reason": null,
+        "project_property_engineering_gap": "project_property_identity_conflict",
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {
+          "both_pages_without_a_qualified_subject": 99,
+          "one_page_without_a_qualified_subject": 32
+        },
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_conflict": 4
+        },
+        "view_reference_refusal_counts": {}
+      }
+    },
+    {
+      "family": "bench-wcu",
+      "kind": "benchmark_real_set",
+      "run_id": "run-20261112-200758-d1751096",
+      "native_pages": 49,
+      "current_comparison_run": "08c3d6da8e713482079c9417f33dce53f6f703e929d26bf08c68ab7a8fd15a3b",
+      "current_comparison_records": 0,
+      "current_findings": 3,
+      "current_findings_by_rule": {
+        "R-D1": 1,
+        "R-E1": 1,
+        "R-E2": 1
+      },
+      "classes": {
+        "element_mark": {
+          "occurrences": 1,
+          "distinct_identities": 1,
+          "single_sheet": 1,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "withheld_observations_by_reason": {
+            "annotation_status_ambiguous": 331,
+            "annotation_status_observed": 346,
+            "annotation_status_partial": 1,
+            "annotation_status_refused": 151,
+            "supported_without_printed_mark": 243
+          },
+          "remainder_by_reason": {}
+        },
+        "schedule_table_mark": {
+          "opening_schedule": {
+            "schedule_pages": 0,
+            "defined_marks": 0,
+            "occurrence_marks": 0,
+            "occurrences": 0,
+            "undefined_occurrences": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "excluded_pages": 0,
+            "remainder": 0
+          },
+          "foundation_pads": {
+            "type_definitions": 0,
+            "occurrences": 0,
+            "occurrence_marks": 0,
+            "comparable_in_principle": 0,
+            "compared_today": 0,
+            "completed_checks_today": 0,
+            "refusals": {},
+            "remainder": 0
+          }
+        },
+        "named_level": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "completed_checks_today": 0,
+          "withheld_pages_by_reason": {},
+          "remainder_by_reason": {}
+        },
+        "printed_property_statement": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "occurrences_by_property": {},
+          "sheets_by_property": {},
+          "vocabulary": [
+            "concrete_class",
+            "concrete_cover",
+            "fire_rating",
+            "insulation_thickness",
+            "steel_grade"
+          ],
+          "remainder_by_reason": {}
+        },
+        "drawing_reference": {
+          "occurrences": 16,
+          "distinct_identities": 11,
+          "single_sheet": 7,
+          "multiple_sheets": 4,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 3,
+          "compared_today": 0,
+          "remainder": 3,
+          "completed_checks_today": 0,
+          "withheld_observations_by_reason": {
+            "ambiguous": 1,
+            "resolved_self": 2,
+            "resolved_unique": 10,
+            "target_absent": 7
+          },
+          "reference_types": {
+            "body_standalone": 17,
+            "callout_target": 1,
+            "note_reference": 2,
+            "title_block_identity": 120
+          },
+          "remainder_by_reason": {
+            "navigation_only_no_comparison_writer": 3
+          }
+        },
+        "grid_axis_span_subject": {
+          "occurrences": 0,
+          "distinct_identities": 0,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "multiple_sheets_value_on_two": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0,
+          "remainder_by_reason": {}
+        },
+        "register_entry": {
+          "status": "none_found",
+          "register_like_pages": 0,
+          "table_like_candidate_pages": 1,
+          "single_sheet": 0,
+          "multiple_sheets": 0,
+          "comparable_in_principle": 0,
+          "compared_today": 0,
+          "remainder": 0
+        }
+      },
+      "comparison_reasons": {
+        "status": "completed",
+        "engineering_complete": false,
+        "engineering_gap_reason": "no_comparable_subjects",
+        "pairs_considered": 0,
+        "pairs_admitted": 0,
+        "pairs_refused": 0,
+        "equal_comparisons": 0,
+        "different_comparisons": 0,
+        "incompatible_comparisons": 0,
+        "comparisons_inserted": 0,
+        "comparisons_deduplicated": 0,
+        "related_page_pairs": 8,
+        "related_page_pairs_without_subject": 8,
+        "cross_view_status": "completed",
+        "cross_view_reason": "no_admitted_same_sheet_view_pairs",
+        "cross_view_pairs_considered": 0,
+        "cross_view_pairs_admitted": 0,
+        "cross_revision_status": "not_applicable",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 0,
+        "cross_revision_pairs_admitted": 0,
+        "duplicate_submission_status": "not_applicable",
+        "duplicate_submission_reason": "no_shared_native_project_title_scale_group",
+        "duplicate_submission_pairs_considered": 0,
+        "duplicate_submission_pairs_admitted": 0,
+        "grid_correspondence_status": "not_applicable",
+        "grid_correspondence_reason": "no_admitted_grid_axis_span_subjects",
+        "grid_correspondence_pairs_considered": 0,
+        "grid_correspondence_pairs_admitted": 0,
+        "project_property_status": "completed",
+        "project_property_reason": "no_resolved_project_scope",
+        "project_property_engineering_gap": null,
+        "project_property_pairs_considered": 0,
+        "project_property_pairs_admitted": 0,
+        "view_reference_status": "not_applicable",
+        "view_reference_reason": "no_cross_drawing_subject_pair",
+        "view_reference_subject_pairs_considered": 0,
+        "view_reference_subject_pairs_admitted": 0,
+        "refusal_counts": {},
+        "related_page_pairs_without_subject_by_reason": {
+          "both_pages_without_a_qualified_subject": 8
+        },
+        "cross_view_refusal_counts": {},
+        "cross_revision_refusal_counts": {},
+        "duplicate_submission_refusal_counts": {},
+        "duplicate_submission_screened_counts": {},
+        "grid_correspondence_refusal_counts": {},
+        "project_property_refusal_counts": {
+          "project_identity_unresolved": 49
+        },
+        "view_reference_refusal_counts": {}
+      }
+    }
+  ],
+  "raster_only_families": [
+    {
+      "family": "case-0-51",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-123-64",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-157-85",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-205-65",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-279-62",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-332-67",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-440-83",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-613-94",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-732-91",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-747-95",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    },
+    {
+      "family": "case-89-87",
+      "native_pages": 0,
+      "status": "raster_only: not censusable natively"
+    }
+  ],
+  "skipped_families": [
+    {
+      "family": "bench-habs-farnsworth-scans",
+      "reason": "no_pdf_only_tiff_scans",
+      "native_pages": 0
+    },
+    {
+      "family": "bench-clinic-ifc-models",
+      "reason": "ifc_models_not_pdf_drawings",
+      "native_pages": 0
+    },
+    {
+      "family": "bench-gni-ifc-models",
+      "reason": "ifc_models_not_pdf_drawings",
+      "native_pages": 0
+    },
+    {
+      "family": "bench-corpus-originals",
+      "reason": "benchmark_working_copy_not_counted_as_distinct_family",
+      "native_pages": 74
+    },
+    {
+      "family": "bench-cr24-clinic-derivatives",
+      "reason": "controlled_derived_fixtures_not_real_sets",
+      "native_pages": 35
+    },
+    {
+      "family": "bench-cr25-subject-local-derivatives",
+      "reason": "controlled_derived_fixtures_not_real_sets",
+      "native_pages": 14
+    },
+    {
+      "family": "bench-cr26-habs-derivatives",
+      "reason": "controlled_derived_fixtures_not_real_sets",
+      "native_pages": 0
+    },
+    {
+      "family": "bench-cr26-native-raster-derivative",
+      "reason": "controlled_derived_fixtures_not_real_sets",
+      "native_pages": 0
+    }
+  ],
+  "totals": {
+    "drawing_reference": {
+      "occurrences": 763,
+      "distinct_identities": 176,
+      "single_sheet": 65,
+      "multiple_sheets": 111,
+      "multiple_sheets_value_on_two": 0,
+      "comparable_in_principle": 85,
+      "compared_today": 0,
+      "remainder": 85,
+      "completed_checks_today": 0,
+      "withheld_observations_by_reason": {
+        "resolved_self": 170,
+        "resolved_unique": 1376,
+        "target_absent": 612,
+        "ambiguous": 13
+      },
+      "reference_types": {
+        "body_standalone": 350,
+        "title_block_identity": 310,
+        "callout_target": 1108,
+        "note_reference": 713
+      },
+      "remainder_by_reason": {
+        "navigation_only_no_comparison_writer": 85
+      }
+    },
+    "element_mark": {
+      "occurrences": 23,
+      "distinct_identities": 14,
+      "single_sheet": 10,
+      "multiple_sheets": 4,
+      "multiple_sheets_value_on_two": 4,
+      "comparable_in_principle": 4,
+      "compared_today": 3,
+      "remainder": 1,
+      "withheld_observations_by_reason": {
+        "annotation_status_observed": 2529,
+        "annotation_status_refused": 702,
+        "supported_without_printed_mark": 4240,
+        "annotation_status_ambiguous": 2112,
+        "annotation_status_partial": 13,
+        "leader_component_refusal_ambiguous": 3,
+        "mark_association_ambiguous": 9,
+        "mark_association_not_overall": 1
+      },
+      "remainder_by_reason": {
+        "highest_evidence_stage_no_persisted_geometric_subject": 1
+      }
+    },
+    "grid_axis_span_subject": {
+      "occurrences": 70,
+      "distinct_identities": 10,
+      "single_sheet": 0,
+      "multiple_sheets": 10,
+      "multiple_sheets_value_on_two": 10,
+      "comparable_in_principle": 10,
+      "compared_today": 5,
+      "remainder": 5,
+      "remainder_by_reason": {
+        "admitted_grid_axis_span_without_current_comparison": 5
+      }
+    },
+    "named_level": {
+      "occurrences": 26,
+      "distinct_identities": 8,
+      "single_sheet": 1,
+      "multiple_sheets": 7,
+      "multiple_sheets_value_on_two": 7,
+      "comparable_in_principle": 7,
+      "compared_today": 1,
+      "remainder": 6,
+      "completed_checks_today": 4,
+      "withheld_pages_by_reason": {
+        "ambiguous_level_set_alignment": 4,
+        "fewer_than_three_levels": 3,
+        "level_set_count_mismatch": 2
+      },
+      "remainder_by_reason": {
+        "consistent_checks_not_persisted_per_identity": 6
+      }
+    },
+    "printed_property_statement": {
+      "occurrences": 317,
+      "distinct_identities": 21,
+      "single_sheet": 9,
+      "multiple_sheets": 12,
+      "multiple_sheets_value_on_two": 12,
+      "comparable_in_principle": 12,
+      "compared_today": 0,
+      "remainder": 12,
+      "occurrences_by_property": {
+        "fire_rating": 25,
+        "insulation_thickness": 1,
+        "steel_grade": 53,
+        "concrete_class": 347,
+        "concrete_cover": 21
+      },
+      "sheets_by_property": {
+        "fire_rating": 5,
+        "insulation_thickness": 1,
+        "steel_grade": 30,
+        "concrete_class": 111,
+        "concrete_cover": 21
+      },
+      "vocabulary": [
+        "concrete_class",
+        "concrete_cover",
+        "fire_rating",
+        "insulation_thickness",
+        "steel_grade"
+      ],
+      "remainder_by_reason": {
+        "no_engine_comparison_path_for_property": 11,
+        "comparable_property_not_matched_to_current_comparison": 1
+      }
+    },
+    "register_entry": {
+      "status": "none_found",
+      "register_like_pages": 0,
+      "table_like_candidate_pages": 2,
+      "single_sheet": 0,
+      "multiple_sheets": 0,
+      "comparable_in_principle": 0,
+      "compared_today": 0,
+      "remainder": 0
+    },
+    "schedule_table_mark": {
+      "opening_schedule": {
+        "schedule_pages": 1,
+        "defined_marks": 11,
+        "occurrence_marks": 11,
+        "occurrences": 128,
+        "undefined_occurrences": 0,
+        "comparable_in_principle": 11,
+        "compared_today": 0,
+        "completed_checks_today": 128,
+        "refusals": {
+          "page_is_not_an_architectural_view": 2
+        },
+        "excluded_pages": 2,
+        "remainder": 11
+      },
+      "foundation_pads": {
+        "type_definitions": 6,
+        "occurrences": 34,
+        "occurrence_marks": 5,
+        "comparable_in_principle": 2,
+        "compared_today": 0,
+        "completed_checks_today": 34,
+        "refusals": {
+          "mark_inside_footprint": 1,
+          "no_unique_pad_footprint": 2,
+          "type_footprint_not_pad_shaped": 4
+        },
+        "remainder": 2
+      }
+    },
+    "current_comparison_records": 43,
+    "current_findings": 38
+  }
+}

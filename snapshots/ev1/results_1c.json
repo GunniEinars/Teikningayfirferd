@@ -1,0 +1,506 @@
+{
+ "correction": "EV-1C-F (R-J1 realised-delta fix, window-derived magnitudes, strict R-J6)",
+ "generated_at": "2026-11-13T01:58:29Z",
+ "method": {
+  "diagnosis": "the mutated run's own persisted annotation/level/chain fields, reduced to bounded categories",
+  "engine_confirmed": "persisted comparison / R-J6 level check / R-J1 chain / R-I1 duplicate extent on the unmutated EV-0A run",
+  "new_classes": "EV-1B pipeline unchanged (identity control, EV-1A edit, pixel-clean stratum); R-J1 magnitudes are measured against the SEGMENT and derived from the engine's rounding allowance and admission tolerance (within allowance / admissible window / above admission)",
+  "realised_delta_guard": "a plan is planted only when |new/old - 1| equals its declared relative delta within half a printed step (levels: the mm delta)",
+  "rj6_attribution": "strict = finding marker bbox within 30 pt; rank fallback = same page pair and rank, reported separately",
+  "shadow_signature": "ambiguous/observed + unique stable line + two terminations + one explicit scale + mm + value contradicts span x scale (persisted measurement_corroboration.status=contradicted)",
+  "strict_detectable": "EV-1B phase-strict label: a value-blind counterpart on ANOTHER sheet"
+ },
+ "not_established": [
+  "sample size is small and the sets are known (non-blind)",
+  "no human adjudication of any miss or mutation",
+  "the planted population is not a statistical sample of real drafting errors",
+  "R-J1 fires only inside the (rounding allowance, admission tolerance] window; a larger change is refused at admission by design and is not a recall miss",
+  "the persisted R-J6 finding payload carries no marker bbox, so strict marker attribution cannot be earned from it",
+  "the contradiction signature is a single-run state, not a proof that the value is wrong"
+ ],
+ "note": "Counts only. No drawing text, title, identifier, file name or page content.",
+ "phase": "EV-1C",
+ "privacy": {
+  "string_values": 49,
+  "suspicious": 0
+ },
+ "step1_engine_confirmed": {
+  "by_class": {
+   "chain_member": {
+    "census_detectable": 4,
+    "engine_confirmed_any": 4,
+    "engine_confirmed_detectable": 4,
+    "planned": 4
+   },
+   "element_mark_dimension": {
+    "census_detectable": 2,
+    "engine_confirmed_any": 6,
+    "engine_confirmed_detectable": 2,
+    "planned": 12
+   },
+   "named_level": {
+    "census_detectable": 2,
+    "engine_confirmed_any": 2,
+    "engine_confirmed_detectable": 2,
+    "planned": 4
+   },
+   "property_statement_value": {
+    "census_detectable": 3,
+    "census_only": 3,
+    "planned": 8
+   },
+   "schedule_table_value": {
+    "planned": 2
+   },
+   "unlabelled_dimension": {
+    "engine_confirmed_any": 4,
+    "planned": 20
+   }
+  },
+  "census_detectable": 11,
+  "census_only": 3,
+  "note": "Counts only.",
+  "recall_denominator": 8,
+  "step": "1_engine_confirmed_labels",
+  "strict_rule": "detectability_reason names a counterpart on another sheet",
+  "totals": {
+   "census_detectable": 11,
+   "census_only": 3,
+   "engine_confirmed_any": 16,
+   "engine_confirmed_detectable": 8,
+   "planned": 50
+  }
+ },
+ "step2_miss_diagnosis": {
+  "chain": {
+   "rj1_chain_member": 0,
+   "rj1_outcomes": {},
+   "rows": 4,
+   "tagged_chain_rows_with_new_value": 0,
+   "tagged_chain_statuses": {
+    "validated": 4
+   }
+  },
+  "class_path_absent": 3,
+  "fallback_replaced_by_persisted_reason": 22,
+  "level": {
+   "new_finding_at_mutated_marker": 0,
+   "new_r_j6_findings": 0,
+   "outcomes": {
+    "rank_order_changed": 3
+   },
+   "page_set_formed": 3,
+   "project_authority": {
+    "single_native_project_in_run": 3
+   },
+   "rank_covered_by_check": 0,
+   "rank_order_changed": 3,
+   "refusals": {
+    "ambiguous_level_set_alignment": 3,
+    "level_set_count_mismatch": 3
+   },
+   "rows": 3
+  },
+  "note": "Counts only; bounded engine categories, never engine reason text.",
+  "outside_tolerance": {
+   "by_class": {
+    "chain_member": {
+     "ambiguous_competing_or_unstable_geometry": 2
+    },
+    "element_mark_dimension": {
+     "ambiguous_competing_or_unstable_geometry": 1,
+     "ambiguous_value_contradicts_span_scale": 3
+    },
+    "named_level": {
+     "rank_order_changed": 2
+    },
+    "property_statement_value": {
+     "printed_value_is_not_a_dimension_annotation": 1
+    },
+    "schedule_table_value": {
+     "observed_no_plausible_dimension_line": 1
+    },
+    "unlabelled_dimension": {
+     "ambiguous_scale_or_view_unresolved": 2,
+     "ambiguous_value_contradicts_span_scale": 2,
+     "observed_no_plausible_dimension_line": 4
+    }
+   },
+   "plans": 18,
+   "reason_histogram": {
+    "ambiguous_competing_or_unstable_geometry": 3,
+    "ambiguous_scale_or_view_unresolved": 2,
+    "ambiguous_value_contradicts_span_scale": 5,
+    "observed_no_plausible_dimension_line": 5,
+    "printed_value_is_not_a_dimension_annotation": 1,
+    "rank_order_changed": 2
+   }
+  },
+  "step": "2_miss_diagnosis",
+  "strict": {
+   "by_class": {
+    "chain_member": {
+     "ambiguous_competing_or_unstable_geometry": 2,
+     "supported_but_no_comparison_emitted": 2
+    },
+    "element_mark_dimension": {
+     "ambiguous_value_contradicts_span_scale": 1,
+     "supported_subject_not_admitted:refused": 1
+    },
+    "named_level": {
+     "rank_order_changed": 2
+    },
+    "property_statement_value": {
+     "observed_no_plausible_dimension_line": 1,
+     "printed_value_is_not_a_dimension_annotation": 2
+    }
+   },
+   "plans": 11,
+   "reason_histogram": {
+    "ambiguous_competing_or_unstable_geometry": 2,
+    "ambiguous_value_contradicts_span_scale": 1,
+    "observed_no_plausible_dimension_line": 1,
+    "printed_value_is_not_a_dimension_annotation": 2,
+    "rank_order_changed": 2,
+    "supported_but_no_comparison_emitted": 2,
+    "supported_subject_not_admitted:refused": 1
+   }
+  },
+  "unexplained_fallback": 0,
+  "value_linkage": {
+   "by_class": {
+    "chain_member": {
+     "excluded_by_admission": 2,
+     "tagged_chain_kept_old_value": 2
+    },
+    "element_mark_dimension": {
+     "excluded_by_admission": 4,
+     "value_not_in_check_input": 1
+    },
+    "named_level": {
+     "rank_order_changed": 3
+    },
+    "property_statement_value": {
+     "value_not_in_check_input": 4
+    },
+    "schedule_table_value": {
+     "value_not_in_check_input": 1
+    },
+    "unlabelled_dimension": {
+     "excluded_by_admission": 4,
+     "value_not_in_check_input": 4
+    }
+   },
+   "note": "Stricter than step 1: did the mutated value itself reach a completed-check input?",
+   "strict_plans": 11,
+   "strict_reasons": {
+    "excluded_by_admission": 3,
+    "rank_order_changed": 2,
+    "tagged_chain_kept_old_value": 2,
+    "value_not_in_check_input": 4
+   },
+   "strict_value_reached": 0
+  }
+ },
+ "step3_new_mutation_classes": {
+  "batch_errors": 0,
+  "batches": 5,
+  "by_magnitude": {
+   "R-J1": {
+    "above_admission:MISSED": 4,
+    "admissible_window:CAUGHT": 4,
+    "within_allowance:MISSED": 4
+   },
+   "R-J6": {
+    "inside:CAUGHT": 1,
+    "inside:MISSED": 1,
+    "outside:CAUGHT": 1,
+    "outside:MISSED": 1
+   }
+  },
+  "by_rule": {
+   "R-J1": {
+    "caught": 4,
+    "classifier_caught": 4,
+    "classifier_missed": 8,
+    "clean": 12,
+    "missed": 8,
+    "planted": 12
+   },
+   "R-J6": {
+    "caught": 2,
+    "classifier_missed": 4,
+    "clean": 4,
+    "engine_attribution_rescued": 2,
+    "missed": 2,
+    "planted": 4,
+    "rank_fallback_only_caught": 2
+   }
+  },
+  "engine_reasons": {
+   "R-J1:ambiguous_scale_or_view_unresolved": 1,
+   "R-J1:ambiguous_value_contradicts_span_scale": 3,
+   "R-J1:supported_but_no_comparison_emitted": 8,
+   "R-J6:completed_check_covers_rank_without_a_new_finding": 3,
+   "R-J6:rank_order_changed": 1
+  },
+  "identity_delta": {
+   "comparisons": 0,
+   "findings": 0
+  },
+  "note": "Counts only; derived ledger and mutated roots are under %TEMP%.",
+  "plan_rejected_by_rule": {
+   "R-J1": 0,
+   "R-J6": 0
+  },
+  "plan_rejected_realised_delta": 0,
+  "plan_rejected_realised_delta_ids": [],
+  "plans_built": {
+   "R-J1": 12,
+   "R-J6": 4
+  },
+  "planted": 16,
+  "rank": {
+   "plans": 4,
+   "rank_actually_changed": 1,
+   "rank_expected_to_change": 1
+  },
+  "step": "3_new_mutation_classes",
+  "strict_by_magnitude": {
+   "R-J6": {
+    "inside:rank_fallback_only": 1,
+    "inside:strict_no_finding": 1,
+    "outside:rank_fallback_only": 1,
+    "outside:strict_no_finding": 1
+   }
+  },
+  "windows": {
+   "admission_tolerance_relative": 0.02,
+   "families": [
+    {
+     "chains": 8,
+     "empty": 0,
+     "family": "bench-wcu",
+     "non_empty": 8
+    },
+    {
+     "chains": 2,
+     "empty": 2,
+     "family": "case-USK24030047",
+     "non_empty": 0
+    },
+    {
+     "chains": 108,
+     "empty": 18,
+     "family": "set-a",
+     "non_empty": 90
+    },
+    {
+     "chains": 20,
+     "empty": 4,
+     "family": "set-b",
+     "non_empty": 16
+    }
+   ],
+   "method": "persisted R-J1 chains on the unmutated disposable runs; window = (rounding allowance, admission tolerance x segment]; production precision/allowance/tolerance imported read-only",
+   "totals": {
+    "chains": 138,
+    "empty": 24,
+    "families": 4,
+    "non_empty": 114,
+    "segments": 387,
+    "segments_non_empty": 242
+   }
+  }
+ },
+ "step4_contradiction_shadow": {
+  "definition": {
+   "geometry": "one plausible, stable dimension line with two real terminations",
+   "scale": "exactly one explicit declared scale",
+   "source": "persisted dimension_annotations fields only; no re-derivation",
+   "status": "ambiguous or observed",
+   "unit": "millimetres",
+   "value": "measurement_corroboration.status = contradicted (relative error > 0.02)"
+  },
+  "mutated": {
+   "applicable_outside_tolerance_misses": 18,
+   "by_class": {
+    "chain_member": {
+     "no_signature": 2
+    },
+    "element_mark_dimension": {
+     "no_signature": 1,
+     "signature": 3
+    },
+    "named_level": {
+     "no_dimension_annotation": 2
+    },
+    "property_statement_value": {
+     "no_dimension_annotation": 1
+    },
+    "schedule_table_value": {
+     "no_signature": 1
+    },
+    "unlabelled_dimension": {
+     "no_signature": 6,
+     "signature": 2
+    }
+   },
+   "mutated_annotation_measurement_status": {
+    "absent": 5,
+    "contradicted": 5,
+    "no_declared_scale": 2,
+    "not_independently_established": 3
+   },
+   "mutated_annotation_status": {
+    "ambiguous": 10,
+    "observed": 5
+   },
+   "mutated_annotations_examined": 15,
+   "no_signature": 10,
+   "noise_in_mutated_runs": {
+    "pages": 926,
+    "signature": 1034,
+    "signature_per_100_sheets": 111.663
+   },
+   "not_applicable_no_dimension_annotation": 3,
+   "signature": 5,
+   "signature_recall": 0.278
+  },
+  "note": "Counts only.",
+  "privacy": {
+   "string_values": 19,
+   "suspicious": 0
+  },
+  "separability_basis": {
+   "mutated_run_noise_per_100_sheets": 111.663,
+   "rule": "separable only if the signature never occurs on unmutated sheets",
+   "unmutated_pages": 497,
+   "unmutated_signature": 481,
+   "unmutated_signature_per_100_sheets": 96.781
+  },
+  "separable_from_natural_ambiguity": false,
+  "step": "4_contradiction_shadow",
+  "unmutated": {
+   "families": [
+    {
+     "ambiguous": 331,
+     "annotations": 1073,
+     "family": "bench-wcu",
+     "observed": 346,
+     "pages": 49,
+     "refused_contradicted_not_in_signature": 63,
+     "signature": 43,
+     "signature_per_100_sheets": 87.755
+    },
+    {
+     "ambiguous": 0,
+     "annotations": 112,
+     "family": "case-USK23020107",
+     "observed": 79,
+     "pages": 39,
+     "refused_contradicted_not_in_signature": 5,
+     "signature": 0,
+     "signature_per_100_sheets": 0.0
+    },
+    {
+     "ambiguous": 1,
+     "annotations": 7,
+     "family": "case-USK23050295",
+     "observed": 5,
+     "pages": 2,
+     "refused_contradicted_not_in_signature": 1,
+     "signature": 0,
+     "signature_per_100_sheets": 0.0
+    },
+    {
+     "ambiguous": 36,
+     "annotations": 1731,
+     "family": "case-USK23070155",
+     "observed": 1476,
+     "pages": 75,
+     "refused_contradicted_not_in_signature": 200,
+     "signature": 19,
+     "signature_per_100_sheets": 25.333
+    },
+    {
+     "ambiguous": 12,
+     "annotations": 26,
+     "family": "case-USK23100364",
+     "observed": 14,
+     "pages": 45,
+     "refused_contradicted_not_in_signature": 0,
+     "signature": 0,
+     "signature_per_100_sheets": 0.0
+    },
+    {
+     "ambiguous": 126,
+     "annotations": 161,
+     "family": "case-USK24020089",
+     "observed": 35,
+     "pages": 31,
+     "refused_contradicted_not_in_signature": 0,
+     "signature": 8,
+     "signature_per_100_sheets": 25.806
+    },
+    {
+     "ambiguous": 186,
+     "annotations": 252,
+     "family": "case-USK24030047",
+     "observed": 21,
+     "pages": 20,
+     "refused_contradicted_not_in_signature": 0,
+     "signature": 1,
+     "signature_per_100_sheets": 5.0
+    },
+    {
+     "ambiguous": 2,
+     "annotations": 2,
+     "family": "case-USK24100226",
+     "observed": 0,
+     "pages": 76,
+     "refused_contradicted_not_in_signature": 0,
+     "signature": 0,
+     "signature_per_100_sheets": 0.0
+    },
+    {
+     "ambiguous": 265,
+     "annotations": 3279,
+     "family": "set-a",
+     "observed": 279,
+     "pages": 116,
+     "refused_contradicted_not_in_signature": 141,
+     "signature": 80,
+     "signature_per_100_sheets": 68.966
+    },
+    {
+     "ambiguous": 1153,
+     "annotations": 3040,
+     "family": "set-b",
+     "observed": 274,
+     "pages": 44,
+     "refused_contradicted_not_in_signature": 23,
+     "signature": 330,
+     "signature_per_100_sheets": 750.0
+    }
+   ],
+   "totals": {
+    "ambiguous": 2112,
+    "annotations": 9683,
+    "by_status": {
+     "ambiguous": 2112,
+     "observed": 2529,
+     "partial": 13,
+     "refused": 702,
+     "supported": 4327
+    },
+    "families": 10,
+    "observed": 2529,
+    "pages": 497,
+    "refused_contradicted_not_in_signature": 433,
+    "signature": 481,
+    "signature_per_100_sheets": 96.781
+   }
+  }
+ }
+}

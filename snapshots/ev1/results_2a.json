@@ -1,0 +1,404 @@
+{
+ "generated_at": "2026-11-13T02:30:38Z",
+ "method": {
+  "geometry": "persisted dimension_line/boundary0/boundary1/span_pt/declared_scale_denominator only; never re-derived from a PDF",
+  "grouping": "production dimension_chain tolerances and rules applied read-only over every persisted status, not only status='supported' (production R-J1 cannot form a chain through a contradicted member)",
+  "planting": "EV-1B pipeline unchanged: identity control, realised-delta guard, pixel-clean stratum; typo shapes digit_swap, dropped_digit, extra_zero, wrong_digit",
+  "realised_delta": "a shape is skipped when it produces a value inside the 2 % admission tolerance; every planted plan must reproduce its declared relative change within half a printed step",
+  "signature": "one reconstructed R-J1 geometry chain with exactly one contradicted member (relative error above 2 %), every other member corroborated, the overall corroborated and equal to the geometric sum, and the contradicted member's geometric length restoring that sum"
+ },
+ "not_established": [
+  "sample size is small and the sets are known (non-blind)",
+  "no human adjudication of any mutation or chain",
+  "the planted population is not a statistical sample of real drafting errors",
+  "the signature is a single-run state, not proof that the printed value is wrong"
+ ],
+ "note": "Counts only. The mutated roots and the private ledger stay under %TEMP% and were not read into this file.",
+ "phase": "EV-2A",
+ "planted": {
+  "batch_errors": 0,
+  "batches": 2,
+  "by_shape": {
+   "digit_swap": {
+    "clean": 2,
+    "missed": 2,
+    "planted": 2,
+    "signature": 1
+   },
+   "dropped_digit": {
+    "clean": 2,
+    "missed": 2,
+    "planted": 2
+   },
+   "extra_zero": {
+    "clean": 2,
+    "missed": 2,
+    "planted": 2
+   },
+   "wrong_digit": {
+    "clean": 2,
+    "missed": 2,
+    "planted": 2
+   }
+  },
+  "clean": 8,
+  "engine_disagreements_identity": 0,
+  "engine_disagreements_mutated": 0,
+  "identity_delta": {
+   "comparisons": 0,
+   "findings": 0
+  },
+  "missed": 8,
+  "mutated_member_corroboration": {
+   "contradicted": 6
+  },
+  "mutated_member_excluded_state": {
+   "view_scale_status=ambiguous|view_assignment=ambiguous_local|unit_status=unresolved": 2
+  },
+  "mutated_member_not_in_reconstructed_chain": 3,
+  "mutated_member_reading_excluded": {
+   "unit_not_millimetre": 2
+  },
+  "mutated_member_value_free": {
+   "True": 6
+  },
+  "near_mutated_chain_class": {
+   "one_contradicted_other_uncorroborated": 2,
+   "signature": 1
+  },
+  "note": "Counts only; derived ledger and mutated roots are under %TEMP%.",
+  "plan_rejected": 0,
+  "plan_rejected_realised_delta": 0,
+  "plan_rejected_reasons": {},
+  "plans_built": 8,
+  "planted": 8,
+  "rj1_caught": 0,
+  "shown_as_question": 0,
+  "signature_present": 1,
+  "step": "3_planted_large_typos"
+ },
+ "privacy": {
+  "string_values": 25,
+  "suspicious": 0
+ },
+ "separation": {
+  "planted_clean": 8,
+  "planted_rj1_caught": 0,
+  "planted_shown_as_question": 0,
+  "planted_signature_present": 1,
+  "planted_signature_recall": 0.125,
+  "rule": "separable only if the signature never occurs on untouched sheets and fires on every clean planted typo",
+  "separates": false,
+  "unmutated_pages": 497,
+  "unmutated_signature_per_100_sheets": 0.402,
+  "unmutated_signatures": 2
+ },
+ "shadow": {
+  "families": [
+   {
+    "annotations": 1073,
+    "by_class": {
+     "all_members_agree": 6,
+     "no_contradiction_other_uncorroborated": 2,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 1
+    },
+    "chains_total": 9,
+    "engine_chains": 8,
+    "engine_disagreements": 0,
+    "family": "bench-wcu",
+    "near_miss_reasons": {
+     "member_not_corroborated": 2,
+     "multiple_contradicted_members": 1
+    },
+    "pages": 49,
+    "readings_excluded": {
+     "geometry_missing": 76,
+     "not_a_linear_dimension": 192,
+     "two_real_terminations_missing": 68,
+     "unit_not_millimetre": 37,
+     "view_scale_not_explicit": 338
+    },
+    "readings_included": 362,
+    "refused": {
+     "no_parallel_overall_dimension": 48,
+     "same_extent_conflicting_values": 1,
+     "single_member_run_not_a_chain": 193
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 112,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK23020107",
+    "near_miss_reasons": {},
+    "pages": 39,
+    "readings_excluded": {
+     "not_a_linear_dimension": 79,
+     "two_real_terminations_missing": 5
+    },
+    "readings_included": 28,
+    "refused": {
+     "no_parallel_overall_dimension": 6,
+     "single_member_run_not_a_chain": 15
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 7,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK23050295",
+    "near_miss_reasons": {},
+    "pages": 2,
+    "readings_excluded": {
+     "not_a_linear_dimension": 2,
+     "two_real_terminations_missing": 1,
+     "unit_not_millimetre": 4
+    },
+    "readings_included": 0,
+    "refused": {},
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 1731,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK23070155",
+    "near_miss_reasons": {},
+    "pages": 75,
+    "readings_excluded": {
+     "not_a_linear_dimension": 1458,
+     "two_real_terminations_missing": 208,
+     "unit_not_millimetre": 18
+    },
+    "readings_included": 47,
+    "refused": {
+     "same_extent_conflicting_values": 4,
+     "single_member_run_not_a_chain": 37
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 26,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK23100364",
+    "near_miss_reasons": {},
+    "pages": 45,
+    "readings_excluded": {
+     "not_a_linear_dimension": 14,
+     "unit_not_millimetre": 12
+    },
+    "readings_included": 0,
+    "refused": {},
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 161,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK24020089",
+    "near_miss_reasons": {},
+    "pages": 31,
+    "readings_excluded": {
+     "not_a_linear_dimension": 35,
+     "unit_not_millimetre": 117
+    },
+    "readings_included": 9,
+    "refused": {
+     "no_parallel_overall_dimension": 1,
+     "single_member_run_not_a_chain": 7
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 252,
+    "by_class": {
+     "all_members_agree": 1,
+     "no_contradiction_other_uncorroborated": 1,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 2,
+    "engine_chains": 2,
+    "engine_disagreements": 0,
+    "family": "case-USK24030047",
+    "near_miss_reasons": {
+     "overall_not_corroborated": 1
+    },
+    "pages": 20,
+    "readings_excluded": {
+     "not_a_linear_dimension": 17,
+     "unit_not_millimetre": 190
+    },
+    "readings_included": 45,
+    "refused": {
+     "no_parallel_overall_dimension": 10,
+     "single_member_run_not_a_chain": 16
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 2,
+    "by_class": {
+     "all_members_agree": 0,
+     "no_contradiction_other_uncorroborated": 0,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 0,
+    "engine_chains": 0,
+    "engine_disagreements": 0,
+    "family": "case-USK24100226",
+    "near_miss_reasons": {},
+    "pages": 76,
+    "readings_excluded": {
+     "unit_not_millimetre": 2
+    },
+    "readings_included": 0,
+    "refused": {},
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 3279,
+    "by_class": {
+     "all_members_agree": 44,
+     "no_contradiction_other_uncorroborated": 60,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 0,
+     "two_or_more_contradicted": 0
+    },
+    "chains_total": 104,
+    "engine_chains": 108,
+    "engine_disagreements": 0,
+    "family": "set-a",
+    "near_miss_reasons": {
+     "member_not_corroborated": 43,
+     "overall_not_corroborated": 47
+    },
+    "pages": 116,
+    "readings_excluded": {
+     "not_a_linear_dimension": 279,
+     "two_real_terminations_missing": 147,
+     "unit_not_millimetre": 165
+    },
+    "readings_included": 2688,
+    "refused": {
+     "ambiguous_overall_value": 7,
+     "competing_chain_candidates": 31,
+     "no_parallel_overall_dimension": 394,
+     "same_extent_conflicting_values": 11,
+     "single_member_run_not_a_chain": 941
+    },
+    "signature": 0,
+    "signature_per_100_sheets": 0.0
+   },
+   {
+    "annotations": 3040,
+    "by_class": {
+     "all_members_agree": 12,
+     "no_contradiction_other_uncorroborated": 8,
+     "one_contradicted_other_uncorroborated": 0,
+     "one_contradicted_overall_mismatch": 0,
+     "signature": 2,
+     "two_or_more_contradicted": 8
+    },
+    "chains_total": 30,
+    "engine_chains": 20,
+    "engine_disagreements": 0,
+    "family": "set-b",
+    "near_miss_reasons": {
+     "member_not_corroborated": 6,
+     "multiple_contradicted_members": 8,
+     "overall_not_corroborated": 4
+    },
+    "pages": 44,
+    "readings_excluded": {
+     "not_a_linear_dimension": 217,
+     "two_real_terminations_missing": 33,
+     "unit_not_millimetre": 633
+    },
+    "readings_included": 2157,
+    "refused": {
+     "competing_chain_candidates": 2,
+     "no_parallel_overall_dimension": 279,
+     "same_extent_conflicting_values": 9,
+     "single_member_run_not_a_chain": 1158
+    },
+    "signature": 2,
+    "signature_per_100_sheets": 4.545
+   }
+  ],
+  "totals": {
+   "annotations": 9683,
+   "chains_total": 145,
+   "engine_chains": 138,
+   "families": 10,
+   "pages": 497,
+   "signature": 2,
+   "signature_per_100_sheets": 0.402
+  }
+ }
+}

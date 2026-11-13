@@ -1,0 +1,2994 @@
+{
+ "phase": "EV-1B",
+ "generated_at": "2026-11-12T23:08:24Z",
+ "note": "Counts only. The mutation ledger is under %TEMP% and was not read into this file.",
+ "method": {
+  "identity_control": "replace_native_text with new_text == old_text on the same spans",
+  "caught": "new current finding, or comparison changed to different/open, citing the mutated page within 30 pt",
+  "shown_as_question": "new open question/inquiry/limitation citing the page, not a finding",
+  "missed": "neither; persisted engine reason recorded",
+  "noise": "new current findings in the mutated run not attributable to any mutation",
+  "tolerances": {
+   "dimension_admission_relative": 0.02,
+   "level_tolerance_mm": 5.0,
+   "opening_property_exact": true
+  },
+  "detectability": "detectable_in_principle is phase-strict: the same engine identity or value-blind chain/page structure printed with a value on ANOTHER sheet. Same-page duplicate-extent structure is not counted; the extended sensitivity block records what it would add."
+ },
+ "families": [
+  {
+   "family": "case-USK23020107",
+   "included": true,
+   "pages": 39,
+   "native_pages": 15,
+   "baseline": {
+    "available": true,
+    "pages": 39,
+    "findings": 4,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23020107:0000",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "base14_same_family",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 4,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 4,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23020107:0001",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "base14_same_family",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 4,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 4,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "base14_same_family:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK23050295",
+   "included": true,
+   "pages": 2,
+   "native_pages": 2,
+   "baseline": {
+    "available": true,
+    "pages": 2,
+    "findings": 0,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23050295:0000",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "base14_fallback",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23050295:0001",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "base14_fallback",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "base14_fallback:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK23070155",
+   "included": true,
+   "pages": 75,
+   "native_pages": 40,
+   "baseline": {
+    "available": true,
+    "pages": 75,
+    "findings": 9,
+    "comparisons": 1
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 5,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 5,
+     "planted": 5,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23070155:0000",
+       "status": "MISSED",
+       "reason": "level_marker_not_associated_to_a_comparison",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0002",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      },
+      {
+       "mutation_id": "case-USK23070155:0003",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0005",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0007",
+       "status": "MISSED",
+       "reason": "level_marker_not_associated_to_a_comparison",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 9,
+      "comparisons": 1
+     },
+     "errors": [],
+     "mutated_findings": 9,
+     "mutated_comparisons": 1
+    },
+    {
+     "batch_index": 1,
+     "plans": 4,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 4,
+     "planted": 4,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23070155:0001",
+       "status": "MISSED",
+       "reason": "level_marker_not_associated_to_a_comparison",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0004",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0006",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "case-USK23070155:0008",
+       "status": "MISSED",
+       "reason": "level_marker_not_associated_to_a_comparison",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 9,
+      "comparisons": 1
+     },
+     "errors": [],
+     "mutated_findings": 9,
+     "mutated_comparisons": 1
+    },
+    {
+     "batch_index": 2,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23070155:0009",
+       "status": "MISSED",
+       "reason": "printed_value_not_a_dimension_annotation",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 9,
+      "comparisons": 1
+     },
+     "errors": [],
+     "mutated_findings": 9,
+     "mutated_comparisons": 1
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 4,
+     "detectable_in_principle": 2,
+     "detectable_clean": 2,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 4,
+     "missed_reasons": {
+      "level_marker_not_associated_to_a_comparison": 4
+     },
+     "by_magnitude": {
+      "inside:MISSED": 2,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 4
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 2
+     }
+    },
+    "property_statement_value": {
+     "planted": 2,
+     "detectable_in_principle": 1,
+     "detectable_clean": 1,
+     "undetectable_by_design": 1,
+     "undetectable_clean": 1,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 1,
+      "printed_value_not_a_dimension_annotation": 1
+     },
+     "by_magnitude": {
+      "single_digit:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 1
+     }
+    },
+    "schedule_table_value": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK23100364",
+   "included": true,
+   "pages": 45,
+   "native_pages": 16,
+   "baseline": {
+    "available": true,
+    "pages": 45,
+    "findings": 0,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23100364:0000",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK23100364:0001",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK24020089",
+   "included": true,
+   "pages": 31,
+   "native_pages": 19,
+   "baseline": {
+    "available": true,
+    "pages": 31,
+    "findings": 0,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24020089:0000",
+       "status": "MISSED",
+       "reason": "printed_value_not_a_dimension_annotation",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24020089:0001",
+       "status": "MISSED",
+       "reason": "printed_value_not_a_dimension_annotation",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 2,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24020089:0002",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 3,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24020089:0003",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "printed_value_not_a_dimension_annotation": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_ambiguous": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK24030047",
+   "included": true,
+   "pages": 20,
+   "native_pages": 10,
+   "baseline": {
+    "available": true,
+    "pages": 20,
+    "findings": 1,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 2,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 2,
+     "planted": 2,
+     "unclean": 2,
+     "classification": [
+      {
+       "mutation_id": "case-USK24030047:0000",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "case-USK24030047:0002",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 1,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 1,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 2,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 2,
+     "planted": 2,
+     "unclean": 2,
+     "classification": [
+      {
+       "mutation_id": "case-USK24030047:0001",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "case-USK24030047:0003",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 1,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 1,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 2,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 1,
+     "classification": [
+      {
+       "mutation_id": "case-USK24030047:0004",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 1,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 1,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 3,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 1,
+     "classification": [
+      {
+       "mutation_id": "case-USK24030047:0005",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 1,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 1,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 4,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 4,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 4,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 2,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "case-USK24100226",
+   "included": true,
+   "pages": 76,
+   "native_pages": 25,
+   "baseline": {
+    "available": true,
+    "pages": 76,
+    "findings": 0,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24100226:0000",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "case-USK24100226:0001",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 0,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 0,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "annotation_ambiguous": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "set-a",
+   "included": true,
+   "pages": 116,
+   "native_pages": 116,
+   "baseline": {
+    "available": true,
+    "pages": 116,
+    "findings": 18,
+    "comparisons": 24
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 5,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 5,
+     "planted": 5,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "set-a:0000",
+       "status": "CAUGHT",
+       "reason": null,
+       "caught_by": "finding:R-I1",
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-a:0002",
+       "status": "MISSED",
+       "reason": "printed_value_not_a_dimension_annotation",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      },
+      {
+       "mutation_id": "set-a:0003",
+       "status": "MISSED",
+       "reason": "supported_not_comparison_eligible:scale_or_declaration",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-a:0005",
+       "status": "CAUGHT",
+       "reason": null,
+       "caught_by": "finding:R-I1",
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-a:0009",
+       "status": "MISSED",
+       "reason": "printed_value_not_a_dimension_annotation",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 18,
+      "comparisons": 24
+     },
+     "errors": [],
+     "mutated_findings": 20,
+     "mutated_comparisons": 24
+    },
+    {
+     "batch_index": 1,
+     "plans": 4,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 4,
+     "planted": 4,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "set-a:0001",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-a:0004",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-a:0006",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-a:0007",
+       "status": "MISSED",
+       "reason": "supported_not_comparison_eligible:scale_or_declaration",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 18,
+      "comparisons": 24
+     },
+     "errors": [],
+     "mutated_findings": 18,
+     "mutated_comparisons": 24
+    },
+    {
+     "batch_index": 2,
+     "plans": 2,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 2,
+     "planted": 2,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "set-a:0008",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-a:0010",
+       "status": "MISSED",
+       "reason": "supported_not_comparison_eligible:scale_or_declaration",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 18,
+      "comparisons": 24
+     },
+     "errors": [],
+     "mutated_findings": 18,
+     "mutated_comparisons": 24
+    },
+    {
+     "batch_index": 3,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "set-a:0011",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 18,
+      "comparisons": 24
+     },
+     "errors": [],
+     "mutated_findings": 18,
+     "mutated_comparisons": 24
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 4,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 4,
+     "undetectable_clean": 4,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 1,
+     "shown_as_question": 0,
+     "missed": 3,
+     "missed_reasons": {
+      "annotation_ambiguous": 2,
+      "supported_not_comparison_eligible:scale_or_declaration": 1
+     },
+     "by_magnitude": {
+      "inside:CAUGHT": 1,
+      "inside:MISSED": 1,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:CAUGHT": 1,
+      "metric_compatible_substitute:MISSED": 3
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 2,
+     "detectable_in_principle": 1,
+     "detectable_clean": 1,
+     "undetectable_by_design": 1,
+     "undetectable_clean": 1,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "missed_reasons": {
+      "printed_value_not_a_dimension_annotation": 2
+     },
+     "by_magnitude": {
+      "single_digit:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 1
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 4,
+     "detectable_in_principle": 4,
+     "detectable_clean": 4,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 4,
+     "missed_reasons": {
+      "annotation_ambiguous": 2,
+      "supported_not_comparison_eligible:scale_or_declaration": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 2,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 4
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 4
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 1,
+     "shown_as_question": 0,
+     "missed": 1,
+     "missed_reasons": {
+      "annotation_ambiguous": 1
+     },
+     "by_magnitude": {
+      "inside:CAUGHT": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:CAUGHT": 1,
+      "metric_compatible_substitute:MISSED": 1
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "set-b",
+   "included": true,
+   "pages": 44,
+   "native_pages": 44,
+   "baseline": {
+    "available": true,
+    "pages": 44,
+    "findings": 3,
+    "comparisons": 18
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 5,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 5,
+     "planted": 5,
+     "unclean": 2,
+     "classification": [
+      {
+       "mutation_id": "set-b:0000",
+       "status": "MISSED",
+       "reason": "subject_not_admitted:refused",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-b:0002",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      },
+      {
+       "mutation_id": "set-b:0003",
+       "status": "CAUGHT",
+       "reason": null,
+       "caught_by": "finding:R-I1",
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-b:0005",
+       "status": "MISSED",
+       "reason": "supported_not_comparison_eligible:scale_or_declaration",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "inside"
+      },
+      {
+       "mutation_id": "set-b:0007",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "single_digit"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 3,
+      "comparisons": 18
+     },
+     "errors": [],
+     "mutated_findings": 4,
+     "mutated_comparisons": 16
+    },
+    {
+     "batch_index": 1,
+     "plans": 3,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 3,
+     "planted": 3,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "set-b:0001",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-b:0004",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      },
+      {
+       "mutation_id": "set-b:0006",
+       "status": "MISSED",
+       "reason": "annotation_ambiguous",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "metric_compatible_substitute",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 0,
+     "identity": {
+      "findings": 3,
+      "comparisons": 18
+     },
+     "errors": [],
+     "mutated_findings": 3,
+     "mutated_comparisons": 18
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 4,
+     "detectable_in_principle": 2,
+     "detectable_clean": 2,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 4,
+     "missed_reasons": {
+      "annotation_ambiguous": 2,
+      "subject_not_admitted:refused": 1,
+      "supported_not_comparison_eligible:scale_or_declaration": 1
+     },
+     "by_magnitude": {
+      "inside:MISSED": 2,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 4
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 2
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 2,
+     "detectable_in_principle": 1,
+     "detectable_clean": 0,
+     "undetectable_by_design": 1,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 2,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 1,
+     "shown_as_question": 0,
+     "missed": 1,
+     "missed_reasons": {
+      "annotation_ambiguous": 1
+     },
+     "by_magnitude": {
+      "inside:CAUGHT": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:CAUGHT": 1,
+      "metric_compatible_substitute:MISSED": 1
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 0,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  },
+  {
+   "family": "bench-wcu",
+   "included": true,
+   "pages": 49,
+   "native_pages": 49,
+   "baseline": {
+    "available": true,
+    "pages": 49,
+    "findings": 3,
+    "comparisons": 0
+   },
+   "batches": [
+    {
+     "batch_index": 0,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 0,
+     "classification": [
+      {
+       "mutation_id": "bench-wcu:0000",
+       "status": "MISSED",
+       "reason": "annotation_observed_only",
+       "caught_by": null,
+       "question_by": null,
+       "font_source": "base14_fallback",
+       "magnitude": "inside"
+      }
+     ],
+     "noise_findings": 1,
+     "identity": {
+      "findings": 3,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 3,
+     "mutated_comparisons": 0
+    },
+    {
+     "batch_index": 1,
+     "plans": 1,
+     "mutated_run_error": null,
+     "identity_run_error": null,
+     "identity_edits": 1,
+     "planted": 1,
+     "unclean": 1,
+     "classification": [
+      {
+       "mutation_id": "bench-wcu:0001",
+       "status": "edit_unclean",
+       "reason": "pixels_or_bbox_unclean",
+       "font_source": "base14_fallback",
+       "magnitude": "outside"
+      }
+     ],
+     "noise_findings": 1,
+     "identity": {
+      "findings": 3,
+      "comparisons": 0
+     },
+     "errors": [],
+     "mutated_findings": 3,
+     "mutated_comparisons": 0
+    }
+   ],
+   "classes": {
+    "element_mark_dimension": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "named_level": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "property_statement_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "schedule_table_value": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "chain_member": {
+     "planted": 0,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 0,
+     "missed_reasons": {},
+     "by_magnitude": {},
+     "by_font": {},
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 1,
+     "edit_failed": 0,
+     "edit_unclean": 1,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 1,
+     "missed_reasons": {
+      "annotation_observed_only": 1
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1
+     },
+     "by_font": {
+      "base14_fallback:MISSED": 1
+     },
+     "caught_strict": 0,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     }
+    }
+   },
+   "noise_findings": 2,
+   "identity_delta": {
+    "findings": 0,
+    "comparisons": 0
+   }
+  }
+ ],
+ "totals": {
+  "families_included": 10,
+  "batches": 27,
+  "pages": 497,
+  "baseline": {
+   "pages": 497,
+   "findings": 38,
+   "comparisons": 43,
+   "findings_per_100_sheets": 7.646
+  },
+  "identity_vs_baseline": {
+   "findings_delta": 0,
+   "comparisons_delta": 0
+  },
+  "noise": {
+   "unattributed_new_findings": 2,
+   "per_100_sheets": 0.402
+  },
+  "by_class": {
+   "element_mark_dimension": {
+    "planted": 12,
+    "detectable_in_principle": 2,
+    "detectable_clean": 2,
+    "undetectable_by_design": 10,
+    "undetectable_clean": 6,
+    "edit_failed": 0,
+    "edit_unclean": 4,
+    "caught": 1,
+    "shown_as_question": 0,
+    "missed": 7,
+    "recall": {
+     "numerator": 0,
+     "denominator": 2
+    },
+    "blindness": {
+     "numerator": 10,
+     "denominator": 12
+    },
+    "missed_reasons": {
+     "annotation_ambiguous": 4,
+     "subject_not_admitted:refused": 1,
+     "supported_not_comparison_eligible:scale_or_declaration": 2
+    },
+    "by_magnitude": {
+     "inside:CAUGHT": 1,
+     "inside:MISSED": 3,
+     "outside:MISSED": 4
+    },
+    "by_font": {
+     "metric_compatible_substitute:CAUGHT": 1,
+     "metric_compatible_substitute:MISSED": 7
+    },
+    "caught_strict": 0
+   },
+   "named_level": {
+    "planted": 4,
+    "detectable_in_principle": 2,
+    "detectable_clean": 2,
+    "undetectable_by_design": 2,
+    "undetectable_clean": 2,
+    "edit_failed": 0,
+    "edit_unclean": 0,
+    "caught": 0,
+    "shown_as_question": 0,
+    "missed": 4,
+    "recall": {
+     "numerator": 0,
+     "denominator": 2
+    },
+    "blindness": {
+     "numerator": 2,
+     "denominator": 4
+    },
+    "missed_reasons": {
+     "level_marker_not_associated_to_a_comparison": 4
+    },
+    "by_magnitude": {
+     "inside:MISSED": 2,
+     "outside:MISSED": 2
+    },
+    "by_font": {
+     "metric_compatible_substitute:MISSED": 4
+    },
+    "caught_strict": 0
+   },
+   "property_statement_value": {
+    "planted": 8,
+    "detectable_in_principle": 3,
+    "detectable_clean": 2,
+    "undetectable_by_design": 5,
+    "undetectable_clean": 4,
+    "edit_failed": 0,
+    "edit_unclean": 2,
+    "caught": 0,
+    "shown_as_question": 0,
+    "missed": 6,
+    "recall": {
+     "numerator": 0,
+     "denominator": 2
+    },
+    "blindness": {
+     "numerator": 5,
+     "denominator": 8
+    },
+    "missed_reasons": {
+     "annotation_observed_only": 1,
+     "printed_value_not_a_dimension_annotation": 5
+    },
+    "by_magnitude": {
+     "inside:MISSED": 1,
+     "outside:MISSED": 1,
+     "single_digit:MISSED": 4
+    },
+    "by_font": {
+     "metric_compatible_substitute:MISSED": 6
+    },
+    "caught_strict": 0
+   },
+   "schedule_table_value": {
+    "planted": 2,
+    "detectable_in_principle": 0,
+    "detectable_clean": 0,
+    "undetectable_by_design": 2,
+    "undetectable_clean": 2,
+    "edit_failed": 0,
+    "edit_unclean": 0,
+    "caught": 0,
+    "shown_as_question": 0,
+    "missed": 2,
+    "recall": {
+     "numerator": 0,
+     "denominator": 0
+    },
+    "blindness": {
+     "numerator": 2,
+     "denominator": 2
+    },
+    "missed_reasons": {
+     "annotation_observed_only": 2
+    },
+    "by_magnitude": {
+     "inside:MISSED": 1,
+     "outside:MISSED": 1
+    },
+    "by_font": {
+     "metric_compatible_substitute:MISSED": 2
+    },
+    "caught_strict": 0
+   },
+   "chain_member": {
+    "planted": 4,
+    "detectable_in_principle": 4,
+    "detectable_clean": 4,
+    "undetectable_by_design": 0,
+    "undetectable_clean": 0,
+    "edit_failed": 0,
+    "edit_unclean": 0,
+    "caught": 0,
+    "shown_as_question": 0,
+    "missed": 4,
+    "recall": {
+     "numerator": 0,
+     "denominator": 4
+    },
+    "blindness": {
+     "numerator": 0,
+     "denominator": 4
+    },
+    "missed_reasons": {
+     "annotation_ambiguous": 2,
+     "supported_not_comparison_eligible:scale_or_declaration": 2
+    },
+    "by_magnitude": {
+     "inside:MISSED": 2,
+     "outside:MISSED": 2
+    },
+    "by_font": {
+     "metric_compatible_substitute:MISSED": 4
+    },
+    "caught_strict": 0
+   },
+   "unlabelled_dimension": {
+    "planted": 20,
+    "detectable_in_principle": 0,
+    "detectable_clean": 0,
+    "undetectable_by_design": 20,
+    "undetectable_clean": 17,
+    "edit_failed": 0,
+    "edit_unclean": 3,
+    "caught": 2,
+    "shown_as_question": 0,
+    "missed": 15,
+    "recall": {
+     "numerator": 0,
+     "denominator": 0
+    },
+    "blindness": {
+     "numerator": 20,
+     "denominator": 20
+    },
+    "missed_reasons": {
+     "annotation_ambiguous": 6,
+     "annotation_observed_only": 9
+    },
+    "by_magnitude": {
+     "inside:CAUGHT": 2,
+     "inside:MISSED": 7,
+     "outside:MISSED": 8
+    },
+    "by_font": {
+     "base14_fallback:MISSED": 3,
+     "base14_same_family:MISSED": 2,
+     "metric_compatible_substitute:CAUGHT": 2,
+     "metric_compatible_substitute:MISSED": 10
+    },
+    "caught_strict": 0
+   }
+  },
+  "recall_by_font": {
+   "metric_compatible_substitute": {
+    "detectable_clean": 10
+   },
+   "note": "All strict-detectable clean mutations used the metric-compatible substitute; the other font strata have no strict-detectable denominator."
+  },
+  "recall": {
+   "numerator": 0,
+   "denominator": 10
+  },
+  "blindness": {
+   "numerator": 39,
+   "denominator": 50
+  },
+  "sensitivity_extended_same_page_structure": {
+   "note": "Phase-strict detectability requires a same identity/chain/page structure with a value on ANOTHER sheet. Same-page duplicate-extent structure (R-I1) is not counted in the primary numbers; because it produced all 3 catches, the extended counts are shown here.",
+   "by_class": {
+    "element_mark_dimension": {
+     "planted": 12,
+     "detectable_in_principle": 4,
+     "detectable_clean": 4,
+     "undetectable_by_design": 8,
+     "undetectable_clean": 4,
+     "edit_failed": 0,
+     "edit_unclean": 4,
+     "caught": 1,
+     "shown_as_question": 0,
+     "missed": 7,
+     "recall": {
+      "numerator": 1,
+      "denominator": 4
+     },
+     "blindness": {
+      "numerator": 8,
+      "denominator": 12
+     },
+     "missed_reasons": {
+      "annotation_ambiguous": 4,
+      "supported_not_comparison_eligible:scale_or_declaration": 2,
+      "subject_not_admitted:refused": 1
+     },
+     "by_magnitude": {
+      "inside:CAUGHT": 1,
+      "inside:MISSED": 3,
+      "outside:MISSED": 4
+     },
+     "by_font": {
+      "metric_compatible_substitute:CAUGHT": 1,
+      "metric_compatible_substitute:MISSED": 7
+     }
+    },
+    "named_level": {
+     "planted": 4,
+     "detectable_in_principle": 2,
+     "detectable_clean": 2,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 4,
+     "recall": {
+      "numerator": 0,
+      "denominator": 2
+     },
+     "blindness": {
+      "numerator": 2,
+      "denominator": 4
+     },
+     "missed_reasons": {
+      "level_marker_not_associated_to_a_comparison": 4
+     },
+     "by_magnitude": {
+      "inside:MISSED": 2,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 4
+     }
+    },
+    "property_statement_value": {
+     "planted": 8,
+     "detectable_in_principle": 3,
+     "detectable_clean": 2,
+     "undetectable_by_design": 5,
+     "undetectable_clean": 4,
+     "edit_failed": 0,
+     "edit_unclean": 2,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 6,
+     "recall": {
+      "numerator": 0,
+      "denominator": 2
+     },
+     "blindness": {
+      "numerator": 5,
+      "denominator": 8
+     },
+     "missed_reasons": {
+      "annotation_observed_only": 1,
+      "printed_value_not_a_dimension_annotation": 5
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1,
+      "single_digit:MISSED": 4
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 6
+     }
+    },
+    "schedule_table_value": {
+     "planted": 2,
+     "detectable_in_principle": 0,
+     "detectable_clean": 0,
+     "undetectable_by_design": 2,
+     "undetectable_clean": 2,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 2,
+     "recall": {
+      "numerator": 0,
+      "denominator": 0
+     },
+     "blindness": {
+      "numerator": 2,
+      "denominator": 2
+     },
+     "missed_reasons": {
+      "annotation_observed_only": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 1,
+      "outside:MISSED": 1
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 2
+     }
+    },
+    "chain_member": {
+     "planted": 4,
+     "detectable_in_principle": 4,
+     "detectable_clean": 4,
+     "undetectable_by_design": 0,
+     "undetectable_clean": 0,
+     "edit_failed": 0,
+     "edit_unclean": 0,
+     "caught": 0,
+     "shown_as_question": 0,
+     "missed": 4,
+     "recall": {
+      "numerator": 0,
+      "denominator": 4
+     },
+     "blindness": {
+      "numerator": 0,
+      "denominator": 4
+     },
+     "missed_reasons": {
+      "annotation_ambiguous": 2,
+      "supported_not_comparison_eligible:scale_or_declaration": 2
+     },
+     "by_magnitude": {
+      "inside:MISSED": 2,
+      "outside:MISSED": 2
+     },
+     "by_font": {
+      "metric_compatible_substitute:MISSED": 4
+     }
+    },
+    "unlabelled_dimension": {
+     "planted": 20,
+     "detectable_in_principle": 4,
+     "detectable_clean": 4,
+     "undetectable_by_design": 16,
+     "undetectable_clean": 13,
+     "edit_failed": 0,
+     "edit_unclean": 3,
+     "caught": 2,
+     "shown_as_question": 0,
+     "missed": 15,
+     "recall": {
+      "numerator": 2,
+      "denominator": 4
+     },
+     "blindness": {
+      "numerator": 16,
+      "denominator": 20
+     },
+     "missed_reasons": {
+      "annotation_observed_only": 9,
+      "annotation_ambiguous": 6
+     },
+     "by_magnitude": {
+      "inside:CAUGHT": 2,
+      "inside:MISSED": 7,
+      "outside:MISSED": 8
+     },
+     "by_font": {
+      "base14_fallback:MISSED": 3,
+      "base14_same_family:MISSED": 2,
+      "metric_compatible_substitute:CAUGHT": 2,
+      "metric_compatible_substitute:MISSED": 10
+     }
+    }
+   },
+   "recall": {
+    "numerator": 3,
+    "denominator": 16
+   },
+   "blindness": {
+    "numerator": 33,
+    "denominator": 50
+   }
+  }
+ },
+ "not_established": [
+  "sample size is small and the sets are known (non-blind)",
+  "no human adjudication of any finding or mutation",
+  "mutation realism: the replacement font is not always the original",
+  "the planted population is not a statistical sample of real drafting errors",
+  "the phase's cross-sheet detectability rule did not count same-page duplicate-extent structure; all 3 catches come from that structure and are reported separately"
+ ],
+ "gate": {
+  "largest_recall_gap_class": "chain_member",
+  "largest_recall_gap": {
+   "missed": 4,
+   "caught": 0,
+   "detectable": 4
+  },
+  "note": "Counts only; the reviewer chooses the next pillar at EV-G1."
+ },
+ "ledger": {
+  "families_included": 10,
+  "plans": 50,
+  "detectable_plans": 11,
+  "undetectable_plans": 39,
+  "batches": 27,
+  "by_class": {
+   "element_mark_dimension": {
+    "plans": 12,
+    "detectable": 2,
+    "undetectable": 10
+   },
+   "named_level": {
+    "plans": 4,
+    "detectable": 2,
+    "undetectable": 2
+   },
+   "property_statement_value": {
+    "plans": 8,
+    "detectable": 3,
+    "undetectable": 5
+   },
+   "schedule_table_value": {
+    "plans": 2,
+    "detectable": 0,
+    "undetectable": 2
+   },
+   "chain_member": {
+    "plans": 4,
+    "detectable": 4,
+    "undetectable": 0
+   },
+   "unlabelled_dimension": {
+    "plans": 20,
+    "detectable": 0,
+    "undetectable": 20
+   }
+  },
+  "note": "The detailed ledger (drawing text, boxes, file names) lives only under %TEMP%\\\\kilo\\\\ev1\\\\ and was not read into this file."
+ }
+}

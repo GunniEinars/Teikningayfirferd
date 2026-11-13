@@ -1,0 +1,93 @@
+{
+  "phase": "EV-3B",
+  "dataset": "heldout_family",
+  "shadow_version": "1.0.0",
+  "index": {
+    "profile": "native_only_no_ocr_no_provider",
+    "pdfs": 6,
+    "pages": 35,
+    "native_pages": 25,
+    "raster_pages": 10,
+    "pages_with_annotations": 4,
+    "dimension_annotations": 189,
+    "annotation_status": {
+      "ambiguous": 176,
+      "observed": 6,
+      "refused": 7
+    },
+    "annotation_kind": {
+      "linear_dimension": 184,
+      "unclassified_numeric_annotation": 5
+    },
+    "view_scale_status": {
+      "explicit": 143,
+      "unresolved": 46
+    },
+    "unit_status": {
+      "explicit_metric_value_unit": 1,
+      "inferred_construction_mm_convention": 137,
+      "unresolved": 51
+    },
+    "scale_agreement_true": 0,
+    "run_status": "completed",
+    "run_errors": 0,
+    "page_states": {
+      "extracted": 25,
+      "alternative_required": 10
+    },
+    "wall_seconds": {
+      "scan": 0.88,
+      "extract": 13.94,
+      "index": 6.24,
+      "detect": 1.17
+    }
+  },
+  "production_rj1": {
+    "pages_examined": 0,
+    "pages_applicable": 0,
+    "eligible_readings": 0,
+    "qualified_chains": 0,
+    "consistent_exact": 0,
+    "consistent_within_rounding": 0,
+    "arithmetic_disagreements": 0
+  },
+  "shadow": {
+    "readings_included": 130,
+    "chains_examined": 2,
+    "all_members_agree_chains": 0,
+    "contradicted_readings": 117,
+    "gate_passing_contradicted": 108,
+    "with_usable_ends": 100,
+    "in_reconstructed_chain": 4,
+    "in_reconstructed_chain_with_usable_ends": 4,
+    "signature_without_gate": 0,
+    "gated_out": 0,
+    "signature_with_gate": 0,
+    "chain_classes": {
+      "all_members_agree": 0,
+      "no_contradiction_other_uncorroborated": 0,
+      "one_contradicted_other_uncorroborated": 0,
+      "one_contradicted_overall_mismatch": 0,
+      "signature": 0,
+      "two_or_more_contradicted": 2
+    },
+    "refused": {
+      "no_parallel_overall_dimension": 22,
+      "single_member_run_not_a_chain": 67
+    },
+    "excluded_readings": {
+      "two_real_terminations_missing": 7,
+      "unit_not_millimetre": 47
+    }
+  },
+  "trials": {
+    "n_gate_passing_contradicted_in_reconstructed_chain": 4,
+    "below_10": true,
+    "rule_of_three_upper_bound": 0.75,
+    "validation_of_false_signature_rate": false
+  },
+  "provider_or_ocr_rows": {
+    "visual_model_responses": 0,
+    "ocr_lines": 0
+  }
+}

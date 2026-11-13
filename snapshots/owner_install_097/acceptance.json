@@ -1,0 +1,294 @@
+{
+  "record": "Teikningayfirferð 0.9.7 final owner installation acceptance",
+  "recorded_at_utc": "2026-11-12T11:20:00Z",
+  "authorization": "Owner authorized controlled installation of the verified 0.9.7 production installer over 0.9.6 using ordinary per-user Windows permissions; no admin, no DEV/PILOT/BETA.",
+  "installer": {
+    "dist_path": "dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe",
+    "bytes": 345599526,
+    "sha256": "0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527",
+    "expected_sha256": "0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527",
+    "hash_matches": true
+  },
+  "usb": {
+    "path": "D:/Teikningayfirferð/Teikningayfirferd-Setup-0.9.7-x64.exe",
+    "sha256": "0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527",
+    "bytes": 345599526,
+    "unchanged": true
+  },
+  "pre_install": {
+    "app_root": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferð",
+    "app_version_before": "0.9.6",
+    "app_exe_sha256_before": "3E460A2420B14636903C915927807984B36EBE3F55346788F21FC10BA39C067B",
+    "engine_sha256_before": "E23959A0FC206AE9F6EC412C78176149222D2E7F9955F196B7AA58F0ABBB2963",
+    "registered_projects": 16,
+    "project_databases": 18,
+    "processes_running": 0,
+    "backup_root": "C:\\Users\\goe\\Build\\_teikningayfirferd_backups\\pre-0.9.7",
+    "backup_app_files": 132,
+    "backup_data_files": 2855,
+    "backup_app_identical": true,
+    "backup_data_identical": true
+  },
+  "installation": {
+    "method": "silent NSIS per-user install (installMode=currentUser), executed as STOFA\\goe at Medium integrity (not elevated)",
+    "exit_code": 0,
+    "elapsed_seconds": 80.4,
+    "installed_at_utc_approx": "2026-11-12T11:19:22Z"
+  },
+  "installed": {
+    "app_version": "0.9.7",
+    "app_exe_sha256": "3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531",
+    "engine_sha256": "3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73",
+    "engine_files": 129,
+    "app_files": 132,
+    "uninstaller_version": "0.9.7",
+    "registry_display_version": "0.9.7",
+    "app_dir_diff_vs_0.9.6": [
+      "Teikningayfirferd.exe",
+      "engine/_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED",
+      "engine/bim_bridge.exe",
+      "uninstall.exe"
+    ],
+    "app_dir_diff_expected": [
+      "Teikningayfirferd.exe",
+      "engine/bim_bridge.exe",
+      "engine/_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED",
+      "uninstall.exe"
+    ]
+  },
+  "database_integrity": {
+    "count": 18,
+    "all_integrity_ok": true,
+    "all_hashes_unchanged": true,
+    "all_counts_unchanged": true,
+    "all_finding_status_unchanged": true,
+    "projects": [
+      {
+        "project_id": "prj-18dd11e3dca92884",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd13514cb6ba9c",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd140aaa5253a0",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd15effab100f8",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd15f01a58053c",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd1693c2e16f9c",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18dd1693db2228d0",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18ddec6d8ab85ddc",
+        "integrity_check": "ok",
+        "user_version": 9,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18de231dec23692c",
+        "integrity_check": "ok",
+        "user_version": 9,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18de2f36db66c014",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18df9c8bd9dc9638",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2a61037ed31ac",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2a61c525412e8",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2a6279327e974",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2dab3925317d8",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2db005c4ecdb0",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-18e2db137cc99594",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      },
+      {
+        "project_id": "prj-d69dfa2c00464a72",
+        "integrity_check": "ok",
+        "user_version": 18,
+        "db_hash_unchanged": true,
+        "key_counts_unchanged": true,
+        "finding_status_unchanged": true
+      }
+    ]
+  },
+  "data_root": {
+    "path": "%LOCALAPPDATA%/Teikningayfirferd",
+    "files_before": 2855,
+    "files_after_runtime": 2855,
+    "identical_before_vs_after_runtime": true
+  },
+  "drawings": {
+    "roots": {
+      "C:\\Users\\goe\\TeikningayfirferdAcceptance\\SLN21-Full-116-20261017\\pdfs": {
+        "files": 116,
+        "identical": true
+      },
+      "C:\\Users\\goe\\OneDrive - Verkis hf\\Desktop\\17184-Steypa og stál": {
+        "files": 45,
+        "identical": true
+      }
+    },
+    "all_identical": true
+  },
+  "ui_verification": {
+    "method": "actual installed Tauri/WebView2 app; WebView2 CDP target http://tauri.localhost/; isolated WebView2 profile; real production data root",
+    "project_count": 16,
+    "selected_project": "prj-18e2dab3925317d8 (17184 — Steypa og stál, 44 sheets)",
+    "pages_evaluated": "44/44",
+    "status": "Lokið með takmörkunum",
+    "coverage": "Hlutaþekja — verkfræðilegri yfirferð er ekki lokið",
+    "zero_findings_is_not_clean_note": true,
+    "findings_total": 1,
+    "findings_reviewed": 1,
+    "findings_accepted": 1,
+    "current_comparisons": 0,
+    "historical_comparisons": 9,
+    "historical_marked": "SAGA (ÚRELT); preserved as history and excluded from current totals",
+    "comparison_detail_historical_wording": true,
+    "review_history_arrow": "Óyfirfarið → Samþykkt",
+    "review_history_arrow_count": 2,
+    "review_history_reviewer_note_preserved": true,
+    "pdf_evidence_panes_rendered": true,
+    "restart_passed": true,
+    "restart_option_count": 17,
+    "restart_current_comparisons": 0,
+    "restart_historical_comparisons": 9,
+    "assistant_answer_accurate": true,
+    "assistant_current_comparisons": 0,
+    "assistant_historical_comparisons": 9,
+    "orphan_processes_after_close": 0,
+    "legacy_116_selected_project": "prj-d69dfa2c00464a72 (116 sheets)",
+    "legacy_116_comparisons_total": 330,
+    "legacy_116_current_comparisons": 0,
+    "legacy_116_historical_comparisons": 330,
+    "legacy_116_coverage_wording": "Þekja ekki metin í þessari keyrslu (116 síður skráðar)",
+    "legacy_116_coverage_not_evaluated": true,
+    "legacy_116_arrow_count": 80,
+    "legacy_116_summary_slice": "TEIKNINGAR\n116\nATHUGASEMDIR\n38\nÞARFNAST YFIRFERÐAR\n15\nYFIRFARIÐ\n20\nÓFULLNÆGJANDI GÖGN\n0\nGREININGARSTAÐA\nLokið með takmörkunum\nÞekja ekki metin í þessari keyrslu (116 síður skráðar)\nVerkfræðileg samanburðargreining: ÓLOKIÐ — 151 óleystar spu",
+    "legacy_116_comparison_slice": "Samanburðir teikninga\n330 af 330\nVistaðir samanburðir úr V1/V2-greiningu. „Samanburði lokið — gildi samsvara“ staðfestir samræmi tilgreindra skráðra gilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.\nNÚVERANDI SAMANBURÐIR\n0\nSAGA (ÚRELT)\n330\nGILDI SAMSVARA\n0\nMÖGULEGUR MUNUR\n0\nBREYTINGAR MILLI ÚTGÁFA\n0\nEKKI SAMBÆRILEGT\n0\nÓLEYST\n0\nÓFULLNÆGJANDI GÖGN\n0\n330 eldri samanburður er varðveittur sem saga en er ekki talinn með í núverandi niðurstöðum.\nEnginn samanburður er í gildi fyrir núverandi heimildir; eldri keyrsla hefur ekki gildandi sönnunargögn fyrir samanburðinum. Ný yfirferð á sömu teikningum getur endu"
+  },
+  "reports": {
+    "engine": "installed engine/bim_bridge.exe (3FB89CDD…)",
+    "report_version": "1.5.35",
+    "management": {
+      "pages": 4,
+      "bytes": 124702,
+      "sha256": "c066c921ea9a041e458eabbea0e48dba2e4c3de2f44ff1aed9fab5b166156383",
+      "valid_pdf": true,
+      "partial_coverage": false
+    },
+    "detailed": {
+      "pages": 12,
+      "bytes": 261374,
+      "sha256": "c35ccf0d517648519a8086552c6fdf3d888a98740703fa0e9ccdd1713ebb4e80",
+      "valid_pdf": true,
+      "stale_comparisons_section": false,
+      "finding_included": true
+    }
+  },
+  "limitations": [
+    "Native OS Save As dialog for the installed UI was not automated; both PDF kinds were generated by the same installed frozen engine command the UI invokes (review-report), with saved=true.",
+    "Acceptance used the installed app's own WebView2 CDP target with an isolated WebView2 profile and the real production data root; no drawing content was transmitted.",
+    "No provider/network request was made; the assistant is local and offline.",
+    "The installer is unsigned; Defender scans were clean in this session, but signing/vendor determination remains outstanding for general distribution."
+  ],
+  "verdict": "PASS"
+}

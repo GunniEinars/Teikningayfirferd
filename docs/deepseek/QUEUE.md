@@ -1,0 +1,213 @@
+# Work queue (state file)
+
+**Bootstrap prompt — the same every time, paste it as the first message of a new DeepSeek
+session:**
+
+```
+Work in C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða.
+Read docs/deepseek/WORKFLOW.md completely, then docs/deepseek/QUEUE.md. Execute the first
+queue entry whose Status is READY, following its phase file exactly and the manual's rules.
+When finished: write the report to the path in the queue, set that entry's Status to
+AWAITING_REVIEW (or BLOCKED), and stop. Do not start any other entry. Do not set ACCEPTED or READY.
+```
+
+Statuses: `READY` (reviewer released it) · `IN_PROGRESS` · `AWAITING_REVIEW` (agent done) ·
+`NEEDS_FIX` (reviewer ordered a fix; a `<ID>-F` entry exists) · `ACCEPTED` · `BLOCKED` ·
+`WAITING` (prompt written, depends on another entry) · `PLANNED` (no prompt yet; depends on a
+gate) · `PARKED` · `OWNER` (owner action, not for the agent).
+Only the reviewer sets `ACCEPTED`, `READY`, `NEEDS_FIX`, `WAITING`, `PLANNED`, `PARKED`.
+
+Plan context: `docs/TEIKNINGAYFIRFERD_ENGINEERING_VALUE_PLAN.md` (product thesis and gates) and
+`docs/TEIKNINGAYFIRFERD_PRODUCT_IMPROVEMENT_ROADMAP.md` (older roadmap; superseded where the
+value plan says so). Track `EV` = engineering value. Source-only work so far is uncommitted.
+
+| ID | Title | Status | Depends | Phase file | Report | commit |
+|---|---|---|---|---|---|---|
+| EV-0A | Inventory of real sets + native indexing into %TEMP% (counts only) | ACCEPTED | — | phases/EV-0A_inventory_and_index.md | reports/EV-0A.md | no |
+| EV-0B | Printed-identity census + synthesis (yield gap) | ACCEPTED | EV-0A accepted | phases/EV-0B_census_and_synthesis.md | reports/EV-0B.md | no |
+| EV-1A | Feasibility of in-place printed-value edits (mutation tooling) | ACCEPTED | EV-0B accepted | phases/EV-1A_mutation_feasibility.md | reports/EV-1A.md | no |
+| EV-1B | Mutation ledger + harness + results (recall / blindness / noise) | ACCEPTED | EV-0B, EV-1A accepted | phases/EV-1B_ledger_harness_results.md | reports/EV-1B.md | no |
+| EV-1C | Diagnose EV-1B misses, engine-confirmed labels, contradiction shadow count | ACCEPTED | EV-1B accepted | phases/EV-1C_diagnose_and_shadow_count.md | reports/EV-1C.md | no |
+| EV-1C-F | Fix R-J1 plants (realised delta), re-plant in the admissible window, strict R-J6, correct the report | ACCEPTED | EV-1C reviewed | phases/EV-1C-F_rj1_replant_and_corrections.md | reports/EV-1C-F.md | no |
+| EV-G1 | Gate: reviewer reads EV-0B + EV-1B + EV-1C + EV-1C-F and chooses the next pillar | ACCEPTED | EV-1C-F accepted | decision in log (2026-11-13) | — | — |
+| EV-2A | Chain-localised contradiction: is a large single-segment typo separable? (read-only shadow count + planted typos) | ACCEPTED | EV-G1 | phases/EV-2A_chain_localised_contradiction.md | reports/EV-2A.md | no |
+| EV-2B | Targeted chain-member plants (3 %-100 %) and per-plant drift of extent/qualification | ACCEPTED | EV-2A | phases/EV-2B_targeted_plants_and_drift.md | reports/EV-2B.md | no |
+| EV-2C | Can a typo'd chain member be placed back in its chain from persisted alternative extents? (read-only) | ACCEPTED | EV-2B | phases/EV-2C_recover_drifted_members.md | reports/EV-2C.md | no |
+| EV-2D | Rebuild the chain from persisted extension-line geometry (value-free), re-measure recall and noise (read-only) | ACCEPTED | EV-2C | phases/EV-2D_extent_from_persisted_terminations.md | reports/EV-2D.md | no |
+| EV-2D-F | Fix the coordinate-frame error in ends_extent, re-measure recall, noise and population | ACCEPTED | EV-2D reviewed | phases/EV-2D-F_coordinate_frame_fix.md | reports/EV-2D-F.md | no |
+| EV-3A | Chain-member contradiction: inert production-code shadow with parity gates (no finding, no wiring) | ACCEPTED | EV-2D-F | phases/EV-3A_chain_member_shadow.md | reports/EV-3A.md | no |
+| EV-3B | One untuned run of the frozen chain-member definition on the held-out family (counts only) | ACCEPTED | EV-3A accepted + OWNER-3 | phases/EV-3B_heldout_single_run.md | reports/EV-3B.md | no |
+| EV-3C | R-J7 chain-member contradiction: engine integration through the existing rule/finding lifecycle (advisory inquiry, bounding-box evidence, coverage truth) | ACCEPTED | EV-3B reported | phases/EV-3C_rj7_engine_integration.md | reports/EV-3C.md | no |
+| EV-3D | R-J7 surface: Results, Review evidence, both PDFs, assistant, native acceptance | ACCEPTED | EV-3C accepted | phases/EV-3D_rj7_surface_and_native_acceptance.md | reports/EV-3D.md | no |
+| EV-4A | View-scale versus its own dimensions: read-only shadow count + planted scale changes + owner locator | PLANNED | EV-3B reported | phases/EV-4A_view_scale_vs_dimensions.md | reports/EV-4A.md | no |
+| OWNER-3 | Authorize ONE held-out-family run of the frozen chain-member definition (burns the held-out; run only after EV-3A parity passes) | DONE | EV-3A | - | - | - |
+| OWNER-1 | Authorize a commit checkpoint of the dirty tree (reviewer will not commit without it) | DONE (granted 2026-11-13: commit, push, tag; reviewer decides timing) | — | — | — |
+| OWNER-2 | Judge existing real outputs: R-J6 13-09 vs 13-07 (-20 mm), R-I1 80 vs 140 mm at C50.344, 4 project-number inquiries (03076 vs 17184); name one known miss; say whether earlier drawing issues exist in the workflow | OWNER | — | — | — | — |
+| DOC-1 | Slim AGENTS.md (move per-slice history to docs/history, keep <= ~200 lines, verify nothing is lost) — needs owner approval; AGENTS.md is ~290 KB and probably loaded into every session | PLANNED | OWNER approval | (reviewer writes) | — | — |
+| 3C-3 | Bulk confirm of previous-decision candidates (accepted/deferred only) | PARKED | — | (prompt in conversation history) | — | no |
+| EV-2+ | Evidence-backed pillars chosen at EV-G1: eiginleikayfirlýsingar og töflur (P2), teikningaskrá (P1), breytingastýring útgáfa (P4), staðfest tengsl (P5), skuggatalning veikra tengsla -> owner decision D1, PILOT with a drafter | PLANNED | EV-G1 | (reviewer writes) | — | — |
+
+## Log (reviewer appends one line per decision)
+
+- 2026-11-12: Phases 1A, 1B, 1B-R, 1V, 1S, 1C, 1D, 2A, 3.0, 3A, 3A-F, 3C-1, 3C-2 accepted in
+  conversation (source-only, uncommitted, self-accepted, not independently reviewed). EV track created.
+- 2026-11-12: EV-0A ACCEPTED by reviewer (report + inventory.json checked: counts only, no file
+  names, held-out absent, figures agree with AGENTS.md: SET-A 24 comparisons, SET-B 18, 0 provider/OCR
+  rows). Findings that change later phases: SET-B IS present (44 PDFs, Downloads zip); 11 of 18
+  corpus families are raster-only (0 native pages) and cannot be censused natively; NO strict
+  drawing-register page exists on any real set (2 structural table-like candidates: SET-A, WCU) so
+  the register check (P1) is NOT evidence-backed; SET-A and SET-B have 0 shared identifiers (no
+  duplicates); only USK23070155, USK24020089 and WCU share identifiers. EV-0B released.
+- 2026-11-12: EV-0B ACCEPTED by reviewer (report, census.json privacy scan, test re-run: 1 passed). Findings:
+  43 current comparisons, ALL equal (0 different); 38 current findings, 35 documentary; subject association is
+  the binding constraint (4,240 supported annotations without a printed mark); consistent schedule/level checks
+  are not persisted per identity (use completed_checks, not compared_today); property statements 12 comparable
+  identities but only concrete cover has a comparison path, and a concrete class/steel grade differs legitimately
+  per element, so P2 value is a type-level declaration check, not a dimension-error detector. Reviewer DISAGREES
+  with the report's ranking of P5 (reviewer-confirmed links) as first: references are navigation-only and the census
+  names subject identity, not links, as the bottleneck; ranking is deferred to EV-G1 after EV-1B measures recall.
+  Disclosed privacy deviation (probe printed <=12-char identifier prefixes, no drawing numbers/titles/names; probe
+  deleted) accepted as minor; rule unchanged: tool output = counts/classes only, never print identifier text.
+  Detectable-in-principle population is small (element marks 4, levels 7, properties 12, schedule 11, grid 10 multi-sheet
+  identities) so EV-1B results will be indicative, not statistical. EV-1A released.
+- 2026-11-12: EV-1A ACCEPTED by reviewer (report read, test re-run 2 passed, redaction already uses images/graphics NONE).
+  315 attempts / 291 successes; text-level edit 315/315 (native text, same place, production extractor reads new value);
+  24 strict-pixel failures (22 USK24030047, 1 USK23050295, 1 WCU) with unestablished cause; 0 original fonts reusable
+  (glyph shapes differ; the engine reads native text so recall is unaffected by font, recorded as stratum anyway).
+  Reviewer requirement added to EV-1B: edit side-effects must not be confused with detections, so every run needs an
+  IDENTITY control (same pipeline, old_text -> old_text) as the baseline, and a mutation is only CAUGHT against that
+  control. EV-1B released.
+- 2026-11-12: EV-1B ACCEPTED by reviewer (report + results.json read, 13 tests re-run, results.json has no paths/file names,
+  tracked production files unchanged). Results: 50 plans, 10 clean phase-strict detectable, cross-sheet recall 0/10; 3 catches all
+  same-page R-I1 (outside the phase's own detectability definition; reported separately, good); identity control delta 0/0; noise
+  0.402 per 100 sheets (2 findings); 18 outside-tolerance misses are mostly admission refusals (a value that contradicts its own
+  span/scale becomes `ambiguous` and vanishes). Reviewer caveats: (1) miss reasons for levels, properties and chain members are
+  classifier FALLBACK labels, not engine diagnoses; (2) `detectable_in_principle` is a census label that ignores the engine's own gates
+  (R-J6 native project authority, R-J1 chain qualification), so 10 may be optimistic; (3) R-J1 sum chains and R-J6 were never planted
+  as classes, so the engine's real in-sheet checks are untested; (4) SHOWN_AS_QUESTION could not occur on the V1 path. Conclusion so
+  far: a planted dimension typo is mostly invisible; the open question is whether "printed value contradicts drawn span/scale" is
+  separable from natural ambiguity (1,113 ambiguous of 2,983 annotations on one set). EV-1C released to answer that with counts.
+- 2026-11-13: EV-1C NEEDS_FIX (EV-1C-F released). Tests re-run (15 passed), no tracked production file changed, results_1c.json has
+  no paths. Row-level check on the preserved temp roots found the R-J1 plants are wrong: the realised change of the planted
+  segment was +92 / -42 / +98 / -41 %, not the planned 0.17 / 3.1 % (engine read exactly what was planted; identity and mutated
+  rows share the same single stable line and span). So the report's claim "a 1 mm change became ambiguous because it selects a
+  different extent" is FALSE and the "admission/value-driven selection is the prerequisite" recommendation is unsupported.
+  Reviewer's own design flaw: the phase put "outside" at >=3 %, above the 2 % admission tolerance (excluded by design), and
+  "inside" within the rounding allowance (equal by design); the window where R-J1 can fire was never planted. The other 46 ledger
+  plans match their planned delta (3 mismatches to identify). Kept as valid: engine-confirmed denominator (8 of 11, 3 census_only),
+  level rank-reorder diagnosis, step-4 shadow count (but 750/100 sheets on one set suggests the signature captures structure, not
+  contradiction: "this signature fails", not "the idea fails"; no further phase on it), R-J6 2 caught / 1 shown elsewhere /
+  1 undetectable (not 50 %). The 0/8 strict figure measures targeting; real recall evidence is only the step-3 plants. R-J6
+  attribution also accepts a rank-only match; EV-1C-F reports it strict.
+- 2026-11-13: EV-1C-F ACCEPTED (34 tests re-run; tracked files unchanged; realised deltas of the re-planted R-J1 chains
+  verified against the ledger: window 0.93-1.33 %, above_admission 4 %, within 0.07-0.67 %, all equal to plan). Cause of the earlier
+  wrong plan: a leaked loop variable (planted another segment's number). Results: R-J1 within allowance 0/4 (equal by design),
+  admissible window (allowance, 2 %] 4/4 caught, above admission 0/4 (refused at admission, by design); 114 of 138 real chains have a
+  non-empty window. R-J6 2/4 only via the rank fallback, 0/4 strict (the R-J6 payload carries no marker bbox). EV-1B outside-tolerance
+  count is 19, not 18; no conclusion weakens.
+- 2026-11-13: EV-G1 ACCEPTED (reviewer decision). Evidence summary: documentary/package checks work; value-consuming checks catch only
+  small errors (R-I1 same-page, R-J1 in the 1-2 % window, R-J6 partially); realistic typos (>= 3 %) are invisible because a reading that
+  contradicts its own span is demoted to `ambiguous` and never shown; the single-annotation contradiction signature is not separable;
+  P2 (properties/tables) has no comparison path for the strict property plans. DECISION: no new pillar is built yet. EV-2A tests the one
+  specific remaining bet (chain-localised contradiction) as a read-only shadow count with planted realistic typos; build only if it is
+  rare on untouched sheets AND fires on planted typos. P1/P4/P5 stay bets (no measured catch). OWNER-2 (judge the real R-J6 -20 mm,
+  R-I1 80 vs 140 mm and project-number outputs, name a known miss) remains the only non-synthetic value evidence and is requested.
+- 2026-11-13: EV-2A ACCEPTED as a measurement, with reviewer corrections (46 EV tests re-run, tracked files unchanged, results_2a.json counts only;
+  realised changes of all 8 planted typos re-computed from the private ledger and equal their declared change; buckets: swap and extra-zero above 100 %,
+  dropped digit about -90 %, wrong digit 25-35 %). Findings: (1) a production R-J1 chain cannot contain a contradicted member (status must be `supported`
+  and scale agreement true), so the signature exists only as a read-only reconstruction; it occurs twice on 497 untouched sheets (both set-b, unadjudicated)
+  and in 1 of 8 planted typos (R-J1 0/8, shown anywhere 0/8). (2) Row-level check, identity row vs mutated row for all 8 plants: only 4 of 8 plants sat in a chain that was
+  `all_members_agree` before mutation (the other 4 are targeting failures), so the signature is 1 of 4 eligible plants, not 1 of 8. (3) 5 of 8 mutated rows changed
+  extent or lost view/scale/unit qualification relative to their identity row, including two extent shifts at equal text length; with a clean identity control the
+  only difference is the printed value, so the report's "edit side effect" is unsupported and the engine's qualification/extent selection appears to depend on the
+  printed value (the EV-1C hypothesis, withdrawn then for the wrong plants, now supported by correct ones; n is tiny). (4) Report slip: "5 contradicted members in a
+  reconstructed chain" should read 3. (5) Only magnitudes of about 25 % and above were planted; nothing between the 2 % admission tolerance and 25 % was measured, so
+  "large typos are not detectable" is NOT closed below 25 %. The earlier plan to close the typo line is withdrawn; EV-2B released to measure targeted plants in the
+  3 %-100 % range with per-plant drift classification. The two untouched signatures go to OWNER-2 as real-world items once EV-2B writes a private locator.
+- 2026-11-13: EV-2B ACCEPTED (66 EV tests re-run, tracked files unchanged, results_2b.json counts/buckets only with 0 percent strings; magnitude buckets 4/3/1
+  re-computed from the private ledger; reviewer re-derived every per-plant identity-vs-mutated state independently and it matches). Results: targetable population 110 members
+  in 53 chains (set-a 90, set-b 18, one more family 2; 7 families 0), all value-free; 8 targeted plants (3-10 % x4, 10-100 % x3, above 100 % x1): signature 4/8, R-J1 0/8,
+  shown anywhere 0/8; signature fires 4/4 when the member keeps its extent and 0/4 when it drifts. Reviewer additions the report missed: drift is family-specific, combining
+  EV-2A+EV-2B set-a keeps extent 7 of 9 plants, set-b 0 of 7; in set-b the mutated member's boundaries move outward on both sides by a similar small amount at unchanged text
+  length, which looks like the engine choosing between two anchor conventions with the printed value deciding. The 2 untouched set-b signatures both had two plausible lines,
+  so they may be selection artefacts, not real inconsistencies (a private locator exists at TEMP/kilo/ev2b/untouched_signatures.json for the owner). Scope limit to state to the
+  owner: only about 2 % of included readings are targetable chain members (110 of about 5,300 readings in the three families), so even a working signature covers a small share of
+  dimensions. "Large typos are not detectable" is now narrowed: in drawings whose extent selection is value-independent (set-a style) a 3-100 % typo on a chain member is separable;
+  in set-b style it is not. EV-2C released to test, read-only, whether persisted alternative extents let a drifted member be placed back by contiguity without using its value.
+- 2026-11-13: EV-2C ACCEPTED as a measurement with its headline REJECTED (82 EV tests re-run, tracked files unchanged, results_2c.json no percent strings). Counts that stand:
+  alternatives in plausible_extents/alternatives_json exist on many rows (set-a 1,135 of 3,279, set-b 1,386 of 3,040), drifted plants 7 none / 6 extent / 2 qualification / 1 both,
+  signature 5 of 12 eligible plants with or without contiguity placement, noise 2 of 497 pages, both untouched signatures removed by the plausible_geometry_count = 1 gate.
+  REJECTED claim: "the pre-typo extent is not persisted on any of the seven extent-shifted typos". Reviewer opened the persisted termination_json of the extent-shifted EV-2B plants:
+  identity row boundary_basis = dimension_line_termination, typo row boundary_basis = dimension_line_stroke; termination_json.ends holds the same two extension_line segments with full
+  coordinates in both rows, and those coordinates equal the identity row's boundaries exactly; the typo row's selected boundaries are the dimension-line stroke endpoints (overshoot of a few
+  pt each side). Mechanism is therefore established: CORE-Q1 measures between the real terminations only when the termination span reproduces the printed value (2 % tolerance) and
+  otherwise falls back to the stroke endpoints, which breaks contiguity with the neighbouring chain members. The pre-typo extent IS persisted and value-free. EV-2C only checked
+  plausible_extents and alternatives_json. EV-2D released: rebuild the chain from termination_json.ends coordinates uniformly (never conditional on the printed value), then
+  re-measure recall, noise and the targetable population, and append the correction to the EV-2C report.
+- 2026-11-13: EV-2D NEEDS_FIX (EV-2D-F released). 93 EV tests re-run, tracked files unchanged, results_2d.json has 0 percent strings and no file names. Reviewer check of the
+  persisted termination_json on every extent-shifted plant: all 7 have two extension_line segments exactly perpendicular in the STORED frame (skew below 0.5 pt), so the report's
+  "4 of 7 drifted plants carry diagonal termination strokes" is false. Cause: ends_extent reads the row column orientation (engineering/display, H) instead of
+  termination_json.coordinate_orientation (stored frame, V on rotated sheets), so horizontal extension lines get the vertical-line test and are labelled diagonal (same
+  stored-frame versus display-frame class as WP2A). The three set-b plants called diagonal are exactly the rows where the two orientations differ. Consequently "recall 5 -> 7 of 12", the
+  faithfulness counts, and possibly noise/population are unreliable until re-measured; expected corrected recall is higher (up to 10 of 12; the two set-a misses are unit-qualification
+  losses) but unmeasured. Kept as valid: persistence of the ends and its value-independence on 15 of 16 plants, the stroke-basis mechanism, set-a 5/7 and the 2 untouched signatures
+  (both selection ambiguity, no printed inconsistency; to be re-checked after the fix). Disclosed privacy deviation (an early probe printed a locator file name and two raw
+  coordinates into the session, nothing reached the repo) accepted as minor; rule restated for probes.
+- 2026-11-13: EV-2D-F ACCEPTED (EV-2D closed with its correction). 97 EV tests re-run, tracked files unchanged, results_2d.json 0 percent strings and no file names; reviewer
+  confirmed on the roots that all seven extent-shifted plants have perpendicular extension lines in the stored frame. Corrected figures: usable ends 3,942 -> 4,746, frame-mismatch
+  rows 1,067 of which 804 now usable, genuinely skewed ends 0; planted signature on the 12 eligible plants 5 -> 10 (set-a 5/7, set-b 5/5), both selection gates pass all 10; the 2 misses are
+  mutated rows that lost millimetre qualification; untouched noise unchanged at 2 signatures on 497 pages, both removed by plausible_geometry_count = 1 and by geometry_stable = true
+  (0 survive), targetable population unchanged (110 members in 53 chains, about 2 % of included readings). Both untouched signatures: no usable ends pair, contradicted member within 5 %
+  of its geometry, two plausible lines, not printed inconsistencies. Reading: with the value-free ends anchor and the stability gate, a 3-100 % typo on a chain member is seen on 10 of 12
+  eligible plants with 0 untouched false signatures; limits: small non-blind sample, gate chosen after seeing the 2 noise cases, 2 % of readings in scope, unit-qualification loss, no human
+  adjudication, reconstruction is a replay not production. The typo line is now an evidence-backed candidate for a read-side production slice (decision pending).
+- 2026-11-13: Reviewer corrections to the EV-2D-F log line after two independent checks (reviewer script over the unmutated roots). (1) The 0 untouched false signatures rests on a small
+  denominator: 760 contradicted readings, 481 pass the gate, 202 of those have a usable ends extent, only 13 sit in a reconstructed chain (set-b 330 pass the gate but only 57 have usable
+  ends and 9 sit in a chain); so the false-signature rate is not shown to be below about 20 % per such trial. (2) The gate is not free: 121 of 151 members of the 63 all-members-agree
+  chains pass it, so about 20 % of members can never be flagged; EV-2B's targetable population already had the gate, and the planted recall of 10 of 12 holds for gate-passing members
+  only. The gate was chosen after seeing the two untouched cases, so the untouched figure is tuned. DECISION (reviewer): "evidence-backed candidate" is withdrawn; build shadow-first
+  (EV-3A): an inert read-side production-code implementation of the frozen definition with parity gates (no existing file modified, planted 10 of 12, untouched 2 without gate and
+  0 with it, determinism, read-only), no finding, no wiring, no UI. A user-visible question is blocked until parity passes AND one untuned held-out run (OWNER-3) passes. OWNER-2 does
+  not block the shadow.
+- 2026-11-13: EV-3A ACCEPTED. New tests 14 passed re-run; git status: only three new source files (module, tool wrapper, test) and the four documentation files changed, no existing source or
+  test modified, module reuses production dimension_chain helpers by import, no INSERT/UPDATE/DELETE, nothing imports it. Reviewer ran the wrapper on set-a and set-b: contradicted
+  readings 104/529, gate-passing 80/330, usable ends 79/57, set-b signature 2 without the gate and 0 with it (gated_out 2), set-a 0: identical to the reviewer's own independent
+  counts. DeepSeek reports 11 gate-passing contradicted readings in a reconstructed chain (reviewer's replay count 13, 3-4 when ends-conditioned): lower denominator, same conclusion, the
+  0 untouched false signatures still rests on about a dozen trials. The shadow now exists in production code and is inert. NEXT GATE: EV-3B (one untuned held-out run) needs OWNER-3.
+  Not licensed yet: any user-visible question, finding, UI or contract change.
+- 2026-11-13: OWNER-3 GRANTED by the owner in chat ("Yes, authorize EV-3B"): ONE run of the frozen chain-member definition on case-USK23080234, as specified in phases/EV-3B_heldout_single_run.md.
+  EV-3B released (READY). The owner also asked that the product be built for real value, not around restrictions, and that the advisor shape the finish: the reviewer will prepare the user-facing
+  integration in parallel behind a default-OFF flag so no time is lost while the held-out gate runs.
+- 2026-11-13: Owner asked that the product be built for real value and not around restrictions; advisor (Fable 5.2) reviewed the plan. Clarification recorded: "no user-visible output until the
+  held-out run passes" was reviewer sequencing, NOT a project rule. The held-out run (EV-3B) will exercise only a handful of trials, so it informs wording and release but does not gate
+  building; what stays is the owner's own evidence rule (advisory question, never a defect claim, never saying which value is right). EV-3B step 6 reworded accordingly. Plan: EV-3C (engine,
+  rule R-J7 through the existing lifecycle, bounding-box evidence for member and overall, coverage that counts members it could not check) then EV-3D (Results, Review, both PDFs, assistant,
+  native acceptance); end state is ON in the normal full review. EV-3C must not edit dimension_chain_member.py until EV-3B has recorded its hashes. Scope check by the reviewer: of 4,043
+  readings with a usable extension-line pair, 3,630 agree with their drawn length within 2 %; of the 202 gate-passing contradicted readings only 15 are within 2-10 % and 172 deviate more
+  than 10 % (129 more than 50 %), so a general "value far from drawn length" inquiry is noise-dominated (consistent with EV-1C) and the product stays with chains. New lead (EV-4A): 7 views
+  (6 in set-a, 6 with a standard implied scale) whose dimensions consistently disagree with the declared scale by one ratio, a wrong-scale-label signature that needs no chain. Research
+  (one bounded search, vendor-heavy, no citable study): common drawing errors are schedule vs plan mismatches, broken cross-references, plan vs detail dimension conflicts and grid drift,
+  which the engine already covers through R-J2..R-J4, R-D1, R-J6 and the grid correspondence; the lever is presentation and coverage truth, not new detectors.
+- 2026-11-13: EV-3B ACCEPTED. Reviewer re-computed the SHA-256 of the four frozen files now and they equal the report's recorded before/after values; results_3b.json has no paths, file names or percent
+  strings; git status shows nothing new from the held-out family and no existing file modified. Held-out family: 6 PDFs, 35 pages (25 native, 10 raster), 189 annotations on 4 pages, 130 readings,
+  2 chains, 117 contradicted (90 % of readings), 108 gate-passing, 100 with a usable ends extent, only 4 in a reconstructed chain, 0 signatures with or without the gate; production R-J1
+  completes 0 chains because 0 of 189 annotations agree with their declared scale. Reading: the held-out exercises the check on 4 trials, so it is NOT a validation of the false-signature rate
+  (rule-of-three bound about 75 %) and no gated signature needs adjudication; it does show a real family where native dimensions almost never agree with the declared view scale (so EV-4A and
+  the EV-3C coverage block matter: the product must say "scale could not be verified" instead of reading as clean). The result informs wording and release, it does not block the build.
+  EV-3C released (READY).
+- 2026-11-13: EV-3C ACCEPTED. Reviewer re-ran 33 new tests (9 production-path rule tests + 24 module tests) and the 59 Phase 5H/5I registry tests: all pass. Scope check: source changes are
+  exactly dimension_chain_member.py (1.1.0), constants.py (new category, RULE_SET_VERSION 3.15.0), rules.py (one registration), adaptive_analysis.py (check registry + page selection on the same
+  chain pages as R-J1), analysis_coverage.py (1.26.0), review_contract.py (1.62.0); desktop, Rust, bridge, schema and INDEX_RULE_VERSION untouched; the Phase 5H/5I baseline change is 5 one-line
+  hash edits. Independent check on the preserved A1 databases (full production pipeline scan -> detect): R-J7 findings 10 on the mutated roots (set-a 1+4, set-b 2+3) and 0 on all four
+  identity controls; the sampled finding is severity inquiry, category dimension_chain_member_contradiction, Icelandic text asks the reviewer to confirm which of the printed dimension or
+  the drawn length is right, uncertainty text says the indication does not say which number is right and is not a confirmed design error; payload says confirmed_defect false. Open items
+  carried into EV-3D: the summary prints the geometric length with a float tail ("1300.0 mm"), and R-J7's added detect cost was not measured. Not verified: native GUI, PDFs, assistant (EV-3D).
+  EV-3D released with those two items and a scale-mostly-unverifiable-family check added.
+- 2026-11-13: EV-3D first run BLOCKED at the reviewer's own cost gate; gate WAIVED by the reviewer (it was written against detect time, a few seconds of a 45-102 s review). Measured R-J7 cost: set-a
+  +1.6 to +2.2 s, set-b +0.9 to +1.3 s, WCU +0.2 to +0.4 s, i.e. about 2 % of whole-review time on set-a, 2-3 % on set-b, under 1 % on WCU (inventory extract+index+detect: about 102 s, 45 s, 63 s). Reviewer
+  re-ran the surface work: 115 focused tests pass, typecheck passes, layout 147/147 passes, no scope surprise (R-J7 detection untouched except whole-millimetre message formatting, 1.1.1; surface in the
+  contract 1.63.0, report 1.5.36, assistant 1.3.19, drawing_evidence and the desktop types/i18n/Results/Review). Surface accepted as implemented. NOT yet evidenced: re-run of the EV-3A parity and the EV-3C A1/A2
+  counts after the 1.1.1 wording change, and the whole native acceptance (never started). EV-3D set back to READY with a RESUME section; the detect-cost optimisation proposal (plan-time and rule-time
+  chain reconstruction paid twice) stays a low-priority backlog item (EV-5X), not needed now.
+- 2026-11-13: EV-3D ACCEPTED after reviewer re-run (focused 117 passed, typecheck, 147/147 layout, localization). Reviewer fixed the pre-existing nested-source-folder defect DeepSeek found (`project_files._registered_row` now also looks up the forward-slash registered form; new test `test_resolve_source_resolves_registered_file_in_subfolder`). Commit policy: the EV measurement artefacts (`docs/deepseek/**`, `snapshots/ev0`, `snapshots/ev1`) name real client families/project numbers and are NOT committed (kept local, excluded); synthetic fixtures were re-prefixed to a neutral project number.
+- 2026-11-13: COMMITTED locally (894081d subfolder fix; 9db2f8a Phase 3A/3C + EV-3 R-J7). PUSH NOT DONE: the review branch is 294 commits ahead of origin/master and its history contains client identifiers (project number in 23 commits, the 21031 prefix in 31, family names in 14, an employer OneDrive path in 1), 134 screenshots of unverified content and an employer logo asset. GIT_WORKFLOW section 5 requires stop-and-report. Remediation (owner decision): push a clean single-commit orphan branch with identifiers scrubbed from the tree, not this history. No tag.
