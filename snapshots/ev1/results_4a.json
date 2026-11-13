@@ -1,0 +1,988 @@
+{
+ "census": {
+  "families": {
+   "bench-wcu": {
+    "all_agree": 16,
+    "annotations": 1073,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 1,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 1
+    },
+    "candidate_scale_authority": {
+     "page_declaration": 1
+    },
+    "candidates": 1,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 1,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 1,
+    "candidates_page_scope": 1,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 1,
+    "candidates_page_scope_single_scale_page": 1,
+    "candidates_standard_implied": 0,
+    "ends_readings": 351,
+    "excluded": {
+     "ends_unavailable": 11,
+     "geometry_missing": 76,
+     "not_a_linear_dimension": 192,
+     "two_real_terminations_missing": 68,
+     "unit_not_millimetre": 37,
+     "view_scale_not_explicit": 338
+    },
+    "family": "bench-wcu",
+    "included_readings": 362,
+    "mixed": 5,
+    "mostly_agree": 12,
+    "pages": 49,
+    "views_examined": 60,
+    "views_ge3": 34,
+    "views_with_ends": 58
+   },
+   "case-USK23020107": {
+    "all_agree": 3,
+    "annotations": 112,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 28,
+    "excluded": {
+     "not_a_linear_dimension": 79,
+     "two_real_terminations_missing": 5
+    },
+    "family": "case-USK23020107",
+    "included_readings": 28,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 39,
+    "views_examined": 4,
+    "views_ge3": 3,
+    "views_with_ends": 4
+   },
+   "case-USK23050295": {
+    "all_agree": 0,
+    "annotations": 7,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 0,
+    "excluded": {
+     "not_a_linear_dimension": 2,
+     "two_real_terminations_missing": 1,
+     "unit_not_millimetre": 4
+    },
+    "family": "case-USK23050295",
+    "included_readings": 0,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 2,
+    "views_examined": 0,
+    "views_ge3": 0,
+    "views_with_ends": 0
+   },
+   "case-USK23070155": {
+    "all_agree": 0,
+    "annotations": 1731,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 43,
+    "excluded": {
+     "ends_unavailable": 4,
+     "not_a_linear_dimension": 1458,
+     "two_real_terminations_missing": 208,
+     "unit_not_millimetre": 18
+    },
+    "family": "case-USK23070155",
+    "included_readings": 47,
+    "mixed": 4,
+    "mostly_agree": 0,
+    "pages": 75,
+    "views_examined": 7,
+    "views_ge3": 4,
+    "views_with_ends": 7
+   },
+   "case-USK23100364": {
+    "all_agree": 0,
+    "annotations": 26,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 0,
+    "excluded": {
+     "not_a_linear_dimension": 14,
+     "unit_not_millimetre": 12
+    },
+    "family": "case-USK23100364",
+    "included_readings": 0,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 45,
+    "views_examined": 0,
+    "views_ge3": 0,
+    "views_with_ends": 0
+   },
+   "case-USK24020089": {
+    "all_agree": 0,
+    "annotations": 161,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 1,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 1,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {
+     "view_declaration": 1
+    },
+    "candidates": 1,
+    "candidates_local_declaration": 1,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 1,
+    "ends_readings": 9,
+    "excluded": {
+     "not_a_linear_dimension": 35,
+     "unit_not_millimetre": 117
+    },
+    "family": "case-USK24020089",
+    "included_readings": 9,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 31,
+    "views_examined": 1,
+    "views_ge3": 1,
+    "views_with_ends": 1
+   },
+   "case-USK24030047": {
+    "all_agree": 4,
+    "annotations": 252,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 44,
+    "excluded": {
+     "ends_unavailable": 1,
+     "not_a_linear_dimension": 17,
+     "unit_not_millimetre": 190
+    },
+    "family": "case-USK24030047",
+    "included_readings": 45,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 20,
+    "views_examined": 8,
+    "views_ge3": 4,
+    "views_with_ends": 8
+   },
+   "case-USK24100226": {
+    "all_agree": 0,
+    "annotations": 2,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 0,
+    "excluded": {
+     "unit_not_millimetre": 2
+    },
+    "family": "case-USK24100226",
+    "included_readings": 0,
+    "mixed": 0,
+    "mostly_agree": 0,
+    "pages": 76,
+    "views_examined": 0,
+    "views_ge3": 0,
+    "views_with_ends": 0
+   },
+   "set-a": {
+    "all_agree": 198,
+    "annotations": 3279,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 1,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 4,
+     "over_2_0": 0,
+     "under_0_5": 1
+    },
+    "candidate_reading_buckets": {
+     "3": 2,
+     "4_5": 1,
+     "6_10": 3,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {
+     "view_declaration": 6
+    },
+    "candidates": 6,
+    "candidates_local_declaration": 6,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 6,
+    "ends_readings": 2685,
+    "excluded": {
+     "ends_unavailable": 3,
+     "not_a_linear_dimension": 279,
+     "two_real_terminations_missing": 147,
+     "unit_not_millimetre": 165
+    },
+    "family": "set-a",
+    "included_readings": 2688,
+    "mixed": 0,
+    "mostly_agree": 48,
+    "pages": 116,
+    "views_examined": 347,
+    "views_ge3": 252,
+    "views_with_ends": 347
+   },
+   "set-b": {
+    "all_agree": 18,
+    "annotations": 3040,
+    "available": true,
+    "candidate_ratio_buckets": {
+     "0_5_to_0_8": 0,
+     "0_8_to_0_95": 0,
+     "0_95_to_1_05": 0,
+     "1_05_to_1_25": 0,
+     "1_25_to_2_0": 0,
+     "over_2_0": 0,
+     "under_0_5": 0
+    },
+    "candidate_reading_buckets": {
+     "3": 0,
+     "4_5": 0,
+     "6_10": 0,
+     "over_10": 0
+    },
+    "candidate_scale_authority": {},
+    "candidates": 0,
+    "candidates_local_declaration": 0,
+    "candidates_non_standard_implied": 0,
+    "candidates_other_assignment": 0,
+    "candidates_page_declaration_multiscale_page": 0,
+    "candidates_page_declaration_single_scale_page": 0,
+    "candidates_page_scope": 0,
+    "candidates_page_scope_multiscale_examined_page": 0,
+    "candidates_page_scope_multiscale_page": 0,
+    "candidates_page_scope_single_scale_examined_page": 0,
+    "candidates_page_scope_single_scale_page": 0,
+    "candidates_standard_implied": 0,
+    "ends_readings": 883,
+    "excluded": {
+     "ends_unavailable": 1274,
+     "not_a_linear_dimension": 217,
+     "two_real_terminations_missing": 33,
+     "unit_not_millimetre": 633
+    },
+    "family": "set-b",
+    "included_readings": 2157,
+    "mixed": 7,
+    "mostly_agree": 21,
+    "pages": 44,
+    "views_examined": 205,
+    "views_ge3": 46,
+    "views_with_ends": 113
+   }
+  },
+  "totals": {
+   "all_agree": 239,
+   "annotations": 9683,
+   "candidates": 8,
+   "candidates_local_declaration": 7,
+   "candidates_non_standard_implied": 1,
+   "candidates_other_assignment": 0,
+   "candidates_page_declaration_multiscale_page": 0,
+   "candidates_page_declaration_single_scale_page": 1,
+   "candidates_page_scope": 1,
+   "candidates_page_scope_multiscale_examined_page": 0,
+   "candidates_page_scope_multiscale_page": 0,
+   "candidates_page_scope_single_scale_examined_page": 1,
+   "candidates_page_scope_single_scale_page": 1,
+   "candidates_standard_implied": 7,
+   "ends_readings": 4043,
+   "included_readings": 5336,
+   "mixed": 16,
+   "mostly_agree": 81,
+   "pages": 497,
+   "ratio_0_5_to_0_8": 2,
+   "ratio_0_8_to_0_95": 0,
+   "ratio_0_95_to_1_05": 0,
+   "ratio_1_05_to_1_25": 0,
+   "ratio_1_25_to_2_0": 4,
+   "ratio_over_2_0": 1,
+   "ratio_under_0_5": 1,
+   "readings_3": 2,
+   "readings_4_5": 1,
+   "readings_6_10": 4,
+   "readings_over_10": 1,
+   "views_examined": 632,
+   "views_ge3": 344,
+   "views_with_ends": 538
+  }
+ },
+ "generated_at": "2026-11-13T14:34:32Z",
+ "method": {
+  "assignment": "view_assignment page_scope versus local_declaration / local_scale_agreement; scale_authority page_declaration is reported separately",
+  "candidate": "at least 3 readings, at least 60 percent agreeing on one ratio within 2 percent, and that ratio differs from 1 by more than 5 percent",
+  "extent": "ev2d.ends_extent: the two persisted termination_json.ends extension-line coordinates along the dimension axis, sorted, read from stored-frame geometry and never selected by the printed value",
+  "implied_scale": "declared denominator * ratio (the phase's declared scale / ratio in fractional form); standard when within 3 percent of 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:75, 1:100, 1:125, 1:150, 1:200, 1:250 or 1:500",
+  "multi_scale_page": "a page whose stored view declarations carry more than one distinct declared scale; the examined-view variant is reported separately",
+  "ratio": "printed_value / (extension span pt * 25.4/72 * declared scale denominator); 1.0 means the drawn geometry matches the label",
+  "reading": "native millimetre linear dimension, explicit view scale, resolved view assignment, two extension-line terminations"
+ },
+ "not_established": [
+  "a candidate is a structural signature, not a confirmed drafting error",
+  "the persisted termination set is the one the selector chose; that the selector ignored the printed value is not shown",
+  "no drawView or page has been adjudicated by a human",
+  "views whose scale is not explicit, whose unit is not millimetre or whose terminators are not two extension lines are outside the population",
+  "the planted scale change is one standard step on a selected view; it is not a sample of real drafting mistakes",
+  "the identity control is a same-text edit through the same pipeline, not the unedited family root"
+ ],
+ "note": "Counts, class names and buckets only. The candidate locator and the plant ledger (file names, pages, boxes, planted text) stay under the private temporary root and were not copied here.",
+ "phase": "EV-4A",
+ "plants": {
+  "plants": [
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 14,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "observed": 55,
+       "refused": 5,
+       "supported": 28
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 3
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 14,
+       "observed": 55,
+       "refused": 9,
+       "supported": 10
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 3
+     }
+    },
+    "excluded_mutated": {
+     "not_a_linear_dimension": 55,
+     "two_real_terminations_missing": 9
+    },
+    "family": "case-USK23020107",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 18,
+     "readings": 18,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 1,
+    "readings": 18,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 18,
+     "matched_readings": 14,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   },
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 11,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "observed": 8,
+       "refused": 2,
+       "supported": 11
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 9
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 11,
+       "observed": 8,
+       "refused": 2
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 9
+     }
+    },
+    "excluded_mutated": {
+     "not_a_linear_dimension": 8,
+     "two_real_terminations_missing": 2
+    },
+    "family": "set-a",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 11,
+     "readings": 11,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 2,
+    "readings": 11,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 11,
+     "matched_readings": 11,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   },
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 20,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "ambiguous": 2,
+       "observed": 1,
+       "supported": 48
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 4
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 50,
+       "observed": 1
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 4
+     }
+    },
+    "excluded_mutated": {
+     "ends_unavailable": 30,
+     "not_a_linear_dimension": 1
+    },
+    "family": "set-b",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 21,
+     "readings": 21,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 3,
+    "readings": 21,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 21,
+     "matched_readings": 20,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   },
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 6,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "observed": 55,
+       "refused": 5,
+       "supported": 28
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 3
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 6,
+       "observed": 55,
+       "refused": 5,
+       "supported": 22
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 3
+     }
+    },
+    "excluded_mutated": {
+     "not_a_linear_dimension": 55,
+     "two_real_terminations_missing": 5
+    },
+    "family": "case-USK23020107",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 6,
+     "readings": 6,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 4,
+    "readings": 6,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 6,
+     "matched_readings": 6,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   },
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 4,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "observed": 1,
+       "supported": 4
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 5
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 4,
+       "observed": 1
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 5
+     }
+    },
+    "excluded_mutated": {
+     "not_a_linear_dimension": 1
+    },
+    "family": "set-a",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 4,
+     "readings": 4,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 5,
+    "readings": 4,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 4,
+     "matched_readings": 4,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   },
+   {
+    "candidate": {
+     "after": "candidate",
+     "candidate_after": true,
+     "readings_after": 8,
+     "scale_after": 75
+    },
+    "edit": {
+     "bbox_close": true,
+     "edit_saved": true,
+     "engine_text_found": true,
+     "failure": null,
+     "identity_edit_saved": true,
+     "identity_engine_text_found": true,
+     "pixels_only_in_region": true
+    },
+    "engine_output": {
+     "identity": {
+      "annotation_status": {
+       "ambiguous": 4,
+       "observed": 5,
+       "refused": 1,
+       "supported": 14
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 6
+     },
+     "mutated": {
+      "annotation_status": {
+       "ambiguous": 18,
+       "observed": 5,
+       "refused": 1
+      },
+      "available": true,
+      "comparisons": 0,
+      "findings": 6
+     }
+    },
+    "excluded_mutated": {
+     "ends_unavailable": 10,
+     "not_a_linear_dimension": 2,
+     "two_real_terminations_missing": 1,
+     "unit_not_millimetre": 3
+    },
+    "family": "set-b",
+    "identity": {
+     "candidate_identity": false,
+     "category": "all_agree",
+     "matched_readings": 8,
+     "readings": 8,
+     "scale": 50
+    },
+    "new_scale": 75,
+    "old_scale": 50,
+    "plant": 6,
+    "readings": 8,
+    "realised": {
+     "all_matched_scales_new": true,
+     "expected_readings": 8,
+     "matched_readings": 8,
+     "new_scale_present_on_page": true,
+     "old_scale_absent_from_page": true,
+     "realised_change": true
+    },
+    "runs": {
+     "identity": "ok",
+     "mutated": "ok"
+    }
+   }
+  ],
+  "selection": {
+   "eligible_candidates": 43,
+   "eligible_scale_histogram": {
+    "1:100": 1,
+    "1:50": 42
+   },
+   "rule": "all-agree views with at least 4 usable readings and one standard scale step, one editable view declaration on a single-view page; deterministic round-robin across families",
+   "selected": 6,
+   "selected_scale_histogram": {
+    "1:50": 6
+   }
+  },
+  "totals": {
+   "candidate_after": 6,
+   "edit_saved": 6,
+   "identity_all_agree": 6,
+   "identity_candidate": 0,
+   "readings_4_5": 1,
+   "readings_6_10": 2,
+   "readings_over_10": 3,
+   "realised_change": 6,
+   "selected": 6
+  }
+ },
+ "privacy": {
+  "dimension_like": 0,
+  "file_like": 0,
+  "numeric_only": 0,
+  "percent_figures": 0,
+  "string_values": 58,
+  "suspicious": 0,
+  "too_long": 0
+ },
+ "separation": {
+  "candidates": 8,
+  "candidates_per_100_sheets_denominator": 497,
+  "candidates_per_100_sheets_numerator": 8,
+  "identity_candidate": 0,
+  "pages": 497,
+  "planted_candidate_appeared": 6,
+  "planted_realised_change": 6,
+  "planted_selected": 6,
+  "rule": "the signature is separable only if the planted label change produces the candidate while the identity edit does not, and the untouched background is small"
+ }
+}
