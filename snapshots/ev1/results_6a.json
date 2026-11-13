@@ -1,0 +1,611 @@
+{
+ "families": {
+  "bench-wcu": {
+   "annotations": 1073,
+   "available": true,
+   "chains": 6,
+   "inputs": {
+    "no_explicit_declared_scale": 506,
+    "no_resolved_view": 844,
+    "no_usable_extension_line_pair": 506,
+    "not_a_linear_dimension": 1073,
+    "not_corroborated": 351,
+    "not_in_qualified_chain": 214,
+    "qualified_chain": 214,
+    "unit_not_millimetre_or_unresolved": 881
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 338,
+    "no_usable_extension_line_pair": 155,
+    "not_a_linear_dimension": 192,
+    "not_corroborated": 137,
+    "not_in_qualified_chain": 196,
+    "qualified_chain": 18,
+    "unit_not_millimetre_or_unresolved": 37
+   },
+   "sub_reasons": {
+    "no_resolved_view.view_assignment_unresolved": 298,
+    "no_resolved_view.view_key_missing": 40,
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 79,
+    "no_usable_extension_line_pair.terminations_missing": 76,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 192,
+    "not_corroborated.agrees_at_declared_not_independently_established": 37,
+    "not_corroborated.agrees_at_none": 36,
+    "not_corroborated.view_mixed": 64,
+    "not_in_qualified_chain.no_parallel_overall_dimension": 104,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 92,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 37
+   }
+  },
+  "case-USK23020107": {
+   "annotations": 112,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 33,
+    "no_resolved_view": 33,
+    "no_usable_extension_line_pair": 33,
+    "not_a_linear_dimension": 112,
+    "not_corroborated": 28,
+    "not_in_qualified_chain": 28,
+    "qualified_chain": 28,
+    "unit_not_millimetre_or_unresolved": 33
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 5,
+    "not_a_linear_dimension": 79,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 28,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 0
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 5,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 79,
+    "not_in_qualified_chain.no_parallel_overall_dimension": 13,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 15
+   }
+  },
+  "case-USK23050295": {
+   "annotations": 7,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 1,
+    "no_resolved_view": 1,
+    "no_usable_extension_line_pair": 1,
+    "not_a_linear_dimension": 7,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 5
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 1,
+    "not_a_linear_dimension": 2,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 4
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 1,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 2,
+    "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 4
+   }
+  },
+  "case-USK23070155": {
+   "annotations": 1731,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 255,
+    "no_resolved_view": 255,
+    "no_usable_extension_line_pair": 255,
+    "not_a_linear_dimension": 1731,
+    "not_corroborated": 43,
+    "not_in_qualified_chain": 10,
+    "qualified_chain": 10,
+    "unit_not_millimetre_or_unresolved": 273
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 212,
+    "not_a_linear_dimension": 1458,
+    "not_corroborated": 33,
+    "not_in_qualified_chain": 10,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 18
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 212,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 1458,
+    "not_corroborated.agrees_at_declared_not_independently_established": 3,
+    "not_corroborated.agrees_at_none": 8,
+    "not_corroborated.view_mixed": 22,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 10,
+    "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 18
+   }
+  },
+  "case-USK23100364": {
+   "annotations": 26,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 0,
+    "not_a_linear_dimension": 26,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 12
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 0,
+    "not_a_linear_dimension": 14,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 12
+   },
+   "sub_reasons": {
+    "not_a_linear_dimension.unclassified_numeric_annotation": 14,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 12
+   }
+  },
+  "case-USK24020089": {
+   "annotations": 161,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 9,
+    "no_resolved_view": 9,
+    "no_usable_extension_line_pair": 9,
+    "not_a_linear_dimension": 161,
+    "not_corroborated": 9,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 126
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 0,
+    "not_a_linear_dimension": 35,
+    "not_corroborated": 9,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 117
+   },
+   "sub_reasons": {
+    "not_a_linear_dimension.unclassified_numeric_annotation": 35,
+    "not_corroborated.agrees_at_another_declaration": 9,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 117
+   }
+  },
+  "case-USK24030047": {
+   "annotations": 252,
+   "available": true,
+   "chains": 1,
+   "inputs": {
+    "no_explicit_declared_scale": 45,
+    "no_resolved_view": 45,
+    "no_usable_extension_line_pair": 45,
+    "not_a_linear_dimension": 252,
+    "not_corroborated": 44,
+    "not_in_qualified_chain": 35,
+    "qualified_chain": 35,
+    "unit_not_millimetre_or_unresolved": 235
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 1,
+    "not_a_linear_dimension": 17,
+    "not_corroborated": 9,
+    "not_in_qualified_chain": 32,
+    "qualified_chain": 3,
+    "unit_not_millimetre_or_unresolved": 190
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 1,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 17,
+    "not_corroborated.agrees_at_declared_not_independently_established": 8,
+    "not_corroborated.agrees_at_none": 1,
+    "not_in_qualified_chain.no_parallel_overall_dimension": 16,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 16,
+    "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 4,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 186
+   }
+  },
+  "case-USK24100226": {
+   "annotations": 2,
+   "available": true,
+   "chains": 0,
+   "inputs": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 0,
+    "not_a_linear_dimension": 2,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 2
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 0,
+    "not_a_linear_dimension": 0,
+    "not_corroborated": 0,
+    "not_in_qualified_chain": 0,
+    "qualified_chain": 0,
+    "unit_not_millimetre_or_unresolved": 2
+   },
+   "sub_reasons": {
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 2
+   }
+  },
+  "set-a": {
+   "annotations": 3279,
+   "available": true,
+   "chains": 53,
+   "inputs": {
+    "no_explicit_declared_scale": 2835,
+    "no_resolved_view": 2835,
+    "no_usable_extension_line_pair": 2835,
+    "not_a_linear_dimension": 3279,
+    "not_corroborated": 2685,
+    "not_in_qualified_chain": 2188,
+    "qualified_chain": 2188,
+    "unit_not_millimetre_or_unresolved": 3000
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 150,
+    "not_a_linear_dimension": 279,
+    "not_corroborated": 497,
+    "not_in_qualified_chain": 1999,
+    "qualified_chain": 189,
+    "unit_not_millimetre_or_unresolved": 165
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 150,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 279,
+    "not_corroborated.agrees_at_another_declaration": 34,
+    "not_corroborated.agrees_at_declared_not_independently_established": 381,
+    "not_corroborated.agrees_at_none": 4,
+    "not_corroborated.view_mixed": 78,
+    "not_in_qualified_chain.competing_chain_candidates": 82,
+    "not_in_qualified_chain.corroborated_but_not_production_supported": 18,
+    "not_in_qualified_chain.duplicate_extent_of_qualified_chain": 7,
+    "not_in_qualified_chain.no_parallel_overall_dimension": 1043,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 849,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 165
+   }
+  },
+  "set-b": {
+   "annotations": 3040,
+   "available": true,
+   "chains": 13,
+   "inputs": {
+    "no_explicit_declared_scale": 2190,
+    "no_resolved_view": 2190,
+    "no_usable_extension_line_pair": 2190,
+    "not_a_linear_dimension": 3040,
+    "not_corroborated": 883,
+    "not_in_qualified_chain": 458,
+    "qualified_chain": 458,
+    "unit_not_millimetre_or_unresolved": 2823
+   },
+   "stages": {
+    "no_explicit_declared_scale": 0,
+    "no_resolved_view": 0,
+    "no_usable_extension_line_pair": 1307,
+    "not_a_linear_dimension": 217,
+    "not_corroborated": 425,
+    "not_in_qualified_chain": 415,
+    "qualified_chain": 43,
+    "unit_not_millimetre_or_unresolved": 633
+   },
+   "sub_reasons": {
+    "no_usable_extension_line_pair.arrow_only_no_extension_line": 1305,
+    "no_usable_extension_line_pair.degenerate_pair": 2,
+    "not_a_linear_dimension.unclassified_numeric_annotation": 217,
+    "not_corroborated.agrees_at_another_declaration": 14,
+    "not_corroborated.agrees_at_declared_not_independently_established": 276,
+    "not_corroborated.agrees_at_none": 24,
+    "not_corroborated.view_mixed": 111,
+    "not_in_qualified_chain.competing_chain_candidates": 5,
+    "not_in_qualified_chain.corroborated_but_not_production_supported": 2,
+    "not_in_qualified_chain.no_parallel_overall_dimension": 254,
+    "not_in_qualified_chain.single_member_run_not_a_chain": 154,
+    "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 57,
+    "unit_not_millimetre_or_unresolved.unit_unresolved": 576
+   }
+  }
+ },
+ "generated_at": "2026-11-13T17:36:16Z",
+ "locator": {
+  "note": "private locator written under the temporary root only",
+  "records": 20
+ },
+ "method": {
+  "counterfactual": "the chosen sub-reason is assumed corroborated and chain-eligible with its persisted selected boundaries; chains are rebuilt and only chains containing a rescued member are counted. An upper bound, not an estimate.",
+  "no_explicit_declared_scale": "view_scale_status is not explicit",
+  "no_resolved_view": "view_assignment in the production unresolved set or an empty view key",
+  "no_usable_extension_line_pair": "ev2d.ends_extent_with_reason over termination_json.ends in the stored frame; sub-reasons are missing pair, one end only, arrow/tick termination instead of two extension lines, not perpendicular, degenerate zero span",
+  "not_a_linear_dimension": "annotation_kind is not linear_dimension (classes published by persisted kind; no printed value read)",
+  "not_corroborated": "measurement_corroboration.status is not corroborated; buckets compare the printed value to the declared scale and to the other persisted declarations of the page (EV-4B's reader). The declared-agreement bucket is data-forced: readings can agree numerically and still fail the independent-extent gate",
+  "not_in_qualified_chain": "ev2a.build_chains over corroborated production-supported readings; per-reading reasons replay the same grouping helpers (single-member run, no parallel overall, overlap, ambiguous overall, competing candidates, duplicate extent)",
+  "qualified_chain": "corroborated reading is a member of a qualified chain",
+  "reading_population": "every persisted dimension annotation of the 10 native families named by the EV-0A inventory; each assigned to exactly one first-failing stage in the fixed order",
+  "stage_order": [
+   "not_a_linear_dimension",
+   "unit_not_millimetre_or_unresolved",
+   "no_resolved_view",
+   "no_explicit_declared_scale",
+   "no_usable_extension_line_pair",
+   "not_corroborated",
+   "not_in_qualified_chain",
+   "qualified_chain"
+  ],
+  "unit": "production millimetre unit status set and printed unit, split into unresolved status and explicit non-millimetre unit"
+ },
+ "not_established": [
+  "structural versus accidental share of the losses: the characteristics are correlates, not a human adjudication",
+  "whether a rescued reading would be correct if its terminators were accepted",
+  "the counterfactual is a geometry replay, not a re-run of the production pipeline",
+  "no annotation has been opened or adjudicated by a human in this session",
+  "the largest accidental sub-reason is chosen by a persisted-evidence rule, not by review"
+ ],
+ "note": "Counts, family codes, class names and buckets only. The private locator (page file names, identifiers and boxes) stays under the temporary root and was not copied here.",
+ "phase": "EV-6A",
+ "privacy": {
+  "dimension_like": 0,
+  "file_like": 0,
+  "numeric_only": 0,
+  "percent_figures": 0,
+  "string_values": 34,
+  "suspicious": 0,
+  "too_long": 0
+ },
+ "recall_ceiling": {
+  "additional_chains": 10,
+  "annotations": 1753,
+  "augmented_chains": 83,
+  "base_chains": 73,
+  "chains_with_rescued_members": 10,
+  "geometry_available": 1753,
+  "r_i1_upper_bound": {
+   "duplicate_extent_without_footprint": 214,
+   "extent_not_duplicated": 1537,
+   "joinable": 2,
+   "no_extent": 0
+  },
+  "rescued_members_in_chains": 32,
+  "sub_reason": "arrow_only_no_extension_line",
+  "upper_bound": true
+ },
+ "totals": {
+  "annotations": 9683,
+  "chains": 73,
+  "inputs": {
+   "no_explicit_declared_scale": 5874,
+   "no_resolved_view": 6212,
+   "no_usable_extension_line_pair": 5874,
+   "not_a_linear_dimension": 9683,
+   "not_corroborated": 4043,
+   "not_in_qualified_chain": 2933,
+   "qualified_chain": 2933,
+   "unit_not_millimetre_or_unresolved": 7390
+  },
+  "ranked_losses": [
+   {
+    "count": 2293,
+    "sub_reason": "not_a_linear_dimension.unclassified_numeric_annotation"
+   },
+   {
+    "count": 1753,
+    "sub_reason": "no_usable_extension_line_pair.arrow_only_no_extension_line"
+   },
+   {
+    "count": 1430,
+    "sub_reason": "not_in_qualified_chain.no_parallel_overall_dimension"
+   },
+   {
+    "count": 1136,
+    "sub_reason": "not_in_qualified_chain.single_member_run_not_a_chain"
+   },
+   {
+    "count": 1095,
+    "sub_reason": "unit_not_millimetre_or_unresolved.unit_unresolved"
+   },
+   {
+    "count": 705,
+    "sub_reason": "not_corroborated.agrees_at_declared_not_independently_established"
+   }
+  ],
+  "stages": {
+   "no_explicit_declared_scale": {
+    "count": 0,
+    "share_of_all_ppm": 0,
+    "share_of_input_ppm": 0
+   },
+   "no_resolved_view": {
+    "count": 338,
+    "share_of_all_ppm": 34907,
+    "share_of_input_ppm": 54411
+   },
+   "no_usable_extension_line_pair": {
+    "count": 1831,
+    "share_of_all_ppm": 189094,
+    "share_of_input_ppm": 311713
+   },
+   "not_a_linear_dimension": {
+    "count": 2293,
+    "share_of_all_ppm": 236807,
+    "share_of_input_ppm": 236807
+   },
+   "not_corroborated": {
+    "count": 1110,
+    "share_of_all_ppm": 114634,
+    "share_of_input_ppm": 274549
+   },
+   "not_in_qualified_chain": {
+    "count": 2680,
+    "share_of_all_ppm": 276774,
+    "share_of_input_ppm": 913740
+   },
+   "qualified_chain": {
+    "count": 253,
+    "share_of_all_ppm": 26128,
+    "share_of_input_ppm": 86260
+   },
+   "unit_not_millimetre_or_unresolved": {
+    "count": 1178,
+    "share_of_all_ppm": 121657,
+    "share_of_input_ppm": 159405
+   }
+  },
+  "sub_reasons": {
+   "no_resolved_view.view_assignment_unresolved": {
+    "count": 298,
+    "share_of_all_ppm": 30776,
+    "share_of_stage_input_ppm": 47972
+   },
+   "no_resolved_view.view_key_missing": {
+    "count": 40,
+    "share_of_all_ppm": 4131,
+    "share_of_stage_input_ppm": 6439
+   },
+   "no_usable_extension_line_pair.arrow_only_no_extension_line": {
+    "count": 1753,
+    "share_of_all_ppm": 181039,
+    "share_of_stage_input_ppm": 298434
+   },
+   "no_usable_extension_line_pair.degenerate_pair": {
+    "count": 2,
+    "share_of_all_ppm": 207,
+    "share_of_stage_input_ppm": 340
+   },
+   "no_usable_extension_line_pair.terminations_missing": {
+    "count": 76,
+    "share_of_all_ppm": 7849,
+    "share_of_stage_input_ppm": 12938
+   },
+   "not_a_linear_dimension.unclassified_numeric_annotation": {
+    "count": 2293,
+    "share_of_all_ppm": 236807,
+    "share_of_stage_input_ppm": 236807
+   },
+   "not_corroborated.agrees_at_another_declaration": {
+    "count": 57,
+    "share_of_all_ppm": 5887,
+    "share_of_stage_input_ppm": 14098
+   },
+   "not_corroborated.agrees_at_declared_not_independently_established": {
+    "count": 705,
+    "share_of_all_ppm": 72808,
+    "share_of_stage_input_ppm": 174375
+   },
+   "not_corroborated.agrees_at_none": {
+    "count": 73,
+    "share_of_all_ppm": 7539,
+    "share_of_stage_input_ppm": 18056
+   },
+   "not_corroborated.view_mixed": {
+    "count": 275,
+    "share_of_all_ppm": 28400,
+    "share_of_stage_input_ppm": 68019
+   },
+   "not_in_qualified_chain.competing_chain_candidates": {
+    "count": 87,
+    "share_of_all_ppm": 8985,
+    "share_of_stage_input_ppm": 29662
+   },
+   "not_in_qualified_chain.corroborated_but_not_production_supported": {
+    "count": 20,
+    "share_of_all_ppm": 2065,
+    "share_of_stage_input_ppm": 6819
+   },
+   "not_in_qualified_chain.duplicate_extent_of_qualified_chain": {
+    "count": 7,
+    "share_of_all_ppm": 723,
+    "share_of_stage_input_ppm": 2387
+   },
+   "not_in_qualified_chain.no_parallel_overall_dimension": {
+    "count": 1430,
+    "share_of_all_ppm": 147682,
+    "share_of_stage_input_ppm": 487555
+   },
+   "not_in_qualified_chain.single_member_run_not_a_chain": {
+    "count": 1136,
+    "share_of_all_ppm": 117319,
+    "share_of_stage_input_ppm": 387317
+   },
+   "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": {
+    "count": 83,
+    "share_of_all_ppm": 8572,
+    "share_of_stage_input_ppm": 11231
+   },
+   "unit_not_millimetre_or_unresolved.unit_unresolved": {
+    "count": 1095,
+    "share_of_all_ppm": 113085,
+    "share_of_stage_input_ppm": 148173
+   }
+  },
+  "top_two_characteristics": {
+   "no_usable_extension_line_pair.arrow_only_no_extension_line": {
+    "orientation.H": 941,
+    "orientation.V": 812,
+    "page_has_corroborated.no": 124,
+    "page_has_corroborated.yes": 1629,
+    "page_role.drawing": 1750,
+    "page_role.schedule_or_notes": 3,
+    "row_geometry.present": 1753,
+    "scope_kind.detail": 518,
+    "scope_kind.general": 69,
+    "scope_kind.not_persisted": 1130,
+    "scope_kind.plan": 36,
+    "sole_in_view.shared": 1723,
+    "sole_in_view.sole": 30,
+    "view_dimension_count.3": 153,
+    "view_dimension_count.4_5": 110,
+    "view_dimension_count.6_10": 303,
+    "view_dimension_count.over_10": 1187
+   },
+   "not_a_linear_dimension.unclassified_numeric_annotation": {
+    "orientation.H": 1557,
+    "orientation.V": 736,
+    "page_has_corroborated.no": 1408,
+    "page_has_corroborated.yes": 885,
+    "page_role.drawing": 2169,
+    "page_role.schedule_or_notes": 124,
+    "row_geometry.missing": 2293,
+    "scope_kind.detail": 83,
+    "scope_kind.general": 16,
+    "scope_kind.not_persisted": 2173,
+    "scope_kind.plan": 21,
+    "sole_in_view.not_applicable": 127,
+    "sole_in_view.shared": 2142,
+    "sole_in_view.sole": 24,
+    "view_dimension_count.3": 75,
+    "view_dimension_count.4_5": 71,
+    "view_dimension_count.6_10": 81,
+    "view_dimension_count.not_applicable": 127,
+    "view_dimension_count.over_10": 1939
+   }
+  }
+ }
+}
