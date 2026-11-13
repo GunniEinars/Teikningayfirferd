@@ -1,0 +1,163 @@
+{
+ "phase": "EV-9B reviewer labelling (private truth table; counts, hashes and family codes only)",
+ "labels_sha256": "f7afaffc135c7026fbdede4e607ed8a67fab743247d699690eb9b9ea8af87280",
+ "split_json_sha256": "fd7d15369a22da1534bf32f77a6b3a53bca5ba5d5d50cfc73a2c78c29e4d0e2d",
+ "scorer_sha256": "ccfb03bf59bc13102ad071e65c60eff88fb7077fad5ee5a1ea3ac1d6511ee02a",
+ "baseline_predictions_sha256": "14f5aea7efbeda90ca59145a6c1be56bd53b0b9caa67b0a8bf903d96bfd5e5ce",
+ "labels_location": "outside the repo under drawing-corpus/truth/ev9b (contains identifiers; never committed)",
+ "rows": 120,
+ "is_drawing": {
+  "yes": 103,
+  "no": 14,
+  "register": 3
+ },
+ "label_protocol": "value | ABSENT | UNREADABLE per field; labels read from rendered title blocks; the first ~75 rows were listed with the engine's current fields visible, the labels themselves were read from the printed title block; every value was then checked for presence in the page's native text (script) and one title typo fixed",
+ "native_text_check": "misses on 6 pages are font-encoding or outlined-glyph pages (number drawn as vector on 2, '+' encoded as another glyph on 2, garbled font on 3); not label errors",
+ "split_by_family": {
+  "case-USK24020089": "dev",
+  "bench-wcu": "holdout",
+  "i1-f07": "dev",
+  "set-b": "holdout",
+  "i1-f08": "dev",
+  "set-a": "holdout",
+  "i1-f12": "dev",
+  "case-USK24030047": "holdout",
+  "case-USK23070155": "dev",
+  "i1-f13": "holdout",
+  "case-USK24100226": "dev",
+  "case-USK23050295": "holdout",
+  "i1-f10": "dev",
+  "case-USK23100364": "holdout",
+  "case-USK23020107": "dev"
+ },
+ "split_rule": "stratified by baseline failure (families with a wrong baseline number: alternate dev, holdout; others: alternate holdout, dev), ordered by sha256('ev9b-split:'+family)",
+ "baseline_current_engine": {
+  "all": {
+   "pooled": {
+    "number": {
+     "correct": 57,
+     "wrong": 21,
+     "silent": 25
+    },
+    "title": {
+     "correct": 25,
+     "silent": 73,
+     "wrong": 5
+    },
+    "revision": {
+     "correct": 36,
+     "silent": 19,
+     "ok_absent": 42,
+     "false_positive": 2,
+     "wrong": 2,
+     "unscored": 2
+    },
+    "project": {
+     "correct": 33,
+     "silent": 49,
+     "ok_absent": 18,
+     "false_positive": 3
+    }
+   },
+   "macro_correct_rate": {
+    "number": 0.435,
+    "title": 0.2,
+    "revision": 0.421,
+    "project": 0.436
+   },
+   "nondrawing": {
+    "pages": 17
+   }
+  },
+  "dev": {
+   "pooled": {
+    "number": {
+     "correct": 30,
+     "wrong": 17,
+     "silent": 15
+    },
+    "title": {
+     "silent": 48,
+     "correct": 11,
+     "wrong": 3
+    },
+    "revision": {
+     "silent": 13,
+     "correct": 25,
+     "ok_absent": 22,
+     "false_positive": 1,
+     "wrong": 1
+    },
+    "project": {
+     "silent": 26,
+     "ok_absent": 15,
+     "correct": 18,
+     "false_positive": 3
+    }
+   },
+   "macro_correct_rate": {
+    "number": 0.406,
+    "title": 0.125,
+    "revision": 0.439,
+    "project": 0.452
+   },
+   "nondrawing": {
+    "pages": 17
+   }
+  },
+  "holdout": {
+   "pooled": {
+    "number": {
+     "correct": 27,
+     "silent": 10,
+     "wrong": 4
+    },
+    "title": {
+     "correct": 14,
+     "silent": 25,
+     "wrong": 2
+    },
+    "revision": {
+     "correct": 11,
+     "ok_absent": 20,
+     "silent": 6,
+     "false_positive": 1,
+     "unscored": 2,
+     "wrong": 1
+    },
+    "project": {
+     "correct": 15,
+     "silent": 23,
+     "ok_absent": 3
+    }
+   },
+   "macro_correct_rate": {
+    "number": 0.468,
+    "title": 0.286,
+    "revision": 0.393,
+    "project": 0.417
+   },
+   "nondrawing": {
+    "pages": 17
+   }
+  }
+ },
+ "wrong_number_cause": {
+  "equals_truth_project": 15,
+  "project_plus_suffix": 2,
+  "other_constant_repeated_in_file": 4
+ },
+ "ceiling_for_the_46_wrong_or_silent_numbers": {
+  "wrong:true_number_in_native_text": 19,
+  "silent:true_number_in_native_text": 13,
+  "silent:no_native_text": 9,
+  "wrong:true_number_not_in_native_text": 2,
+  "silent:true_number_not_in_native_text": 3
+ },
+ "reviewer_observations": [
+  "all 21 wrong sheet numbers are a per-file constant (job/project number on 17, a second constant such as the SCO number on 4)",
+  "title is silent on 73 of 103 drawing pages",
+  "9B sheet word regions missed rot270 title blocks; labels therefore came from rendered pages",
+  "two pages of one road-set PDF (i1-f08 file 0 pages 29 and 30, both D-22) render pixel-identical: a genuine duplicate page, not an extraction error"
+ ]
+}
