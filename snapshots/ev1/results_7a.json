@@ -1,0 +1,398 @@
+{
+ "census": {
+  "families": {
+   "bench-wcu": {
+    "findings": 3,
+    "pages": 49,
+    "visual_findings": 0,
+    "with_source_box": 2,
+    "without_source_box": 1
+   },
+   "case-USK23020107": {
+    "findings": 4,
+    "pages": 39,
+    "visual_findings": 0,
+    "with_source_box": 4,
+    "without_source_box": 0
+   },
+   "case-USK23050295": {
+    "findings": 0,
+    "pages": 2,
+    "visual_findings": 0,
+    "with_source_box": 0,
+    "without_source_box": 0
+   },
+   "case-USK23070155": {
+    "findings": 9,
+    "pages": 75,
+    "visual_findings": 0,
+    "with_source_box": 1,
+    "without_source_box": 8
+   },
+   "case-USK23100364": {
+    "findings": 0,
+    "pages": 45,
+    "visual_findings": 0,
+    "with_source_box": 0,
+    "without_source_box": 0
+   },
+   "case-USK24020089": {
+    "findings": 0,
+    "pages": 31,
+    "visual_findings": 0,
+    "with_source_box": 0,
+    "without_source_box": 0
+   },
+   "case-USK24030047": {
+    "findings": 1,
+    "pages": 20,
+    "visual_findings": 0,
+    "with_source_box": 1,
+    "without_source_box": 0
+   },
+   "case-USK24100226": {
+    "findings": 0,
+    "pages": 76,
+    "visual_findings": 0,
+    "with_source_box": 0,
+    "without_source_box": 0
+   },
+   "set-a": {
+    "findings": 18,
+    "pages": 116,
+    "visual_findings": 0,
+    "with_source_box": 18,
+    "without_source_box": 0
+   },
+   "set-b": {
+    "findings": 3,
+    "pages": 44,
+    "visual_findings": 4,
+    "with_source_box": 2,
+    "without_source_box": 5
+   }
+  },
+  "signals": {
+   "R-D1": {
+    "by_family": {
+     "bench-wcu": 1,
+     "case-USK23020107": 4,
+     "case-USK24030047": 1,
+     "set-a": 18,
+     "set-b": 1
+    },
+    "by_review_status": {
+     "unreviewed": 25
+    },
+    "by_severity": {
+     "inquiry": 25
+    },
+    "total": 25,
+    "visual": false,
+    "with_source_box": 25,
+    "without_source_box": 0
+   },
+   "R-E1": {
+    "by_family": {
+     "bench-wcu": 1,
+     "case-USK23070155": 8
+    },
+    "by_review_status": {
+     "unreviewed": 9
+    },
+    "by_severity": {
+     "inquiry": 8,
+     "warning": 1
+    },
+    "total": 9,
+    "visual": false,
+    "with_source_box": 0,
+    "without_source_box": 9
+   },
+   "R-E2": {
+    "by_family": {
+     "bench-wcu": 1
+    },
+    "by_review_status": {
+     "unreviewed": 1
+    },
+    "by_severity": {
+     "warning": 1
+    },
+    "total": 1,
+    "visual": false,
+    "with_source_box": 1,
+    "without_source_box": 0
+   },
+   "R-H1": {
+    "by_family": {
+     "set-b": 1
+    },
+    "by_review_status": {
+     "unreviewed": 1
+    },
+    "by_severity": {
+     "inquiry": 1
+    },
+    "total": 1,
+    "visual": false,
+    "with_source_box": 0,
+    "without_source_box": 1
+   },
+   "R-I1": {
+    "by_family": {
+     "set-b": 1
+    },
+    "by_review_status": {
+     "unreviewed": 1
+    },
+    "by_severity": {
+     "inquiry": 1
+    },
+    "total": 1,
+    "visual": false,
+    "with_source_box": 1,
+    "without_source_box": 0
+   },
+   "R-J6": {
+    "by_family": {
+     "case-USK23070155": 1
+    },
+    "by_review_status": {
+     "unreviewed": 1
+    },
+    "by_severity": {
+     "inquiry": 1
+    },
+    "total": 1,
+    "visual": false,
+    "with_source_box": 1,
+    "without_source_box": 0
+   },
+   "visual:conflicting_project_identity": {
+    "by_family": {
+     "set-b": 4
+    },
+    "by_review_status": {
+     "unreviewed": 4
+    },
+    "by_severity": {
+     "inquiry": 4
+    },
+    "total": 4,
+    "visual": true,
+    "with_source_box": 0,
+    "without_source_box": 4
+   }
+  },
+  "totals": {
+   "by_review_status": {
+    "unreviewed": 42
+   },
+   "by_severity": {
+    "inquiry": 40,
+    "warning": 2
+   },
+   "findings": 38,
+   "signals": 7,
+   "signals_counted": 42,
+   "visual_findings": 4,
+   "with_source_box": 28,
+   "without_source_box": 14
+  }
+ },
+ "frame": {
+  "R-D1": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 11,
+   "images": 26,
+   "not_renderable": 0,
+   "page_overview": 0,
+   "rule_stopped": false,
+   "sampled": 11,
+   "with_source_box": 11
+  },
+  "R-E1": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 0,
+   "images": 9,
+   "not_renderable": 0,
+   "page_overview": 9,
+   "rule_stopped": false,
+   "sampled": 9,
+   "with_source_box": 0
+  },
+  "R-E2": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 1,
+   "images": 1,
+   "not_renderable": 0,
+   "page_overview": 0,
+   "rule_stopped": false,
+   "sampled": 1,
+   "with_source_box": 1
+  },
+  "R-H1": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 0,
+   "images": 1,
+   "not_renderable": 0,
+   "page_overview": 1,
+   "rule_stopped": false,
+   "sampled": 1,
+   "with_source_box": 0
+  },
+  "R-I1": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 1,
+   "images": 1,
+   "not_renderable": 0,
+   "page_overview": 0,
+   "rule_stopped": false,
+   "sampled": 1,
+   "with_source_box": 1
+  },
+  "R-J6": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 1,
+   "images": 3,
+   "not_renderable": 0,
+   "page_overview": 0,
+   "rule_stopped": false,
+   "sampled": 1,
+   "with_source_box": 1
+  },
+  "visual:conflicting_project_identity": {
+   "frame_failed": 0,
+   "frame_failed_classes": {},
+   "frame_ok": 0,
+   "images": 4,
+   "not_renderable": 0,
+   "page_overview": 4,
+   "rule_stopped": false,
+   "sampled": 4,
+   "with_source_box": 0
+  }
+ },
+ "generated_at": "2026-11-13T18:07:57Z",
+ "images": {
+  "by_signal": {
+   "R-D1": 26,
+   "R-E1": 9,
+   "R-E2": 1,
+   "R-H1": 1,
+   "R-I1": 1,
+   "R-J6": 3,
+   "visual:conflicting_project_identity": 4
+  },
+  "total": 45
+ },
+ "method": {
+  "frame_guard": "non-empty native text under the first evidence box in the persisted frame, with the two known frame mistakes classified; a signal with more than 5 percent guard failures is stopped and only the failure class is reported",
+  "page_overview": "a finding with no persisted evidence box but a resolved source page is rendered as a whole-page image (locator only); this is not a box-verified crop and the 700 pt cap does not apply",
+  "population": "current findings (last_seen_detection_id = latest detection) of the latest completed run of each of the 10 native families, plus the visual findings of the visual runs of that run",
+  "rendering": "EV-6B renderer (PyMuPDF 160 dpi, persisted unrotated CropBox frame); crop around the evidence-box cluster, ~250 pt square enlarged to the boxes, capped at 700 pt per side; one image per evidence page or far-apart cluster, at most 3 per finding; evidence boxes in distinct colours by role",
+  "sampling": "deterministic; a signal with 10 or fewer findings is taken whole, a larger signal takes at most 6 per family and 12 in total, round-robin across families, never two findings from the same page; the order is SHA-256 of a fixed seed and the finding fingerprint; whole sample capped at 140",
+  "with_source_box": "the finding has at least one finding_evidence row with a page uid that resolves through run_pages/run_files to the source PDF"
+ },
+ "not_established": [
+  "no human has opened or adjudicated any image in this session",
+  "the images are evidence for the reviewer, not a classification",
+  "a frame guard pass is not proof that the finding is correct",
+  "the sample is small, selected for coverage and not a statistical sample",
+  "the page-overview locators are not box-verified evidence"
+ ],
+ "note": "Counts, rule ids, family codes, severities and class names only. The annotated images and the private index (page locations, boxes, identifiers, stored finding text) stay under the temporary root and were not copied here. No judgement of any image is recorded.",
+ "phase": "EV-7A",
+ "privacy": {
+  "dimension_like": 0,
+  "file_like": 0,
+  "numeric_only": 0,
+  "percent_figures": 0,
+  "string_values": 14,
+  "suspicious": 0,
+  "too_long": 0
+ },
+ "sampled": {
+  "by_family": {
+   "bench-wcu": 3,
+   "case-USK23020107": 2,
+   "case-USK23070155": 9,
+   "case-USK24030047": 1,
+   "set-a": 6,
+   "set-b": 7
+  },
+  "by_signal": {
+   "R-D1": 11,
+   "R-E1": 9,
+   "R-E2": 1,
+   "R-H1": 1,
+   "R-I1": 1,
+   "R-J6": 1,
+   "visual:conflicting_project_identity": 4
+  },
+  "total": 28
+ },
+ "strata": {
+  "R-D1": {
+   "by_family": {
+    "bench-wcu": 1,
+    "case-USK23020107": 4,
+    "case-USK24030047": 1,
+    "set-a": 18,
+    "set-b": 1
+   },
+   "population": 25,
+   "whole": false
+  },
+  "R-E1": {
+   "by_family": {
+    "bench-wcu": 1,
+    "case-USK23070155": 8
+   },
+   "population": 9,
+   "whole": true
+  },
+  "R-E2": {
+   "by_family": {
+    "bench-wcu": 1
+   },
+   "population": 1,
+   "whole": true
+  },
+  "R-H1": {
+   "by_family": {
+    "set-b": 1
+   },
+   "population": 1,
+   "whole": true
+  },
+  "R-I1": {
+   "by_family": {
+    "set-b": 1
+   },
+   "population": 1,
+   "whole": true
+  },
+  "R-J6": {
+   "by_family": {
+    "case-USK23070155": 1
+   },
+   "population": 1,
+   "whole": true
+  },
+  "visual:conflicting_project_identity": {
+   "by_family": {
+    "set-b": 4
+   },
+   "population": 4,
+   "whole": true
+  }
+ }
+}
