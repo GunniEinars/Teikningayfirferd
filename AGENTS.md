@@ -3388,7 +3388,10 @@ browser session or an unrelated website.
   confidential client/drawing content; never force-push or rewrite history.
 - **Never commit or push employer/client material** (real drawings, project
   metadata, review ledgers, production results, installed databases) even to a
-  private repository. If such content is already in history, **stop and report**
+  private repository. **Owner decision 2026-11-13:** project numbers, drawing identifiers, screenshots
+  and derived analysis results used in development/tests may be committed to the
+  private origin (see `GIT_WORKFLOW.md` §5); raw client PDFs, databases, credentials and
+  installers remain excluded. If such content is already in history, **stop and report**
   with a remediation plan rather than pushing.
 - Every future qualified installer must be traceable to one exact commit
   (commit → annotated version tag → installer SHA-256). Record the source SHA

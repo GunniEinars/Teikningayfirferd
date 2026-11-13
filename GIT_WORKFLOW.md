@@ -174,6 +174,8 @@ mislabel experiments or WIP as accepted milestones.
 - Documentation and phase reports.
 - `.kilo/kilo.jsonc` and `.kilo/agent/**` (agent configuration only).
 
+**Owner decision (2026-11-13), supersedes the two client-related bullets above for this private repository.** The owner states that the development and test use of the client drawings, project/drawing numbers, family names, screenshots and derived analysis results is permitted. These may be committed and pushed to the private origin. Still excluded, as they are not covered by that decision: raw client PDF/drawing files, SQLite databases, credentials, installers/archives and installed application data. The origin must stay private (unauthenticated access returns 404; verify before each push).
+
 Before the first push of any history, **also inspect the existing commits**
 (`git log --stat`, `git grep <pattern> <commit>`): `gitignore` does not remove
 content that is already in history. If sensitive content is present, stop and
