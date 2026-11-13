@@ -1,0 +1,183 @@
+{
+ "generated_at": "2026-11-13T17:54:06Z",
+ "groups": {
+  "A": {
+   "by_family": {
+    "bench-wcu": 5,
+    "case-USK23020107": 4,
+    "case-USK23050295": 1,
+    "case-USK23070155": 5,
+    "case-USK24030047": 1,
+    "set-a": 4,
+    "set-b": 4
+   },
+   "frame_failed": 0,
+   "frame_ok": 24,
+   "group_stopped": false,
+   "images": 24,
+   "population": 1753,
+   "requested": 24,
+   "sampled": {
+    "bench-wcu": 5,
+    "case-USK23020107": 4,
+    "case-USK23050295": 1,
+    "case-USK23070155": 5,
+    "case-USK24030047": 1,
+    "set-a": 4,
+    "set-b": 4
+   },
+   "sampled_total": 24,
+   "stage": "no_usable_extension_line_pair",
+   "stratum_sizes": {
+    "bench-wcu": 79,
+    "case-USK23020107": 5,
+    "case-USK23050295": 1,
+    "case-USK23070155": 212,
+    "case-USK24030047": 1,
+    "set-a": 150,
+    "set-b": 1305
+   },
+   "sub_reason": "arrow_only_no_extension_line"
+  },
+  "B": {
+   "by_family": {
+    "bench-wcu": 11,
+    "case-USK23070155": 5,
+    "case-USK24020089": 1,
+    "case-USK24030047": 1,
+    "set-a": 11,
+    "set-b": 11
+   },
+   "frame_failed": 0,
+   "frame_ok": 40,
+   "group_stopped": false,
+   "images": 40,
+   "population": 310,
+   "requested": 40,
+   "sampled": {
+    "bench-wcu|agrees_at_declared_not_independently_established": 1,
+    "bench-wcu|agrees_at_none": 5,
+    "bench-wcu|view_mixed": 5,
+    "case-USK23070155|agrees_at_none": 3,
+    "case-USK23070155|view_mixed": 2,
+    "case-USK24020089|agrees_at_another_declaration": 1,
+    "case-USK24030047|agrees_at_none": 1,
+    "set-a|agrees_at_another_declaration": 5,
+    "set-a|agrees_at_none": 2,
+    "set-a|view_mixed": 4,
+    "set-b|agrees_at_another_declaration": 3,
+    "set-b|agrees_at_none": 4,
+    "set-b|view_mixed": 4
+   },
+   "sampled_total": 40,
+   "stage": "not_corroborated",
+   "stratum_sizes": {
+    "bench-wcu|agrees_at_declared_not_independently_established": 1,
+    "bench-wcu|agrees_at_none": 32,
+    "bench-wcu|view_mixed": 48,
+    "case-USK23070155|agrees_at_none": 4,
+    "case-USK23070155|view_mixed": 18,
+    "case-USK24020089|agrees_at_another_declaration": 9,
+    "case-USK24030047|agrees_at_none": 1,
+    "set-a|agrees_at_another_declaration": 31,
+    "set-a|agrees_at_none": 2,
+    "set-a|view_mixed": 70,
+    "set-b|agrees_at_another_declaration": 10,
+    "set-b|agrees_at_none": 19,
+    "set-b|view_mixed": 65
+   },
+   "sub_reason": "contradicted"
+  },
+  "C": {
+   "by_family": {
+    "bench-wcu": 4,
+    "case-USK23020107": 4,
+    "case-USK23050295": 1,
+    "case-USK23070155": 3,
+    "case-USK23100364": 1,
+    "case-USK24020089": 1,
+    "case-USK24030047": 2,
+    "set-a": 2,
+    "set-b": 2
+   },
+   "excluded_no_view": 127,
+   "frame_failed": 0,
+   "frame_ok": 20,
+   "group_stopped": false,
+   "images": 20,
+   "population": 2166,
+   "requested": 20,
+   "sampled": {
+    "bench-wcu|over_10": 2,
+    "bench-wcu|ten_or_fewer": 2,
+    "case-USK23020107|over_10": 2,
+    "case-USK23020107|ten_or_fewer": 2,
+    "case-USK23050295|ten_or_fewer": 1,
+    "case-USK23070155|over_10": 2,
+    "case-USK23070155|ten_or_fewer": 1,
+    "case-USK23100364|ten_or_fewer": 1,
+    "case-USK24020089|over_10": 1,
+    "case-USK24030047|over_10": 1,
+    "case-USK24030047|ten_or_fewer": 1,
+    "set-a|over_10": 1,
+    "set-a|ten_or_fewer": 1,
+    "set-b|over_10": 1,
+    "set-b|ten_or_fewer": 1
+   },
+   "sampled_total": 20,
+   "stage": "not_a_linear_dimension",
+   "stratum_sizes": {
+    "bench-wcu|over_10": 158,
+    "bench-wcu|ten_or_fewer": 22,
+    "case-USK23020107|over_10": 69,
+    "case-USK23020107|ten_or_fewer": 10,
+    "case-USK23050295|ten_or_fewer": 1,
+    "case-USK23070155|over_10": 1438,
+    "case-USK23070155|ten_or_fewer": 20,
+    "case-USK23100364|ten_or_fewer": 14,
+    "case-USK24020089|over_10": 35,
+    "case-USK24030047|over_10": 7,
+    "case-USK24030047|ten_or_fewer": 10,
+    "set-a|over_10": 90,
+    "set-a|ten_or_fewer": 131,
+    "set-b|over_10": 142,
+    "set-b|ten_or_fewer": 19
+   },
+   "sub_reason": "unclassified_numeric_annotation"
+  }
+ },
+ "method": {
+  "frame_guard": "native words inside the persisted text box must contain the annotation's digits; failures are classified, and a group with more than 5 percent failures is stopped instead of guessed",
+  "group_a": "no_usable_extension_line_pair.arrow_only_no_extension_line: are the persisted selected boundaries the real extension lines?",
+  "group_b": "not_corroborated readings whose persisted corroboration status is contradicted, stratified by family and sub-bucket: drafting mismatch, wrong extent, wrong scale or not a dimension?",
+  "group_c": "unclassified_numeric_annotation, half from views with more than 10 annotations and half from views with 10 or fewer",
+  "overlay": "annotation text box; persisted selected boundaries as full lines; persisted dimension line; group B also the measured extension span and a private declared/implied legend",
+  "population": "the EV-6A funnel populations, recomputed read-only from the persisted dimension_annotations rows of the 10 native families",
+  "rendering": "PyMuPDF 160 dpi, ~250 pt square around the text box enlarged to the persisted geometry, capped at 700 pt per side, in the persisted unrotated CropBox frame (page rotation applied only for the render clip)",
+  "sampling": "deterministic round-robin over sorted (family, sub-bucket) strata; the order inside a stratum is SHA-256 of a fixed seed and the annotation key; at most one sample per view inside a group, with unused pages preferred"
+ },
+ "not_established": [
+  "no human has opened or adjudicated any image in this session",
+  "the images are evidence for the reviewer, not a classification",
+  "a frame guard pass is not proof that the selected extent is correct",
+  "the samples are small, non-blind and not a statistical sample of the families"
+ ],
+ "note": "Counts, family codes, stage names and buckets only. The annotated images and the private index (page locations, boxes, identifiers, ratios, printed values) stay under the temporary root and were not copied here.",
+ "phase": "EV-6B",
+ "privacy": {
+  "dimension_like": 0,
+  "file_like": 0,
+  "numeric_only": 0,
+  "percent_figures": 0,
+  "string_values": 21,
+  "suspicious": 0,
+  "too_long": 0
+ },
+ "totals": {
+  "frame_failed": 0,
+  "frame_ok": 84,
+  "images": 84,
+  "requested": 84,
+  "sampled": 84
+ }
+}
