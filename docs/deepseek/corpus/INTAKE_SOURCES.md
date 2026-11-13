@@ -66,3 +66,37 @@ foreign imperial MEP; and at least 3 **non-drawing negatives** (specification bo
 to prove the app does not invent drawing findings on text documents. Record for each family: producer
 (from the title block, as a code not a name), discipline label (from sheet titles), native/CAD-export/scanned,
 sheets, page size classes, single or multi-sheet files.
+
+## Status after EV-8A acquisition (2026-11-13; counts only)
+
+Acquired within the owner's limits: **12 families, 19 PDF files, 149,122,210 bytes** (limits: 12
+families, 80 files, 2 GB, 150 MB per file). No login, registration or CAPTCHA was used; robots.txt
+was honoured; requests were spaced by at least one second. Raw files are under
+`C:\Users\goe\Build\drawing-corpus\intake-1\` and were never copied into the repository. Per-family
+counts are in `INTAKE_MANIFEST.md`; the measured run is in `docs/deepseek/reports/EV-8A.md`.
+
+- **Reached and acquired:** reykjavik.is (2 sets), gardabaer.is (2 sets), kopavogur.is (1 set),
+  vegagerdin.is (1 set of 3 files), grundarfjordur.is (1 set), ust.is (1 set), herak.is (1 set).
+- **Row A:** 9 listed sources produced a file (15350 books, Austurheiðar, Hagaskóli raflagnir,
+  Álftamýrarskóli raflagnir and loftræstikerfi, Kirkjulundur, Brekkuás, Eskiás, Vegagerðin 3-file
+  set, Hringrás). The Sæbraut teikningahefti was **over the 150 MB per-file limit** (261 MB;
+  refused, not modified) and the Sæbraut family is therefore empty. The 15350 books are
+  specification text, not drawings (kept as a non-drawing negative). The 15689/15357 raflagnir
+  and 15359 loftræstikerfi links returned 1–2 page tender text, not drawing sets — counted as
+  text, not as discipline coverage. Landsvirkjun (gated portal), Verkís Selsund and MIK-GRE were
+  not attempted: the family cap was reached first.
+- **Row B:** 3 of 7 permit sources acquired (Kópavogur, Grundarfjörður, Hérað). Reykjanesbær
+  (3 URLs), Mosfellsbær (1 URL) and the Langanesbyggð fire report returned **HTTP 404**; the
+  Uppsveitir URL was **unreachable** (network class). The fire-report negative is therefore not
+  acquired; the two specification books are the only declared text negatives.
+- **Row C (scanned séruppdrættir):** not used. DeepSeek must not automate the archive and the
+  owner had not placed manual selections in the folder at run time. **No scanned family is in
+  this intake.**
+- **Row D (foreign imperial MEP):** not acquired; the family cap was reached by the Icelandic
+  sets, so the Missouri set was left untested. **No foreign imperial family is in this intake.**
+- **Landscape:** only the Austurheiðar set (one family, one landscape producer). **One family, not
+  two.**
+- **brunahönnun:** inside the Grundarfjörður permit set only (one family). **One family.**
+- **Discipline labels** below are the fixed keyword list applied to the first characters of each
+  page; they are noisy (a specification book labelled rafmagn/lagnir) and are **unverified**.
+
