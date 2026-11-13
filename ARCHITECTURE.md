@@ -555,6 +555,49 @@ assistant, wrote both reports through native Save As, and showed the explicit
 scale-unverifiable statement on the 49-page set. See
 `docs/deepseek/reports/EV-3D.md`.
 
+### 2a-7d. Rule-layer precision corrections (EV-9A, 2026-11-13 — source-only)
+
+EV-9A corrects four rule-layer decisions at their owning stages and leaves the
+rest of the pipeline unchanged. Reference extraction (`references.py`) rejects a
+candidate whose immediate printed left context ends with a documented Icelandic
+or English non-drawing field label (review ID, submittal, permit, contract, job,
+phone, fax, kt., VAT, address), and rejects a candidate that precedes a drawing
+cue whose printed target slot is an explicit placeholder (`--`, `-`, `XX`,
+`TBD`, empty). The checks are shape- and position-based; they add no OCR,
+vision, model or text-content authority. `R-D1` is 3.3.0 and `R-E2` is 3.1.0.
+`R-I1` (`duplicate_dimension.py`, 1.1.0) adds a `nested_extent_relation`
+outcome: when a group's selected boundaries are one extent but a reading's
+persisted plausible alternative extent is a strict sub-interval whose drawn
+length at the declared scale equals the other reading's value, the group is an
+overall/member relation, not a duplicate-extent conflict. The group is recorded
+and counts as examined, produces no finding, and states no correct value. `R-D2`
+(`rules.py`, 1.1.0) evaluates to `insufficient_evidence` when OCR evidence was
+evaluated but no documentary candidate was examined; `analysis_coverage`
+(`COVERAGE_VERSION` 1.27.0) carries `state="could_not_check"` on the nested
+qualification block and one limitation line that Results and both PDF kinds
+render, so an empty check is never shown as clean. `CONTRACT_VERSION` is 1.64.0,
+`RULE_SET_VERSION` 3.16.0 and the PDF report is 1.5.37. No schema,
+`INDEX_RULE_VERSION`, comparator, provider, OCR/VLM or scheduler change is
+included. The real R-J6 finding was investigated and needs no change: its four
+persisted boxes are the two claimed-rank markers and two corroborating-rank
+markers that its own detail text lists. See `docs/deepseek/reports/EV-9A.md`.
+
+**EV-9A-F successor note (2026-11-13).** The EV-9A review fixes change the
+versions and one premise above. `INDEX_RULE_VERSION` is **2.9.20** because
+references and anchors are built during indexing, so an existing index is
+re-queued and rebuilt (proved on a preserved 2.9.19 root). The non-drawing label
+list has a word boundary before every label word and no longer includes
+`staður`; the trailing-cue guard is cue-scoped, an empty tail is not a
+placeholder, and a short token whose only cue is after it is not that cue's
+target. `R-D1` 3.4.0, `R-E2` 3.2.0, `R-D2` 1.2.0, `DUPLICATE_DIMENSION_VERSION`
+1.2.0, `RULE_SET_VERSION` 3.17.0, `COVERAGE_VERSION` 1.28.0,
+`CONTRACT_VERSION` 1.65.0, PDF 1.5.38. The R-I1 nested exclusion now also
+requires an exactly-agreeing overall value, the other value, and a conservative
+3 % floor, so a one-point trim stays a conflict. R-D2 is `not_applicable` on a
+run with no raster pages; only a raster run with no OCR evidence is `could not
+check`, and the PDF line is keyed on the contract state. See
+`docs/deepseek/reports/EV-9A-F.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

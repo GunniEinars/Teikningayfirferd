@@ -18,7 +18,11 @@ Outcomes:
 * one distinct value -> ``corroborated`` (a completed check, no finding);
 * more than one distinct value -> ``conflicting`` (one advisory inquiry). The
   finding is a documentary/geometric inconsistency, not a confirmed design
-  error and not a claim about which printed value is correct.
+  error and not a claim about which printed value is correct;
+* a member and its parallel overall (nested intervals) -> ``nested``: the
+  persisted plausible alternative extents show that one reading's value is the
+  drawn length of a strict sub-interval of the group extent, so this is not a
+  duplicate extent and no finding is produced (EV-9A).
 
 This check deliberately does **not** run when:
 
@@ -49,9 +53,12 @@ from .constants import (
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, join_is, make_candidate
 from .index_store import stable_hash
 
-DUPLICATE_DIMENSION_VERSION = "1.0.0"
+DUPLICATE_DIMENSION_VERSION = "1.2.0"
 DUPLICATE_DIMENSION_RULE_ID = "R-I1"
 DUPLICATE_DIMENSION_CATEGORY = "conflicting_duplicate_dimension"
+
+#: PDF points to millimetres (1 pt = 1/72 inch).
+PT_TO_MM = 25.4 / 72.0
 
 #: Boundaries are stored in PDF points. Two readings are the same measured
 #: extent only when both boundaries coincide within this drafting tolerance.
@@ -67,6 +74,12 @@ VALUE_RELATIVE_TOLERANCE = 0.001
 #: coordinate by coincidence while measuring a different object; they must not
 #: produce a conflict.
 CONFLICT_PROXIMITY_PT = 60.0
+#: EV-9A-F: a nested overall/member relation is only credible when the member is
+#: a substantial, clearly shorter sub-interval. A one-point trim (or a 0.5 %
+#: duplicate-value edit) is boundary/selection noise, not a member, and must stay
+#: a duplicate-extent conflict. The floor is deliberately conservative: it can
+#: only keep more groups as conflicts, never hide one.
+_NESTED_MAX_LENGTH_RATIO = 0.97
 
 #: Only a dimension whose printed value is established as an exact millimetre
 #: length can enter this comparison. CR16 normalises explicit imperial
@@ -85,6 +98,9 @@ _MM_UNIT_STATUSES = frozenset(
 
 OUTCOME_CORROBORATED = "corroborated"
 OUTCOME_CONFLICTING = "conflicting"
+#: EV-9A: two readings that appear to share one extent but are a nested
+#: overall/member relation. They are not a duplicate-extent conflict.
+OUTCOME_NESTED = "nested_extent_relation"
 
 
 @dataclass(frozen=True)
@@ -100,6 +116,10 @@ class DimensionReading:
     span_pt: float | None
     status: str = "supported"
     dimension_line: float | None = None
+    #: EV-9A: other persisted plausible extents for this annotation (stored
+    #: frame), used only to recognise an overall/member relation. Empty when
+    #: no alternatives were persisted.
+    alternative_extents: tuple[tuple[float, float], ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -116,6 +136,10 @@ class DimensionReading:
             "dimension_line": round(float(self.dimension_line), 3)
             if self.dimension_line is not None
             else None,
+            "alternative_extents": [
+                [round(float(low), 3), round(float(high), 3)]
+                for low, high in self.alternative_extents
+            ],
         }
 
 
@@ -162,6 +186,7 @@ class DuplicateDimensionResult:
     pages_applicable: int
     corroborated_groups: int
     conflicting_groups: int
+    nested_groups: int
     readings_examined: int
 
     def to_dict(self) -> dict[str, Any]:
@@ -172,6 +197,7 @@ class DuplicateDimensionResult:
             "readings_examined": self.readings_examined,
             "corroborated_groups": self.corroborated_groups,
             "conflicting_groups": self.conflicting_groups,
+            "nested_groups": self.nested_groups,
             "groups": [g.to_dict() for g in self.groups],
         }
 
@@ -219,6 +245,111 @@ def _association_footprint(raw: Any) -> tuple[float, float, float, float] | None
     if x1 <= x0 or y1 <= y0:
         return None
     return (x0, y0, x1, y1)
+
+
+def _alternative_extents(
+    raw: Any, orientation: str
+) -> tuple[tuple[float, float], ...]:
+    """Persisted alternative extents for one annotation, same stored frame.
+
+    ``alternatives_json`` records the plausible boundary pairs the extractor
+    considered for the same printed value. An alternative is used here only as
+    value-free geometry: it lets a nested overall/member relation be recognised
+    even when the member's selected boundaries collapsed onto the overall
+    extent. Malformed or differently-oriented entries are ignored.
+    """
+
+    try:
+        payload = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return ()
+    if not isinstance(payload, (list, tuple)):
+        return ()
+    out: list[tuple[float, float]] = []
+    for item in payload:
+        if not isinstance(item, Mapping):
+            continue
+        item_orientation = str(item.get("orientation") or "")
+        if item_orientation and item_orientation != orientation:
+            continue
+        boundaries = item.get("boundaries")
+        if not isinstance(boundaries, (list, tuple)) or len(boundaries) != 2:
+            continue
+        try:
+            low, high = sorted((float(boundaries[0]), float(boundaries[1])))
+        except (TypeError, ValueError):
+            continue
+        if high - low <= 0.0:
+            continue
+        out.append((low, high))
+    return tuple(out)
+
+
+def _nested_overall_relation(
+    readings: Sequence[DimensionReading],
+    group_extent: tuple[float, float],
+    scale: int | None,
+) -> bool:
+    """True when the readings are a nested overall/member relation.
+
+    R-I1's premise is that two printed values claim *one* measured extent. A
+    chain member and its parallel overall instead measure nested intervals. The
+    persisted selected boundaries can collapse onto the overall (the extent
+    selection is value-dependent), so the nested relation is read from the
+    persisted plausible alternative extents: a strict sub-interval of the group
+    extent whose drawn length at the declared scale equals the other reading's
+    printed value. That is positive evidence of an overall/member relation and
+    removes the group from the duplicate-extent conflict, without saying which
+    value is correct.
+    """
+
+    if scale is None or scale <= 0 or len(readings) < 2:
+        return False
+    low, high = group_extent
+    group_length_mm = (high - low) * PT_TO_MM * float(scale)
+    # (b) The selected group extent must agree with exactly one printed value.
+    # When it agrees with none (or with more than one) the group is not a
+    # well-founded overall extent and the nested relation is not proven.
+    agreeing = [
+        reading
+        for reading in readings
+        if _same_value(group_length_mm, reading.printed_value)
+    ]
+    if len(agreeing) != 1:
+        return False
+    for reading in readings:
+        for alt_low, alt_high in reading.alternative_extents:
+            if alt_low < low - BOUNDARY_TOLERANCE_PT:
+                continue
+            if alt_high > high + BOUNDARY_TOLERANCE_PT:
+                continue
+            if (
+                abs(alt_low - low) <= BOUNDARY_TOLERANCE_PT
+                and abs(alt_high - high) <= BOUNDARY_TOLERANCE_PT
+            ):
+                # The alternative is the same extent, not a nested one.
+                continue
+            length_mm = (alt_high - alt_low) * PT_TO_MM * float(scale)
+            # (a) The alternative's drawn length must differ from the group
+            # extent by more than the value tolerance (in millimetres at the
+            # declared scale), not merely by the 0.5 pt boundary tolerance. A
+            # one-point trim at a detail scale is boundary noise, not an
+            # overall/member relation, and must stay a conflict.
+            if _same_value(length_mm, group_length_mm):
+                continue
+            # A strict sub-interval must be meaningfully shorter than the group
+            # extent. This is the floor that keeps a 1 pt trim or a 0.5 %
+            # duplicate-value edit a conflict instead of an overall/member
+            # relation.
+            if length_mm > group_length_mm * _NESTED_MAX_LENGTH_RATIO:
+                continue
+            # (c) It must equal the *other* printed value.
+            for other in readings:
+                if other.annotation_key == reading.annotation_key:
+                    continue
+                if _same_value(length_mm, other.printed_value):
+                    return True
+    return False
 
 
 def _same_value(a: float, b: float) -> bool:
@@ -381,6 +512,7 @@ def detect_duplicate_dimensions(
             pages_applicable=0,
             corroborated_groups=0,
             conflicting_groups=0,
+            nested_groups=0,
             readings_examined=0,
         )
 
@@ -389,6 +521,7 @@ def detect_duplicate_dimensions(
         """
         SELECT page_uid, annotation_key, printed_text, printed_value, orientation,
                boundary0, boundary1, dimension_line, text_bbox_json,
+               alternatives_json,
                association_json, view_key,
                declared_scale_denominator, scale_agreement, span_pt, status,
                printed_unit, unit_status
@@ -453,6 +586,9 @@ def detect_duplicate_dimensions(
                     span_pt=_as_float(row["span_pt"]),
                     status=str(row["status"] or ""),
                     dimension_line=_as_float(row["dimension_line"]),
+                    alternative_extents=_alternative_extents(
+                        row["alternatives_json"], orientation
+                    ),
                 ),
             }
         )
@@ -533,7 +669,17 @@ def detect_duplicate_dimensions(
         for reading in ordered:
             if not any(_same_value(reading.printed_value, seen) for seen in distinct):
                 distinct.append(reading.printed_value)
-        outcome = OUTCOME_CONFLICTING if len(distinct) > 1 else OUTCOME_CORROBORATED
+        if len(distinct) > 1 and _nested_overall_relation(
+            ordered, anchors[key], int(key[4]) if key[4] is not None else None
+        ):
+            # EV-9A: a member and its overall measure nested intervals, not one
+            # extent. The group is recorded but is not a duplicate-extent
+            # conflict and produces no finding.
+            outcome = OUTCOME_NESTED
+        elif len(distinct) > 1:
+            outcome = OUTCOME_CONFLICTING
+        else:
+            outcome = OUTCOME_CORROBORATED
         groups.append(
             DuplicateDimensionGroup(
                 page_uid=str(key[0]),
@@ -549,6 +695,7 @@ def detect_duplicate_dimensions(
     # duplicate equal reading is a corroboration, never a finding.
     corroborated = sum(1 for g in groups if g.outcome == OUTCOME_CORROBORATED)
     conflicting = sum(1 for g in groups if g.outcome == OUTCOME_CONFLICTING)
+    nested = sum(1 for g in groups if g.outcome == OUTCOME_NESTED)
     return DuplicateDimensionResult(
         version=DUPLICATE_DIMENSION_VERSION,
         groups=tuple(groups),
@@ -556,6 +703,7 @@ def detect_duplicate_dimensions(
         pages_applicable=len(applicable_pages),
         corroborated_groups=corroborated,
         conflicting_groups=conflicting,
+        nested_groups=nested,
         readings_examined=sum(len(g.readings) for g in groups),
     )
 
@@ -655,22 +803,38 @@ class DuplicateDimensionConsistency(Rule):
                 continue
             conflicting = [g for g in groups if g.outcome == OUTCOME_CONFLICTING]
             corroborated = [g for g in groups if g.outcome == OUTCOME_CORROBORATED]
+            nested = [g for g in groups if g.outcome == OUTCOME_NESTED]
             details = {
                 "corroborated_groups": len(corroborated),
                 "conflicting_groups": len(conflicting),
+                "nested_groups": len(nested),
                 "readings_examined": sum(len(g.readings) for g in groups),
             }
             if not conflicting:
+                if nested and not corroborated:
+                    reason = (
+                        f"{len(nested)} measured extent(s) are a nested "
+                        "overall/member relation, not one duplicate extent"
+                    )
+                elif nested:
+                    reason = (
+                        f"{len(corroborated)} repeated measured extent(s) agree "
+                        "with one printed value; "
+                        f"{len(nested)} nested overall/member relation(s) were "
+                        "not treated as a duplicate extent"
+                    )
+                else:
+                    reason = (
+                        f"{len(corroborated)} repeated measured extent(s) agree "
+                        "with one printed value"
+                    )
                 result.add_eval(
                     "drawing",
                     page_uid,
                     EVAL_CLEAN,
                     examined=details["readings_examined"],
                     applicable=1,
-                    reason=(
-                        f"{len(corroborated)} repeated measured extent(s) agree "
-                        "with one printed value"
-                    ),
+                    reason=reason,
                     details=details,
                 )
                 continue
@@ -798,6 +962,7 @@ __all__ = [
     "DUPLICATE_DIMENSION_VERSION",
     "OUTCOME_CONFLICTING",
     "OUTCOME_CORROBORATED",
+    "OUTCOME_NESTED",
     "DimensionReading",
     "DuplicateDimensionGroup",
     "DuplicateDimensionResult",

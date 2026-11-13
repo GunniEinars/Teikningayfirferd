@@ -1572,6 +1572,36 @@ certify engineering correctness.
 
 ## Current known limitations
 
+- **Rule-layer precision corrections are source-only (EV-9A, 2026-11-13, not
+  accepted).** Four precision fixes run at the earliest owning stage, and the
+  fifth reported item (R-J6) was investigated with no change. Reference
+  extraction no longer admits a token printed directly after an explicit
+  non-drawing field label (review ID, submittal/permit/contract/job number,
+  phone, fax, kt., VAT, address), and a drawing cue whose printed target slot is
+  blank (`RISER E-1 ON DWG --`) admits nothing from before the cue. R-I1 records
+  a nested overall/member group (recovered from the persisted plausible
+  alternative extents) instead of a duplicate-extent conflict; a member whose
+  selected extent collapsed onto the overall *and* has no such persisted
+  alternative is still indistinguishable from a changed duplicate value, so this
+  is not a general chain-identity claim. R-D2 now reports "could not check"
+  (`insufficient_evidence`) and a coverage limitation when it examined no OCR
+  documentary evidence, never a clean result. The real R-J6 finding's four
+  persisted boxes (two claimed ranks plus two corroborating ranks) are valid;
+  no R-J6 change was made. `RULE_SET_VERSION` 3.16.0, `COVERAGE_VERSION` 1.27.0,
+  `CONTRACT_VERSION` 1.64.0, PDF report 1.5.37; schema v18 and
+  `INDEX_RULE_VERSION` 2.9.19 are unchanged. See
+  `docs/deepseek/reports/EV-9A.md`.
+- **EV-9A-F supersedes the EV-9A versions above.** `INDEX_RULE_VERSION` is
+  **2.9.20** (existing indexes re-queue and rebuild references and anchors;
+  proved on a preserved 2.9.19 root), R-D1 3.4.0, R-E2 3.2.0, R-D2 1.2.0,
+  DUPLICATE_DIMENSION_VERSION 1.2.0, RULE_SET_VERSION 3.17.0,
+  COVERAGE_VERSION 1.28.0, CONTRACT_VERSION 1.65.0 and PDF report 1.5.38.
+  Reference labels are word-bounded (`staður` removed) and cue-scoped, so a
+  wrapped real reference is kept while a tag whose only cue is after it is not
+  admitted; the R-I1 nested exclusion has an exactly-agreeing overall value and
+  a 3 % floor, so a one-point trim stays a conflict; R-D2 is `not_applicable`
+  on a run without raster pages and `could not check` only on a raster run with
+  no OCR evidence. See `docs/deepseek/reports/EV-9A-F.md`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
   printed value contradicts its own drawn extension-line extent while every

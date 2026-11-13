@@ -70,7 +70,13 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: when no scale-corroborated annotation or qualified geometric measurement was
 #: established on it. Read coverage, findings, comparisons and admissions are
 #: unchanged; only the engineering completeness claim and its limitation change.
-COVERAGE_VERSION = "1.26.0"
+#: 1.27.0 (EV-9A) reports the OCR documentary-confirmation check (R-D2) as
+#: "could not check" instead of clean when it examined no evidence; the coverage
+#: limitation is additive and changes no read, finding or comparison count.
+#: 1.28.0 (EV-9A-F) restricts that statement to runs that actually have
+#: raster/scanned pages; a native-only run persists `not_applicable` (no scanned
+#: pages) and emits no limitation.
+COVERAGE_VERSION = "1.28.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -1457,6 +1463,8 @@ def build_coverage_summary(
 
     # CONSTRUCTION REVIEW-6: stricter qualification of the advisory candidates.
     # It remains nested and advisory; it never enters the engineering-gap list.
+    # EV-9A adds only the explicit R-D2 "could not check" statement below when
+    # the rule examined nothing; no candidate/advisory count is promoted.
     ocr_documentary_qualification: dict[str, Any] = {}
     try:
         from .ocr_documentary_qualification import summarise_for_coverage
@@ -1464,6 +1472,16 @@ def build_coverage_summary(
         ocr_documentary_qualification = summarise_for_coverage(db, run_id)
     except Exception:
         ocr_documentary_qualification = {}
+    # EV-9A: the OCR documentary-confirmation check (R-D2) is reported as
+    # "could not check", never as a clean result, when it examined no evidence.
+    # This is a coverage limitation, not an engineering-gap claim and not a
+    # finding; it keeps a rule that examined nothing from reading as clean.
+    if ocr_documentary_qualification.get("state") == "could_not_check":
+        limitation = str(
+            ocr_documentary_qualification.get("limitation") or ""
+        ).strip()
+        if limitation:
+            limitations.append(limitation)
 
     # CONSTRUCTION REVIEW-7: consecutive dimension-chain arithmetic integrity.
     # This is a completed deterministic check over persisted native evidence, not

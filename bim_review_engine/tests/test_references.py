@@ -11,7 +11,7 @@ from bim_engine.constants import (
     REF_TITLE_BLOCK,
 )
 from bim_engine.drawing_identity import build_identity
-from bim_engine.profiles import TEKLA_IS
+from bim_engine.profiles import TEKLA_IS, norm_identifier
 from bim_engine.references import extract_markers_and_references
 from bim_engine.textgroups import SpanRef, group_text_runs
 from tests._seed import callout_spans, span, title_block_spans
@@ -104,3 +104,118 @@ def test_no_marker_kind_without_glyph():
     callouts = [r for r in refs if r.reference_type == REF_CALLOUT]
     assert callouts
     assert markers[callouts[0].marker_index].marker_kind == MARKER_UNKNOWN
+
+
+# ---------------------------------------------------------------------------
+# EV-9A: non-drawing field labels and blank target slots
+# ---------------------------------------------------------------------------
+
+
+def test_non_drawing_field_label_is_not_a_drawing_reference():
+    token = "24-28777-01A"
+    spans = _tb() + [
+        span("Review ID:", 60, 300, 130, 310, 8.0, block_no=3, line_no=0, span_no=0),
+        span(token, 150, 300, 150 + 7.0 * len(token), 312, 12.0, block_no=3, line_no=0, span_no=1),
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert not any(
+        r.normalized_identifier == norm_identifier(token) for r in refs
+    )
+
+
+def test_drawing_label_still_admits_the_number():
+    token = "24-28777-01A"
+    spans = _tb() + [
+        span("Teikning nr.:", 60, 300, 130, 310, 8.0, block_no=3, line_no=0, span_no=0),
+        span(token, 150, 300, 150 + 7.0 * len(token), 312, 12.0, block_no=3, line_no=0, span_no=1),
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier(token) for r in refs)
+
+
+def test_blank_target_slot_placeholder_is_not_a_reference():
+    spans = _tb() + [
+        span("RISER E-1 ON DWG --", 60, 300, 260, 312, 9.0, block_no=3, line_no=0)
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert not any(r.normalized_identifier == norm_identifier("E-1") for r in refs)
+
+
+def test_real_target_after_the_cue_is_still_a_reference():
+    spans = _tb() + [
+        span("RISER E-1 ON DWG E-101", 60, 300, 280, 312, 9.0, block_no=3, line_no=0)
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier("E-101") for r in refs)
+# ---------------------------------------------------------------------------
+# EV-9A-F: word boundaries, cue scope, and a later empty cue
+# ---------------------------------------------------------------------------
+
+
+def test_a_real_reference_after_verkstadur_is_kept():
+    token = "77031-TC-902-20100-3-S1-010"
+    spans = _tb() + [
+        span(f"Verkstaður: {token}", 60, 300, 380, 312, 9.0, block_no=3, line_no=0)
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier(token) for r in refs)
+
+
+def test_a_real_reference_after_starfsleyfi_is_kept():
+    token = "77031-TC-902-20100-3-S1-010"
+    spans = _tb() + [
+        span(f"Starfsleyfi: {token}", 60, 300, 380, 312, 9.0, block_no=3, line_no=0)
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier(token) for r in refs)
+
+
+def test_a_real_reference_after_see_contract_drawing_is_kept():
+    token = "77031-TC-902-20100-3-S1-010"
+    spans = _tb() + [
+        span(f"SEE CONTRACT DRAWING {token}", 60, 300, 380, 312, 9.0, block_no=3, line_no=0)
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier(token) for r in refs)
+
+
+def test_a_wrapped_reference_keeps_the_token_that_has_its_own_cue():
+    # The first line ends with a cue whose target is on the next line. The
+    # earlier A-101 has its own cue before it and must stay a reference.
+    spans = _tb() + [
+        span(
+            "sjá teikningu A-101 og teikningu",
+            60,
+            300,
+            300,
+            312,
+            9.0,
+            block_no=3,
+            line_no=0,
+        ),
+        span(
+            "A-102",
+            60,
+            316,
+            110,
+            328,
+            9.0,
+            block_no=3,
+            line_no=1,
+        ),
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert any(r.normalized_identifier == norm_identifier("A-101") for r in refs)
+
+
+def test_an_empty_tail_does_not_invent_the_leading_tag():
+    # ``E-1`` has no cue of its own; the later DWG cue has no printed target.
+    # It must not become a reference. The real E-101 on the next line, with its
+    # own cue, is still a reference.
+    spans = _tb() + [
+        span("E-1 ON DWG", 60, 300, 160, 312, 9.0, block_no=3, line_no=0),
+        span("sjá E-101", 60, 316, 160, 328, 9.0, block_no=3, line_no=1),
+    ]
+    _ident, (refs, _m) = _extract(spans)
+    assert not any(r.normalized_identifier == norm_identifier("E-1") for r in refs)
+    assert any(r.normalized_identifier == norm_identifier("E-101") for r in refs)

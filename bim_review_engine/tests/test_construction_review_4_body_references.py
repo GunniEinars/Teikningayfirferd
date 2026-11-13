@@ -353,3 +353,74 @@ def test_body_reference_contract_and_assistant_agree(tmp_path):
     )
     assert answer["status"] == "answered"
     assert "2" in answer["answer_is"]
+
+
+# ---------------------------------------------------------------------------
+# EV-9A: non-drawing field labels and blank target slots (production pipeline)
+# ---------------------------------------------------------------------------
+
+
+def test_review_id_field_never_becomes_a_drawing_reference(tmp_path):
+    db, _cfg, run_id, _mapping = _run(
+        tmp_path,
+        {
+            "field.pdf": lambda p: _body_pdf(
+                p, "P1 -11", ("Review ID: 24-28777-01A",)
+            ),
+        },
+    )
+    refs = _refs(db, run_id)
+    assert not any(
+        r["normalized_identifier"] == norm_identifier("24-28777-01A")
+        for r in refs
+    )
+
+
+def test_blank_target_slot_never_becomes_a_drawing_reference(tmp_path):
+    db, _cfg, run_id, _mapping = _run(
+        tmp_path,
+        {
+            "blank.pdf": lambda p: _body_pdf(
+                p, "P1 -11", ("RISER E-1 ON DWG --",)
+            ),
+        },
+    )
+    refs = _refs(db, run_id)
+    assert not any(
+        r["normalized_identifier"] == norm_identifier("E-1") for r in refs
+    )
+
+
+def test_real_target_after_the_cue_is_still_extracted(tmp_path):
+    db, _cfg, run_id, _mapping = _run(
+        tmp_path,
+        {
+            "real.pdf": lambda p: _body_pdf(
+                p, "P1 -11", ("RISER E-1 ON DWG E-101",)
+            ),
+        },
+    )
+    refs = _refs(db, run_id)
+    assert any(
+        r["normalized_identifier"] == norm_identifier("E-101") for r in refs
+    )
+
+
+def test_wrapped_reference_keeps_the_token_with_its_own_cue(tmp_path):
+    # EV-9A-F: a cue at the end of a line (``... og teikningu``) must not drop
+    # the earlier A-101, which has its own cue before it. This is the production
+    # extract -> index path, not only the unit extractor.
+    db, _cfg, run_id, _mapping = _run(
+        tmp_path,
+        {
+            "wrapped.pdf": lambda p: _body_pdf(
+                p,
+                "P1 -11",
+                ("sjá teikningu A-101 og teikningu", "A-102"),
+            ),
+        },
+    )
+    refs = _refs(db, run_id)
+    assert any(
+        r["normalized_identifier"] == norm_identifier("A-101") for r in refs
+    )

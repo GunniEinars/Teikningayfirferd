@@ -24,6 +24,7 @@ import json
 import pytest
 
 from bim_engine.adaptive_analysis import build_adaptive_plan
+from bim_engine.analysis_coverage import build_coverage_summary
 from bim_engine.detection import DetectionController
 from bim_engine.extraction import PdfInfo
 from bim_engine.findings_store import FindingsStore
@@ -31,6 +32,7 @@ from bim_engine.ocr_documentary_evidence import build_ocr_documentary_evidence
 from bim_engine.ocr_documentary_qualification import (
     AUTHORITY as QUAL_AUTHORITY,
     build_ocr_documentary_qualification,
+    summarise_for_coverage as qualification_for_coverage,
 )
 from bim_engine.ocr_engine import OcrLine, OcrResult
 from bim_engine.ocr_evidence import (
@@ -39,6 +41,7 @@ from bim_engine.ocr_evidence import (
 )
 from bim_engine.ocr_store import OcrStore, region_id_for, storage_region_key
 from bim_engine.review_contract import build_review_contract
+from bim_engine.report_pdf import _limitations as report_limitations
 from bim_engine.storage import Database
 
 SHA = "a" * 64
@@ -412,6 +415,123 @@ def test_no_ocr_evidence_is_not_applicable(make_config):
         assert evals.get("not_applicable", 0) >= 1
     finally:
         db.close()
+
+
+def test_evaluated_ocr_without_candidates_is_could_not_check(make_config):
+    # EV-9A-F: OCR was evaluated but no documentary candidate existed on a run
+    # that DOES have a raster/scanned page. The rule examined nothing, so it
+    # must report insufficient evidence ("could not check"), never a clean
+    # result. The coverage contract carries the same state and a limitation
+    # that the Results/PDF coverage wording renders.
+    cfg = make_config()
+    db = Database(cfg.db_path)
+    db.init_schema()
+    _seed_run(db)
+    with db.transaction() as cur:
+        cur.execute(
+            "UPDATE pages SET requires_alternative = 1 WHERE page_uid = ?",
+            (PAGE_A,),
+        )
+    store = OcrStore(db)
+    try:
+        pass_id = store.start_coverage_pass(
+            analysis_run_id=RUN, feature_enabled=True, policy_version="ocr-test"
+        )
+        _ocr(
+            db,
+            store,
+            page_uid=PAGE_A,
+            text="Almennar skýringar án tilvísunar",
+            role="body",
+        )
+        _complete(store, page_uid=PAGE_A, pass_id=pass_id)
+
+        summary = qualification_for_coverage(db, RUN)
+        assert summary["status"] == "evaluated"
+        assert summary["candidate_codes"] == 0
+        assert summary["state"] == "could_not_check"
+
+        outcome = DetectionController(db, cfg).detect(RUN, rule_ids=["R-D2"])
+        assert [f for f in FindingsStore(db).list_findings(RUN) if f["rule_id"] == "R-D2"] == []
+        evals = FindingsStore(db).evaluation_counts(outcome.detection_id, "R-D2")
+        assert evals.get("insufficient_evidence", 0) >= 1
+        assert "evaluated_clean" not in evals
+
+        coverage = build_coverage_summary(db, RUN, pass_id=pass_id).to_dict()
+        nested = coverage["ocr_documentary_qualification"]
+        assert nested["state"] == "could_not_check"
+        assert any("R-D2" in item for item in coverage["limitations"])
+    finally:
+        db.close()
+
+
+def test_evaluated_ocr_without_raster_pages_is_not_applicable(make_config):
+    # EV-9A-F: a native-only run (no raster/scanned page) has nothing for the
+    # OCR documentary check to examine. It must persist `not_applicable` and
+    # emit no coverage limitation, not a "could not check" line on every run.
+    cfg = make_config()
+    db = Database(cfg.db_path)
+    db.init_schema()
+    _seed_run(db)
+    store = OcrStore(db)
+    try:
+        pass_id = store.start_coverage_pass(
+            analysis_run_id=RUN, feature_enabled=True, policy_version="ocr-test"
+        )
+        _ocr(
+            db,
+            store,
+            page_uid=PAGE_A,
+            text="Almennar skýringar án tilvísunar",
+            role="body",
+        )
+        _complete(store, page_uid=PAGE_A, pass_id=pass_id)
+
+        summary = qualification_for_coverage(db, RUN)
+        assert summary["status"] == "evaluated"
+        assert summary["candidate_codes"] == 0
+        assert summary["state"] == "not_applicable"
+        assert summary.get("limitation") is None
+
+        outcome = DetectionController(db, cfg).detect(RUN, rule_ids=["R-D2"])
+        assert [f for f in FindingsStore(db).list_findings(RUN) if f["rule_id"] == "R-D2"] == []
+        evals = FindingsStore(db).evaluation_counts(outcome.detection_id, "R-D2")
+        assert evals.get("not_applicable", 0) >= 1
+        assert "insufficient_evidence" not in evals
+
+        coverage = build_coverage_summary(db, RUN, pass_id=pass_id).to_dict()
+        nested = coverage["ocr_documentary_qualification"]
+        assert nested["state"] == "not_applicable"
+        assert not any("R-D2" in item for item in coverage["limitations"])
+    finally:
+        db.close()
+
+
+def test_report_limitations_carry_the_rd2_could_not_check_state():
+    # EV-9A-F: the concise coverage section truncates to its leading items, so
+    # the report data must carry the R-D2 could-not-check boundary explicitly.
+    # The trigger is the contract state, not a substring in the limitation list.
+    line = (
+        "OCR-tilvísanir í meginmáli (R-D2) voru ekki metnar: engar "
+        "OCR-athuganir á teikningum lágu fyrir í þessari keyrslu."
+    )
+    data = {
+        "analysis_coverage": {
+            "limitations": ["routine gap"],
+            "ocr_documentary_qualification": {
+                "state": "could_not_check",
+                "limitation": line,
+            },
+        },
+        "review_history": {"audit_events_available": True},
+        "ai": {},
+    }
+    rendered = report_limitations(data)
+    assert line in rendered
+    data["analysis_coverage"]["ocr_documentary_qualification"] = {
+        "state": "not_applicable"
+    }
+    assert line not in report_limitations(data)
 
 
 def test_review_contract_labels_ocr_location_as_approximate(seeded):

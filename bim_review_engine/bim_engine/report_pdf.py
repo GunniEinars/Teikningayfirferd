@@ -64,7 +64,11 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.36"
+#: 1.5.37 (EV-9A) carries the R-D2 "could not check" coverage limitation and the
+#: EV-9A rule versions; no finding, comparison or counter changes.
+#: 1.5.38 (EV-9A-F) keys that limitation on the contract `could_not_check` state
+#: (native-only runs emit no line) and carries the EV-9A-F rule versions.
+REPORT_VERSION = "1.5.38"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -876,6 +880,19 @@ def _limitations(data: dict) -> list[str]:
     )
     if aggregate and aggregate not in out:
         out.append(aggregate)
+    # EV-9A-F: the R-D2 "could not check" coverage limitation is a truthfulness
+    # boundary, not one of the routine engineering-gap notes. The concise
+    # coverage section keeps only its leading items, so carry this one into the
+    # final limitations section explicitly (the same pattern as CR29 above).
+    # The trigger is the contract state, never a translated substring; the
+    # limitation text itself is carried by the same coverage object.
+    doc_qual = (data.get("analysis_coverage") or {}).get(
+        "ocr_documentary_qualification"
+    ) or {}
+    if str(doc_qual.get("state") or "") == "could_not_check":
+        r_d2_unchecked = str(doc_qual.get("limitation") or "").strip()
+        if r_d2_unchecked and r_d2_unchecked not in out:
+            out.append(r_d2_unchecked)
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
         cross_view_status = str(

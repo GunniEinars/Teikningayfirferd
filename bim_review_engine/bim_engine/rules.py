@@ -80,7 +80,10 @@ from .opening_schedule import OpeningScheduleCoverage
 from .opening_property_consistency import OpeningPropertyConsistency
 from .level_consistency import LevelElevationConsistency
 from .index_store import stable_hash
-from .ocr_documentary_qualification import build_ocr_documentary_qualification
+from .ocr_documentary_qualification import (
+    build_ocr_documentary_qualification,
+    run_has_raster_pages,
+)
 from .profiles import norm_identifier
 
 _KNOWN_MARKER_KINDS = (MARKER_SECTION, MARKER_DETAIL, MARKER_ELEVATION, MARKER_VIEW)
@@ -507,7 +510,7 @@ class ViewMarkerIdentity(Rule):
 
 class UnresolvedReference(Rule):
     rule_id = "R-D1"
-    rule_version = "3.2.0"
+    rule_version = "3.4.0"
     category = CAT_UNRESOLVED
     title_is = "Óleyst eða ytri tilvísun í markteikningu"
     description_is = (
@@ -965,7 +968,7 @@ class DuplicateDrawingIdentity(Rule):
 
 class ConflictingTargetIdentification(Rule):
     rule_id = "R-E2"
-    rule_version = "3.0.0"
+    rule_version = "3.2.0"
     category = CAT_DUPLICATE
     title_is = "Tilvísun leysist í fleiri en eina nákvæma markteikningu"
     description_is = (
@@ -1348,7 +1351,7 @@ class OcrDocumentaryReferenceConfirmation(Rule):
     """
 
     rule_id = "R-D2"
-    rule_version = "1.0.0"
+    rule_version = "1.2.0"
     category = CAT_OCR_DOCUMENTARY
     title_is = "Staðfesta þarf OCR-tilvísun úr skönnuðu blaði"
     description_is = (
@@ -1380,11 +1383,57 @@ class OcrDocumentaryReferenceConfirmation(Rule):
         refused = list(projection.get("not_qualified") or ())
         summary = dict(projection.get("summary") or {})
         if not qualified:
+            examined = int(summary.get("candidate_codes") or 0)
+            if examined == 0:
+                # EV-9A-F: an OCR-confirmation rule that examined nothing is
+                # not automatically "could not check". Only a run that actually
+                # has raster/image-only pages has evidence the check would have
+                # needed; a native-only run has nothing to examine and is
+                # "not applicable", not a coverage limitation.
+                if not run_has_raster_pages(ctx.db, ctx.run_id):
+                    result.add_eval(
+                        "ocr_documentary",
+                        "run",
+                        EVAL_NOT_APPLICABLE,
+                        examined=0,
+                        applicable=0,
+                        reason=(
+                            "No scanned/raster pages are present in this run; the "
+                            "OCR documentary check is not applicable."
+                        ),
+                        details={
+                            "could_not_check": False,
+                            "status": status,
+                            "raster_pages": False,
+                        },
+                    )
+                    return result
+                result.add_eval(
+                    "ocr_documentary",
+                    "run",
+                    EVAL_INSUFFICIENT,
+                    examined=0,
+                    applicable=0,
+                    reason=(
+                        "The run has scanned/raster page(s), but no OCR "
+                        "drawing-body documentary evidence was examined; the check "
+                        "could not be performed. This is not a clean result."
+                    ),
+                    details={
+                        "could_not_check": True,
+                        "status": status,
+                        "raster_pages": True,
+                        "not_qualified": int(
+                            summary.get("not_qualified_total") or 0
+                        ),
+                    },
+                )
+                return result
             result.add_eval(
                 "ocr_documentary",
                 "run",
                 EVAL_CLEAN,
-                examined=int(summary.get("candidate_codes") or 0),
+                examined=examined,
                 applicable=0,
                 reason=(
                     "No OCR documentary code met the repeat-observation "

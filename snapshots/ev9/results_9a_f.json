@@ -1,0 +1,1266 @@
+{
+  "added_by_rule": {},
+  "generated_at": "2026-11-13T20:31:33.679332+00:00",
+  "groups": {
+    "all": {
+      "added": 0,
+      "after_findings": 69,
+      "before_findings": 72,
+      "completed": 22,
+      "failed": 0,
+      "families": 22,
+      "removed": 3,
+      "rules": {
+        "R-A1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-B1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-C1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-D1": {
+          "added": 0,
+          "after_findings": 29,
+          "before_findings": 30,
+          "removed": 1
+        },
+        "R-D2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-E1": {
+          "added": 0,
+          "after_findings": 19,
+          "before_findings": 19,
+          "removed": 0
+        },
+        "R-E2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 1,
+          "removed": 1
+        },
+        "R-F1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-G1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-H1": {
+          "added": 0,
+          "after_findings": 20,
+          "before_findings": 20,
+          "removed": 0
+        },
+        "R-I1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 1,
+          "removed": 1
+        },
+        "R-J1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J3": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J4": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J6": {
+          "added": 0,
+          "after_findings": 1,
+          "before_findings": 1,
+          "removed": 0
+        },
+        "R-J7": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        }
+      }
+    },
+    "blind": {
+      "added": 0,
+      "after_findings": 34,
+      "before_findings": 34,
+      "completed": 12,
+      "failed": 0,
+      "families": 12,
+      "removed": 0,
+      "rules": {
+        "R-A1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-B1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-C1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-D1": {
+          "added": 0,
+          "after_findings": 5,
+          "before_findings": 5,
+          "removed": 0
+        },
+        "R-D2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-E1": {
+          "added": 0,
+          "after_findings": 10,
+          "before_findings": 10,
+          "removed": 0
+        },
+        "R-E2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-F1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-G1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-H1": {
+          "added": 0,
+          "after_findings": 19,
+          "before_findings": 19,
+          "removed": 0
+        },
+        "R-I1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J3": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J4": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J6": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J7": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        }
+      }
+    },
+    "native": {
+      "added": 0,
+      "after_findings": 35,
+      "before_findings": 38,
+      "completed": 10,
+      "failed": 0,
+      "families": 10,
+      "removed": 3,
+      "rules": {
+        "R-A1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-B1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-C1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-D1": {
+          "added": 0,
+          "after_findings": 24,
+          "before_findings": 25,
+          "removed": 1
+        },
+        "R-D2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-E1": {
+          "added": 0,
+          "after_findings": 9,
+          "before_findings": 9,
+          "removed": 0
+        },
+        "R-E2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 1,
+          "removed": 1
+        },
+        "R-F1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-G1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-H1": {
+          "added": 0,
+          "after_findings": 1,
+          "before_findings": 1,
+          "removed": 0
+        },
+        "R-I1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 1,
+          "removed": 1
+        },
+        "R-J1": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J2": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J3": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J4": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        },
+        "R-J6": {
+          "added": 0,
+          "after_findings": 1,
+          "before_findings": 1,
+          "removed": 0
+        },
+        "R-J7": {
+          "added": 0,
+          "after_findings": 0,
+          "before_findings": 0,
+          "removed": 0
+        }
+      }
+    }
+  },
+  "method": "Each disposable EV-0A/EV-8A root was copied and re-run through scan -> extract -> index -> detect with the EV-9A-F source (the run in census.json). References and markers were compared with the EV-9A run already persisted in the same copy and with the original EV-7A/EV-8A before-run. Sealed blind families contribute aggregate counts only. No installed application or production data was opened.",
+  "named_families": {
+    "bench-wcu": {
+      "added_rules": [],
+      "after_by_rule": {
+        "R-E1": 1
+      },
+      "after_findings": 1,
+      "available": true,
+      "before_by_rule": {
+        "R-D1": 1,
+        "R-E1": 1,
+        "R-E2": 1
+      },
+      "before_findings": 3,
+      "pages": 49,
+      "removed_rules": [
+        "R-D1",
+        "R-E2"
+      ],
+      "status": "completed"
+    },
+    "blind:i1-f01": {
+      "added_rules": [],
+      "after_by_rule": {},
+      "after_findings": 0,
+      "available": true,
+      "before_by_rule": {},
+      "before_findings": 0,
+      "pages": 407,
+      "removed_rules": [],
+      "status": "completed"
+    },
+    "case-USK23020107": {
+      "added_rules": [],
+      "after_by_rule": {
+        "R-D1": 4
+      },
+      "after_findings": 4,
+      "available": true,
+      "before_by_rule": {
+        "R-D1": 4
+      },
+      "before_findings": 4,
+      "pages": 39,
+      "removed_rules": [],
+      "status": "completed"
+    },
+    "case-USK23070155": {
+      "added_rules": [],
+      "after_by_rule": {
+        "R-E1": 8,
+        "R-J6": 1
+      },
+      "after_findings": 9,
+      "available": true,
+      "before_by_rule": {
+        "R-E1": 8,
+        "R-J6": 1
+      },
+      "before_findings": 9,
+      "pages": 75,
+      "removed_rules": [],
+      "status": "completed"
+    },
+    "set-a": {
+      "added_rules": [],
+      "after_by_rule": {
+        "R-D1": 18
+      },
+      "after_findings": 18,
+      "available": true,
+      "before_by_rule": {
+        "R-D1": 18
+      },
+      "before_findings": 18,
+      "pages": 116,
+      "removed_rules": [],
+      "status": "completed"
+    },
+    "set-b": {
+      "added_rules": [],
+      "after_by_rule": {
+        "R-D1": 1,
+        "R-H1": 1
+      },
+      "after_findings": 2,
+      "available": true,
+      "before_by_rule": {
+        "R-D1": 1,
+        "R-H1": 1,
+        "R-I1": 1
+      },
+      "before_findings": 3,
+      "pages": 44,
+      "removed_rules": [
+        "R-I1"
+      ],
+      "status": "completed"
+    }
+  },
+  "phase": "EV-9A-F",
+  "planted_recall": {
+    "C3_dead_cross_reference": {
+      "caught_by": {
+        "R-D1": 12
+      },
+      "caught_expected": 12,
+      "caught_other": 0,
+      "missed": 0,
+      "mutation_failed": 3,
+      "planted": 12,
+      "side_effect_findings": 0
+    },
+    "C5_duplicate_extent_two_values": {
+      "caught_by": {
+        "R-I1": 9
+      },
+      "caught_expected": 9,
+      "caught_other": 0,
+      "missed": 0,
+      "mutation_failed": 0,
+      "planted": 9,
+      "side_effect_findings": 0
+    },
+    "privacy": "counts and class codes only",
+    "source": "snapshots/ev1/tools/ev5a_recall_matrix.py run --classes C3_dead_cross_reference,C5_duplicate_extent_two_values",
+    "totals": {
+      "caught_expected": 21,
+      "caught_other": 0,
+      "classes_measured": 2,
+      "missed": 0,
+      "mutation_failed": 3,
+      "planted": 21
+    }
+  },
+  "privacy": "Counts, rule ids, guard class and stage names only. No drawing text, values, coordinates, file names, project names or page content.",
+  "rd2_scope": {
+    "bench-wcu": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f01": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "blind:i1-f02": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f03": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f04": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f05": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f06": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f07": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "blind:i1-f08": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "blind:i1-f10": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f12": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f13": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "blind:i1-f16": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "case-USK23020107": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "case-USK23050295": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "case-USK23070155": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "case-USK23100364": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "case-USK24020089": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "case-USK24030047": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "case-USK24100226": {
+      "available": true,
+      "raster_pages": true,
+      "rd2_evaluations": {
+        "insufficient_evidence": 1
+      }
+    },
+    "set-a": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    },
+    "set-b": {
+      "available": true,
+      "raster_pages": false,
+      "rd2_evaluations": {
+        "not_applicable": 1
+      }
+    }
+  },
+  "reference_diff": {
+    "dropped_rows_by_family_class_stage": {
+      "bench-wcu": {
+        "by_class": {
+          "non_drawing_label_adjacent_run": 1,
+          "placeholder_trailing_cue": 2
+        },
+        "by_stage": {
+          "body_standalone": 1,
+          "note_reference": 2
+        },
+        "dropped": 3,
+        "group": "native"
+      },
+      "blind:i1-f01": {
+        "by_class": {
+          "cue_after_only": 13,
+          "placeholder_trailing_cue": 1
+        },
+        "by_stage": {
+          "note_reference": 14
+        },
+        "dropped": 14,
+        "group": "open_blind"
+      },
+      "note": "Label class and reference stage only; no text. Sealed families contribute no rows."
+    },
+    "marker_diff": {
+      "vs_ev9a": {
+        "added": 0,
+        "dropped": 0
+      },
+      "vs_original": {
+        "added": 0,
+        "dropped": 0
+      }
+    },
+    "vs_ev9a": {
+      "all": {},
+      "native": {
+        "added": 0,
+        "dropped": 3,
+        "dropped_by_class": {
+          "other": 1,
+          "placeholder_trailing_cue": 2
+        },
+        "dropped_by_stage": {
+          "body_standalone": 1,
+          "note_reference": 2
+        },
+        "families": 10,
+        "reference_rows_after": 2478,
+        "reference_rows_before": 2481
+      },
+      "open_blind": {
+        "added": 0,
+        "dropped": 14,
+        "dropped_by_class": {
+          "cue_after_only": 13,
+          "placeholder_trailing_cue": 1
+        },
+        "dropped_by_stage": {
+          "note_reference": 14
+        },
+        "families": 8,
+        "reference_rows_after": 290,
+        "reference_rows_before": 304
+      },
+      "sealed": {
+        "added": 0,
+        "dropped": 0,
+        "dropped_by_class": {},
+        "dropped_by_stage": {},
+        "families": 4,
+        "reference_rows_after": 22,
+        "reference_rows_before": 22
+      }
+    },
+    "vs_original": {
+      "all": {},
+      "native": {
+        "added": 0,
+        "dropped": 3,
+        "dropped_by_class": {
+          "other": 1,
+          "placeholder_trailing_cue": 2
+        },
+        "dropped_by_stage": {
+          "body_standalone": 1,
+          "note_reference": 2
+        },
+        "families": 10,
+        "reference_rows_after": 2478,
+        "reference_rows_before": 2481
+      },
+      "open_blind": {
+        "added": 0,
+        "dropped": 14,
+        "dropped_by_class": {
+          "cue_after_only": 13,
+          "placeholder_trailing_cue": 1
+        },
+        "dropped_by_stage": {
+          "note_reference": 14
+        },
+        "families": 8,
+        "reference_rows_after": 290,
+        "reference_rows_before": 304
+      },
+      "sealed": {
+        "added": 0,
+        "dropped": 0,
+        "dropped_by_class": {},
+        "dropped_by_stage": {},
+        "families": 4,
+        "reference_rows_after": 22,
+        "reference_rows_before": 22
+      }
+    }
+  },
+  "reference_diff_note": "The EV-9A-F after roots were re-copied from the original EV-7A/EV-8A roots before the run, so the two reference comparisons are the same before/after comparison; the `vs_ev9a` key is retained as an alias of `vs_original`. The finding census still compares against the committed EV-7A/EV-8A counts and isolates exactly R-D1 1, R-E2 1 and R-I1 1 removed with 0 added.",
+  "reference_totals_after": {
+    "digest": "24652ee2bcdbe5c1b609281b354f4600f41799a027b43611651d3431662fae7f",
+    "markers": 1198,
+    "references": 2790,
+    "runs": 22
+  },
+  "removed_by_rule": {
+    "R-D1": 1,
+    "R-E2": 1,
+    "R-I1": 1
+  },
+  "requeue_proof": {
+    "after": {
+      "index_meta": {
+        "rule_version": "2.9.20",
+        "status": "completed"
+      },
+      "index_states": {
+        "2.9.20|indexed": 49
+      },
+      "marker_rows": 1,
+      "marker_rule_versions": {
+        "2.9.20": 1
+      },
+      "reference_rows": 137,
+      "reference_rule_versions": {
+        "2.9.20": 137
+      }
+    },
+    "before": {
+      "index_meta": {
+        "rule_version": "2.9.19",
+        "status": "completed"
+      },
+      "index_states": {
+        "2.9.19|indexed": 49
+      },
+      "marker_rows": 1,
+      "marker_rule_versions": {
+        "2.9.19": 1
+      },
+      "reference_rows": 137,
+      "reference_rule_versions": {
+        "2.9.19": 137
+      }
+    },
+    "bridge_returncode": 0,
+    "reference_signature_added": 0,
+    "reference_signature_dropped": 0,
+    "reference_signatures_identical": true,
+    "run_id": "run-20261113-193212-3f954e49"
+  },
+  "rules": {
+    "R-A1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 160,
+          "n": 160
+        },
+        "not_applicable": {
+          "examined": 963,
+          "n": 963
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 160,
+          "n": 160
+        },
+        "not_applicable": {
+          "examined": 963,
+          "n": 963
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-B1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 851,
+          "n": 793
+        },
+        "insufficient_evidence": {
+          "examined": 258,
+          "n": 90
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 851,
+          "n": 793
+        },
+        "insufficient_evidence": {
+          "examined": 258,
+          "n": 90
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-C1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "deferred_visual": {
+          "examined": 1109,
+          "n": 22
+        }
+      },
+      "evaluations_before": {
+        "deferred_visual": {
+          "examined": 1109,
+          "n": 22
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-D1": {
+      "added": 0,
+      "after_findings": 29,
+      "before_findings": 30,
+      "evaluations_after": {
+        "candidate_detected": {
+          "examined": 179,
+          "n": 29
+        },
+        "evaluated_clean": {
+          "examined": 502,
+          "n": 32
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 180,
+          "n": 30
+        },
+        "evaluated_clean": {
+          "examined": 517,
+          "n": 44
+        },
+        "insufficient_evidence": {
+          "examined": 9,
+          "n": 1
+        }
+      },
+      "removed": 1,
+      "touched": true
+    },
+    "R-D2": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "insufficient_evidence": {
+          "examined": 0,
+          "n": 9
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 13
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 0,
+          "n": 22
+        }
+      },
+      "removed": 0,
+      "touched": true
+    },
+    "R-E1": {
+      "added": 0,
+      "after_findings": 19,
+      "before_findings": 19,
+      "evaluations_after": {
+        "candidate_detected": {
+          "examined": 46,
+          "n": 19
+        },
+        "evaluated_clean": {
+          "examined": 368,
+          "n": 353
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 46,
+          "n": 19
+        },
+        "evaluated_clean": {
+          "examined": 368,
+          "n": 353
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-E2": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 1,
+      "evaluations_after": {
+        "insufficient_evidence": {
+          "examined": 72,
+          "n": 12
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 9,
+          "n": 1
+        },
+        "insufficient_evidence": {
+          "examined": 72,
+          "n": 12
+        }
+      },
+      "removed": 1,
+      "touched": true
+    },
+    "R-F1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "insufficient_evidence": {
+          "examined": 1028,
+          "n": 22
+        }
+      },
+      "evaluations_before": {
+        "insufficient_evidence": {
+          "examined": 1028,
+          "n": 22
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-G1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "deferred_visual": {
+          "examined": 2109,
+          "n": 22
+        }
+      },
+      "evaluations_before": {
+        "deferred_visual": {
+          "examined": 2109,
+          "n": 22
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-H1": {
+      "added": 0,
+      "after_findings": 20,
+      "before_findings": 20,
+      "evaluations_after": {
+        "candidate_detected": {
+          "examined": 20,
+          "n": 20
+        },
+        "evaluated_clean": {
+          "examined": 394,
+          "n": 394
+        },
+        "not_applicable": {
+          "examined": 709,
+          "n": 709
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 20,
+          "n": 20
+        },
+        "evaluated_clean": {
+          "examined": 394,
+          "n": 394
+        },
+        "not_applicable": {
+          "examined": 709,
+          "n": 709
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-I1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 1,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 27,
+          "n": 11
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1112
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 2,
+          "n": 1
+        },
+        "evaluated_clean": {
+          "examined": 25,
+          "n": 10
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1112
+        }
+      },
+      "removed": 1,
+      "touched": true
+    },
+    "R-J1": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 4576,
+          "n": 40
+        },
+        "not_applicable": {
+          "examined": 113,
+          "n": 1105
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 4576,
+          "n": 40
+        },
+        "not_applicable": {
+          "examined": 113,
+          "n": 1105
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-J2": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 68,
+          "n": 13
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1132
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 68,
+          "n": 13
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1132
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-J3": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 267,
+          "n": 12
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1133
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 267,
+          "n": 12
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1133
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-J4": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 66,
+          "n": 4
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 21
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 66,
+          "n": 4
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 21
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-J6": {
+      "added": 0,
+      "after_findings": 1,
+      "before_findings": 1,
+      "evaluations_after": {
+        "candidate_detected": {
+          "examined": 10,
+          "n": 3
+        },
+        "evaluated_clean": {
+          "examined": 6,
+          "n": 5
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1137
+        }
+      },
+      "evaluations_before": {
+        "candidate_detected": {
+          "examined": 10,
+          "n": 3
+        },
+        "evaluated_clean": {
+          "examined": 6,
+          "n": 5
+        },
+        "not_applicable": {
+          "examined": 0,
+          "n": 1137
+        }
+      },
+      "removed": 0,
+      "touched": false
+    },
+    "R-J7": {
+      "added": 0,
+      "after_findings": 0,
+      "before_findings": 0,
+      "evaluations_after": {
+        "evaluated_clean": {
+          "examined": 5707,
+          "n": 48
+        },
+        "not_applicable": {
+          "examined": 468,
+          "n": 1097
+        }
+      },
+      "evaluations_before": {
+        "evaluated_clean": {
+          "examined": 62,
+          "n": 2
+        },
+        "not_applicable": {
+          "examined": 384,
+          "n": 636
+        }
+      },
+      "removed": 0,
+      "touched": false
+    }
+  },
+  "untouched_rule_mismatches": {},
+  "untouched_rules_identical": true
+}

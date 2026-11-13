@@ -106,6 +106,140 @@ _BODY_UNIT_TAIL_RE = re.compile(
     r"(?i)^(?:mm|cm|m|kn|mpa|m2|m²|m3|m³|kg|%)\b"
 )
 
+# EV-9A: a token printed directly after an explicit *non-drawing* field label is
+# a review/submittal/permit/contract/job/contact/registration number, not a
+# drawing reference. The list is deliberately small and documented; every
+# pattern is anchored at the end of the text immediately left of the token, so a
+# passing mention of a field name elsewhere in the line cannot suppress a real
+# reference. Icelandic and English producer labels are both covered.
+_NON_DRAWING_FIELD_LABELS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"(?i)(?<!\w)(?:review\s*(?:id|no|nr)|yfirfer(?:ð|d)ar?\s*(?:auðkenni|númer|nr)|"
+        r"r[ýy]ni\s*(?:id|nr))"
+    ),
+    re.compile(r"(?i)(?<!\w)(?:submittal|ums[oó]kn(?:ar)?)\s*(?:no|nr|n[uú]mer|#)?"),
+    re.compile(r"(?i)(?<!\w)(?:permit|(?:byggingar)?leyfi)\s*(?:no|nr|n[uú]mer|#)?"),
+    re.compile(r"(?i)(?<!\w)(?:contract|samnings?)\s*(?:no|nr|n[uú]mer|#)?"),
+    re.compile(r"(?i)(?<!\w)(?:job|verk(?:no|n[uú]mer))\s*(?:no|nr|#)?"),
+    re.compile(r"(?i)(?<!\w)(?:phone|tel|fax|s[ií]mi)\b"),
+    re.compile(r"(?i)(?<!\w)(?:kt\.?|kennitala|vat|vsk)\b"),
+    # ``staður``/``stadur`` is deliberately absent: as an unanchored suffix it
+    # matched the end of ordinary Icelandic words such as ``verkstaður`` and
+    # suppressed a real reference. Address fields alone are not enough to treat
+    # the next token as a non-drawing number.
+    re.compile(r"(?i)(?<!\w)(?:address|heimilisfang)\b"),
+)
+# EV-9A: an explicit blank target slot after a drawing-reference cue
+# (``RISER E-1 ON DWG --``). Such a cue has no printed target, so an identifier
+# *before* the cue is not that target and must not become a reference.
+_PLACEHOLDER_TARGET_RE = re.compile(
+    r"(?i)^(?:--+|-|—|–|XX+|X+|TBD|T\.B\.D\.?|N/?A|\[\s*\]|_+)$"
+)
+#: Upper bound on the printed distance between a token and a cue that follows
+#: it. A cue farther away cannot make the earlier token its target.
+_TRAILING_CUE_MAX_GAP = 40
+#: Upper bound on the horizontal gap between a non-drawing field label and the
+#: token it labels.
+_LABEL_MAX_GAP_PT = 24.0
+
+
+def _ends_with_non_drawing_label(text: str) -> bool:
+    """True when ``text`` ends with an explicit non-drawing field label."""
+
+    tail = str(text or "").rstrip(" \t:.#-")
+    if not tail:
+        return False
+    for pattern in _NON_DRAWING_FIELD_LABELS:
+        match = pattern.search(tail)
+        if match is not None and match.end() == len(tail):
+            return True
+    return False
+
+
+def _non_drawing_field_label_before(bbox, runs: Sequence[TextRun]) -> bool:
+    """True when the token at ``bbox`` is printed directly after such a label.
+
+    The label may be a separate text run on the same baseline (the normal case
+    in a title block) or the prefix of the token's own run. Only an immediate
+    left neighbour within :data:`_LABEL_MAX_GAP_PT` counts.
+    """
+
+    x0, y0, _x1, y1 = bbox
+    height = max(1e-9, y1 - y0)
+    left: list[TextRun] = []
+    for run in runs:
+        if run.x1 > x0 + 2.0 or run.x1 < x0 - 160.0:
+            continue
+        overlap = min(y1, run.y1) - max(y0, run.y0)
+        if overlap < 0.5 * min(height, max(1e-9, run.y1 - run.y0)):
+            continue
+        left.append(run)
+    if not left:
+        return False
+    left.sort(key=lambda run: run.x1)
+    nearest = left[-1]
+    if x0 - nearest.x1 > _LABEL_MAX_GAP_PT:
+        return False
+    return _ends_with_non_drawing_label(
+        " ".join(str(run.text) for run in left[-3:])
+    )
+
+
+def _drawing_cue_before(text: str, start: int) -> bool:
+    """True when any drawing cue is printed before ``start``."""
+
+    return bool(_REFERENCE_CUE_RE.search(text, 0, start))
+
+
+def _drawing_cue_before_in_sentence(text: str, start: int) -> bool:
+    """True when a drawing cue precedes ``start`` in the same sentence.
+
+    EV-9A-F: a token that already has its own drawing cue before it is the
+    target of that cue and must not be suppressed by a *later* cue. The last cue
+    before the token counts only when no sentence boundary separates them.
+    """
+
+    best: re.Match[str] | None = None
+    for match in _REFERENCE_CUE_RE.finditer(text, 0, start):
+        best = match
+    if best is None:
+        return False
+    return not any(
+        character in text[best.end() : start] for character in ".;\n\r"
+    )
+
+
+def _trailing_cue_has_placeholder_target(text: str, end: int) -> bool:
+    """True when a cue after ``end`` is followed by an explicit blank slot.
+
+    ``RISER E-1 ON DWG --``: the cue ``DWG`` follows the tag ``E-1`` and its
+    target slot is the placeholder ``--``, so ``E-1`` is not a reference. The
+    test is applied only to a cue in the same sentence, close to the token, and
+    stops at the first cue: a real identifier after that cue keeps the token's
+    earlier admission unchanged.
+
+    EV-9A-F: an empty tail is **not** a placeholder. A cue at the end of a run
+    may be completed by the next run (``... og teikningu`` + ``A-102``), so an
+    empty tail must not drop the token. Only an explicitly printed blank slot
+    (``--``, ``XX``, ``TBD``, brackets, underscores) suppresses the token.
+    """
+
+    for match in _REFERENCE_CUE_RE.finditer(text, end):
+        between = text[end:match.start()]
+        if len(between) > _TRAILING_CUE_MAX_GAP or any(
+            character in between for character in ".;\n\r"
+        ):
+            return False
+        tail = text[match.end():].lstrip()
+        if not tail:
+            return False
+        # Read only the first printed token after the cue. Do not lstrip the
+        # placeholder characters themselves: ``DWG -- RISER`` has a blank slot
+        # followed by the next legend entry.
+        first = re.split(r"\s+", tail)[0].strip(".,;:()[]\"'")
+        return bool(_PLACEHOLDER_TARGET_RE.match(first))
+    return False
+
 
 @dataclass
 class Anchor:
@@ -493,6 +627,29 @@ def extract_markers_and_references(
             cx = (bbox[0] + bbox[2]) / 2.0
             cy = (bbox[1] + bbox[3]) / 2.0
 
+            # EV-9A: a token printed directly after an explicit non-drawing
+            # field label (review ID, submittal/permit/contract/job number,
+            # phone, fax, kt., VAT, address) is not a drawing reference. The
+            # label may be the prefix of this run or an adjacent run on the
+            # same baseline. Separately, a drawing cue *after* this token whose
+            # target slot is an explicit blank (``ON DWG --``) has no target,
+            # so this token cannot be that target either.
+            if _ends_with_non_drawing_label(run.text[:start]):
+                continue
+            if _non_drawing_field_label_before(bbox, runs):
+                continue
+            # EV-9A-F: the trailing-cue guard applies only when the token has no
+            # drawing cue of its own before it. A token that already follows a
+            # cue (``sjá teikningu A-101 og teikningu``) is a real target even
+            # when a later cue in the run has no printed target.
+            preceded_by_cue = _drawing_cue_before_in_sentence(run.text, start)
+            cue_before_anywhere = _drawing_cue_before(run.text, start)
+            if (
+                not preceded_by_cue
+                and _trailing_cue_has_placeholder_target(run.text, end)
+            ):
+                continue
+
             is_self = norm_identifier(value) == identity.normalized_identifier and identity.normalized_identifier != ""
             marker_index: int | None = None
             origin = str(getattr(run, "evidence_origin", "native") or "native")
@@ -548,10 +705,13 @@ def extract_markers_and_references(
                 collection_support = bool(
                     collection_hints and collection_hints.supports(value)
                 ) or (candidate.normalized in known)
-                cue = bool(_REFERENCE_CUE_RE.search(run.text))
+                # EV-9A-F: a cue printed *after* the token is the cue of the
+                # token that follows it (``ON DWG E-101``), not of this token.
+                # It must not admit ``E-1`` merely because its own cue is
+                # missing.
                 if not (
                     collection_support
-                    or cue
+                    or cue_before_anywhere
                     or ref_type == REF_CALLOUT
                 ):
                     continue

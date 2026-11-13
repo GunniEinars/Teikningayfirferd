@@ -1,6 +1,6 @@
 {
   "type": "bim_review_engine.phase5h_reconstructed_raw_outputs",
-  "generated_at": "2026-11-13T10:24:01.065275+00:00",
+  "generated_at": "2026-11-13T20:21:40.924521+00:00",
   "provenance": "Each raw response is RECONSTRUCTED from the frozen Phase 5G observed summaries (snapshots/phase5g/phase5g-live-vision.json). The original provider response bytes were not stored by the Phase 5G harness (limitation L-1). Claimed identifiers, markers and potential categories match the frozen observed summaries exactly.",
   "outputs": {
     "vq01_plan_section_ref_clean": {

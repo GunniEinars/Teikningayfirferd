@@ -183,7 +183,13 @@ SCHEMA_VERSION = 18
 # that carries an explicit cue prefix (``SCALE: 1/4" = 1'-0"``). Existing
 # indexes are re-queued so a page whose scale was previously unresolved is
 # re-evaluated; the metric label path and every comparison rule are unchanged.
-INDEX_RULE_VERSION = "2.9.19"
+# 2.9.20 (EV-9A-F) is a references change: reference extraction now also rejects
+# a token after a documented non-drawing field label and a token that a later
+# drawing cue cannot target (blank placeholder, no cue before the token). The
+# reference/marker rows are built during indexing, so existing indexes are
+# re-queued and their references and anchors are rebuilt; the comparator, schema
+# and comparison admission are unchanged.
+INDEX_RULE_VERSION = "2.9.20"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
@@ -203,7 +209,7 @@ INDEX_RULE_VERSION = "2.9.19"
 # 3.11.0 (CONSTRUCTION REVIEW-17) lets the millimetre dimension-chain and
 # duplicate-extent arithmetic checks consume CR16's exact normalised imperial
 # quantities (``explicit_imperial_value_notation``) as well as metric ones.
-RULE_SET_VERSION = "3.15.0"
+RULE_SET_VERSION = "3.17.0"
 
 # Semantic version of the generalized measurement-subject representation
 # (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence

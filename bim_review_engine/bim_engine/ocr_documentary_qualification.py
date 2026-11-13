@@ -58,13 +58,25 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Mapping, Sequence
 
+from .constants import PAGE_ALTERNATIVE_REQUIRED
 from .ocr_documentary_evidence import build_ocr_documentary_evidence
 from .profiles import norm_identifier
 
-OCR_DOCUMENTARY_QUALIFICATION_VERSION = "1.0.0"
+OCR_DOCUMENTARY_QUALIFICATION_VERSION = "1.2.0"
 
 #: The only authority string a qualified entry may carry.
 AUTHORITY = "ocr_documentary_qualified_reference"
+
+#: EV-9A-F: the single truthful coverage line when the OCR documentary check
+#: has raster pages to examine but no OCR evidence was examined. It is carried
+#: by the coverage summary and the report data so Results and both PDFs can
+#: render it without matching on translated text.
+R_D2_COULD_NOT_CHECK_LIMITATION = (
+    "OCR-tilvísanir í meginmáli (R-D2) voru ekki metnar: engar "
+    "OCR-athuganir á teikningum lágu fyrir í þessari keyrslu. Því er "
+    "ekki hægt að fullyrða að slíkar tilvísanir vanti eða samræmist; "
+    "niðurstaðan er ekki hrein niðurstaða fyrir þann þátt."
+)
 
 #: Qualification is stricter than the CR5 advisory floor (0.80). Confidence is
 #: supporting evidence, never the qualification itself.
@@ -389,6 +401,32 @@ def _qualify_group(
     }
 
 
+def run_has_raster_pages(db: Any, run_id: str) -> bool:
+    """True when the run contains a page that required a raster/OCR read.
+
+    ``requires_alternative`` and ``alternative_required`` are the persisted
+    markers the extraction pipeline sets for a page it could not read natively.
+    A run with none of them has nothing for the OCR documentary check to
+    examine, so "could not check" would be noise rather than coverage truth.
+    """
+
+    try:
+        row = db.conn.execute(
+            """
+            SELECT 1
+            FROM run_pages rp
+            JOIN pages p ON p.page_uid = rp.page_uid
+            WHERE rp.run_id = ?
+              AND (p.requires_alternative = 1 OR p.extraction_status = ?)
+            LIMIT 1
+            """,
+            (run_id, PAGE_ALTERNATIVE_REQUIRED),
+        ).fetchone()
+    except Exception:
+        return False
+    return row is not None
+
+
 def summarise_for_coverage(db: Any, run_id: str) -> dict[str, Any]:
     """Small, stable summary for coverage/contract projections."""
 
@@ -399,6 +437,27 @@ def summarise_for_coverage(db: Any, run_id: str) -> dict[str, Any]:
     summary["admission"] = "qualified_for_reviewer_confirmation"
     summary["status"] = projection.get("status")
     summary["limitations"] = list(projection.get("limitations") or ())
+    # EV-9A-F: an evaluated projection with no documentary candidate examined
+    # nothing. It is "could not check" only when the run actually has raster
+    # pages whose evidence would need OCR; a native-only run has nothing to
+    # examine, so the state is "not_applicable" and no limitation is emitted.
+    examined = int(summary.get("candidate_codes") or 0)
+    if projection.get("status") == "evaluated" and examined == 0:
+        if run_has_raster_pages(db, run_id):
+            summary["state"] = "could_not_check"
+            summary["examined_nothing"] = True
+            summary["limitation"] = R_D2_COULD_NOT_CHECK_LIMITATION
+        else:
+            summary["state"] = "not_applicable"
+            summary["examined_nothing"] = False
+            summary["reason"] = "no_scanned_pages"
+    else:
+        summary["state"] = (
+            "evaluated"
+            if projection.get("status") == "evaluated"
+            else "not_evaluated"
+        )
+        summary["examined_nothing"] = False
     return summary
 
 
@@ -407,6 +466,8 @@ __all__ = [
     "OCR_DOCUMENTARY_QUALIFICATION_VERSION",
     "QUALIFY_MIN_CONFIDENCE",
     "QUALIFY_MIN_DISTINCT_PAGES",
+    "R_D2_COULD_NOT_CHECK_LIMITATION",
     "build_ocr_documentary_qualification",
+    "run_has_raster_pages",
     "summarise_for_coverage",
 ]

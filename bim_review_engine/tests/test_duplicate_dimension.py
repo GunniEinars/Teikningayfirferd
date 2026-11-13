@@ -15,6 +15,7 @@ from bim_engine.duplicate_dimension import (
     DUPLICATE_DIMENSION_RULE_ID,
     OUTCOME_CONFLICTING,
     OUTCOME_CORROBORATED,
+    OUTCOME_NESTED,
     candidate_pages,
     detect_duplicate_dimensions,
 )
@@ -53,12 +54,14 @@ def _sheet(
     values: tuple[str, ...],
     second_y: float,
     footprint: bool = True,
+    extent_mm: float = 2000.0,
+    scale_denominator: int = 50,
 ) -> None:
     doc = fitz.open()
     page = doc.new_page(width=W, height=H)
     _insert(page, 60.0, 120.0, DEFAULT_UNIT_TEXT, 9.0)
-    _insert(page, 60.0, 160.0, "1:50", 10.0)
-    span = 2000.0 / MM_PER_PT_1_50
+    _insert(page, 60.0, 160.0, f"1:{scale_denominator}", 10.0)
+    span = extent_mm / (25.4 / 72.0 * scale_denominator)
     x0, x1 = 200.0, 200.0 + span
     if footprint:
         page.draw_rect(fitz.Rect(x0, 255.0, x1, 292.0), color=(0, 0, 0), width=0.8)
@@ -116,6 +119,164 @@ def test_same_extent_with_conflicting_value_is_an_inquiry(tmp_path):
         # than a copied expectation.
         page_uid = mapping["conflict.pdf"]
         assert page_uid in candidate_pages(db, run_id)
+    finally:
+        db.close()
+
+
+def test_duplicate_extent_with_a_nested_overall_member_relation_is_not_a_conflict(tmp_path):
+    # EV-9A: a chain member and its parallel overall measure nested intervals.
+    # The member's selected extent can collapse onto the overall, which makes
+    # the pair look like one extent with two values. A persisted plausible
+    # sub-extent whose drawn length equals the other value is positive evidence
+    # of the overall/member relation and must not create a conflict.
+    db, _cfg, run_id, mapping = run_pdf_run(
+        tmp_path,
+        {
+            "nested.pdf": lambda p: _sheet(
+                p,
+                number="AE1-NESTED-01",
+                values=("2100", "2000"),
+                second_y=30.0,
+                extent_mm=2100.0,
+            )
+        },
+    )
+    try:
+        page_uid = mapping["nested.pdf"]
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        row = db.conn.execute(
+            "SELECT * FROM dimension_annotations WHERE run_id = ? AND page_uid = ? "
+            "AND printed_value = 2100 AND status = 'supported'",
+            (run_id, page_uid),
+        ).fetchone()
+        assert row is not None
+        low, high = sorted((float(row["boundary0"]), float(row["boundary1"])))
+        child_span = 2000.0 / MM_PER_PT_1_50
+        centre = (low + high) / 2.0
+        alternative = [
+            {
+                "boundaries": [centre - child_span / 2.0, centre + child_span / 2.0],
+                "orientation": row["orientation"],
+                "span_pt": child_span,
+                "scale_agrees": False,
+                "geometry_selection_stable": True,
+            }
+        ]
+        with db.transaction() as cur:
+            cur.execute(
+                "UPDATE dimension_annotations SET alternatives_json = ? "
+                "WHERE run_id = ? AND annotation_key = ?",
+                (json.dumps(alternative), run_id, row["annotation_key"]),
+            )
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 0
+        assert result.nested_groups == 1
+        assert result.groups[0].outcome == OUTCOME_NESTED
+    finally:
+        db.close()
+
+
+def test_nested_relation_with_a_140_overall_and_80_member_is_not_a_conflict(tmp_path):
+    # EV-9A-F positive: a 30+80+30 chain has an 80 member parallel to its 140
+    # overall. The nested relation is proven from the persisted child extent.
+    db, _cfg, run_id, mapping = run_pdf_run(
+        tmp_path,
+        {
+            "chain.pdf": lambda p: _sheet(
+                p,
+                number="AE1-CHAIN-01",
+                values=("140", "80"),
+                second_y=30.0,
+                extent_mm=140.0,
+                scale_denominator=5,
+            )
+        },
+    )
+    try:
+        page_uid = mapping["chain.pdf"]
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        row = db.conn.execute(
+            "SELECT * FROM dimension_annotations WHERE run_id = ? AND page_uid = ? "
+            "AND printed_value = 140 AND status = 'supported'",
+            (run_id, page_uid),
+        ).fetchone()
+        assert row is not None
+        low, high = sorted((float(row["boundary0"]), float(row["boundary1"])))
+        child_span = 80.0 / (25.4 / 72.0 * 5.0)
+        centre = (low + high) / 2.0
+        alternative = [
+            {
+                "boundaries": [centre - child_span / 2.0, centre + child_span / 2.0],
+                "orientation": row["orientation"],
+                "span_pt": child_span,
+                "scale_agrees": False,
+                "geometry_selection_stable": True,
+            }
+        ]
+        with db.transaction() as cur:
+            cur.execute(
+                "UPDATE dimension_annotations SET alternatives_json = ? "
+                "WHERE run_id = ? AND annotation_key = ?",
+                (json.dumps(alternative), run_id, row["annotation_key"]),
+            )
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 0
+        assert result.nested_groups == 1
+    finally:
+        db.close()
+
+
+def test_a_one_point_trimmed_alternative_stays_a_conflict(tmp_path):
+    # EV-9A-F negative: a plausible alternative trimmed by about one point at the
+    # declared 1:50 scale (18 mm) can match the other value, but a trim that is
+    # almost the whole extent is boundary/selection noise, not an
+    # overall/member relation. The two values must stay a duplicate-extent
+    # conflict (the nested floor is 3 % of the overall).
+    db, _cfg, run_id, mapping = run_pdf_run(
+        tmp_path,
+        {
+            "trim.pdf": lambda p: _sheet(
+                p,
+                number="AE1-TRIM-01",
+                values=("2100", "2082"),
+                second_y=30.0,
+                extent_mm=2100.0,
+            )
+        },
+    )
+    try:
+        page_uid = mapping["trim.pdf"]
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        row = db.conn.execute(
+            "SELECT * FROM dimension_annotations WHERE run_id = ? AND page_uid = ? "
+            "AND printed_value = 2100 AND status = 'supported'",
+            (run_id, page_uid),
+        ).fetchone()
+        assert row is not None
+        low, high = sorted((float(row["boundary0"]), float(row["boundary1"])))
+        child_span = 2082.0 / MM_PER_PT_1_50
+        centre = (low + high) / 2.0
+        alternative = [
+            {
+                "boundaries": [centre - child_span / 2.0, centre + child_span / 2.0],
+                "orientation": row["orientation"],
+                "span_pt": child_span,
+                "scale_agrees": False,
+                "geometry_selection_stable": True,
+            }
+        ]
+        with db.transaction() as cur:
+            cur.execute(
+                "UPDATE dimension_annotations SET alternatives_json = ? "
+                "WHERE run_id = ? AND annotation_key = ?",
+                (json.dumps(alternative), run_id, row["annotation_key"]),
+            )
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        assert result.nested_groups == 0
     finally:
         db.close()
 

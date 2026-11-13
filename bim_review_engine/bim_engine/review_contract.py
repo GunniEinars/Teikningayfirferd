@@ -163,7 +163,13 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: explicit `cross_drawing_subject_local_reference_unproven` admission reason.
 #: The cross-drawing evidence also records `relationship_authority`,
 #: `revision_claim=false` and the independent-revision-history semantics.
-CONTRACT_VERSION = "1.63.0"
+#: 1.64.0 (EV-9A) carries the EV-9A rule-layer precision corrections: R-D1/R-E2
+#: rule versions (fewer false reference targets), the R-I1 nested overall/member
+#: exclusion, and the R-D2 "could not check" state with its coverage limitation.
+#: 1.65.0 (EV-9A-F) refines those rules: the R-D1/R-E2 reference guards are
+#: word-bounded and cue-scoped, the R-I1 nested exclusion has a floor, and R-D2
+#: is `not_applicable` on a run without raster pages.
+CONTRACT_VERSION = "1.65.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

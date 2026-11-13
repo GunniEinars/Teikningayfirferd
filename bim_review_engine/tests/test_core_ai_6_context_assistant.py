@@ -430,12 +430,36 @@ def test_context_is_backward_compatible_with_direct_engine_calls(contract):
     assert direct["facts"]["findings"]["total"] == 5
 
 
-def test_context_contract_is_published_and_still_has_seventeen_question_intents():
+def test_context_contract_is_published_and_includes_the_chain_member_intent():
     info = ra.assistant_info()
     assert info["capabilities"]["selected_record_context"] is True
     assert info["context"]["version"] == ra.ASSISTANT_CONTEXT_VERSION
     assert set(info["context"]["kinds"]) == {"finding", "comparison"}
-    assert len(info["intents"]) == 17
+    # The published intent set is the contract; assert it, including the
+    # EV-3D `findings.chain_member` intent, instead of pinning a bare count that
+    # silently drifted when that intent was added.
+    intent_ids = {item["id"] for item in info["intents"]}
+    assert len(intent_ids) == len(info["intents"]) == 18
+    assert intent_ids == {
+        "overview.summary",
+        "findings.count",
+        "comparisons.count",
+        "findings.pending",
+        "findings.rejected",
+        "findings.accepted",
+        "findings.for_drawing",
+        "drawings.unresolved",
+        "comparisons.list",
+        "comparisons.different",
+        "comparisons.equal",
+        "coverage.limitations",
+        "coverage.why_not_compared",
+        "coverage.ocr",
+        "coverage.vlm",
+        "findings.chain_member",
+        "findings.by_id",
+        "findings.list",
+    }
 
 
 def test_real_bridge_transport_carries_and_revalidates_context(tmp_path: Path):
