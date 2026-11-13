@@ -1,0 +1,534 @@
+{
+ "by_class": {
+  "C1_duplicate_drawing_number": {
+   "batch_errors": {},
+   "batches": 2,
+   "caught_by": {
+    "R-E1": 11
+   },
+   "caught_expected": 11,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-E1",
+    "R-E2"
+   ],
+   "label": "duplicate drawing number",
+   "missed": 0,
+   "missed_causes": {},
+   "mutation_failed": 3,
+   "mutation_failed_by_class": {
+    "outside_region_diff": 3
+   },
+   "planted": 11,
+   "recall": {
+    "denominator": 11,
+    "numerator": 11
+   },
+   "side_effect_findings": 1,
+   "status": "measured"
+  },
+  "C2_foreign_project_number": {
+   "batch_errors": {},
+   "batches": 2,
+   "caught_by": {
+    "conflicting_project_identity": 5
+   },
+   "caught_expected": 5,
+   "caught_other": 0,
+   "expected_rules": [
+    "conflicting_project_identity",
+    "R-J4"
+   ],
+   "label": "foreign project number",
+   "missed": 7,
+   "missed_causes": {
+    "rule_ran_no_signal": 1,
+    "rule_refused_by_gate:project_no_strict_majority": 6
+   },
+   "mutation_failed": 0,
+   "mutation_failed_by_class": {},
+   "planted": 12,
+   "recall": {
+    "denominator": 12,
+    "numerator": 5
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C3_dead_cross_reference": {
+   "batch_errors": {},
+   "batches": 2,
+   "caught_by": {
+    "R-D1": 12
+   },
+   "caught_expected": 12,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-D1"
+   ],
+   "label": "dead cross-reference",
+   "missed": 0,
+   "missed_causes": {},
+   "mutation_failed": 3,
+   "mutation_failed_by_class": {
+    "outside_region_diff": 3
+   },
+   "planted": 12,
+   "recall": {
+    "denominator": 12,
+    "numerator": 12
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C4_level_contradiction": {
+   "batch_errors": {},
+   "batches": 1,
+   "caught_by": {
+    "R-J6": 1
+   },
+   "caught_expected": 1,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-J6"
+   ],
+   "label": "level contradiction",
+   "missed": 0,
+   "missed_causes": {},
+   "mutation_failed": 0,
+   "mutation_failed_by_class": {},
+   "planted": 1,
+   "recall": {
+    "denominator": 1,
+    "numerator": 1
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C5_duplicate_extent_two_values": {
+   "batch_errors": {},
+   "batches": 2,
+   "caught_by": {
+    "R-I1": 9
+   },
+   "caught_expected": 9,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-I1"
+   ],
+   "label": "duplicate extent with two values",
+   "missed": 0,
+   "missed_causes": {},
+   "mutation_failed": 0,
+   "mutation_failed_by_class": {},
+   "planted": 9,
+   "recall": {
+    "denominator": 9,
+    "numerator": 9
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C6_undefined_type_mark": {
+   "batch_errors": {},
+   "batches": 1,
+   "caught_by": {
+    "R-J3": 6
+   },
+   "caught_expected": 6,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-J3"
+   ],
+   "label": "undefined opening type mark",
+   "missed": 0,
+   "missed_causes": {},
+   "mutation_failed": 0,
+   "mutation_failed_by_class": {},
+   "planted": 6,
+   "recall": {
+    "denominator": 6,
+    "numerator": 6
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C7_revision_letter": {
+   "batch_errors": {},
+   "batches": 1,
+   "caught_by": {},
+   "caught_expected": 0,
+   "caught_other": 0,
+   "expected_rules": [
+    "R-E1",
+    "R-E2",
+    "revision"
+   ],
+   "label": "revision letter",
+   "missed": 6,
+   "missed_causes": {
+    "rule_refused_by_gate:set_identity_scope": 6
+   },
+   "mutation_failed": 0,
+   "mutation_failed_by_class": {},
+   "planted": 6,
+   "recall": {
+    "denominator": 6,
+    "numerator": 0
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  },
+  "C8_scale_label": {
+   "batch_errors": {},
+   "batches": 2,
+   "caught_by": {},
+   "caught_expected": 0,
+   "caught_other": 0,
+   "expected_rules": [],
+   "label": "printed scale label",
+   "missed": 9,
+   "missed_causes": {
+    "rule_ran_no_signal:no_scale_label_rule": 9
+   },
+   "mutation_failed": 2,
+   "mutation_failed_by_class": {
+    "outside_region_diff": 2
+   },
+   "planted": 9,
+   "recall": {
+    "denominator": 9,
+    "numerator": 0
+   },
+   "side_effect_findings": 0,
+   "status": "measured"
+  }
+ },
+ "elapsed_s": 1046.2,
+ "families": [
+  {
+   "batches": [
+    {
+     "class": "C1_duplicate_drawing_number",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 5
+    },
+    {
+     "class": "C8_scale_label",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 3
+    }
+   ],
+   "classes": {
+    "C1_duplicate_drawing_number": {
+     "caught_expected": 5,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 5
+    },
+    "C8_scale_label": {
+     "caught_expected": 0,
+     "caught_other": 0,
+     "missed": 3,
+     "missed_causes": {
+      "rule_ran_no_signal:no_scale_label_rule": 3
+     },
+     "planted": 3
+    }
+   },
+   "family": "case-USK23020107",
+   "kept_batches": [
+    "C8_scale_label"
+   ]
+  },
+  {
+   "batches": [
+    {
+     "class": "C2_foreign_project_number",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    },
+    {
+     "class": "C4_level_contradiction",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 1
+    },
+    {
+     "class": "C6_undefined_type_mark",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    }
+   ],
+   "classes": {
+    "C2_foreign_project_number": {
+     "caught_expected": 0,
+     "caught_other": 0,
+     "missed": 6,
+     "missed_causes": {
+      "rule_refused_by_gate:project_no_strict_majority": 6
+     },
+     "planted": 6
+    },
+    "C4_level_contradiction": {
+     "caught_expected": 1,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 1
+    },
+    "C6_undefined_type_mark": {
+     "caught_expected": 6,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 6
+    }
+   },
+   "family": "case-USK23070155",
+   "kept_batches": [
+    "C2_foreign_project_number"
+   ]
+  },
+  {
+   "batches": [
+    {
+     "class": "C7_revision_letter",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    }
+   ],
+   "classes": {
+    "C7_revision_letter": {
+     "caught_expected": 0,
+     "caught_other": 0,
+     "missed": 6,
+     "missed_causes": {
+      "rule_refused_by_gate:set_identity_scope": 6
+     },
+     "planted": 6
+    }
+   },
+   "family": "case-USK24020089",
+   "kept_batches": [
+    "C7_revision_letter"
+   ]
+  },
+  {
+   "batches": [
+    {
+     "class": "C3_dead_cross_reference",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    },
+    {
+     "class": "C5_duplicate_extent_two_values",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    }
+   ],
+   "classes": {
+    "C3_dead_cross_reference": {
+     "caught_expected": 6,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 6
+    },
+    "C5_duplicate_extent_two_values": {
+     "caught_expected": 6,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 6
+    }
+   },
+   "family": "set-a",
+   "kept_batches": []
+  },
+  {
+   "batches": [
+    {
+     "class": "C1_duplicate_drawing_number",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    },
+    {
+     "class": "C2_foreign_project_number",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    },
+    {
+     "class": "C3_dead_cross_reference",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    },
+    {
+     "class": "C5_duplicate_extent_two_values",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 3
+    },
+    {
+     "class": "C8_scale_label",
+     "identity_error": null,
+     "mutated_error": null,
+     "plants": 6
+    }
+   ],
+   "classes": {
+    "C1_duplicate_drawing_number": {
+     "caught_expected": 6,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 6
+    },
+    "C2_foreign_project_number": {
+     "caught_expected": 5,
+     "caught_other": 0,
+     "missed": 1,
+     "missed_causes": {
+      "rule_ran_no_signal": 1
+     },
+     "planted": 6
+    },
+    "C3_dead_cross_reference": {
+     "caught_expected": 6,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 6
+    },
+    "C5_duplicate_extent_two_values": {
+     "caught_expected": 3,
+     "caught_other": 0,
+     "missed": 0,
+     "missed_causes": {},
+     "planted": 3
+    },
+    "C8_scale_label": {
+     "caught_expected": 0,
+     "caught_other": 0,
+     "missed": 6,
+     "missed_causes": {
+      "rule_ran_no_signal:no_scale_label_rule": 6
+     },
+     "planted": 6
+    }
+   },
+   "family": "set-b",
+   "kept_batches": [
+    "C2_foreign_project_number",
+    "C8_scale_label"
+   ]
+  }
+ ],
+ "method": {
+  "caught": "a NEW finding/visual finding/comparison signal citing the planted page",
+  "control": "same pipeline with new_text == old_text (identity control)",
+  "family_per_class_cap": 2,
+  "plants": "one single-span printed-token edit per site; a candidate is kept only when the realised-delta and outside-region-identical guards pass",
+  "plants_per_class_cap": 24,
+  "plants_per_family_class_cap": 6,
+  "selection": "persisted rule-input rows only (value-free); fixed sorted order",
+  "side_effect": "new signals not citing any planted page of the batch"
+ },
+ "mutation_feasibility": {
+  "C1_duplicate_drawing_number": {
+   "attempted_candidates": 14,
+   "guard_failed_candidates": 3,
+   "kept_plants": 11,
+   "quarters_failed": false
+  },
+  "C2_foreign_project_number": {
+   "attempted_candidates": 12,
+   "guard_failed_candidates": 0,
+   "kept_plants": 12,
+   "quarters_failed": false
+  },
+  "C3_dead_cross_reference": {
+   "attempted_candidates": 15,
+   "guard_failed_candidates": 3,
+   "kept_plants": 12,
+   "quarters_failed": false
+  },
+  "C4_level_contradiction": {
+   "attempted_candidates": 1,
+   "guard_failed_candidates": 0,
+   "kept_plants": 1,
+   "quarters_failed": false
+  },
+  "C5_duplicate_extent_two_values": {
+   "attempted_candidates": 9,
+   "guard_failed_candidates": 0,
+   "kept_plants": 9,
+   "quarters_failed": false
+  },
+  "C6_undefined_type_mark": {
+   "attempted_candidates": 6,
+   "guard_failed_candidates": 0,
+   "kept_plants": 6,
+   "quarters_failed": false
+  },
+  "C7_revision_letter": {
+   "attempted_candidates": 6,
+   "guard_failed_candidates": 0,
+   "kept_plants": 6,
+   "quarters_failed": false
+  },
+  "C8_scale_label": {
+   "attempted_candidates": 11,
+   "guard_failed_candidates": 2,
+   "kept_plants": 9,
+   "quarters_failed": false
+  }
+ },
+ "not_established": [
+  "single non-blind sample; the 10 families are known",
+  "no human adjudication of any finding or missed plant",
+  "the planted population is not a statistical sample of real drafting errors",
+  "one plant per page per batch; cross-class interactions are not measured",
+  "C8 has no production rule that consumes the printed scale label (expected miss)",
+  "C4 has no clean single-token target: every non-datum printed level in the only level family is duplicated on its sheet, so a one-token edit would change the level count"
+ ],
+ "note": "Counts, family/class codes and cause classes only. The private plant ledger (page, span, printed text) stays under %TEMP% and is not read into this file.",
+ "phase": "EV-5A",
+ "selection": {
+  "C1_duplicate_drawing_number:families_with_sites": 5,
+  "C1_duplicate_drawing_number:sites": 26,
+  "C2_foreign_project_number:families_with_sites": 4,
+  "C2_foreign_project_number:sites": 19,
+  "C3_dead_cross_reference:families_with_sites": 3,
+  "C3_dead_cross_reference:sites": 15,
+  "C4_level_contradiction:families_with_sites": 1,
+  "C4_level_contradiction:sites": 1,
+  "C5_duplicate_extent_two_values:families_with_sites": 2,
+  "C5_duplicate_extent_two_values:sites": 9,
+  "C6_undefined_type_mark:families_with_sites": 1,
+  "C6_undefined_type_mark:sites": 6,
+  "C7_revision_letter:families_with_sites": 1,
+  "C7_revision_letter:sites": 6,
+  "C8_scale_label:families_with_sites": 5,
+  "C8_scale_label:sites": 19
+ },
+ "totals": {
+  "caught_expected": 44,
+  "caught_other": 0,
+  "classes_measured": 8,
+  "missed": 22,
+  "mutation_failed": 8,
+  "planted": 66
+ }
+}
