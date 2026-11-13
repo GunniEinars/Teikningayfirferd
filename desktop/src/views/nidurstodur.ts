@@ -57,6 +57,8 @@ import type {
 import {
   applyFilters,
   findingStats,
+  isUndecided,
+  nextUndecidedFinding,
   sourceDrawings,
   targetReferenceLabel,
   targetUnresolved,
@@ -420,6 +422,8 @@ export function mountNidurstodur(container: HTMLElement): void {
       return;
     }
 
+    const startReview = startReviewSection(contract);
+    if (startReview) page.appendChild(startReview);
     page.appendChild(summarySection(contract));
     page.appendChild(assistantSection(contract));
     const reconciliation = reconciliationSection(contract);
@@ -713,6 +717,72 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
       formatNumber(chainRefused),
     ]);
   }
+  const chainMember = coverage.dimension_chain_member_coverage;
+  const chainMemberSkipped =
+    Number(chainMember?.members_skipped_by_gate ?? 0) +
+    Number(chainMember?.members_without_usable_ends ?? 0) +
+    Number(chainMember?.members_lost_millimetre_qualification ?? 0) +
+    Number(chainMember?.gated_out ?? 0);
+  const chainMemberApplicable =
+    chainMember &&
+    (Number(chainMember.qualified_chains ?? 0) > 0 ||
+      chainMemberSkipped > 0 ||
+      chainMember.status === "not_applicable" ||
+      chainMember.status === "completed");
+  // Readings withheld because the view's printed scale was not explicit. They
+  // could not be checked against the drawing scale at all, so the Results copy
+  // says that plainly instead of implying a clean, fully scaled review.
+  const chainMemberScaleUnverified = Number(
+    chainMember?.excluded_readings?.view_scale_not_explicit ?? 0,
+  );
+  if (chainMemberApplicable) {
+    rows.push([
+      t("results.coverage.chainMemberChains"),
+      formatNumber(Number(chainMember.qualified_chains ?? 0)),
+    ]);
+    if (Number(chainMember.signature_chains ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberSignature"),
+        formatNumber(Number(chainMember.signature_chains ?? 0)),
+      ]);
+    }
+    if (Number(chainMember.advisory_inquiries ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberInquiries"),
+        formatNumber(Number(chainMember.advisory_inquiries ?? 0)),
+      ]);
+    }
+    if (Number(chainMember.gated_out ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberGated"),
+        formatNumber(Number(chainMember.gated_out ?? 0)),
+      ]);
+    }
+    if (Number(chainMember.members_skipped_by_gate ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberSkippedGate"),
+        formatNumber(Number(chainMember.members_skipped_by_gate ?? 0)),
+      ]);
+    }
+    if (Number(chainMember.members_without_usable_ends ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberNoEnds"),
+        formatNumber(Number(chainMember.members_without_usable_ends ?? 0)),
+      ]);
+    }
+    if (Number(chainMember.members_lost_millimetre_qualification ?? 0) > 0) {
+      rows.push([
+        t("results.coverage.chainMemberUnitLost"),
+        formatNumber(Number(chainMember.members_lost_millimetre_qualification ?? 0)),
+      ]);
+    }
+    if (chainMemberScaleUnverified > 0) {
+      rows.push([
+        t("results.coverage.chainMemberScale"),
+        formatNumber(chainMemberScaleUnverified),
+      ]);
+    }
+  }
   const foundation = coverage.foundation_pad_coverage ?? {};
   if (Number(foundation.type_definitions ?? 0) > 0) {
     rows.push([
@@ -854,6 +924,17 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
         h("summary", { text: t("results.coverage.details") }),
         ...rows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
       ),
+      chainMemberApplicable
+        ? h("div", { class: "hint", text: t("results.coverage.chainMemberScope") })
+        : null,
+      chainMemberApplicable && chainMemberScaleUnverified > 0
+        ? h("div", {
+            class: "hint",
+            text: t("results.coverage.chainMemberScaleNote", {
+              n: formatNumber(chainMemberScaleUnverified),
+            }),
+          })
+        : null,
       limitationList,
     ),
   );
@@ -1483,6 +1564,46 @@ function assistantSection(
       chips,
       form,
       answerHost,
+    ),
+  );
+}
+
+/**
+ * Direct entry into the undecided queue.
+ *
+ * Navigation only: it opens the first finding with no recorded human decision.
+ * A stale/historical finding is no longer current reviewable work and is not
+ * counted or opened here; `open` is a recorded decision and is not undecided.
+ */
+function startReviewSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement | null {
+  const current = contract.findings.filter((f) => !f.machine_stale);
+  const undecided = current.filter(isUndecided);
+  if (undecided.length === 0) return null;
+  const first = nextUndecidedFinding(current, null);
+  if (!first) return null;
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.startReview.title") }),
+      h("div", { class: "spacer" }),
+      h("span", {
+        class: "hint",
+        text: t("results.startReview.count", { n: formatNumber(undecided.length) }),
+      }),
+    ),
+    h(
+      "div",
+      { class: "card-body" },
+      h("button", {
+        class: "btn primary",
+        text: t("results.startReview.button"),
+        on: { click: () => openFindingInReview(first.kind, first.finding_id) },
+      }),
     ),
   );
 }

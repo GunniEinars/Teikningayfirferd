@@ -439,6 +439,17 @@ def _phase3_observations(
         elif row["reference_id"] is not None:
             evidence_role, marker_label = "reference", None
             reference_identifier = row["target_identifier"] or None
+        elif str(row["role"] or "") in {
+            "chain_member_text",
+            "chain_overall_text",
+            "chain_member_sibling",
+        }:
+            # EV-3D: R-J7 records the contradicted member, the overall and the
+            # sibling members. Preserve that role so the reviewer sees which
+            # text box is which; it is still an observed native location.
+            evidence_role = str(row["role"])
+            marker_label = None
+            reference_identifier = None
         else:
             evidence_role, marker_label, reference_identifier = "evidence", None, None
         location = _location_payload(

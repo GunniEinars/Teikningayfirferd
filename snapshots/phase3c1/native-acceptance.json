@@ -1,0 +1,127 @@
+{
+  "task": "PHASE 3C-1 previous-decision banner native acceptance",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright, isolated roots",
+  "target": {
+    "endpoint": "http://127.0.0.1:9351",
+    "page_targets": [
+      {
+        "url": "http://127.0.0.1:1420/",
+        "title": "Teikningayfirferð"
+      }
+    ],
+    "app_targets": 1,
+    "verified": true
+  },
+  "app_url": "http://127.0.0.1:1420/",
+  "fixture": {
+    "project_id": "prj-phase3c1a1",
+    "run_a": "run-20261112-183235-fe5a8668",
+    "run_b": "run-20261112-183235-bd40566f",
+    "findings_total": 4,
+    "carry": {
+      "policy_version": "1.0.0",
+      "available": true,
+      "reason": null,
+      "candidate_count": 2,
+      "needs_confirmation_count": 2,
+      "reason_counts": {
+        "evidence_changed": 1,
+        "rejected_or_resolved_never_auto": 1
+      },
+      "previous_run_id": "run-20261112-183235-fe5a8668"
+    },
+    "keys": {
+      "accepted": "phase3_finding:5",
+      "deferred": "phase3_finding:6",
+      "rejected": "phase3_finding:8",
+      "evidence_changed": "phase3_finding:7"
+    }
+  },
+  "journeys": {
+    "1-accepted-candidate": {
+      "pass": true,
+      "banner_title": "Fyrri ákvörðun úr eldri greiningu",
+      "body_has_status_date_reviewer": [
+        "Þessi athugasemd var Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1. Sönnunargögn og aðstæður eru óbreyttar. Ákvörðunin hefur ekki verið yfirfærð sjálfkrafa — staðfestu hana ef hún gildir enn."
+      ],
+      "previous_note_shown": "Fyrri Ã¡kvÃ¶rÃ°un: samÃ¾ykkt Ã­ greiningu A.",
+      "confirm_enabled_clean": true,
+      "dirty_confirm_disabled": true,
+      "dirty_title": "Vistaðu eða hentu óvistuðum breytingum fyrst.",
+      "dirty_switch_blocked": true,
+      "confirm_clicked": true,
+      "banner_after_save": false,
+      "saved_status": "accepted",
+      "saved_note": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: samÃ¾ykkt Ã­ greiningu A.",
+      "list_row_badges": [
+        "Samþykkt",
+        "Viðvörun"
+      ]
+    },
+    "2-deferred-candidate": {
+      "pass": true,
+      "body_has_status_date_reviewer": [
+        "Þessi athugasemd var Frestað 12. nóvember 2026 af prÃ³fari 3C-1. Sönnunargögn og aðstæður eru óbreyttar. Ákvörðunin hefur ekki verið yfirfærð sjálfkrafa — staðfestu hana ef hún gildir enn."
+      ],
+      "confirm_clicked": true,
+      "banner_after_save": false,
+      "saved_status": "deferred",
+      "saved_note": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Frestað 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: frestaÃ° Ã­ greiningu A.",
+      "list_row_badges": [
+        "Frestað",
+        "Viðvörun"
+      ]
+    },
+    "3-rejected-needs-prefill": {
+      "pass": true,
+      "title": "Fyrri ákvörðun — þarf staðfestingu",
+      "paragraphs": [
+        "Fyrri ákvörðun: Hafnað 12. nóvember 2026 af prÃ³fari 3C-1.",
+        "Hafnað eða leyst áður. Slíkar ákvarðanir flytjast aldrei sjálfkrafa yfir."
+      ],
+      "confirm_present": false,
+      "prefill_present": true,
+      "prefill_clicked": true,
+      "draft_dirty": true,
+      "draft_status": "rejected",
+      "draft_note": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Hafnað 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: hafnaÃ° Ã­ greiningu A.",
+      "saved_toast_seen": false,
+      "persisted_status_while_draft": "Óyfirfarið",
+      "discarded": true
+    },
+    "4-evidence-changed-needs": {
+      "pass": true,
+      "title": "Fyrri ákvörðun — þarf staðfestingu",
+      "paragraphs": [
+        "Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1.",
+        "Sönnunargögn athugasemdarinnar breyttust."
+      ],
+      "confirm_present": false,
+      "prefill_present": true
+    }
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "dialogs": 0
+  },
+  "list_accepted_badge": true,
+  "diagnostics_summary": {
+    "console_errors": 0,
+    "page_errors": 0,
+    "request_failures": 0,
+    "dialogs": 0,
+    "console_warnings": 0
+  },
+  "diagnostics_clean": true,
+  "summary": {
+    "journeys": 4,
+    "passed": 4,
+    "failed": [],
+    "accepted_list_badge": true,
+    "diagnostics_clean": true,
+    "pass": true
+  }
+}

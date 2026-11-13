@@ -1,0 +1,135 @@
+{
+  "scope": "Phase 3.0 synthetic feasibility experiment. No real drawings, no client data, no production database. Counts only.",
+  "method": {
+    "database": "isolated SQLite databases under %TEMP% (deleted/recreated per scenario)",
+    "pipeline": "tests/_seed.py seed_run -> IndexingController.index_run -> DetectionController.detect (production modules)",
+    "review": "apply_review (production validated review service)",
+    "page_identity": "explicit stable source SHA per rel_path so identical sources keep the same content-addressed page_uid across runs",
+    "scenarios": [
+      "run A, review 5 findings",
+      "run B identical sources",
+      "run B one extra unrelated sheet",
+      "run B one changed sheet (same rel_path, new SHA)"
+    ]
+  },
+  "versions": {
+    "INDEX_RULE_VERSION": "2.9.19",
+    "RULE_SET_VERSION": "3.14.0"
+  },
+  "aggregate_run_a": {
+    "findings": 11,
+    "by_rule": {
+      "R-H1": 1,
+      "R-D1": 1,
+      "R-E1": 5,
+      "R-E2": 4
+    },
+    "reviewed_count": 5,
+    "reviewed_statuses": {
+      "accepted": 2,
+      "rejected": 2,
+      "deferred": 1
+    }
+  },
+  "aggregate_scenarios": {
+    "B1_identical": {
+      "findings_total": 11,
+      "same_fingerprint": 11,
+      "same_evidence_page_set": 11,
+      "same_context": 11,
+      "carry_test_pass": 11,
+      "per_rule": {
+        "R-H1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 1},
+        "R-D1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 1},
+        "R-E1": {"A": 5, "same_fingerprint": 5, "carry_test_pass": 5},
+        "R-E2": {"A": 4, "same_fingerprint": 4, "carry_test_pass": 4}
+      }
+    },
+    "B2_one_extra_unrelated_sheet": {
+      "findings_total": 11,
+      "same_fingerprint": 11,
+      "same_evidence_page_set": 11,
+      "same_context": 11,
+      "carry_test_pass": 11,
+      "per_rule": {
+        "R-H1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 1},
+        "R-D1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 1},
+        "R-E1": {"A": 5, "same_fingerprint": 5, "carry_test_pass": 5},
+        "R-E2": {"A": 4, "same_fingerprint": 4, "carry_test_pass": 4}
+      }
+    },
+    "B3_one_changed_sheet": {
+      "findings_total": 11,
+      "same_fingerprint": 11,
+      "same_evidence_page_set": 9,
+      "same_context": 10,
+      "carry_test_pass": 9,
+      "per_rule": {
+        "R-H1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 1},
+        "R-D1": {"A": 1, "same_fingerprint": 1, "carry_test_pass": 0},
+        "R-E1": {"A": 5, "same_fingerprint": 5, "carry_test_pass": 4},
+        "R-E2": {"A": 4, "same_fingerprint": 4, "carry_test_pass": 4}
+      }
+    }
+  },
+  "per_rule_isolated_scenarios": {
+    "R-A1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 0, "carry_test_pass": 0, "new_fingerprints": 1}
+    },
+    "R-B1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 0, "carry_test_pass": 0, "new_fingerprints": 1}
+    },
+    "R-F1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 0, "carry_test_pass": 0, "new_fingerprints": 1}
+    },
+    "R-H1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 0, "carry_test_pass": 0, "new_fingerprints": 1}
+    },
+    "R-D1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 0, "new_fingerprints": 0}
+    },
+    "R-E1": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 0, "new_fingerprints": 0}
+    },
+    "R-E2": {
+      "A_findings": 1,
+      "identical": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "extra": {"B_findings": 1, "same_fingerprint": 1, "carry_test_pass": 1, "new_fingerprints": 0},
+      "changed": {"B_findings": 1, "same_fingerprint": 0, "carry_test_pass": 0, "new_fingerprints": 1}
+    }
+  },
+  "supplementary_set_changes": [
+    {"scenario": "R-E1 extra third duplicate", "A_findings": 1, "B_findings": 1, "same_fingerprint": 1, "same_evidence_page_set": 0},
+    {"scenario": "R-D1 target added", "A_findings": 1, "B_findings": 0, "same_fingerprint": 0, "same_evidence_page_set": 0},
+    {"scenario": "R-E2 extra third exact target", "A_findings": 1, "B_findings": 1, "same_fingerprint": 0, "same_evidence_page_set": 0},
+    {"scenario": "R-H1 extra sheet same convention", "A_findings": 1, "B_findings": 1, "same_fingerprint": 1, "same_evidence_page_set": 1}
+  ],
+  "not_exercised_in_this_fixture": [
+    "R-C1", "R-G1", "R-I1", "R-J1", "R-J2", "R-J3", "R-J4", "R-J6", "R-D2",
+    "native dimension comparison", "cross-view", "cross-revision",
+    "duplicate-submission", "V2 materialization", "project property", "grid subject"
+  ],
+  "limitations": [
+    "Synthetic feasibility only; not an accuracy claim.",
+    "Rules with no synthetic candidate are classified from code, not from this run.",
+    "The fixture does not reproduce real 44/116-sheet truth or any production database."
+  ]
+}

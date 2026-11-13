@@ -1,0 +1,67 @@
+{
+  "phase": "EV-3C",
+  "generated_at": "2026-11-13",
+  "note": "Counts and class names only. No drawing text, identifiers, values, paths or file names.",
+  "versions": {
+    "DIMENSION_CHAIN_MEMBER_VERSION": "1.1.0",
+    "RULE_SET_VERSION": "3.15.0",
+    "COVERAGE_VERSION": "1.26.0",
+    "CONTRACT_VERSION": "1.62.0",
+    "INDEX_RULE_VERSION": "2.9.19",
+    "schema_version": 18
+  },
+  "A1_planted_proof": {
+    "plants_total": 16,
+    "eligible_plans": 12,
+    "ineligible_plans": 4,
+    "batches": 4,
+    "batches_by_plans": {"ev2a/set-a": 2, "ev2a/set-b": 2, "ev2b/set-a": 5, "ev2b/set-b": 3},
+    "planted": 12,
+    "rj7_findings_mutated": 10,
+    "rj7_findings_mutated_by_batch": {"ev2a/set-a": 1, "ev2a/set-b": 2, "ev2b/set-a": 4, "ev2b/set-b": 3},
+    "rj7_findings_identity_control": 0,
+    "batch_errors": 0
+  },
+  "A2_untouched": {
+    "families": 10,
+    "rj7_findings": 0,
+    "gated_out": 2,
+    "signature_chains_without_gate": 2,
+    "source_databases_unchanged": 10
+  },
+  "A3_rj1_unchanged": {
+    "databases": 18,
+    "result_digests_identical": 18,
+    "database_hashes_identical": 18,
+    "qualified_chains": 634,
+    "consistent_exact": 629,
+    "consistent_within_rounding": 5,
+    "arithmetic_disagreements": 0,
+    "pages_examined": 704,
+    "eligible_readings": 20315
+  },
+  "A4_evidence": {
+    "checked_findings": 10,
+    "member_text_boxes": 10,
+    "overall_text_boxes": 10,
+    "boxes_matching_stored_text_bbox": 20,
+    "boxes_on_cited_page": 20
+  },
+  "A5_lifecycle": {
+    "repeat_detect_duplicates": 0,
+    "accepted_review_preserved_after_redetect": true,
+    "accepted_review_preserved_after_reindex": true,
+    "finding_id_stable": true
+  },
+  "shadow_parity_after_version_bump": {
+    "plants": 16,
+    "eligible": 12,
+    "signature_with_gate": 10,
+    "set_a": "5 of 7",
+    "set_b": "5 of 5",
+    "untouched_pages": 497,
+    "untouched_signature_without_gate": 2,
+    "untouched_signature_with_gate": 0,
+    "untouched_gated_out": 2
+  }
+}

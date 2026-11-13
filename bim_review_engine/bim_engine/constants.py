@@ -203,7 +203,7 @@ INDEX_RULE_VERSION = "2.9.19"
 # 3.11.0 (CONSTRUCTION REVIEW-17) lets the millimetre dimension-chain and
 # duplicate-extent arithmetic checks consume CR16's exact normalised imperial
 # quantities (``explicit_imperial_value_notation``) as well as metric ones.
-RULE_SET_VERSION = "3.14.0"
+RULE_SET_VERSION = "3.15.0"
 
 # Semantic version of the generalized measurement-subject representation
 # (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence
@@ -469,6 +469,11 @@ CAT_OPENING_PROPERTY = "opening_property_consistency"
 #: design defect, never a revision chronology and never a physical-instance
 #: identity.
 CAT_LEVEL_CONSISTENCY = "level_elevation_consistency"
+#: EV-3C: exactly one member of a geometry-qualified dimension chain has a
+#: printed value that contradicts its own drawn length, while every other member
+#: and the overall agree with the geometry. Advisory consistency evidence, never
+#: a confirmed design defect and never a statement of which value is correct.
+CAT_DIMENSION_CHAIN_MEMBER = "dimension_chain_member_contradiction"
 
 CATEGORIES = (
     CAT_IDENTITY,
@@ -485,6 +490,7 @@ CATEGORIES = (
     CAT_OPENING_SCHEDULE,
     CAT_OPENING_PROPERTY,
     CAT_LEVEL_CONSISTENCY,
+    CAT_DIMENSION_CHAIN_MEMBER,
 )
 
 # Machine vs human state. A finding is never "human confirmed" without an

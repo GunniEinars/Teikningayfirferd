@@ -1064,6 +1064,79 @@ export interface Evidence {
   linked_drawings: LinkedDrawing[];
 }
 
+/**
+ * PHASE 3A read-only previous-decision projection for one finding.
+ *
+ * A `candidate` is safe to confirm in one click (same evidence, versions and
+ * context, verified-current sources); `needs_confirmation` is informational.
+ * Neither is ever applied automatically. `reason` is a closed engine value;
+ * an unknown value is treated as the generic explanation, never a crash.
+ */
+export interface PreviousDecision {
+  status: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  /** Previous human note, already capped by the engine (~500 chars). */
+  note: string | null;
+  source_run_id: string | null;
+  source_run_started_at: string | null;
+  source_finding_id: number | null;
+  source_kind: string | null;
+  chain_depth: number;
+  classification: "candidate" | "needs_confirmation" | string;
+  reason: string | null;
+  carry_policy_version: string;
+}
+
+/** Aggregate projection of the previous run's carried decisions. */
+export interface ReviewCarry {
+  policy_version: string;
+  available: boolean;
+  reason: string | null;
+  candidate_count: number;
+  needs_confirmation_count: number;
+  reason_counts: Record<string, number>;
+  previous_run_id: string | null;
+}
+
+/**
+ * EV-3D R-J7 display projection. Every number and box is copied from the
+ * persisted rule payload by the review contract; the UI never recomputes the
+ * geometric length and never decides which printed value is correct.
+ */
+export interface ChainMemberEvidence {
+  rule_id: string;
+  authority?: string | null;
+  page_uid?: string | null;
+  view_key?: string | null;
+  orientation?: string | null;
+  declared_scale_denominator?: number | null;
+  segment_count?: number | null;
+  member: {
+    annotation_key?: string | null;
+    printed_text?: string | null;
+    printed_mm?: number | null;
+    geometric_mm?: number | null;
+    anchor_source?: string | null;
+    text_bbox?: number[] | null;
+    extension_line_boxes?: number[][];
+    plausible_geometry_count?: number | null;
+    geometry_stable?: boolean | null;
+  };
+  overall: {
+    annotation_key?: string | null;
+    printed_text?: string | null;
+    printed_mm?: number | null;
+    geometric_sum_mm?: number | null;
+    text_bbox?: number[] | null;
+  };
+  printed_value_used_for_chain_identity?: boolean | null;
+  geometry_established_independently_of_values?: boolean | null;
+  confirmed_defect?: boolean | null;
+  states_which_value_is_correct?: boolean | null;
+  physical_instance_identity?: boolean | null;
+}
+
 export interface Finding {
   finding_id: number;
   kind: "phase3_finding" | "visual_finding" | string;
@@ -1083,6 +1156,8 @@ export interface Finding {
   machine_stale?: boolean;
   /** Detection pass that last produced this finding (Phase 3 findings). */
   last_seen_detection_id?: string | null;
+  /** PHASE 3A read-only carried previous decision; null when none matched. */
+  previous_decision?: PreviousDecision | null;
   title_is: string;
   summary_is: string;
   detail_is: string;
@@ -1094,6 +1169,8 @@ export interface Finding {
   issue_class?: string;
   issue_subject?: Record<string, unknown>;
   evidence: Evidence;
+  /** EV-3D R-J7 persisted evidence projection; null for every other rule. */
+  chain_member?: ChainMemberEvidence | null;
   /** A lower-authority duplicate machine claim retained for provenance/review. */
   duplicate_claims?: Array<{
     finding_id?: number | null;
@@ -1596,6 +1673,31 @@ export interface DimensionChainCoverage {
   explanation_is?: string;
 }
 
+/** EV-3D R-J7 coverage: what the chain-member check examined and skipped. */
+export interface DimensionChainMemberCoverage {
+  version?: string;
+  authority?: string;
+  status?: string;
+  pages_evaluated?: number;
+  pages_applicable?: number;
+  qualified_chains?: number;
+  signature_chains?: number;
+  advisory_inquiries?: number;
+  gated_out?: number;
+  contradicted_members?: number;
+  overall_not_corroborated_chains?: number;
+  readings_included?: number;
+  contradicted_readings?: number;
+  gate_passing_contradicted?: number;
+  members_skipped_by_gate?: number;
+  members_without_usable_ends?: number;
+  members_lost_millimetre_qualification?: number;
+  chains_overall_not_corroborated?: number;
+  refused_candidates?: Record<string, number>;
+  excluded_readings?: Record<string, number>;
+  explanation_is?: string;
+}
+
 export interface FoundationPadCoverage {
   version?: string;
   authority?: string;
@@ -1672,6 +1774,7 @@ export interface AnalysisCoverage {
   ocr_engineering_evidence?: Record<string, number>;
   measurement_subject_coverage?: MeasurementSubjectCoverage;
   dimension_chain_coverage?: DimensionChainCoverage;
+  dimension_chain_member_coverage?: DimensionChainMemberCoverage;
   foundation_pad_coverage?: FoundationPadCoverage;
   opening_schedule_coverage?: OpeningScheduleCoverage;
   opening_property_coverage?: OpeningPropertyCoverage;
@@ -1789,6 +1892,8 @@ export interface ReviewContract {
   inventory?: RunInventory;
   /** The run's explicit analysis mode and (for V2) its honest coverage. */
   analysis_mode?: AnalysisModeProjection;
+  /** PHASE 3A read-only previous-run carry projection (informational only). */
+  review_carry?: ReviewCarry | null;
   notes: string[];
 }
 

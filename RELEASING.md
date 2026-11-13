@@ -40,15 +40,16 @@ determination and the isolated installed acceptance. See
 `CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
 
 **Successor (2026-11-12).** The release-channel 0.9.6 build was produced from
-clean source and installed; the follow-up 0.9.7 build was produced from clean
-source and verified but was **not installed**. The CR34-R1 signing/vendor
-determination remains outstanding for general signed distribution; 0.9.7 is an
-unsigned production build for the owner's controlled installation decision and
-USB delivery.
+clean source and installed. The follow-up 0.9.7 build was produced from clean
+source, verified, USB-delivered, and then **installed by the owner on
+2026-11-12** over 0.9.6 with ordinary non-elevated per-user permissions. The
+CR34-R1 signing/vendor determination remains outstanding for general signed
+distribution; 0.9.7 remains an unsigned production build. Installation evidence:
+`OWNER_INSTALL_097_ACCEPTANCE.md` and `snapshots/owner_install_097/`.
 
 ## Release record: 0.9.6 and 0.9.7 (2026-11-12)
 
-| Field | 0.9.6 (installed) | 0.9.7 (built, not installed) |
+| Field | 0.9.6 (previous installed) | 0.9.7 (installed 2026-11-12) |
 |---|---|---|
 | Application version | 0.9.6 | 0.9.7 |
 | Source commit | `95f96a2` | `943586d` (build input; later docs commit is the release record) |
@@ -60,16 +61,18 @@ USB delivery.
 | Engine `bim_bridge.exe` | `E23959A0FC206AE9F6EC412C78176149222D2E7F9955F196B7AA58F0ABBB2963` | `3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73` |
 | Engine tree / files | `12fa7c45…` / 129 | `c827177e9525a91bec25f200dca7c228743a7f5b0e16d4f9752944f52b51bc74` / 129 |
 | Channel / mode | release / installed, `-ReleaseOcr -OfflineWebView2` | release / installed, `-ReleaseOcr -OfflineWebView2` |
-| Installed on the owner's computer | **yes** (16 projects / 18 databases preserved) | **no** (owner installation approval pending) |
+| Installed on the owner's computer | previous release; retained for rollback | **yes** (installed 2026-11-12; 16 projects / 18 databases preserved and byte-identical) |
 | USB delivery | historical | **COMPLETE** — `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe`, copy SHA-256 and size verified; `LESTU_MIG.txt` SHA-256 `545F99C9115684C9CB8BA00EF2B97BB91E6E590209F575F5F65A81AC14AB719D`; 194 pre-existing USB files unchanged |
-| Verification | installed 0.9.6, data hash unchanged | extracted 0.9.7 executable on isolated roots: legacy UI/assistant/Review history, fresh V1 24 current / 0 stale / 22 claims, both PDF kinds from the frozen engine, 162 Python / 147 layout / 191+3 Rust |
+| Verification | previous installed 0.9.6 | installed 0.9.7 acceptance: 18/18 databases integrity-clean and hash-identical; full data root 2,855/2,855 and both drawing folders unchanged; installed-app Results/Review/assistant, `Saga (úrelt)` 0 current / 9 history, `→` review history, both PDF kinds (management 4 / detailed 12 pages), clean close/restart and 0 orphan processes. See `OWNER_INSTALL_097_ACCEPTANCE.md` |
 
 0.9.7 contains no engineering-rule, schema, comparator, provider, OCR-model or
 data change. It delivers the post-install presentation corrections only: truthful
 legacy coverage wording, current-vs-history comparison presentation, the
 Icelandic arrow/en-dash/opening-property title fix, and the honest assistant
-coverage-details row. It is **unsigned** and was **not installed**. The exact
-artifact facts are in `dist/phase6c/release/build-manifest-0.9.7.json`,
+coverage-details row. It is **unsigned** and was **installed by the owner on
+2026-11-12** without administrator privileges. The exact artifact facts are in
+`dist/phase6c/release/build-manifest-0.9.7.json`; installation and verification
+are in `OWNER_INSTALL_097_ACCEPTANCE.md`, `snapshots/owner_install_097/`,
 `CHANGELOG.md` and `POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md`.
 
 ## Versioning
@@ -88,10 +91,10 @@ artifact facts are in `dist/phase6c/release/build-manifest-0.9.7.json`,
   release; live DeepSeek **not** authorized in this milestone). Later controlled
   pilot releases 0.8.x–0.9.x are recorded in `CHANGELOG.md`; 0.9.3 was the
   accepted bulk-review pilot and **0.9.4** (2026-11-05) is the report-performance
-  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.9.6** (2026-11-12) is
-  the installed production build; **0.9.7** (2026-11-12) is the post-install
-  presentation follow-up built for owner installation approval and USB delivery.
-  0.9.5 (2026-11-06) is the retained review-visibility production release.
+  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.9.7** (2026-11-12,
+  installed 2026-11-12) is the installed production build; **0.9.6** is the
+  previous installed release retained for rollback. 0.9.5 (2026-11-06) is the
+  retained review-visibility production release.
   `0.6.13` is **not** in this list: it is a retained, unapproved development
   qualification artifact, not an accepted release (see `BUILD.md` → "Retained
   non-release artifact: 0.6.13").
@@ -248,9 +251,10 @@ rights**. Installing over an existing version upgrades the app in place.
 
 ## Rollback precautions
 
-- Keep the previous installer so a rollback is possible. The 0.9.6 (installed),
-  0.9.7 (built) and retained 0.9.5/0.9.4 installers are in
-  `dist\phase6c\release\`.
+- Keep the previous installer so a rollback is possible. The 0.9.7 (installed),
+  0.9.6 (previous installed, rollback) and retained 0.9.5/0.9.4 installers are in
+  `dist\phase6c\release\`. The verified pre-install 0.9.6 application and data
+  backup is at `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.9.7\`.
 - Older installers (0.7.6–0.9.3) were removed in PROJECT-HYGIENE-1 after their
   SHA-256 hashes and build manifests were preserved in the deletion manifest
   and the per-version manifests. Do not treat a missing historical installer as
@@ -258,6 +262,11 @@ rights**. Installing over an existing version upgrades the app in place.
 - Because the schema migrates **forward only and additively**, a rollback across
   a schema change should be done against a database copy if the older engine
   cannot read the newer schema. Validate on a disposable copy first.
+- Before any existing file database is migrated, the engine writes and verifies
+  a `<dbfilename>.pre-v<from>-<UTC yyyymmddThhmmssZ>.bak` copy beside it (see
+  `ARCHITECTURE.md` §3). To undo an unwanted forward migration, stop the
+  application and copy that verified backup back over the database file; do not
+  hand-edit schema tables. At most three backups per database are retained.
 
 ## Data and credential preservation
 

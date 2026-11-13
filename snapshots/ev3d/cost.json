@@ -1,0 +1,55 @@
+{
+  "phase": "EV-3D",
+  "step": "8 detect cost",
+  "method": "median of three fresh-copy detect runs per condition; two orders measured",
+  "sets": {
+    "set-a": {
+      "pages": 116,
+      "order_without_then_with": {
+        "with_median_s": 5.134,
+        "without_median_s": 2.886,
+        "delta_median_s": 2.248,
+        "delta_pct": 77.89
+      },
+      "order_with_then_without": {
+        "with_median_s": 4.566,
+        "without_median_s": 2.987,
+        "delta_median_s": 1.579,
+        "delta_pct": 52.86
+      }
+    },
+    "set-b": {
+      "pages": 44,
+      "order_without_then_with": {
+        "with_median_s": 2.566,
+        "without_median_s": 1.627,
+        "delta_median_s": 0.939,
+        "delta_pct": 57.71
+      },
+      "order_with_then_without": {
+        "with_median_s": 2.681,
+        "without_median_s": 1.398,
+        "delta_median_s": 1.283,
+        "delta_pct": 91.77
+      },
+      "note": "recorded source root absent; baseline likely faster than a real run"
+    },
+    "wcu": {
+      "pages": 49,
+      "order_without_then_with": {
+        "with_median_s": 1.214,
+        "without_median_s": 0.778,
+        "delta_median_s": 0.436,
+        "delta_pct": 56.04
+      },
+      "order_with_then_without": {
+        "with_median_s": 1.056,
+        "without_median_s": 0.833,
+        "delta_median_s": 0.223,
+        "delta_pct": 26.77
+      }
+    }
+  },
+  "gate_pct": 10,
+  "outcome": "exceeds_gate_on_every_set"
+}

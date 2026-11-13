@@ -1142,15 +1142,61 @@ def test_f13_all_known_statuses_have_icelandic_labels():
     assert "ógreint" in coverage["answer_is"]
 
 
+def test_rj7_chain_member_question_uses_persisted_finding_and_coverage():
+    finding = _finding(
+        7,
+        title="Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+    )
+    finding["rule_id"] = "R-J7"
+    finding["category"] = "dimension_chain_member_contradiction"
+    finding["summary_is"] = (
+        "Á teikningunni C50.137 stemmir hlutmálið 250 mm ekki við teiknaða "
+        "lengd sína (200 mm)."
+    )
+    contract = _contract(
+        findings=[finding],
+        coverage={
+            "dimension_chain_member_coverage": {
+                "version": "1.1.1",
+                "status": "completed",
+                "qualified_chains": 3,
+                "signature_chains": 1,
+                "advisory_inquiries": 1,
+                "gated_out": 0,
+                "members_skipped_by_gate": 2,
+                "members_without_usable_ends": 4,
+                "members_lost_millimetre_qualification": 1,
+                "readings_included": 40,
+            }
+        },
+    )
+    answer = _answer(
+        contract, "Hvað er R-J7 og hvaða hlutmál stangast á við heildarmálið?"
+    )
+    assert answer["intent"] == "findings.chain_member"
+    assert "R-J7" in answer["answer_is"]
+    assert "250 mm" in answer["answer_is"] or "hlutmál" in answer["answer_is"]
+    assert "ekki staðfest hönnunarvilla" in answer["answer_is"]
+    assert [item["finding_id"] for item in answer["items"]] == [7]
+    assert (
+        answer["facts"]["coverage"]["chain_member"]["qualified_chains"] == 3
+    )
+    english = _answer(
+        contract,
+        "What is R-J7 and which chain member contradicts its overall dimension?",
+    )
+    assert english["intent"] == "findings.chain_member"
+
+
 def test_f19_assistant_info_declares_capability_and_exact_intent_count():
     info = ra.assistant_info()
-    assert info["version"] == "1.3.18"
+    assert info["version"] == "1.3.19"
     assert info["capabilities"]["review_assistant"] is True
     assert info["capabilities"]["model_required"] is False
     assert info["capabilities"]["english_question_variants"] is True
     assert info["capabilities"]["short_selected_record_followups"] is True
     assert info["question_languages"] == ["is", "en"]
-    assert len(info["intents"]) == 17
+    assert len(info["intents"]) == 18
     assert {item["id"] for item in info["intents"]} == {
         item["id"] for item in ra.SUPPORTED_INTENTS
     }

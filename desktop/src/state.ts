@@ -2,6 +2,8 @@
 
 import { api, errorMessage } from "./api";
 import {
+  defaultReviewListMode,
+  modeToRevealFinding,
   nextReviewListFinding,
   reviewListFindings,
   reviewListIncludes,
@@ -10,6 +12,14 @@ import {
 } from "./findings";
 import { t } from "./i18n";
 import { ProjectRequestRegistry } from "./project_requests";
+import {
+  clearDraft as clearStoredDraft,
+  draftKey,
+  loadDraftDetailed,
+  saveDraft,
+  sweepExpired,
+} from "./review_draft_store";
+import type { DraftStorage } from "./review_draft_store";
 import {
   clearReviewMulti as clearMultiSelection,
   disableReviewMulti,
@@ -68,6 +78,11 @@ export interface ReviewDraft {
   findingKey: string | null;
   status: string;
   note: string;
+  /**
+   * The finding revision this draft was loaded from. A draft must never be
+   * saved against, or restored over, a newer persisted decision.
+   */
+  baseRevision: number;
   dirty: boolean;
   saving: boolean;
 }
@@ -154,7 +169,7 @@ export const state: AppModel = {
   reviewMulti: emptyReviewMulti(),
   toasts: [],
   returningFromReview: false,
-  reviewDraft: { findingKey: null, status: "", note: "", dirty: false, saving: false },
+  reviewDraft: { findingKey: null, status: "", note: "", baseRevision: 0, dirty: false, saving: false },
   reviewHistory: {},
   reviewHistoryLoading: null,
   v2Available: false,
@@ -261,22 +276,144 @@ export function currentFinding() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Unsaved review-draft persistence (Phase 1D)
+// ---------------------------------------------------------------------------
+
+const DRAFT_SAVE_DEBOUNCE_MS = 400;
+
+/** localStorage is accessed defensively: a denied origin must never break review. */
+function reviewDraftStorage(): DraftStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+let draftSaveTimer: number | null = null;
+let draftSaveKey: string | null = null;
+
+function cancelDraftSave(): void {
+  if (draftSaveTimer !== null) {
+    window.clearTimeout(draftSaveTimer);
+    draftSaveTimer = null;
+  }
+  draftSaveKey = null;
+}
+
+/** Write the current dirty/clean draft for the selected finding immediately. */
+function writeCurrentDraft(): void {
+  const storage = reviewDraftStorage();
+  const project = selectedProject();
+  const runId = state.contract?.run?.run_id ?? null;
+  const draft = state.reviewDraft;
+  const finding = currentFinding();
+  if (!storage || !project || !runId || !finding || !draft.findingKey) return;
+  if (draft.findingKey !== state.selection.findingKey) return;
+  saveDraft(storage, draftKey(project.id, runId, draft.findingKey), {
+    status: draft.status,
+    note: draft.note,
+    baseRevision: draft.baseRevision,
+    savedAt: Date.now(),
+    savedStatus: finding.review_status,
+    dirty: draft.dirty,
+  });
+}
+
 /**
- * Initialize the review draft from the persisted state of one finding.
+ * Debounced storage write. It deliberately emits nothing: a background save must
+ * never re-render the review panel or steal focus from the note textarea.
+ */
+function scheduleDraftSave(): void {
+  cancelDraftSave();
+  const draft = state.reviewDraft;
+  const project = selectedProject();
+  const runId = state.contract?.run?.run_id ?? null;
+  if (!draft.findingKey || !project || !runId) return;
+  draftSaveKey = draftKey(project.id, runId, draft.findingKey);
+  draftSaveTimer = window.setTimeout(() => {
+    draftSaveTimer = null;
+    const pending = draftSaveKey;
+    draftSaveKey = null;
+    if (!pending) return;
+    // The selection/project may have changed while the timer was pending; a
+    // different key means this write belongs to no current finding.
+    const currentProject = selectedProject();
+    const currentDraft = state.reviewDraft;
+    const currentRunId = state.contract?.run?.run_id ?? null;
+    if (!currentProject || !currentRunId || !currentDraft.findingKey) return;
+    if (draftKey(currentProject.id, currentRunId, currentDraft.findingKey) !== pending) {
+      return;
+    }
+    writeCurrentDraft();
+  }, DRAFT_SAVE_DEBOUNCE_MS);
+}
+
+/** Persist a pending debounced write before the finding/project changes. */
+function flushDraftSave(): void {
+  if (draftSaveTimer === null) return;
+  cancelDraftSave();
+  writeCurrentDraft();
+}
+
+function clearStoredDraftFor(projectId: string, runId: string | null, key: string): void {
+  const storage = reviewDraftStorage();
+  if (!storage || !runId) return;
+  clearStoredDraft(storage, draftKey(projectId, runId, key));
+}
+
+let draftsSwept = false;
+
+/**
+ * Initialize the review draft from the persisted state of one finding, then
+ * restore an unexpired draft that still matches the finding's revision.
  * Called whenever the selected finding changes and after a project switch.
  */
 export function resetReviewDraft(kind: string, id: number): void {
   const key = findingKey(kind, id);
+  // A pending debounced write belongs to the previously selected finding. The
+  // 1B-R guard normally refuses a dirty switch, but save-driven selection moves
+  // and explicit discard still pass through here.
+  if (state.reviewDraft.findingKey && state.reviewDraft.findingKey !== key) {
+    flushDraftSave();
+  }
+  cancelDraftSave();
   const finding = state.contract?.findings.find(
     (f) => findingKey(f.kind, f.finding_id) === key,
   );
+  const currentRevision = finding?.review_revision ?? 0;
   state.reviewDraft = {
     findingKey: key,
     status: finding?.review_status ?? "unreviewed",
     note: finding?.review_note ?? "",
+    baseRevision: currentRevision,
     dirty: false,
     saving: false,
   };
+  const storage = reviewDraftStorage();
+  const projectId = state.selectedProjectId;
+  const runId = state.contract?.run?.run_id ?? null;
+  if (!storage || !projectId || !runId) return;
+  const loaded = loadDraftDetailed(storage, draftKey(projectId, runId, key), {
+    currentRevision,
+    nowMs: Date.now(),
+  });
+  if (loaded.draft) {
+    state.reviewDraft = {
+      findingKey: key,
+      status: loaded.draft.status,
+      note: loaded.draft.note,
+      baseRevision: loaded.draft.baseRevision,
+      dirty: true,
+      saving: false,
+    };
+    toast(t("review.draft.restored"), "info");
+  } else if (loaded.reason === "revision_mismatch") {
+    // The finding was reviewed elsewhere since this draft was written. The
+    // newer persisted decision wins and the older draft is never re-applied.
+    toast(t("review.draft.conflict"), "info");
+  }
 }
 
 /** True when the current finding has an unsaved human review draft. */
@@ -285,17 +422,33 @@ export function hasUnsavedReview(): boolean {
 }
 
 /**
- * Change the selected finding, guarding an unsaved review draft.
+ * True when changing the selected finding would discard an unsaved draft.
  *
- * A dirty draft cannot be discarded silently: the reviewer is warned first, and
- * declining the warning leaves the current finding (and draft) untouched.
+ * The Tauri dialog replacement is asynchronous and always returns a truthy
+ * Promise, so it cannot gate a synchronous selection change. The guard is
+ * therefore a deterministic refusal: the reviewer discards the draft
+ * explicitly and only then moves to another finding.
+ */
+export function shouldBlockSelection(
+  dirty: boolean,
+  currentKey: string | null,
+  nextKey: string,
+): boolean {
+  return dirty && currentKey !== nextKey;
+}
+
+/**
+ * Change the selected finding, refusing while the current finding has an
+ * unsaved review draft.
+ *
+ * Returning false leaves the selection and the draft untouched; the caller
+ * (review list mode, Results navigation) restores its own previous state.
  */
 export function selectFinding(kind: string, id: number): boolean {
   const key = findingKey(kind, id);
-  if (key !== state.selection.findingKey && state.reviewDraft.dirty) {
-    if (!window.confirm(`${t("review.unsaved.title")}\n\n${t("review.unsaved.body")}`)) {
-      return false;
-    }
+  if (shouldBlockSelection(state.reviewDraft.dirty, state.selection.findingKey, key)) {
+    toast(t("review.unsaved.blocked"), "info");
+    return false;
   }
   state.selection = {
     findingKey: key,
@@ -309,21 +462,46 @@ export function selectFinding(kind: string, id: number): boolean {
   return true;
 }
 
+/**
+ * Discard the current finding's unsaved draft and restore its persisted review
+ * state. Only an explicit reviewer action reaches this; selection changes never
+ * discard a dirty draft silently.
+ */
+export function discardReviewDraft(): void {
+  if (!state.reviewDraft.dirty) return;
+  const finding = currentFinding();
+  if (!finding) return;
+  cancelDraftSave();
+  const project = selectedProject();
+  if (project) {
+    clearStoredDraftFor(
+      project.id,
+      state.contract?.run?.run_id ?? null,
+      findingKey(finding.kind, finding.finding_id),
+    );
+  }
+  resetReviewDraft(finding.kind, finding.finding_id);
+  emit("reviewDraft");
+}
+
 export function openFindingInReview(kind: string, id: number): void {
   const finding = state.contract?.findings.find(
     (f) => findingKey(f.kind, f.finding_id) === findingKey(kind, id),
   );
-  // A specific rejected finding opened from Results must be visible in the
-  // list/detail pair; the default active view intentionally omits it.
-  const revealRejected = finding?.review_status === "rejected" && state.reviewListMode === "active";
+  // A finding opened from Results must be visible in the list/detail pair. The
+  // chosen view is kept when it already contains the finding; otherwise it
+  // widens to Allar (this includes the original rejected-in-active case).
+  const revealMode = finding
+    ? modeToRevealFinding(finding, state.reviewListMode)
+    : state.reviewListMode;
   const previousMode = state.reviewListMode;
-  if (revealRejected) state.reviewListMode = "all";
+  if (revealMode !== previousMode) state.reviewListMode = revealMode;
   if (!selectFinding(kind, id)) {
     state.reviewListMode = previousMode;
     return;
   }
   setView("teikningayfirferd");
-  if (revealRejected) emit("reviewList");
+  if (revealMode !== previousMode) emit("reviewList");
 }
 
 /**
@@ -365,7 +543,7 @@ export function setReviewListMode(mode: ReviewListMode): void {
         sourceIndex: 0,
         targetIndex: 0,
       };
-      state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+      state.reviewDraft = { findingKey: null, status: "", note: "", baseRevision: 0, dirty: false, saving: false };
       emit("selection", "reviewDraft");
     }
   }
@@ -468,6 +646,7 @@ function syncDirty(): void {
 export function chooseReviewStatus(status: string): void {
   state.reviewDraft = { ...state.reviewDraft, status };
   syncDirty();
+  scheduleDraftSave();
   emit("reviewDraft");
 }
 
@@ -475,6 +654,9 @@ export function chooseReviewStatus(status: string): void {
 export function setReviewNote(note: string): void {
   state.reviewDraft = { ...state.reviewDraft, note };
   syncDirty();
+  // Only storage is written after the debounce; no store event is emitted, so
+  // the details panel is not re-rendered and the textarea keeps focus/caret.
+  scheduleDraftSave();
   // Typing changes only the dirty marker. Emitting `reviewDraft` here would
   // re-render the details panel and steal focus from the textarea mid-edit.
   emit("reviewDirty");
@@ -520,6 +702,7 @@ export async function saveReview(): Promise<boolean> {
   state.reviewDraft = { ...draft, saving: true, dirty: false };
   emit("reviewDraft");
   const savedKey = findingKey(finding.kind, finding.finding_id);
+  const savedRunId = state.contract?.run?.run_id ?? null;
   // Per-finding generation: a newer save of the same finding supersedes this
   // one, while a save of another finding does not invalidate it.
   const ticket = projectRequests.begin(`reviewMutation:${savedKey}`, project.id);
@@ -552,8 +735,13 @@ export async function saveReview(): Promise<boolean> {
     if (state.selection.findingKey === savedKey) {
       if (state.reviewDraft.dirty) {
         // Newer reviewer edits are still unsaved. Preserve the selected finding
-        // and the chosen review view; a write must never widen the filter.
-        state.reviewDraft = { ...state.reviewDraft, saving: false };
+        // and the chosen review view; a write must never widen the filter. The
+        // newer edits are based on the revision this save just produced.
+        state.reviewDraft = {
+          ...state.reviewDraft,
+          baseRevision: result.review_revision,
+          saving: false,
+        };
       } else if (
         savedFinding &&
         state.contract &&
@@ -587,6 +775,7 @@ export async function saveReview(): Promise<boolean> {
             findingKey: null,
             status: "",
             note: "",
+            baseRevision: 0,
             dirty: false,
             saving: false,
           };
@@ -596,10 +785,21 @@ export async function saveReview(): Promise<boolean> {
           findingKey: savedKey,
           status: result.new_status,
           note: result.note ?? "",
+          baseRevision: result.review_revision,
           dirty: false,
           saving: false,
         };
       }
+    }
+    if (state.selection.findingKey === savedKey && state.reviewDraft.dirty) {
+      // Newer edits typed while the write was in flight were not persisted;
+      // keep them as a draft instead of letting the save response erase them.
+      scheduleDraftSave();
+    } else {
+      // The persisted decision is authoritative; an older draft must not
+      // reappear after a successful save.
+      cancelDraftSave();
+      clearStoredDraftFor(project.id, savedRunId, savedKey);
     }
     toast(t("review.saved"), "success");
     emit("reviewDraft", "contract", "selection");
@@ -607,8 +807,10 @@ export async function saveReview(): Promise<boolean> {
   } catch (err) {
     if (!ticket.isCurrent()) return false;
     if (state.selection.findingKey === savedKey) {
-      // The values were not persisted; keep them as an unsaved draft.
+      // The values were not persisted; keep them as an unsaved draft. Persist
+      // it again so a reload after a failed save can still restore the text.
       state.reviewDraft = { ...state.reviewDraft, saving: false, dirty: true };
+      scheduleDraftSave();
       emit("reviewDraft");
     }
     const msg = errorMessage(err);
@@ -727,6 +929,17 @@ export async function loadProjects(): Promise<void> {
 }
 
 export async function selectProject(projectId: string): Promise<void> {
+  if (!draftsSwept) {
+    // One bounded start-up sweep: expired/invalid draft entries are removed.
+    // Only keys with the review-draft prefix are ever read or removed.
+    draftsSwept = true;
+    const storage = reviewDraftStorage();
+    if (storage) sweepExpired(storage, Date.now());
+  }
+  // Persist a still-pending draft for the project being left before its state
+  // is reset, so a project switch does not lose the reviewer's latest input.
+  flushDraftSave();
+  cancelDraftSave();
   // Invalidate every response that was requested for the previous selection
   // *before* changing the model. A slow load for A must never be able to land
   // after B has been selected (including an A -> B -> A sequence, where the id
@@ -751,7 +964,7 @@ export async function selectProject(projectId: string): Promise<void> {
   state.visualStatus = null;
   state.ocrStatus = null;
   state.selection = { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" };
-  state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+  state.reviewDraft = { findingKey: null, status: "", note: "", baseRevision: 0, dirty: false, saving: false };
   state.reviewListMode = "active";
   state.reviewMulti = emptyReviewMulti();
   reviewMultiRunId = null;
@@ -784,6 +997,25 @@ export async function selectProject(projectId: string): Promise<void> {
       // The status card is subscribed to `project`; emit so it replaces its
       // loading placeholder with the settled projection.
       emit("project");
+    }
+  }
+  // Choose the starting review view exactly once per project selection, after
+  // the project's contract has loaded. Stale/historical findings are not
+  // current reviewable work, so they never make an empty undecided queue look
+  // busy. This is the single project-change boundary: later contract refreshes
+  // (a saved decision, a reanalysis) preserve the reviewer's chosen view.
+  // A rapid A -> B switch must not let the older selection's load choose B's
+  // view. Only the project that is still selected may apply its default.
+  if (state.selectedProjectId === projectId) {
+    // The earlier `state.contract = null` reset narrows the global for the type
+    // checker even though `loadContract` above has replaced it; read the loaded
+    // value without that stale narrowing.
+    const loadedContract = state.contract as ReviewContract | null;
+    const currentFindings = (loadedContract?.findings ?? []).filter((f) => !f.machine_stale);
+    const initialReviewMode = defaultReviewListMode(currentFindings);
+    if (state.reviewListMode !== initialReviewMode) {
+      state.reviewListMode = initialReviewMode;
+      emit("reviewList");
     }
   }
   // Restore a live view when the backend reports an active job (e.g. after a
@@ -930,7 +1162,7 @@ export async function loadContract(projectId?: string): Promise<void> {
     if (currentKey && !current) {
       // The previously selected finding is gone (e.g. removed by reanalysis).
       state.selection = { ...state.selection, findingKey: null, sourceIndex: 0, targetIndex: 0 };
-      state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+      state.reviewDraft = { findingKey: null, status: "", note: "", baseRevision: 0, dirty: false, saving: false };
     } else if (current) {
       // A refreshed persisted decision can leave the selected row outside the
       // chosen view (e.g. a bulk rejection while Virkar is active). Resolve the
@@ -959,7 +1191,7 @@ export async function loadContract(projectId?: string): Promise<void> {
         // The chosen view is now empty; clear the detail panel rather than
         // showing a row the view no longer contains.
         state.selection = { ...state.selection, findingKey: null, sourceIndex: 0, targetIndex: 0 };
-        state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+        state.reviewDraft = { findingKey: null, status: "", note: "", baseRevision: 0, dirty: false, saving: false };
       }
     }
   } catch (err) {

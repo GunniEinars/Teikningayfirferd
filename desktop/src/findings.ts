@@ -2,23 +2,74 @@
 
 import type { Finding } from "./types";
 import type { ResultFilters } from "./state";
+import { previousDecisionView } from "./previous_decision.ts";
 
 /**
  * The Drawing Review list is a review-state view, not the Results filter bar.
  * `active` is the default actionable list: every saved decision except a
  * rejection remains visible so accepted/open/deferred work is not lost.
+ * `unreviewed` is the literal "no decision recorded yet" view. `previous` is
+ * the opt-in queue of undecided findings that show a carried "Fyrri ákvörðun"
+ * which a human still has to confirm.
  */
-export type ReviewListMode = "active" | "all" | "rejected";
+export type ReviewListMode = "active" | "all" | "unreviewed" | "rejected" | "previous";
 
 function reviewListKey(f: Finding): string {
   return `${f.kind}:${f.finding_id}`;
 }
 
+/**
+ * Whether a finding has no human review decision yet.
+ *
+ * Only `unreviewed` (or a missing status, which the engine treats as
+ * `unreviewed`) is undecided. `open` is a distinct human review status with an
+ * explicit recorded decision and is therefore never undecided here; neither are
+ * accepted, deferred, resolved or rejected findings.
+ */
+export function isUndecided(f: Finding): boolean {
+  return !f.review_status || f.review_status === "unreviewed";
+}
+
+/**
+ * Whether a current, undecided finding still shows a carried previous decision.
+ *
+ * This is exactly the Review banner condition: stale/historical rows and rows
+ * the examiner already reviewed expose no banner and never enter the opt-in
+ * "Fyrri ákvörðun" list. `previousDecisionView` is the single authority for the
+ * banner rules (candidate or needs-confirmation; rejected/resolved included as
+ * needs) so this predicate cannot drift from it.
+ */
+export function hasPendingPreviousDecision(f: Finding): boolean {
+  return (
+    !f.machine_stale &&
+    isUndecided(f) &&
+    f.previous_decision != null &&
+    previousDecisionView(f, false) != null
+  );
+}
+
 /** Whether one finding belongs in the selected review-list view. */
 export function reviewListIncludes(f: Finding, mode: ReviewListMode): boolean {
   if (mode === "all") return true;
+  // The undecided queue is current reviewable work only. A stale/historical
+  // finding (the latest pass no longer re-detects it) keeps its row and stays
+  // visible in Allar, but it is not a pending decision for this review.
+  if (mode === "unreviewed") return isUndecided(f) && !f.machine_stale;
+  if (mode === "previous") return hasPendingPreviousDecision(f);
   if (mode === "rejected") return f.review_status === "rejected";
   return f.review_status !== "rejected";
+}
+
+/**
+ * The review-list view that can show one specific finding.
+ *
+ * Opening a finding from Results must never leave a detail pane that the list
+ * beside it excludes. The reviewer's chosen view is kept whenever it already
+ * contains the finding; otherwise the list widens to Allar so the selected row
+ * is visibly present. This never narrows a view and never changes a decision.
+ */
+export function modeToRevealFinding(f: Finding, mode: ReviewListMode): ReviewListMode {
+  return reviewListIncludes(f, mode) ? mode : "all";
 }
 
 /** Findings for the selected review-list view, in contract order. */
@@ -55,6 +106,43 @@ export function nextReviewListFinding(
   return visible[0];
 }
 
+/**
+ * The next undecided finding after `currentKey` in contract order, wrapping once.
+ *
+ * The row strictly after the current one is preferred; when there is none the
+ * search wraps to the start. The current finding is never returned, so a single
+ * undecided row (or a current row that is the only undecided one) yields null.
+ * A null or unknown current key starts at the first undecided row.
+ */
+export function nextUndecidedFinding(
+  findings: Finding[],
+  currentKey: string | null,
+): Finding | null {
+  const undecided = findings.filter(isUndecided);
+  if (undecided.length === 0) return null;
+  if (!currentKey) return undecided[0];
+  const currentIndex = findings.findIndex((f) => reviewListKey(f) === currentKey);
+  if (currentIndex < 0) return undecided[0];
+  for (let i = currentIndex + 1; i < findings.length; i += 1) {
+    if (isUndecided(findings[i])) return findings[i];
+  }
+  for (let i = 0; i < currentIndex; i += 1) {
+    if (isUndecided(findings[i])) return findings[i];
+  }
+  return null;
+}
+
+/**
+ * The initial review-list view for a newly opened project.
+ *
+ * When any finding still has no recorded human decision, the review should
+ * start on that queue; otherwise the established actionable ("active") view is
+ * kept. An empty list stays on "active".
+ */
+export function defaultReviewListMode(findings: Finding[]): ReviewListMode {
+  return findings.some(isUndecided) ? "unreviewed" : "active";
+}
+
 export interface ReviewSelectionAfterMutation {
   /** Keep the current finding selected; it still belongs to the view or has an unsaved draft. */
   keepCurrent: boolean;
@@ -65,7 +153,7 @@ export interface ReviewSelectionAfterMutation {
 /**
  * Resolve the selected finding after an authoritative review-status change.
  *
- * The selected view (Virkar/Allar/Hafnað) is authoritative and is never changed
+ * The selected view (Virkar/Óyfirfarið/Allar/Hafnað) is authoritative and is never changed
  * here. A finding that still belongs to that view, or whose reviewer draft has
  * unsaved edits, stays selected. Otherwise the nearest visible row is chosen
  * with the same rule used by manual previous/next navigation.

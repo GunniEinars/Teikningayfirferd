@@ -63,9 +63,9 @@ and four runtime *distributions* (`portable`, `installed`, `installed-dev`,
 > collision. See `PILOT_6_ISOLATION_VERIFICATION.md`.
 
 > A production installer **does exist** and is the normal release-channel
-> artifact: 0.9.6 is installed and 0.9.7 was built from clean source on
-> 2026-11-12 (see "Verified production build 0.9.7" below). The portable ZIP mode
-> (`-Mode portable`) is not a user release.
+> artifact: **0.9.7 is installed** (2026-11-12, over 0.9.6) and both were built
+> from clean source (see "Verified production build 0.9.7" below). The portable
+> ZIP mode (`-Mode portable`) is not a user release.
 >
 > The **SELF-CONTAINED OFFLINE TEST** build is a private packaging variant, not a
 > commercial distribution. It uses the normal release identity and therefore
@@ -261,7 +261,7 @@ root *is* the git repository itself.
 | **Authoritative source** | `%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða` | the only repository; contains `.git` |
 | **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
-| **Release artifacts** | `<repo>\dist\phase6c\release\` | current 0.9.7 and installed 0.9.6 installers, retained 0.9.5/0.9.4 rollback artifacts + all `build-manifest-<ver>.json` records |
+| **Release artifacts** | `<repo>\dist\phase6c\release\` | installed 0.9.7 installer and previous 0.9.6 rollback installer, retained 0.9.5/0.9.4 rollback artifacts + all `build-manifest-<ver>.json` records |
 | **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt`; historical records are archived, not kept as active output |
 | **Pilot artifacts** | `<repo>\dist\pilot\<pilot-id>\` | isolated technical-drafter installer + `build-manifest-pilot-<id>.json` + `SHA256SUMS.txt`; never a release asset |
 | **Qualification / pilot evidence** | `<repo>\snapshots\` | immutable, versioned |
@@ -698,9 +698,11 @@ Notes proven by this build:
 - The installer is per-user NSIS (`currentUser`) and does not require
   administrator rights. It installs under the user profile and never writes the
   engine data root.
-- Build/verify/atomically publish the installer and its manifest; the installed
-  0.9.6 application and `%LOCALAPPDATA%\Teikningayfirferd` are not touched by the
-  build. See `RELEASING.md` for the 0.9.7 artifact hashes and delivery record.
+- Build/verify/atomically publish the installer and its manifest; the then-installed
+  0.9.6 application and `%LOCALAPPDATA%\Teikningayfirferd` were not touched by the
+  build. The owner subsequently installed this artifact over 0.9.6 on 2026-11-12
+  (non-elevated per-user); see `OWNER_INSTALL_097_ACCEPTANCE.md`. See
+  `RELEASING.md` for the 0.9.7 artifact hashes and delivery record.
 
 Verified 0.9.7 result (the build this section documents):
 
@@ -714,6 +716,13 @@ Verified 0.9.7 result (the build this section documents):
 | Frozen engine | 129 files, `bim_bridge.exe` `3FB89CDD…`, tree `c827177e…` |
 | Source commit | `943586d`, `source_dirty=false`, `source_override=false` |
 | OCR / WebView2 | `-ReleaseOcr` approved payload; offline WebView2 `1.3.315.17` |
+
+**Installed 2026-11-12.** The owner separately authorized the controlled
+non-elevated per-user installation of this exact artifact over 0.9.6. The
+installed application and engine match the hashes above; all 18 databases and
+the full data root remained integrity-clean and byte-identical. Installation and
+runtime verification are recorded in `OWNER_INSTALL_097_ACCEPTANCE.md` and
+`snapshots/owner_install_097/`.
 
 **Observed bundling failure and its resolution (recorded so it is not
 re-investigated).** Two runs failed in the Tauri step after a successful release

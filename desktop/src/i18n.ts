@@ -112,6 +112,8 @@ const is: Record<string, string> = {
   "settings.ai.replaceHint": "Sláðu inn nýjan lykil og vistaðu.",
   "settings.ai.remove": "Fjarlægja lykil",
   "settings.ai.removeConfirm": "Fjarlægja vistaðan API-lykil fyrir þennan Windows-notanda?",
+  "settings.ai.removeConfirmButton": "Staðfesta fjarlægingu",
+  "settings.ai.removeCancel": "Hætta við",
   "settings.ai.saved": "API-lykill vistaður.",
   "settings.ai.removed": "API-lykill fjarlægður.",
   "settings.ai.noKey": "Sláðu inn API-lykil fyrst.",
@@ -366,6 +368,9 @@ const is: Record<string, string> = {
   "results.sum.visual.provider": "Sjónræn atriði",
   "results.findings": "Athugasemdir",
   "results.findingsCount": "{n} athugasemdir",
+  "results.startReview.title": "Hefja yfirferð",
+  "results.startReview.count": "{n} athugasemdir án ákvörðunar",
+  "results.startReview.button": "Opna fyrstu óyfirfarnu",
   "results.findingsFiltered": "{shown} af {total}",
   "results.issues.summary": "{groups} mál · {occurrences} tilvik",
   "results.issues.pending": "{n} bíða yfirferðar",
@@ -388,7 +393,7 @@ const is: Record<string, string> = {
   "results.missing.intro":
     "Eftirfarandi tilvísanir benda á teikningar sem eru ekki í afhenta teikningasafninu. Þetta er skjallegt lokaatriði vegna afhendingar, ekki verkfræðileg villa og ekki staðfesting á að tilvísunin sé röng. Safnið getur verið hluti af stærra verkefni.",
   "results.missing.howTo":
-    "Þú getur bætt teikningunni við hér beint: veldu „Bæta við teikningum…“, veldu PDF-skrána og endurgreindu svo. Einnig má afrita PDF í upprunateikningamöppuna og endurgreina. Upprunateikningum er hvorki breytt né afritað; fyrri yfirferð og ákvarðanir varðveitast. Forðastu að sækja skrár sjálfkrafa utan valins safns.",
+    "Þú getur bætt teikningunni við hér beint: veldu „Bæta við teikningum…“, veldu PDF-skrána og endurgreindu svo. Einnig má afrita PDF í upprunateikningamöppuna og endurgreina. Upprunateikningum er hvorki breytt né afritað. Fyrri ákvarðanir birtast sem „Fyrri ákvörðun“ og þarf að staðfesta; ekkert flyst sjálfkrafa yfir. Forðastu að sækja skrár sjálfkrafa utan valins safns.",
   "results.missing.impact":
     "Þar til markteikningin er í safninu er ekki hægt að staðfesta samsvarandi skilgreiningu, mæligildi eða samanburð hennar. Það dregur úr þekju en er ekki sjálfstæð verkfræðileg niðurstaða.",
   "results.missing.target": "Markteikning",
@@ -398,7 +403,7 @@ const is: Record<string, string> = {
   "results.missing.reanalyze": "Endurgreina eftir viðbót",
   "results.missing.reanalyzeTitle": "Endurgreina verkefnið",
   "results.missing.reanalyzeConfirm":
-    "Endurgreining keyrir yfir valið teikningasafn og getur bætt við niðurstöðum. Fyrri yfirferð, ákvarðanir og saga varðveitast. Halda áfram?",
+    "Endurgreining keyrir yfir valið teikningasafn og býr til nýja greiningu ef skrár hafa breyst. Fyrri ákvarðanir um sömu athugasemdir birtast sem „Fyrri ákvörðun“ og þarf að staðfesta; ekkert flyst sjálfkrafa yfir. Fyrri greining og saga hennar varðveitast. Halda áfram?",
   "results.missing.add": "Bæta við teikningum…",
   "results.missing.addTitle": "Bæta teikningum við safnið",
   "results.missing.addConfirm":
@@ -410,7 +415,7 @@ const is: Record<string, string> = {
   "results.missing.added":
     "{count} teikning(um) bætt við. Safnið inniheldur nú {total} teikningar.",
   "results.missing.addedReanalyze":
-    "Nýja teikningin er komin í safnið. Endurgreina núna svo tilvísanir og þekja uppfærist? Fyrri yfirferð, ákvarðanir og saga varðveitast.",
+    "Nýja teikningin er komin í safnið. Endurgreina núna svo tilvísanir og þekja uppfærist? Fyrri ákvarðanir birtast sem „Fyrri ákvörðun“ og þarf að staðfesta; ekkert flyst sjálfkrafa yfir.",
 
   // -- Grounded review assistant (WP6B) ------------------------------------
   "results.assistant.title": "Spyrja um yfirferðina",
@@ -951,6 +956,18 @@ const is: Record<string, string> = {
   "results.coverage.dimensionChainsRounding": "Víddarkeðjur innan námundunarmarka",
   "results.coverage.dimensionChainsDifferent": "Víddarkeðjur með samlagningarmun (rannsóknarathugun)",
   "results.coverage.dimensionChainsRefused": "Víddarkeðjur ekki samþykktar (ófullnægjandi gögn)",
+  "results.coverage.chainMemberChains": "Víddarkeðjur skoðaðar fyrir einstakt hlutmál (R-J7)",
+  "results.coverage.chainMemberSignature": "Keðjur þar sem eitt hlutmál víkur frá eigin rúmfræði",
+  "results.coverage.chainMemberInquiries": "Ábendingar R-J7 (rannsóknarathugun)",
+  "results.coverage.chainMemberGated": "Keðjur sem féllu á valskilyrði (ekki metnar)",
+  "results.coverage.chainMemberSkippedGate": "Hlutmál utan valskilyrða (ekki metin)",
+  "results.coverage.chainMemberNoEnds": "Hlutmál án nothæfra endamarka (ekki metin)",
+  "results.coverage.chainMemberUnitLost": "Hlutmál sem missti millimetraauðkenningu (ekki metin)",
+  "results.coverage.chainMemberScope":
+    "Athugunin nær aðeins til víddarmerkja sem mynda samfellda keðju með samsíða heildarmáli; hlutmál utan slíkrar keðju eru ekki metin og engin ábending þýðir ekki að víddir séu réttar.",
+  "results.coverage.chainMemberScale": "Víddarlestur án skýrs mælikvarða (ekki metinn)",
+  "results.coverage.chainMemberScaleNote":
+    "Fyrir {n} víddarlestri var mælikvarði teikningarinnar ekki skýr, svo ekki var hægt að bera þá við teiknaða lengd. Þeir eru ómetnir, og engin ábending þýðir ekki að þeir séu réttir.",
   "results.coverage.foundationTypes": "Undirstöðugerðir skilgreindar",
   "results.coverage.foundationOccurrences": "Undirstöður á grunnmynd",
   "results.coverage.foundationChecks": "Samanburðir undirstöðugerðar",
@@ -1107,6 +1124,10 @@ const is: Record<string, string> = {
   "review.evidence.comparison": "Samanburðarstaðsetning",
   "review.evidence.visual": "Sjónræn athugun",
   "review.evidence.observed": "Staðfest sönnunargagn",
+  "review.evidence.chainMember": "Hlutmál í víddarkeðju",
+  "review.evidence.chainOverall": "Heildarmál víddarkeðju",
+  "review.evidence.chainSibling": "Annað hlutmál í keðjunni",
+  "review.evidence.chainMemberExtent": "Teiknuð lengd hlutmáls (endamörk)",
   "review.evidence.missingTarget": "Tilvísuð markteikning vantar eða er óleyst",
   "review.evidence.noPdf": "ekkert PDF",
   "review.noFinding": "Engin athugasemd valin",
@@ -1115,14 +1136,24 @@ const is: Record<string, string> = {
   "review.findingsList": "Athugasemdir",
   "review.list.filter": "Sýna athugasemdir",
   "review.list.active": "Virkar",
+  "review.list.unreviewed": "Óyfirfarið",
   "review.list.all": "Allar",
   "review.list.rejected": "Hafnað",
+  "review.list.previous": "Fyrri ákvörðun",
+  "review.list.previousBadge": "Fyrri ákvörðun",
+  "review.list.previousBadgeNeeds": "Fyrri ákvörðun (óstaðfest)",
   "review.list.countHint": "Fjöldi í valinni sýn / heildarfjöldi athugasemda",
   "review.list.emptyActive.title": "Engar virkar athugasemdir",
   "review.list.emptyActive.body":
     "Allar athugasemdir hafa verið hafnað eða eru ekki í þessari sýn. Veldu „Allar“ eða „Hafnað“ til að skoða þær.",
+  "review.list.emptyUnreviewed.title": "Engar óyfirfarnar athugasemdir",
+  "review.list.emptyUnreviewed.body":
+    "Allar athugasemdir í þessu verkefni hafa fengið ákvörðun.",
   "review.list.emptyRejected.title": "Engar hafnaðar athugasemdir",
   "review.list.emptyRejected.body": "Engum athugasemd hefur verið hafnað í þessu verkefni.",
+  "review.list.emptyPrevious.title": "Engar athugasemdir með fyrri ákvörðun",
+  "review.list.emptyPrevious.body":
+    "Engin athugasemd í þessari greiningu á fyrri ákvörðun sem bíður staðfestingar.",
   "review.multi.enter": "Velja margar",
   "review.multi.exit": "Hætta fjölvali",
   "review.multi.selectedCount": "Valdar athugasemdir: {n}",
@@ -1205,6 +1236,8 @@ const is: Record<string, string> = {
   "review.pdf.notFound": "Teikning fannst ekki",
   "review.prevFinding": "Fyrri athugasemd",
   "review.nextFinding": "Næsta athugasemd",
+  "review.nextUndecided": "Næsta óyfirfarna",
+  "review.nextUndecided.none": "Engin önnur óyfirfarin athugasemd í þessari sýn.",
   "review.backToResults": "Til baka í niðurstöður",
   "review.noDrawings": "Engin teikning tiltæk fyrir þessa athugasemd.",
   "review.noTarget": "Engin tengd teikning skráð.",
@@ -1231,6 +1264,9 @@ const is: Record<string, string> = {
   "review.saved": "Yfirferð vistuð.",
   "review.conflict":
     "Athugasemdin hefur breyst í millitíðinni. Gögnin voru endurhlaðin; reyndu aftur.",
+  "review.draft.restored": "Óvistuð athugasemd var endurheimt.",
+  "review.draft.conflict":
+    "Athugasemdin var breytt annars staðar; óvistuð drög voru felld niður.",
   "review.currentDecision": "Núverandi ákvörðun",
   "review.reviewer": "Yfirferðarmaður",
   "review.revision": "Útgáfa yfirferðar",
@@ -1246,7 +1282,10 @@ const is: Record<string, string> = {
   "review.unsaved.title": "Óvistuð yfirferð",
   "review.unsaved.body":
     "Þú ert með óvistaða skýringu eða ákvörðun. Ef þú heldur áfram verður henni hent.",
+  "review.unsaved.blocked":
+    "Óvistuð athugasemd — vistaðu eða hentu henni áður en þú skiptir um athugasemd.",
   "review.unsaved.discard": "Henda og halda áfram",
+  "review.unsaved.discardDraft": "Henda breytingum",
   "review.unsaved.keep": "Halda áfram að skrifa",
   "review.next": "Næsta athugasemd",
   "review.decision": "Ákvörðun",
@@ -1261,6 +1300,39 @@ const is: Record<string, string> = {
     "Þetta er vélrænt greind breyting milli skýrt aðgreindra teikningaútgáfa. Hún er ekki staðfest hönnunarvilla og segir ekki til um hvor útgáfan er rétt; sérfræðingur þarf að staðfesta hvort breytingin er viljandi hönnunarbreyting eða óviljandi misræmi.",
   "review.trustNote":
     "Þetta er mögulegt misræmi skráð af greiningarvél. Það er ekki staðfest villa fyrr en sérfræðingur hefur yfirfarið það.",
+  "review.chainMember.heading": "Rúmfræðileg sönnun R-J7",
+  "review.chainMember.memberPrinted": "Prentað hlutmál",
+  "review.chainMember.memberDrawn": "Teiknuð lengd hlutmáls",
+  "review.chainMember.overallPrinted": "Prentað heildarmál",
+  "review.chainMember.geometricSum": "Samtala teiknaðra hlutmála",
+  "review.chainMember.note":
+    "Gildin koma úr skráðum greiningargögnum. Ábendingin segir ekki til um hvort hlutmálið eða teiknuð lengd er rétt og er ekki staðfest hönnunarvilla.",
+
+  // -- PHASE 3C-1 previous-decision banner ---------------------------------
+  "review.previous.candidate.title": "Fyrri ákvörðun úr eldri greiningu",
+  "review.previous.candidate.body":
+    "Þessi athugasemd var {status} {date} af {reviewer}. Sönnunargögn og aðstæður eru óbreyttar. Ákvörðunin hefur ekki verið yfirfærð sjálfkrafa — staðfestu hana ef hún gildir enn.",
+  "review.previous.needs.title": "Fyrri ákvörðun — þarf staðfestingu",
+  "review.previous.needs.body": "Fyrri ákvörðun: {status} {date} af {reviewer}.",
+  "review.previous.confirm": "Staðfesta fyrri ákvörðun",
+  "review.previous.prefill": "Nota sem drög",
+  "review.previous.dirtyBlocked": "Vistaðu eða hentu óvistuðum breytingum fyrst.",
+  "review.previous.confirmNote":
+    "Staðfest eftir endurgreiningu. Fyrri ákvörðun: {status} {date} af {reviewer}.",
+  "review.previous.reason.rejected_or_resolved_never_auto":
+    "Hafnað eða leyst áður. Slíkar ákvarðanir flytjast aldrei sjálfkrafa yfir.",
+  "review.previous.reason.evidence_changed": "Sönnunargögn athugasemdarinnar breyttust.",
+  "review.previous.reason.version_changed": "Greiningarvél eða reglur breyttust milli greininga.",
+  "review.previous.reason.version_unproven":
+    "Ekki tókst að sýna fram á að greiningarútgáfan sé sú sama.",
+  "review.previous.reason.context_changed": "Tengd gögn sem athugasemdin byggir á breyttust.",
+  "review.previous.reason.context_unproven": "Ekki hægt að sýna fram á að tengd gögn séu óbreytt.",
+  "review.previous.reason.current_stale": "Athugasemdin fannst ekki í nýjustu greiningu.",
+  "review.previous.reason.current_source_unverified":
+    "Ekki tókst að sannreyna upprunaskrár núverandi greiningar.",
+  "review.previous.reason.chain_gap": "Keðja fyrri greininga er rofin.",
+  "review.previous.reason.generic":
+    "Fyrri ákvörðun er til en aðstæður hafa ekki verið staðfestar.",
 
   // -- Vocabularies ---------------------------------------------------------
   "severity.critical": "Alvarlegt",
@@ -1293,6 +1365,7 @@ const is: Record<string, string> = {
   "category.conflicting_dimension": "Misræmi í vídd",
   "category.conflicting_duplicate_dimension": "Sama mælda bil víddarmerkt með ólíkum gildum",
   "category.dimension_chain_integrity": "Samfelld víddarkeðja stenst ekki samlagningu",
+  "category.dimension_chain_member_contradiction": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd",
   "category.foundation_type_consistency": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
   "category.opening_property_consistency": "Hurða-/gluggategund ber ekki sama eiginleika í tveimur sýnum",
   "category.level_elevation_consistency": "GK-hæðarsamræmi milli teikninga",

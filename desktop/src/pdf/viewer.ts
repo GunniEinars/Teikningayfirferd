@@ -22,6 +22,46 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;
 
+/**
+ * Minimum evidence focus box (PDF points). Native point anchors and tiny
+ * evidence rectangles are "approximate location" markers; focusing them
+ * without a floor would zoom to a few pixels. They are expanded around their
+ * centre to this minimum before the focus scale is computed.
+ */
+export const EVIDENCE_MIN_FOCUS_PT = 120;
+
+/**
+ * Expand a tiny evidence rectangle around its centre.
+ *
+ * A rectangle is too small to read when either side is below one third of the
+ * minimum (40 pt for the default 120 pt minimum). The returned box is at least
+ * `minPt` on the small axes and preserves any larger axis. Coordinates are
+ * normalised, and the printed value is never involved.
+ */
+export function expandFocusRect(rect: Rect, minPt: number = EVIDENCE_MIN_FOCUS_PT): Rect {
+  const x0 = Math.min(rect.x0, rect.x1);
+  const x1 = Math.max(rect.x0, rect.x1);
+  const y0 = Math.min(rect.y0, rect.y1);
+  const y1 = Math.max(rect.y0, rect.y1);
+  const width = x1 - x0;
+  const height = y1 - y0;
+  if (width >= minPt / 3 && height >= minPt / 3) {
+    return { ...rect, x0, y0, x1, y1, width, height };
+  }
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const halfW = Math.max(width / 2, minPt / 2);
+  const halfH = Math.max(height / 2, minPt / 2);
+  return {
+    x0: cx - halfW,
+    y0: cy - halfH,
+    x1: cx + halfW,
+    y1: cy + halfH,
+    width: halfW * 2,
+    height: halfH * 2,
+  };
+}
+
 function num(v: number | null | undefined, fallback = 0): number {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
@@ -288,8 +328,27 @@ export class PdfPane {
     const base = page.getViewport({ scale: 1, rotation });
     const loc = ev.location;
     const frame = ev.frame || {};
-    if (loc.rect) {
-      const [ux0, uy0, ux1, uy1] = rectToUser(loc.rect, frame);
+    // A native point anchor carries no verified bounding box. Treat it as a
+    // degenerate rectangle so the same expand/centre path can focus the
+    // approximate location without zooming to a few pixels. Evidence with
+    // neither a rect nor a point (sheet-only) still falls back to a page change.
+    const focusRect: Rect | null = loc.rect
+      ? expandFocusRect(loc.rect, EVIDENCE_MIN_FOCUS_PT)
+      : loc.point
+        ? expandFocusRect(
+            {
+              x0: loc.point.x,
+              y0: loc.point.y,
+              x1: loc.point.x,
+              y1: loc.point.y,
+              width: 0,
+              height: 0,
+            },
+            EVIDENCE_MIN_FOCUS_PT,
+          )
+        : null;
+    if (focusRect) {
+      const [ux0, uy0, ux1, uy1] = rectToUser(focusRect, frame);
       const p1 = base.convertToViewportPoint(ux0, uy0);
       const p2 = base.convertToViewportPoint(ux1, uy1);
       const width = Math.max(4, Math.abs(p2[0] - p1[0]));
@@ -307,8 +366,20 @@ export class PdfPane {
       const top = Math.min(q1[1], q2[1]);
       const right = Math.max(q1[0], q2[0]);
       const bottom = Math.max(q1[1], q2[1]);
-      this.wrap.scrollLeft = Math.max(0, (left + right) / 2 - this.wrap.clientWidth / 2);
-      this.wrap.scrollTop = Math.max(0, (top + bottom) / 2 - this.wrap.clientHeight / 2);
+      // The stage is the positioned scroll content and carries its own margin
+      // (centred horizontally, 18 pt vertically in the current layout). The
+      // viewport point is relative to the stage, so counting the stage offset
+      // is required for the evidence centre to land on the visible centre.
+      const stageOffsetX = this.stage.offsetLeft;
+      const stageOffsetY = this.stage.offsetTop;
+      this.wrap.scrollLeft = Math.max(
+        0,
+        stageOffsetX + (left + right) / 2 - this.wrap.clientWidth / 2,
+      );
+      this.wrap.scrollTop = Math.max(
+        0,
+        stageOffsetY + (top + bottom) / 2 - this.wrap.clientHeight / 2,
+      );
       this.updateToolbar();
     } else {
       await this.focusActive();

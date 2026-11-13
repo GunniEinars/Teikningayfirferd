@@ -64,7 +64,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.35"
+REPORT_VERSION = "1.5.36"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -160,6 +160,7 @@ CATEGORY_IS = {
     "foundation_type_consistency": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
     "opening_property_consistency": "Hurða-/gluggategund ber ekki sama eiginleika í tveimur sýnum",
     "level_elevation_consistency": "GK-hæðarsamræmi milli teikninga",
+    "dimension_chain_member_contradiction": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd",
 }
 EVIDENCE_STATUS_IS = {
     "exact": "Nákvæm staðsetning - textalag PDF",
@@ -449,6 +450,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             # CORE 3B: explicit cross-revision side-by-side evidence and any
             # lower-authority duplicate claim retained for provenance/review.
             "revision_pair": f.get("revision_pair"),
+            "chain_member": f.get("chain_member"),
             "duplicate_claims": f.get("duplicate_claims"),
         }
         buckets[bucket].append(item)
@@ -3517,6 +3519,7 @@ _FINDING_CATEGORY_LABELS_IS = {
     "foundation_type_consistency": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
     "opening_property_consistency": "Hurða-/gluggategund ber ekki sama eiginleika í tveimur sýnum",
     "level_elevation_consistency": "GK-hæðarsamræmi milli teikninga",
+    "dimension_chain_member_contradiction": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd",
 }
 
 
@@ -5057,6 +5060,36 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
 
     _issue_group_section(w, data, detailed=False)
 
+    # EV-3D: the management report carries the same R-J7 numeric evidence and
+    # advisory wording for current findings, bounded to a short list.
+    chain_member_items = [
+        item
+        for item in (data.get("included") or [])
+        if isinstance(item.get("chain_member"), dict)
+        and item.get("chain_member")
+        and not item.get("machine_stale")
+    ]
+    if chain_member_items:
+        w.heading("Hlutmál í víddarkeðju (R-J7)", size=11)
+        w.text(
+            "Athugunin nær aðeins til víddarmerkja sem mynda samfellda keðju "
+            "með samsíða heildarmáli; hlutmál utan slíkrar keðju eru ekki "
+            "metin. Ábending er vélræn og er ekki staðfest hönnunarvilla.",
+            size=8.4, color=MUTED, gap=3,
+        )
+        for item in chain_member_items[:10]:
+            w.text(
+                f"#{item['finding_id']} {item.get('summary_is') or item.get('title_is') or ''}",
+                size=8.8, bold=True, gap=2,
+            )
+            _chain_member_evidence_block(w, item)
+        if len(chain_member_items) > 10:
+            w.text(
+                f"{len(chain_member_items) - 10} frekari R-J7 ábendingar eru í "
+                "ítarlegu skýrslunni.",
+                size=8.2, color=MUTED,
+            )
+
     # CORE 3A-R: a management reader must still be able to see which two views
     # and which two readings the advisory claim is about. The category table
     # above is a summary; this section carries the exact evidence (wrapped, never
@@ -5244,6 +5277,68 @@ def _reading_text(side: dict) -> str:
     if value is None:
         return "—"
     return f"{value:g} {unit}" if isinstance(value, (int, float)) else f"{value} {unit}"
+
+
+def _mm_display(value) -> str:
+    """Whole millimetres when within 0.5 mm of one, otherwise one decimal."""
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    nearest = int(number + 0.5) if number >= 0 else int(number - 0.5)
+    if abs(number - nearest) <= 0.5:
+        return str(nearest)
+    return f"{number:.1f}"
+
+
+def _chain_member_evidence_block(w: _Writer, item: dict) -> bool:
+    """EV-3D R-J7: the persisted two-anchor numeric evidence.
+
+    The printed value, the value-free drawn length, the overall printed value
+    and the geometric sum all come from the review contract projection. The
+    block states explicitly that the check does not choose a correct value.
+    """
+
+    cm = item.get("chain_member") or {}
+    if not isinstance(cm, dict) or not cm:
+        return False
+    member = cm.get("member") or {}
+    overall = cm.get("overall") or {}
+    w.ensure(34)
+    w.text(
+        "Rúmfræðileg sönnun R-J7 (hlutmál í víddarkeðju)",
+        size=9.2,
+        bold=True,
+        color=ACCENT,
+        gap=2,
+    )
+    member_value = member.get("printed_text") or _mm_display(
+        member.get("printed_mm")
+    )
+    overall_value = overall.get("printed_text") or _mm_display(
+        overall.get("printed_mm")
+    )
+    w.key_values(
+        [
+            ("Prentað hlutmál", f"{member_value} mm"),
+            ("Teiknuð lengd hlutmáls", f"{_mm_display(member.get('geometric_mm'))} mm"),
+            ("Prentað heildarmál", f"{overall_value} mm"),
+            (
+                "Samtala teiknaðra hlutmála",
+                f"{_mm_display(overall.get('geometric_sum_mm'))} mm",
+            ),
+        ]
+    )
+    w.text(
+        "Gildin koma úr skráðum greiningargögnum. Ábendingin segir ekki til um "
+        "hvort hlutmálið eða teiknuð lengd er rétt og er ekki staðfest "
+        "hönnunarvilla.",
+        size=8.4,
+        color=MUTED,
+        gap=4,
+    )
+    return True
 
 
 def _cross_view_evidence_block(w: _Writer, item: dict) -> bool:
@@ -5463,6 +5558,7 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     if item.get("detail_is"):
         w.text(presentation_is.localize_finding_detail(item["detail_is"]), size=9.0, color=(0.2, 0.22, 0.26), gap=3)
     _cross_view_evidence_block(w, item)
+    _chain_member_evidence_block(w, item)
     _revision_pair_evidence_block(w, item)
     if item.get("duplicate_claims"):
         w.text(
@@ -5518,6 +5614,10 @@ _EVIDENCE_KIND_IS = {
     "comparison_region": "samanburður",
     "visual_observation": "sjónræn athugun",
     "evidence": "staðsetning",
+    "chain_member_text": "hlutmál í víddarkeðju",
+    "chain_overall_text": "heildarmál víddarkeðju",
+    "chain_member_sibling": "annað hlutmál í keðjunni",
+    "chain_member_extent": "teiknuð lengd hlutmáls",
 }
 
 

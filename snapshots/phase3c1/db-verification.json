@@ -1,0 +1,161 @@
+{
+  "database": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\phase3c1\\gui\\engine\\prj-phase3c1a1\\data\\bim_review.sqlite3",
+  "run_a": "run-20261112-183235-fe5a8668",
+  "run_b": "run-20261112-183235-bd40566f",
+  "checks": [
+    {
+      "name": "accepted_candidate:status",
+      "pass": true,
+      "detail": "accepted"
+    },
+    {
+      "name": "accepted_candidate:revision",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "accepted_candidate:one_event",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "accepted_candidate:expected_revision",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "accepted_candidate:resulting_revision",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "accepted_candidate:new_status",
+      "pass": true,
+      "detail": "accepted"
+    },
+    {
+      "name": "accepted_candidate:origin",
+      "pass": true,
+      "detail": "human_reviewer_local"
+    },
+    {
+      "name": "accepted_candidate:reviewer_present",
+      "pass": true,
+      "detail": "STOFA\\goe"
+    },
+    {
+      "name": "accepted_candidate:note_head",
+      "pass": true,
+      "detail": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1."
+    },
+    {
+      "name": "accepted_candidate:note_records_previous",
+      "pass": true,
+      "detail": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: samÃ¾ykkt Ã­ greiningu A."
+    },
+    {
+      "name": "accepted_candidate:db_matches_ui_note",
+      "pass": true,
+      "detail": {
+        "db": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: samÃ¾ykkt Ã­ greiningu A.",
+        "ui": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Samþykkt 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: samÃ¾ykkt Ã­ greiningu A."
+      }
+    },
+    {
+      "name": "deferred_candidate:status",
+      "pass": true,
+      "detail": "deferred"
+    },
+    {
+      "name": "deferred_candidate:revision",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "deferred_candidate:one_event",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "deferred_candidate:expected_revision",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "deferred_candidate:resulting_revision",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "deferred_candidate:new_status",
+      "pass": true,
+      "detail": "deferred"
+    },
+    {
+      "name": "deferred_candidate:origin",
+      "pass": true,
+      "detail": "human_reviewer_local"
+    },
+    {
+      "name": "deferred_candidate:reviewer_present",
+      "pass": true,
+      "detail": "STOFA\\goe"
+    },
+    {
+      "name": "deferred_candidate:note_head",
+      "pass": true,
+      "detail": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Frestað 12. nóvember 2026 af prÃ³fari 3C-1."
+    },
+    {
+      "name": "deferred_candidate:note_records_previous",
+      "pass": true,
+      "detail": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Frestað 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: frestaÃ° Ã­ greiningu A."
+    },
+    {
+      "name": "deferred_candidate:db_matches_ui_note",
+      "pass": true,
+      "detail": {
+        "db": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Frestað 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: frestaÃ° Ã­ greiningu A.",
+        "ui": "Staðfest eftir endurgreiningu. Fyrri ákvörðun: Frestað 12. nóvember 2026 af prÃ³fari 3C-1.\nFyrri Ã¡kvÃ¶rÃ°un: frestaÃ° Ã­ greiningu A."
+      }
+    },
+    {
+      "name": "rejected:still_unreviewed",
+      "pass": true,
+      "detail": "unreviewed"
+    },
+    {
+      "name": "rejected:revision_zero",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "rejected:no_run_b_event",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "rejected:run_a_event_preserved",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "evidence_changed:still_unreviewed",
+      "pass": true,
+      "detail": "unreviewed"
+    },
+    {
+      "name": "evidence_changed:no_run_b_event",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "run_a:four_events_preserved",
+      "pass": true,
+      "detail": 4
+    }
+  ],
+  "passed": 29,
+  "failed": [],
+  "pass": true
+}

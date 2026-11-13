@@ -5,6 +5,8 @@ import { clear, h, icon } from "../dom";
 import { formatBytes, formatNumber } from "../format";
 import { t } from "../i18n";
 import { emit, loadSettings, state, toast, saveSettings } from "../state";
+import { nextRemoveState } from "../settings_remove";
+import type { RemoveEvent } from "../settings_remove";
 import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan } from "../types";
 import { badge, openModal } from "./ui";
 
@@ -12,6 +14,24 @@ let overlay: HTMLElement | null = null;
 // Local AI-settings state for the drawer. `null` means "not loaded yet".
 let ai: AiSettings | null = null;
 let aiResult: ConnectionResult | null = null;
+// PHASE 1S: inline two-step removal. `window.confirm` is not usable in Tauri,
+// so the first click only arms a confirm button. Any re-render disarms.
+let removeArmed = false;
+let removeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function disarmRemove(): void {
+  if (removeTimer !== null) {
+    clearTimeout(removeTimer);
+    removeTimer = null;
+  }
+  removeArmed = false;
+}
+
+function removeDecision(armed: boolean, event: RemoveEvent): boolean {
+  const next = nextRemoveState({ armed, shouldDelete: false }, event);
+  removeArmed = next.armed;
+  return next.shouldDelete;
+}
 
 export function openSettings(): void {
   if (overlay) return;
@@ -30,12 +50,15 @@ function onKey(e: KeyboardEvent): void {
 }
 
 export function closeSettings(): void {
+  disarmRemove();
   overlay?.remove();
   overlay = null;
   document.removeEventListener("keydown", onKey);
 }
 
 function render(drawer: HTMLElement): void {
+  // A re-render is never an armed removal: cancel any pending confirmation.
+  disarmRemove();
   clear(drawer);
   const settings = state.settings;
   const diag = state.diagnostics;
@@ -336,8 +359,29 @@ function aiSection(drawer: HTMLElement): HTMLElement {
     {
       class: "btn ghost",
       on: {
-        click: async () => {
-          if (!window.confirm(t("settings.ai.removeConfirm"))) return;
+        click: async (event: Event) => {
+          if (!removeArmed) {
+            // The first click never deletes. Keep the drawer open and render
+            // the confirmation in place; the overlay's click handler would
+            // otherwise close the drawer on this bubbled click.
+            event.stopPropagation();
+            removeDecision(removeArmed, "click-remove");
+            syncRemoveUi();
+            if (removeTimer !== null) clearTimeout(removeTimer);
+            removeTimer = setTimeout(() => {
+              removeTimer = null;
+              removeDecision(removeArmed, "timeout");
+              syncRemoveUi();
+            }, 8000);
+            return;
+          }
+          const shouldDelete = removeDecision(removeArmed, "click-confirm");
+          if (removeTimer !== null) {
+            clearTimeout(removeTimer);
+            removeTimer = null;
+          }
+          if (!shouldDelete) return;
+          removeBtn.setAttribute("disabled", "disabled");
           try {
             ai = await api.deleteAiKey();
             aiResult = null;
@@ -346,6 +390,7 @@ function aiSection(drawer: HTMLElement): HTMLElement {
             render(drawer);
           } catch (e) {
             toast(errorMessage(e), "error");
+            syncRemoveUi();
           }
         },
       },
@@ -353,7 +398,59 @@ function aiSection(drawer: HTMLElement): HTMLElement {
     icon("trash", 15),
     t("settings.ai.remove"),
   );
-  if (!ai.has_stored_key) removeBtn.setAttribute("disabled", "disabled");
+
+  const cancelRemoveBtn = h(
+    "button",
+    {
+      class: "btn ghost",
+      style: { display: "none" },
+      on: {
+        click: (event: Event) => {
+          event.stopPropagation();
+          removeDecision(removeArmed, "cancel");
+          disarmRemove();
+          syncRemoveUi();
+        },
+      },
+    },
+    t("settings.ai.removeCancel"),
+  );
+  const removeHint = h("div", {
+    class: "help",
+    style: { display: "none", alignSelf: "center" },
+    text: t("settings.ai.removeConfirm"),
+  });
+
+  const syncRemoveUi = (): void => {
+    const canRemove = !!ai?.has_stored_key;
+    if (removeArmed) {
+      removeBtn.className = "btn danger";
+      clear(removeBtn);
+      removeBtn.append(icon("trash", 15), t("settings.ai.removeConfirmButton"));
+      removeBtn.removeAttribute("disabled");
+      cancelRemoveBtn.style.display = "";
+      removeHint.style.display = "";
+    } else {
+      removeBtn.className = "btn ghost";
+      clear(removeBtn);
+      removeBtn.append(icon("trash", 15), t("settings.ai.remove"));
+      if (canRemove) removeBtn.removeAttribute("disabled");
+      else removeBtn.setAttribute("disabled", "disabled");
+      cancelRemoveBtn.style.display = "none";
+      removeHint.style.display = "none";
+    }
+  };
+  syncRemoveUi();
+
+  // Escape inside the AI section cancels only the armed removal; when no
+  // removal is armed the same Escape still closes the drawer as before.
+  section.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !removeArmed) return;
+    event.stopPropagation();
+    removeDecision(removeArmed, "cancel");
+    disarmRemove();
+    syncRemoveUi();
+  });
 
   section.appendChild(
     h(
@@ -363,6 +460,8 @@ function aiSection(drawer: HTMLElement): HTMLElement {
       testBtn,
       replaceBtn,
       removeBtn,
+      cancelRemoveBtn,
+      removeHint,
     ),
   );
 

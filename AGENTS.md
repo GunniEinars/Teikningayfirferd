@@ -4,6 +4,9 @@ This file tells automated coding agents (and humans) how to work safely in this
 repository. It is intentionally short; the authoritative detail lives in the
 linked documents.
 
+**Agent working method (read first):** `docs/deepseek/WORKFLOW.md` (stable manual) and
+`docs/deepseek/QUEUE.md` (current work). One queue entry per session; stop after the report.
+
 ## Authoritative documentation (update these, don't duplicate them)
 
 | Topic | File |
@@ -50,22 +53,33 @@ See `README.md`, `RELEASING.md`, `BUILD.md` and
 
 ## Current release state (2026-11-12)
 
-- **Installed production: 0.9.6**, unsigned, release channel, 16 projects / 18
-  project databases. It is the owner's live application. Do not uninstall,
-  replace, migrate or edit it or `%LOCALAPPDATA%\Teikningayfirferd` without a
-  separate explicit owner decision.
-- **0.9.7 is built, artifact-verified and USB-delivered; it is NOT installed.**
-  It contains only the post-install presentation corrections (truthful legacy
-  coverage wording, current-vs-history comparison presentation, Icelandic
-  arrow/en-dash and opening-property title, and the honest assistant
-  coverage-details row). Installer
+- **Installed production: 0.9.7**, unsigned, release channel, 16 projects / 18
+  project databases. It was installed on 2026-11-12 over 0.9.6 with the verified
+  existing 0.9.7 installer, using ordinary non-elevated per-user Windows
+  permissions. It is the owner's live application. Do not uninstall, replace,
+  migrate or edit it or `%LOCALAPPDATA%\Teikningayfirferd` without a separate
+  explicit owner decision. Installation evidence:
+  `OWNER_INSTALL_097_ACCEPTANCE.md` and `snapshots/owner_install_097/`.
+- **0.9.7 installed facts:** `Teikningayfirferd.exe` SHA-256
+  `3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531`; engine
+  `bim_bridge.exe` SHA-256
+  `3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73` (129
+  engine files); uninstaller and registry entry 0.9.7. Installer
   `dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe`, 345,599,526
   bytes, SHA-256
   `0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527`; the
-  SHA-256-verified copy is at
-  `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe`. Installation
-  over 0.9.6 requires a separate explicit owner decision, and the installer is
-  unsigned. A verified pre-release backup of the installed data exists.
+  SHA-256-verified USB copy is at
+  `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe` and was not
+  modified. All 18 databases were integrity-clean and byte-identical
+  before/after installation and after a runtime verification session; the full
+  data root (2,855 files) and both source drawing folders were unchanged. A
+  verified pre-install backup exists at
+  `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.9.7\`. The installer is
+  unsigned; signing/vendor determination remains outstanding for general signed
+  distribution.
+- **0.9.6** is the previous installed production release and is retained as a
+  historical rollback/evidence installer; it is no longer the installed
+  application.
 - **Two intended channels only:** `Teikningayfirferð DEV` (internal development,
   separate identity/data root) and `Teikningayfirferð` (real production).
   `BETA`, `PILOT`, `RC` and `Qualification` are never production user-facing
@@ -3183,6 +3197,60 @@ commit, push, tag, installer, release or installed-data mutation was made. See
 `snapshots/construction_review_23/`. Do not build, install or distribute the
 next candidate, and do not begin a later CORE/CR slice, without explicit
 authorization.
+
+**PHASE 3A (2026-11-12) is implemented in source and is uncommitted, unreleased
+and not independently reviewed.** It is engine-only and derive-on-read:
+`bim_engine/review_carry.py` (`REVIEW_CARRY_VERSION` 1.0.0) projects, per current
+finding, whether the immediately preceding analysis run of the same project has a
+human decision for the same fingerprint, as `candidate` or
+`needs_confirmation` (or no entry). It never writes a review status, review event,
+finding, comparison or schema row; candidates remain `unreviewed` in every
+existing count and report bucket. The predecessor is parsed only from the exact
+`Fresh review after verified source change; previous_run=<run-id>` note, must be
+in the same database/source root with a completed latest detection pass, and the
+display-only ancestry walk is bounded to three links. Accepted/deferred are
+candidates only with identical evidence page sets, equal rule/rule-set/index/
+engine versions and a persisted Q3 context match; rejected/resolved, changed or
+unprovable context/versions, unknown rules and stale/already-reviewed current
+findings are `needs_confirmation`. `build_review_contract` adds
+`previous_decision` and the top-level `review_carry` block; `CONTRACT_VERSION` is
+**1.61.0**. No UI, bridge or Rust hook exists in this slice. See
+`PHASE3A_ACCEPTANCE.md`.
+
+**PHASE 3C status (2026-11-12):** the Review pane UI banner and one-click
+confirmation for a clean `candidate`, the informational `Fyrri ákvörðun` list
+badge and the opt-in `Fyrri ákvörðun` list filter are implemented (3C-1/3C-2,
+TypeScript/docs only). Bulk confirmation is not implemented. No decision is
+applied automatically; auto-apply is NOT implemented and is not authorized. See
+`PHASE3C1_ACCEPTANCE.md` and `PHASE3C2_ACCEPTANCE.md`.
+
+**EV-3A (2026-11-13) is implemented in source and is uncommitted, unreleased
+and not independently reviewed.** It is an inert read-side shadow only:
+`bim_engine/dimension_chain_member.py` (`DIMENSION_CHAIN_MEMBER_VERSION` 1.0.0)
+reconstructs the frozen EV-2A..EV-2D-F chain-member signature from persisted
+evidence with the value-free `termination_json.ends` extent and the
+`plausible_geometry_count = 1` / `geometry_stable = true` gate. It creates no
+finding, comparison, subject, review, UI, contract, PDF or assistant row, writes
+nothing and is imported by no bridge, desktop, Rust or pipeline code.
+`tools/chain_member_shadow.py` is DEV-only. Parity: 18 disposable databases and
+production R-J1 digests identical, planted 10/12, untouched 2 without gate / 0
+with, deterministic, 14 tests. See `docs/deepseek/reports/EV-3A.md`. Do not wire
+it, expose it or begin a later slice automatically.
+
+**EV-3C (2026-11-13) is implemented in source, uncommitted, unreleased and not independently reviewed.** It wires the frozen EV-3A chain-member definition into
+the ordinary rule/finding lifecycle as `R-J7`
+(`dimension_chain_member_contradiction`, severity `inquiry`), with locatable
+member/overall/sibling text boxes and value-free extent provenance; it is
+advisory, never a confirmed defect, and never says which value is correct.
+`DIMENSION_CHAIN_MEMBER_VERSION` 1.1.0, `RULE_SET_VERSION` 3.15.0,
+`COVERAGE_VERSION` 1.26.0, `CONTRACT_VERSION` 1.62.0; schema v18 and
+`INDEX_RULE_VERSION` 2.9.19 unchanged. Scope is about 2 % of readings; the gate
+was chosen after two untouched cases; the untouched false-signature rate is not
+established; not a physical-instance or cross-drawing claim. Proof: 12 planted
+typos -> 10 findings, identity control 0, untouched 0 findings and 2 `gated_out`,
+R-J1 digests identical. See `docs/deepseek/reports/EV-3C.md`; do not begin EV-3D.
+
+**EV-3D (2026-11-13) is implemented in source, uncommitted, unreleased and not independently reviewed.** Results/Review/PDF/assistant surface R-J7 (`CONTRACT_VERSION` 1.63.0, `REPORT_VERSION` 1.5.36, `ASSISTANT_VERSION` 1.3.19, `DIMENSION_CHAIN_MEMBER_VERSION` 1.1.1). The detect-cost gate was waived by the reviewer (R-J7 adds about 2 % of whole-review time). Resume corrections: the Review evidence navigator now reaches the two appended extension-line items, and Results states plainly when a view's printed scale was not explicit and those readings could not be checked against the scale. Native acceptance in the isolated source app passed on the 44-sheet planted/identity pair and the 49-page scale-unverifiable set (evidence boxes, advisory wording, deferred review across restart, assistant, both reports through native Save As). See `docs/deepseek/reports/EV-3D.md`; do not optimise or begin a later slice automatically.
 
 ## Documentation is a release gate
 

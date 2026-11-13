@@ -372,6 +372,7 @@ def cmd_upgrade_database(args: argparse.Namespace) -> int:
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
+        migration_backup = getattr(db, "migration_backup_path", None)
         return _ok(
             {
                 "data_dir": str(data_dir),
@@ -380,6 +381,9 @@ def cmd_upgrade_database(args: argparse.Namespace) -> int:
                 "engine_schema_version": SCHEMA_VERSION,
                 "integrity": db.integrity_check(),
                 "upgraded": True,
+                "migration_backup": (
+                    Path(migration_backup).name if migration_backup else None
+                ),
             }
         )
     finally:

@@ -15,6 +15,8 @@ Design notes
 
 from __future__ import annotations
 
+import re
+import shutil
 import sqlite3
 import time
 import zlib
@@ -1601,8 +1603,23 @@ def _iter_sql_statements(script: str) -> Iterator[str]:
         yield tail
 
 
+class BackupError(RuntimeError):
+    """A verified pre-migration backup could not be created.
+
+    The database was **not** migrated and the caller must not continue as if it
+    had been. The original file is left at its pre-migration version so the
+    migration can be retried or escalated by an operator. This extends
+    ``RuntimeError`` because the storage layer has no dedicated error type of
+    its own (the newer-schema refusal is also a ``RuntimeError``).
+    """
+
+
 class Database:
     """Thin, explicit SQLite wrapper. One connection, explicit transactions."""
+
+    # Populated only when this object actually created a pre-migration backup.
+    migration_backup_path: str | None = None
+    migrated_from_version: int | None = None
 
     def __init__(self, db_path: str | Path, *, check_same_thread: bool = True):
         self.db_path = Path(db_path)
@@ -1770,8 +1787,20 @@ class Database:
             f"'{SCHEMA_VERSION}');\nPRAGMA user_version = {SCHEMA_VERSION};\n"
         )
 
-    def _apply_ddl(self, script: str) -> None:
+    def _apply_ddl(
+        self, script: str, *, backup_from_version: int | None = None
+    ) -> None:
         """Apply a DDL script atomically and idempotently.
+
+        When ``backup_from_version`` is given (an existing database is about to
+        be migrated), a verified backup is written **inside** the same
+        ``BEGIN IMMEDIATE`` lock, before the first DDL statement. Holding the
+        migration lock across the backup means two processes that open the same
+        old database cannot both back it up or both migrate it: the loser waits,
+        re-reads the committed version, sees the winner's version and applies
+        nothing. ``sqlite3.Connection.backup`` is taken from a separate source
+        connection because backing up the transaction-holding connection itself
+        blocks.
 
         ``sqlite3.executescript`` commits any pending transaction before it runs
         and then executes the statements in autocommit mode, so wrapping it in a
@@ -1789,6 +1818,17 @@ class Database:
         statements = list(_iter_sql_statements(script))
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            backup_path: Path | None = None
+            effective_from: int | None = None
+            if backup_from_version is not None:
+                backup_path, effective_from = self._prepare_migration_backup(
+                    backup_from_version
+                )
+                if backup_path is None:
+                    # Another process completed this migration while we waited
+                    # for the write lock. It owns the backup; apply nothing.
+                    self.conn.commit()
+                    return
             for statement in statements:
                 try:
                     self.conn.execute(statement)
@@ -1797,6 +1837,10 @@ class Database:
                         continue
                     raise
             self.conn.commit()
+            if backup_path is not None:
+                # Expose the result only after the migration committed.
+                self.migration_backup_path = str(backup_path)
+                self.migrated_from_version = effective_from
         except Exception:
             try:
                 self.conn.rollback()
@@ -1893,7 +1937,238 @@ class Database:
             # runs keep no occurrence rows and are projected through the explicit
             # legacy fallback; no prior table or row is rewritten.
             parts.append(_SCHEMA_V18_SQL)
-        self._apply_ddl("".join(parts) + self._version_stamp_sql())
+        self._apply_ddl(
+            "".join(parts) + self._version_stamp_sql(),
+            backup_from_version=from_version,
+        )
+
+    # -- pre-migration backup ---------------------------------------------
+    def _prepare_migration_backup(
+        self, from_version: int
+    ) -> tuple[Path | None, int | None]:
+        """Back up an old database under the migration lock.
+
+        Returns ``(None, None)`` when another process already migrated the
+        database while this one waited for ``BEGIN IMMEDIATE``; in that case the
+        caller must not apply DDL or rotate the other process's backups.
+        """
+        try:
+            row = self.conn.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()
+            current = int(row[0]) if row and row[0] is not None else None
+        except (sqlite3.OperationalError, TypeError, ValueError):
+            current = None
+        if current is not None and current >= SCHEMA_VERSION:
+            return None, None
+        effective_from = current if current is not None else from_version
+        return self._create_verified_migration_backup(effective_from), effective_from
+
+    def _create_verified_migration_backup(self, from_version: int) -> Path:
+        """Write, verify and rotate a pre-migration copy of this database."""
+        db_path = self.db_path
+        if str(db_path) in {":memory:", ""} or str(db_path).startswith("file:"):
+            raise BackupError(
+                f"cannot back up non-file database {db_path!r}; refusing to migrate"
+            )
+        logical_size = 0
+        try:
+            page_count = int(self.conn.execute("PRAGMA page_count").fetchone()[0] or 0)
+            page_size = int(self.conn.execute("PRAGMA page_size").fetchone()[0] or 0)
+            logical_size = page_count * page_size
+        except (sqlite3.Error, TypeError, ValueError):
+            logical_size = 0
+        try:
+            free_bytes = shutil.disk_usage(str(db_path.parent)).free
+        except OSError as exc:
+            raise BackupError(
+                f"cannot determine free space beside {db_path}: {exc}"
+            ) from exc
+        if logical_size > 0 and free_bytes < int(logical_size * 1.2):
+            raise BackupError(
+                "insufficient free space for a pre-migration backup: "
+                f"{free_bytes} bytes free, {int(logical_size * 1.2)} required "
+                f"for a {logical_size}-byte database"
+            )
+        # ``meta.schema_version`` drives the migration. A historical database
+        # may carry a stale or unstamped ``user_version``, so the backup is
+        # verified against the source's actual captured value; it must reproduce
+        # the pre-migration file, not an assumed version.
+        source_user_version = self._user_version(self.conn)
+        target = self._next_backup_path(from_version)
+        try:
+            self._copy_database_to(target)
+        except BackupError:
+            raise
+        except Exception as exc:
+            raise BackupError(
+                f"pre-migration backup failed: {type(exc).__name__}: {exc}"
+            ) from exc
+        try:
+            self._verify_backup(target, source_user_version)
+        except BackupError:
+            self._unlink_quiet(target)
+            raise
+        except Exception as exc:
+            self._unlink_quiet(target)
+            raise BackupError(
+                "pre-migration backup verification failed: "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
+        self._rotate_backups()
+        return target
+
+    def _open_backup_source(self) -> sqlite3.Connection:
+        """A dedicated source connection for the pre-migration snapshot.
+
+        It must be separate from ``self.conn``: backing up the connection that
+        holds ``BEGIN IMMEDIATE`` blocks indefinitely.
+        """
+        return sqlite3.connect(str(self.db_path), isolation_level=None)
+
+    def _copy_database_to(self, target: Path) -> None:
+        """Copy the committed source database into a brand-new file.
+
+        A target that already exists is never overwritten or deleted: the only
+        file this method removes is one it created itself before failing.
+        """
+        if target.exists():
+            raise BackupError(
+                f"pre-migration backup target already exists: {target}"
+            )
+        source = self._open_backup_source()
+        created = False
+        try:
+            backup = getattr(source, "backup", None)
+            if callable(backup):
+                destination = sqlite3.connect(str(target))
+                created = True
+                try:
+                    backup(destination)
+                finally:
+                    destination.close()
+                return
+            # Fallback for a Python/SQLite build without the backup API. The
+            # caller already holds the migration lock, so no other writer can
+            # change the committed state this snapshot reads.
+            try:
+                source.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+            except sqlite3.Error:
+                pass
+            created = True
+            source.execute("VACUUM INTO ?", (str(target),))
+        except BaseException:
+            if created or target.exists():  # remove only this call's partial file
+                self._unlink_quiet(target)
+            raise
+        finally:
+            source.close()
+
+    def _verify_backup(self, target: Path, expected_user_version: int) -> None:
+        """Prove the backup is a readable, consistent pre-migration copy."""
+        try:
+            conn = sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)
+        except sqlite3.Error as exc:
+            raise BackupError(
+                f"pre-migration backup is not readable: {exc}"
+            ) from exc
+        try:
+            row = conn.execute("PRAGMA integrity_check").fetchone()
+            integrity = row[0] if row else None
+            if integrity != "ok":
+                raise BackupError(
+                    f"pre-migration backup failed integrity_check: {integrity!r}"
+                )
+            backup_user_version = self._user_version(conn)
+            if backup_user_version != expected_user_version:
+                raise BackupError(
+                    "pre-migration backup user_version "
+                    f"{backup_user_version} does not match the source "
+                    f"user_version {expected_user_version}"
+                )
+            source_tables = self._table_names(self.conn)
+            backup_tables = self._table_names(conn)
+            if source_tables != backup_tables:
+                raise BackupError(
+                    "pre-migration backup table set differs from the source "
+                    f"(missing={sorted(source_tables - backup_tables)}, "
+                    f"extra={sorted(backup_tables - source_tables)})"
+                )
+            for table in sorted(source_tables):
+                quoted = '"' + table.replace('"', '""') + '"'
+                source_rows = self.conn.execute(
+                    f"SELECT COUNT(*) FROM {quoted}"
+                ).fetchone()[0]
+                backup_rows = conn.execute(
+                    f"SELECT COUNT(*) FROM {quoted}"
+                ).fetchone()[0]
+                if source_rows != backup_rows:
+                    raise BackupError(
+                        "pre-migration backup row count differs from the "
+                        f"source for table {table!r}: "
+                        f"{backup_rows} != {source_rows}"
+                    )
+        finally:
+            conn.close()
+
+    @staticmethod
+    def _user_version(conn: sqlite3.Connection) -> int:
+        try:
+            return int(conn.execute("PRAGMA user_version").fetchone()[0] or 0)
+        except (sqlite3.Error, TypeError, ValueError):  # pragma: no cover
+            return 0
+
+    @staticmethod
+    def _table_names(conn: sqlite3.Connection) -> set[str]:
+        return {
+            str(row[0])
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+
+    def _next_backup_path(self, from_version: int) -> Path:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        base = f"{self.db_path.name}.pre-v{from_version}-{stamp}"
+        candidate = self.db_path.with_name(f"{base}.bak")
+        suffix = 0
+        while candidate.exists():
+            suffix += 1
+            candidate = self.db_path.with_name(f"{base}-{suffix}.bak")
+        return candidate
+
+    def _rotate_backups(self) -> None:
+        """Keep only the three newest backups belonging to this exact file."""
+        pattern = re.compile(
+            r"^"
+            + re.escape(self.db_path.name)
+            + r"\.pre-v\d+-(\d{8}T\d{6}Z)(?:-(\d+))?\.bak$"
+        )
+        try:
+            entries = list(self.db_path.parent.iterdir())
+        except OSError:  # pragma: no cover - defensive
+            return
+        candidates: list[tuple[str, int, Path]] = []
+        for entry in entries:
+            match = pattern.match(entry.name)
+            if match is None:
+                continue
+            try:
+                if not entry.is_file():
+                    continue
+            except OSError:  # pragma: no cover - defensive
+                continue
+            candidates.append((match.group(1), int(match.group(2) or 0), entry))
+        candidates.sort(key=lambda item: (item[0], item[1]))
+        for _, _, stale in candidates[:-3]:
+            self._unlink_quiet(stale)
+
+    @staticmethod
+    def _unlink_quiet(path: Path) -> None:
+        try:
+            path.unlink()
+        except OSError:  # pragma: no cover - defensive
+            pass
 
     def integrity_check(self) -> str:
         row = self.conn.execute("PRAGMA integrity_check").fetchone()

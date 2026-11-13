@@ -1,0 +1,185 @@
+{
+  "task": "PHASE 3C-2 previous-decision list badge/filter and re-analysis wording native acceptance",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright, isolated roots",
+  "target": {
+    "endpoint": "http://127.0.0.1:9352",
+    "page_targets": [
+      {
+        "url": "http://127.0.0.1:1420/",
+        "title": "Teikningayfirferð"
+      }
+    ],
+    "app_targets": 1,
+    "verified": true
+  },
+  "app_url": "http://127.0.0.1:1420/",
+  "fixture": {
+    "project_id": "prj-phase3c2a1",
+    "run_b": "run-20261112-191910-431afe9f",
+    "findings_total": 4,
+    "keys": {
+      "accepted": "phase3_finding:5",
+      "deferred": "phase3_finding:6",
+      "rejected": "phase3_finding:8",
+      "evidence_changed": "phase3_finding:7"
+    }
+  },
+  "journeys": {
+    "1-list-badges": {
+      "pass": true,
+      "accepted_badges": [
+        "Óyfirfarið",
+        "Fyrri ákvörðun",
+        "Viðvörun"
+      ],
+      "deferred_badges": [
+        "Óyfirfarið",
+        "Fyrri ákvörðun",
+        "Viðvörun"
+      ],
+      "rejected_badges": [
+        "Óyfirfarið",
+        "Fyrri ákvörðun (óstaðfest)",
+        "Viðvörun"
+      ],
+      "evidence_badges": [
+        "Óyfirfarið",
+        "Fyrri ákvörðun (óstaðfest)",
+        "Fyrirspurn"
+      ],
+      "keys": [
+        "phase3_finding:5",
+        "phase3_finding:6",
+        "phase3_finding:7",
+        "phase3_finding:8"
+      ]
+    },
+    "2-previous-list-filter": {
+      "pass": true,
+      "previous_before": {
+        "mode": "previous",
+        "count": "4 / 4",
+        "keys": [
+          "phase3_finding:5",
+          "phase3_finding:6",
+          "phase3_finding:7",
+          "phase3_finding:8"
+        ],
+        "activeKey": null
+      },
+      "all_before": "4 / 4",
+      "unreviewed_before": "4 / 4",
+      "confirm_accepted": true,
+      "confirm_deferred": true,
+      "needs_badges": {
+        "evidence": [
+          "Óyfirfarið",
+          "Fyrri ákvörðun (óstaðfest)",
+          "Fyrirspurn"
+        ],
+        "rejected": [
+          "Óyfirfarið",
+          "Fyrri ákvörðun (óstaðfest)",
+          "Viðvörun"
+        ]
+      },
+      "needs_human_save": {
+        "evidence": {
+          "chose": true,
+          "saved": true
+        },
+        "rejected": {
+          "chose": true,
+          "saved": true
+        }
+      },
+      "after_accepted": "3 / 4",
+      "after_deferred": "2 / 4",
+      "all_after": "4 / 4",
+      "badges_after_all": {
+        "phase3_finding:5": {
+          "badges": [
+            "Samþykkt",
+            "Viðvörun"
+          ],
+          "active": false
+        },
+        "phase3_finding:6": {
+          "badges": [
+            "Frestað",
+            "Viðvörun"
+          ],
+          "active": false
+        },
+        "phase3_finding:7": {
+          "badges": [
+            "Samþykkt",
+            "Fyrirspurn"
+          ],
+          "active": false
+        },
+        "phase3_finding:8": {
+          "badges": [
+            "Hafnað",
+            "Viðvörun"
+          ],
+          "active": false
+        }
+      },
+      "unreviewed_after": "0 / 4",
+      "previous_after": {
+        "count": "0 / 4",
+        "emptyTitle": "Engar athugasemdir með fyrri ákvörðun",
+        "emptyBody": "Engin athugasemd í þessari greiningu á fyrri ákvörðun sem bíður staðfestingar."
+      },
+      "badges_after": {}
+    },
+    "3-reveal-widening": {
+      "pass": true,
+      "opened_from_results": true,
+      "mode_after_open": "all",
+      "active_key": "phase3_finding:5"
+    },
+    "4-reanalysis-confirmation-wording": {
+      "pass": true,
+      "missing_card_present": true,
+      "used_application_served_fallback": false,
+      "opened_real_confirm": true,
+      "title": "Endurgreina verkefnið",
+      "body": "Endurgreining keyrir yfir valið teikningasafn og býr til nýja greiningu ef skrár hafa breyst. Fyrri ákvarðanir um sömu athugasemdir birtast sem „Fyrri ákvörðun“ og þarf að staðfesta; ekkert flyst sjálfkrafa yfir. Fyrri greining og saga hennar varðveitast. Halda áfram?",
+      "cancel_visible": true,
+      "cancelled": true,
+      "modal_closed": true
+    },
+    "5-dirty-draft-guard": {
+      "pass": true,
+      "active_before": "phase3_finding:6",
+      "active_after": "phase3_finding:6",
+      "dirty_visible": true,
+      "blocked_toast": true,
+      "discarded": true
+    }
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "dialogs": 0
+  },
+  "diagnostics_summary": {
+    "console_errors": 0,
+    "page_errors": 0,
+    "request_failures": 0,
+    "dialogs": 0,
+    "console_warnings": 0
+  },
+  "diagnostics_clean": true,
+  "summary": {
+    "journeys": 5,
+    "passed": 5,
+    "failed": [],
+    "diagnostics_clean": true,
+    "pass": true
+  }
+}

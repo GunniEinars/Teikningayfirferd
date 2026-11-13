@@ -40,45 +40,51 @@ internal development/testing designations only.
 
 See `RELEASING.md`, `BUILD.md` and `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
 
-**Current installed production release: 0.9.6 (2026-11-12), unsigned, release
-channel.** It is installed on the owner's computer with 16 registered projects
-and 18 intact SQLite project databases; that installation and its data are
-production state and must not be replaced or modified without a separate owner
-decision. The installer is
-`dist/phase6c/release/Teikningayfirferd-Setup-0.9.6-x64.exe` (344,960,848 bytes,
+**Current installed production release: 0.9.7 (installed 2026-11-12),
+unsigned, release channel.** It was installed over the owner's 0.9.6
+application with the verified existing 0.9.7 installer, using ordinary
+non-elevated per-user Windows permissions. It is the owner's live application
+with 16 registered projects and 18 intact SQLite project databases; that
+installation and its data are production state and must not be replaced or
+modified without a separate owner decision. The installer is
+`dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe` (345,599,526 bytes,
 SHA-256
-`1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA`), built from
-clean release source `95f96a2` with `-ReleaseOcr -OfflineWebView2`. 0.9.5
-(2026-11-06, SHA-256
+`0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527`), built on
+the release channel from clean source `943586d` with `-ReleaseOcr
+-OfflineWebView2`. The installed `Teikningayfirferd.exe` SHA-256 is
+`3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531` and the
+installed engine `bim_bridge.exe` SHA-256 is
+`3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73` (129 engine
+files).
+
+0.9.7 contains only the post-install presentation corrections: legacy runs whose
+pass-scoped read coverage was never recorded are described as **not evaluated**
+instead of a fabricated `0 of N`, old comparison records are kept as **history**
+and distinguished from current evidence-qualified comparisons, the Review-history
+arrow and en-dash fallbacks and the opening-property check title are correct
+UTF-8 Icelandic, and the assistant coverage-details row is honest. The installer
+is unsigned. It was installed without administrator privileges on 2026-11-12 and
+verified in the actual installed Tauri/WebView2 application: correct product name
+and version, 16 projects and 18 integrity-clean databases, preserved reviewer
+decisions and review history (`Óyfirfarið → Samþykkt`), legacy comparisons marked
+`Saga (úrelt)` with 0 current, truthful partial-coverage wording, Results and
+two-sided PDF evidence, both PDF report kinds from the installed engine, accurate
+offline assistant counts, clean close/restart, no orphan bridge/OCR process, and
+byte-identical production data and source drawings. See
+`OWNER_INSTALL_097_ACCEPTANCE.md` and `snapshots/owner_install_097/`.
+
+The SHA-256-verified USB copy remains at
+`D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe` with
+`LESTU_MIG.txt`; it was not modified. The previous installed 0.9.6
+(`Teikningayfirferd-Setup-0.9.6-x64.exe`, 344,960,848 bytes, SHA-256
+`1BB21CF136C2C3B05916E4AB93E9015D34F7EA5FE5D31026EE8047A63F56C9DA`), 0.9.5
+(SHA-256
 `51E62304815F3512B51C1EE30DC2BAC8A5945AA05ECCDDC47CCF522891B6F90F`) and 0.9.4
 (SHA-256
 `CE2C17CE360391922C2903EEA3D97E355D00300CD642DE7034DBD5A8CF349B08`) remain
 retained historical rollback/evidence installers. See
 `REVIEW_VISIBILITY_CONSISTENCY_ACCEPTANCE.md`,
 `REPORT_PERF_RELEASE_ACCEPTANCE.md` and `CHANGELOG.md`.
-
-**Teikningayfirferð 0.9.7 (2026-11-12, built and USB-delivered; not installed).**
-This presentation release corrects two issues observed in 0.9.6: legacy runs
-whose pass-scoped read coverage was never recorded are described as **not
-evaluated** instead of a fabricated `0 of N`, and old comparison records are kept
-as **history** and distinguished from current, evidence-qualified comparisons.
-The Review-history arrow, the en-dash fallbacks and the opening-property check
-title are now correct UTF-8. The assistant coverage-details row was also corrected
-during the native UI check. The installer is
-`dist/phase6c/release/Teikningayfirferd-Setup-0.9.7-x64.exe` (345,599,526 bytes,
-SHA-256
-`0BC6314CB92617AE757F38C5DD39AF1DB7833B884EFF9B36CA0CD5ACCC351527`), built on
-the release channel from clean source `943586d` with `-ReleaseOcr
--OfflineWebView2`. It was verified by launching the extracted production
-executable on isolated roots against a disposable legacy 116-sheet database and
-a fresh V1 run (24 current / 0 stale comparisons, 22 claims; legacy Run 0 current
-/ 330 history). Both frozen-engine PDF kinds carried the corrected wording. The
-installer is placed at
-`D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe` (copy SHA-256
-verified) with `LESTU_MIG.txt`. It is **unsigned**, was **not installed over
-0.9.6**, and remains subject to the owner's installation approval. No comparator,
-evidence-admission rule, schema, provider, OCR/VLM model or installed data
-changed. See `POST_INSTALL_PRODUCT_FINISHING_2026-11-12.md` and `CHANGELOG.md`.
 
 **CONSTRUCTION REVIEW-33 (2026-11-11, uncommitted, unreleased).** The
 missing-drawing workflow is now complete in the actual desktop application. The
@@ -1566,6 +1572,32 @@ certify engineering correctness.
 
 ## Current known limitations
 
+- **R-J7 chain-member contradiction is advisory and narrow.** It reports one
+  reconstructed consecutive dimension chain in which exactly one member's
+  printed value contradicts its own drawn extension-line extent while every
+  other member and the overall agree, and only when the member's recorded
+  selection gate (`plausible_geometry_count=1`, `geometry_stable=true`) passes.
+  It is an inquiry for a human, never a confirmed defect, and it never states
+  which value is correct. The eligible population is about 2 % of included
+  readings; the gate was chosen after two untouched cases; the untouched
+  false-signature rate is not established; and a member whose reading loses
+  millimetre qualification cannot be checked (see the coverage block). It is not
+  a physical-instance, revision or cross-drawing claim. See
+  `docs/deepseek/reports/EV-3C.md`.
+- **R-J7 surfacing is source-only and native-verified (EV-3D, 2026-11-13, not
+  accepted).** Results, Review, both PDF kinds and the deterministic assistant
+  display the R-J7 evidence: the member and overall text boxes, the member's
+  drawn extent from its two persisted extension lines, and the member/overall
+  printed values with the geometric length and sum. Results adds the R-J7
+  coverage block (examined chains, advisory inquiries, explicit skipped counts
+  and, when a view's printed scale was not explicit, a plain statement that those
+  readings could not be checked against the drawing scale); both PDF kinds render
+  the same advisory block and category label; the assistant answers R-J7
+  questions from the persisted contract. The detect-cost gate was waived (R-J7
+  adds about +0.2 to +2.2 s, about 2 % of the whole review). Native acceptance in
+  the isolated source app passed on a 44-sheet planted/identity pair and on the
+  scale-mostly-unverifiable 49-page set, including persisted review, both native
+  Save As reports and the assistant. See `docs/deepseek/reports/EV-3D.md`.
 - **Multi-discipline review is documentary, not discipline-specific engineering.**
   CONSTRUCTION REVIEW-4 recognises printed body-text references in the
   compact/prefixed sheet-code families used by plumbing, electrical and

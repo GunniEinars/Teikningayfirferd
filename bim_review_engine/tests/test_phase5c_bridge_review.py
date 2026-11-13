@@ -285,6 +285,9 @@ def test_bridge_upgrade_database_migrates_explicitly(tmp_path):
     assert out["ok"] is True, out
     assert out["data"]["schema_version"] == str(SCHEMA_VERSION)
     assert out["data"]["integrity"] == "ok"
+    # A verified pre-migration backup is reported by file name only.
+    assert out["data"]["migration_backup"].startswith(db_path.name + ".pre-v7-")
+    assert (data_dir / out["data"]["migration_backup"]).exists()
     # The explicit upgrade ran the additive migration.
     assert _db_schema_version(db_path) == str(SCHEMA_VERSION)
     assert _db_has_table(db_path, "review_events")

@@ -478,6 +478,83 @@ synthetic 800 vs 810 chain proves the discrepancy path. The native
 Tauri/WebView2 Results screen was not exercised for the new rows. See
 `CONSTRUCTION_REVIEW_7_*.md`.
 
+### 2a-7a. Inert chain-member contradiction shadow (EV-3A, 2026-11-13)
+
+EV-3A proves the EV-2A..EV-2D-F signature in production code without wiring it.
+`bim_engine/dimension_chain_member.py` (`DIMENSION_CHAIN_MEMBER_VERSION` 1.0.0)
+reads persisted `dimension_annotations` rows through the production
+`dimension_chain._eligible_reading` and grouping helpers, with two value-coupled
+reading conditions released so a contradicted member is visible (`status` is not
+restricted to `supported`; `scale_agreement` is not required). Each reading's
+extent is the persisted `termination_json.ends` extension-line pair, tested in
+`coordinate_orientation` (row column only as fallback), and the selected
+boundaries only when no usable ends pair exists; the printed value never selects
+the extent. A signature is one reconstructed chain with exactly one contradicted
+member, every other member and the overall corroborated, the overall equal to the
+geometric sum, the contradicted member's geometric length restoring the printed
+sum, and `candidate_selection.plausible_geometry_count = 1` with
+`geometry_stable = true`. The module writes nothing and creates no finding,
+comparison, subject, review, contract or report row; `tools/chain_member_shadow.py`
+is DEV-only and no bridge, desktop, Rust or pipeline code imports either file.
+Parity: production R-J1 output digests and 18 disposable databases byte-identical;
+planted 10 of 12; untouched 497 pages 2 signatures without the gate, 0 with it.
+
+### 2a-7b. R-J7 chain-member contradiction rule (EV-3C, 2026-11-13)
+
+EV-3C wires the frozen EV-3A definition into the ordinary rule/finding lifecycle
+as `R-J7` (`dimension_chain_member_contradiction`, severity `inquiry`). The same
+`bim_engine/dimension_chain_member.py` module now owns the rule; it is registered
+in `rules.ALL_RULES` and selected by the adaptive plan on the same pages as R-J1
+(with an evidence-based re-add when the plan under-selects). Detection is
+unchanged: one reconstructed chain, exactly one `contradicted` member, every
+other member and the overall `corroborated`, the overall equal to the geometric
+sum, the contradicted member's geometry restoring the printed overall, and the
+member's `plausible_geometry_count = 1` / `geometry_stable = true` gate. The
+printed value never selects the extent; the extent is the persisted
+`termination_json.ends` pair in the stored frame, with selected boundaries as a
+fallback.
+
+Each gated signature becomes one advisory candidate through the existing
+`FindingCandidate`/`EvidenceRef` structure: the contradicted member's text box,
+the overall's text box and the sibling members' text boxes are locatable on the
+cited page; the comparison payload records the member's printed and geometric
+lengths, the overall and geometric sum, the stored-frame orientation, the scale,
+the anchor source (`ends`/`selected_boundaries`) and the extension-line boxes.
+The finding explicitly records `confirmed_defect=false`,
+`states_which_value_is_correct=false` and `physical_instance_identity=false`.
+R-J1's own detection and output are untouched; on the 18 disposable EV roots its
+result digest is identical before and after. `DIMENSION_CHAIN_MEMBER_VERSION`
+1.1.0, `RULE_SET_VERSION` 3.15.0, `COVERAGE_VERSION` 1.26.0,
+`CONTRACT_VERSION` 1.62.0; schema v18 and `INDEX_RULE_VERSION` 2.9.19 are
+unchanged. Coverage adds `dimension_chain_member_coverage` and explicit
+limitation text for members skipped by the gate, members without a usable
+extension-line pair and members that lost millimetre qualification, so zero
+findings with a non-empty skipped block is not a clean chain review.
+
+### 2a-7c. R-J7 surface projection (EV-3D, 2026-11-13 — source-only, native-verified)
+
+EV-3D exposes the persisted R-J7 candidate through the ordinary review surfaces
+without changing the rule or the frozen definition. `review_contract` adds an
+additive `chain_member` block for R-J7 findings only (member/overall printed
+text and mm, value-free geometric length and sum, text boxes, persisted
+extension-line boxes, anchor source and the explicit non-claim flags);
+`CONTRACT_VERSION` is 1.63.0. Results adds the `dimension_chain_member_coverage`
+rows, the count of readings withheld because the view's printed scale was not
+explicit, and a plain scope sentence; Review reuses the existing evidence overlay
+for the member/overall text boxes and the two persisted extension-line boxes,
+shows a bounded numeric evidence block, and lets the evidence navigator reach
+both appended extension-line items; both PDF kinds render the same advisory
+block and the category label; the deterministic assistant adds
+`findings.chain_member` (`ASSISTANT_VERSION` 1.3.19). `report_pdf` is 1.5.36 and
+`DIMENSION_CHAIN_MEMBER_VERSION` is 1.1.1 (whole-millimetre message text only).
+No schema, `INDEX_RULE_VERSION`, comparator, provider, OCR/VLM or scheduler
+change is included. The entry is native-verified but not independently reviewed:
+the isolated source app produced the planted finding (44-sheet), no finding on
+its identity control, persisted a deferred review across restart, answered the
+assistant, wrote both reports through native Save As, and showed the explicit
+scale-unverifiable statement on the 49-page set. See
+`docs/deepseek/reports/EV-3D.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and
@@ -1144,6 +1221,18 @@ See `CONSTRUCTION_REVIEW_20_IMPLEMENTATION_AND_TESTING.md` and
   (`Database._migrate`). Every migration step and the version stamp commit in a
   single transaction; `ALTER TABLE ADD COLUMN` statements already present are
   skipped, so a partially migrated file is repaired rather than failing.
+- **Verified pre-migration backup.** Before an existing file database is
+  migrated, `Database._migrate` writes a consistent copy through SQLite's backup
+  API (or `VACUUM INTO` when the API is unavailable) to
+  `<dbfilename>.pre-v<from>-<UTC yyyymmddThhmmssZ>.bak` beside it. It verifies
+  `integrity_check`, the source `user_version`, the table-name set and every
+  table's row count, and only then applies DDL. Insufficient free space
+  (under 1.2× the logical database size), a failed copy or a failed verification
+  aborts with `BackupError` and leaves the original database byte-identical and
+  unmigrated. The copy is taken under the same `BEGIN IMMEDIATE` lock as the
+  migration, so a concurrent opener that loses the race creates no second backup
+  and applies no DDL. At most the three newest backups for that exact filename
+  are retained; an existing backup name is never overwritten.
 - Reads of historical data use `Database.open_readonly` (no WAL, no DDL), so a
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
@@ -1704,8 +1793,11 @@ command opens the project's source folder, and the existing ordinary local
 No engine table, schema, comparator, reference store, second file manager or
 automatic retrieval is added. A full re-analysis creates a new immutable run;
 the prior run, its findings, its comparisons and accepted reviews remain as
-history. The card is unit-tested and is rendered in the isolated source
-Tauri/WebView2 app. See `CONSTRUCTION_REVIEW_32_ACCEPTANCE.md`.
+history. A matching previous human decision is projected as
+`previous_decision`, shown in Review as **“Fyrri ákvörðun”**, and must be
+confirmed by a human; nothing is applied automatically. The card is unit-tested
+and is rendered in the isolated source Tauri/WebView2 app. See
+`CONSTRUCTION_REVIEW_32_ACCEPTANCE.md`.
 
 ### 4.x CR33 in-application drawing completion
 
@@ -2155,6 +2247,45 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    never replaced with the current document-level metadata. Visual findings keep
    their existing evidence shape; their separate trust level and producer are
    unchanged.
+
+### 12.1.1 Previous-decision carry projection (PHASE 3A)
+
+`review_carry.py` (`REVIEW_CARRY_VERSION` 1.0.0) is a **read-only derive-on-read**
+projection over the current run and its immediate `previous_run` predecessor. It
+adds no schema, writes no `review_status`/`review_events`/finding row and never
+changes a decision. `build_review_contract` adds `previous_decision` to every
+finding (null when none) and a top-level `review_carry` block
+(`CONTRACT_VERSION` **1.61.0**).
+
+The pointer is parsed only from the exact `runs.notes` value written by
+`prepare_fresh_review_run`:
+`Fresh review after verified source change; previous_run=<run-id>`. The
+predecessor must be in the same database, have the same normalised source root
+and carry a completed latest detection pass. Display may walk at most three
+valid links; the nearest human decision (`review_events.origin =
+human_reviewer_local`) is the source and `chain_depth` records its distance.
+
+A finding is a **candidate** only when the previous human status is
+`accepted`/`deferred`, the current finding is unreviewed and not `machine_stale`,
+the evidence page-uid union is identical and non-empty, the per-finding
+`rule_version` and the two runs' `rule_set_version`/`INDEX_RULE_VERSION`/
+`engine_version` all match, and a rule-specific context checker passes.
+`rejected`/`resolved` are never candidates. Version differences, changed
+evidence, changed context and unknown producers are `needs_confirmation` with a
+closed reason code; missing metadata is `version_unproven`/`context_unproven`.
+Only the Q3 persisted-context fields are implemented (`R-J2`, `R-J3`, `R-J4`,
+`R-J6`, native dimension comparison, duplicate submission, project property,
+grid subject; `R-A1`/`R-I1`/`R-J1`/cross-view/cross-revision are evidence-local).
+Every other rule or producer, including future unknown ones, fails closed as
+`context_unproven`.
+
+Candidates remain `unreviewed` in every existing count, review bucket, PDF and
+assistant projection. `review_carry.candidate_count` /
+`needs_confirmation_count` are informational only. The UI is read-only over this
+projection: PHASE 3C-1 renders the Review banner and the one-click confirm for a
+clean accepted/deferred candidate, and PHASE 3C-2 adds the informational list
+badge and the opt-in `previous` Review list view. No decision is applied
+automatically, and bulk confirmation is not implemented.
 
 ### 12.1 Deferred deterministic rules (R-C1)
 
@@ -4744,10 +4875,11 @@ subject or a comparison. Schema v18, the comparator, `INDEX_RULE_VERSION`
 2.9.19 and the provider/OCR/scheduler paths are unchanged. See
 `CONSTRUCTION_REVIEW_31_ACCEPTANCE.md`.
 
-## CURRENT 0.9.6 / 0.9.7: presentation truth and user workflow
+## CURRENT 0.9.7: presentation truth and user workflow
 
-This section records the state delivered by the installed 0.9.6 production build
-and the 0.9.7 follow-up. It adds no engineering rule.
+This section records the state delivered by the installed 0.9.7 production build
+(installed 2026-11-12 over 0.9.6; see `OWNER_INSTALL_097_ACCEPTANCE.md`). It adds
+no engineering rule.
 
 ### Comparison currentness versus history
 

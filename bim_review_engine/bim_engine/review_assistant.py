@@ -33,7 +33,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.3.18"
+ASSISTANT_VERSION = "1.3.19"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"
@@ -126,6 +126,11 @@ SUPPORTED_INTENTS: tuple[dict[str, str], ...] = (
         "description": "Staðbundin myndgervigreind og áhrif hennar.",
     },
     {
+        "id": "findings.chain_member",
+        "question": "Hvað er R-J7 og hvaða hlutmál stangast á við heildarmálið?",
+        "description": "Hlutmál í víddarkeðju sem stemmir ekki við teiknaða lengd.",
+    },
+    {
         "id": "findings.by_id",
         "question": "Hvað segir athugasemd 1?",
         "description": "Ein tiltekin athugasemd eftir númeri.",
@@ -156,6 +161,7 @@ _ENGLISH_QUESTIONS: dict[str, str] = {
     "coverage.why_not_compared": "Why could the drawings not be compared?",
     "coverage.ocr": "Was OCR used?",
     "coverage.vlm": "Was the local VLM used and did it add anything?",
+    "findings.chain_member": "What is R-J7 and which chain member contradicts its overall dimension?",
     "findings.by_id": "What does finding 1 say?",
     "findings.list": "Which findings are recorded?",
 }
@@ -966,6 +972,21 @@ def interpret_question(
         return result("coverage.vlm")
     if "ocr" in text:
         return result("coverage.ocr")
+    if _contains_any(text, "r-j7", "rj7", "chain member") or (
+        _contains(text, "hlutm")
+        and _contains_any(text, "kedj", "heildarmal", "stangast")
+    ):
+        # "R-J7" is the rule name here, not a drawing reference. The generic
+        # identifier resolver sees the token as an unknown mark; that must not
+        # turn a rule question into a not-found refusal.
+        if (
+            _text(parameters.get("mark_status")) == "not_found"
+            and normalise(parameters.get("mark_token")) in {"r-j7", "rj7"}
+        ):
+            parameters.update(
+                {"mark": None, "mark_status": "absent", "mark_token": None}
+            )
+        return result("findings.chain_member")
     if _contains_any(text, "af hverju", "hvers vegna", "why") and _contains_any(
         text, "bera saman", "samanbur", "compare", "comparison", "compared"
     ):
@@ -1201,6 +1222,11 @@ def _finding_item(finding: Mapping[str, Any]) -> dict[str, Any]:
         ),
         "drawings": _finding_subject_drawings(finding),
         "linked_drawings": _finding_drawings(finding),
+        "chain_member": (
+            dict(_mapping(finding.get("chain_member")))
+            if _mapping(finding.get("chain_member"))
+            else None
+        ),
     }
 
 
@@ -1272,6 +1298,9 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
     )
     measurement = _mapping(coverage.get("measurement_subject_coverage"))
     dimension_chain = _mapping(coverage.get("dimension_chain_coverage"))
+    dimension_chain_member = _mapping(
+        coverage.get("dimension_chain_member_coverage")
+    )
     foundation_pad = _mapping(coverage.get("foundation_pad_coverage"))
     opening_schedule = _mapping(coverage.get("opening_schedule_coverage"))
     opening_property = _mapping(coverage.get("opening_property_coverage"))
@@ -1414,6 +1443,36 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
                 for k, v in _mapping(dimension_chain.get("refused_candidates")).items()
             },
             "authority": _text(dimension_chain.get("authority")),
+        },
+        "chain_member": {
+            "version": _text(dimension_chain_member.get("version")),
+            "status": _text(dimension_chain_member.get("status")),
+            "qualified_chains": _int(
+                dimension_chain_member.get("qualified_chains")
+            ),
+            "signature_chains": _int(
+                dimension_chain_member.get("signature_chains")
+            ),
+            "advisory_inquiries": _int(
+                dimension_chain_member.get("advisory_inquiries")
+            ),
+            "gated_out": _int(dimension_chain_member.get("gated_out")),
+            "members_skipped_by_gate": _int(
+                dimension_chain_member.get("members_skipped_by_gate")
+            ),
+            "members_without_usable_ends": _int(
+                dimension_chain_member.get("members_without_usable_ends")
+            ),
+            "members_lost_millimetre_qualification": _int(
+                dimension_chain_member.get(
+                    "members_lost_millimetre_qualification"
+                )
+            ),
+            "readings_included": _int(
+                dimension_chain_member.get("readings_included")
+            ),
+            "authority": _text(dimension_chain_member.get("authority")),
+            "scope_is": _text(dimension_chain_member.get("explanation_is")),
         },
         "foundation_pad": {
             "version": _text(foundation_pad.get("version")),
@@ -2462,6 +2521,94 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
             "teikningasafnið sé gallalaust."
         )
     return scope_prefix + " ".join([first, second, third, caveat]), []
+
+
+def _chain_member_answer(
+    facts: Mapping[str, Any],
+) -> tuple[str, list[str]]:
+    """R-J7: what the chain-member check is, what it examined and what it found.
+
+    The answer restates persisted counts and finding summaries. It never states
+    which printed value is correct and never calls the result a defect.
+    """
+
+    coverage = _mapping(facts.get("coverage"))
+    block = _mapping(coverage.get("chain_member"))
+    current = [
+        finding
+        for finding in _mapping(facts.get("data")).get("current_findings") or ()
+        if _text(finding.get("rule_id")) == "R-J7"
+    ]
+    stale_count = sum(
+        1
+        for finding in _mapping(facts.get("data")).get("findings") or ()
+        if _text(finding.get("rule_id")) == "R-J7" and finding.get("machine_stale")
+    )
+    qualified = _int(block.get("qualified_chains"))
+    inquiries = _int(block.get("advisory_inquiries"))
+    skipped = (
+        _int(block.get("members_skipped_by_gate"))
+        + _int(block.get("members_without_usable_ends"))
+        + _int(block.get("members_lost_millimetre_qualification"))
+        + _int(block.get("gated_out"))
+    )
+    intro = (
+        "R-J7 ber hvert hlutmál í samfelldri víddarkeðju saman við teiknaða "
+        "lengd sína úr endamörkum víddarlínunnar. Keðjan, sýnin, stefnan og "
+        "mælikvarðinn eru skilgreind án þess að nota prentuðu gildin. Ef "
+        "nákvæmlega eitt hlutmál víkur á meðan önnur hlutmál og heildarmálið "
+        "stemma er búin til vélræn ábending fyrir yfirferðarmann; hún er ekki "
+        "staðfest hönnunarvilla og segir ekki til um hvort talan eða teiknuð "
+        "lengd er rétt."
+    )
+    if not block or _text(block.get("status")) in {"", "not_applicable"}:
+        return (
+            intro
+            + " Engin hæf samfelld víddarkeðja með samsíða heildarmáli fannst í "
+            "þessari yfirferð, svo athugunin var ekki beitt. Það er ekki "
+            "staðfesting á að víddir séu réttar.",
+            [],
+        )
+    parts = [intro]
+    if qualified:
+        inquiry_text = (
+            "1 ábending R-J7 er skráð í gildandi niðurstöðu."
+            if inquiries == 1
+            else f"{_n(inquiries)} ábendingar R-J7 eru skráðar í gildandi niðurstöðu."
+        )
+        parts.append(
+            f" Athuguð voru {_n(qualified)} víddarkeðja; {inquiry_text}"
+        )
+    else:
+        parts.append(
+            " Athugunin fann enga hæfa víddarkeðju í þessari keyrslu; það er "
+            "ekki staðfesting á að víddir séu réttar."
+        )
+    if skipped:
+        parts.append(
+            f" {_n(skipped)} hlutmál eða keðja var ekki metin vegna "
+            "valskilyrða, ófullnægjandi endamarka eða einingar; núll ábendingar "
+            "þýða því ekki hreina niðurstöðu fyrir þau."
+        )
+    if stale_count:
+        parts.append(
+            f" {_n(stale_count)} eldri R-J7 ábending(ar) eru varðveittar en "
+            "teljast ekki með í gildandi niðurstöðu."
+        )
+    if current:
+        parts.append(" Eftirfarandi hlutmál stangast á við heildarmál keðjunnar:")
+        for finding in current[:10]:
+            parts.append(
+                f" #{_int(finding.get('finding_id'))} "
+                f"{_text(finding.get('summary_is'), _text(finding.get('title_is')))}"
+            )
+    else:
+        parts.append(
+            " Engin R-J7 ábending er í gildandi niðurstöðu. Það þýðir að ekki "
+            "fannst eitt hlutmál sem víkur á meðan önnur hlutmál og "
+            "heildarmálið stemma, ekki að allar víddir hafi verið bornar saman."
+        )
+    return " ".join(parts), []
 
 
 def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
@@ -3933,6 +4080,8 @@ def answer_question(
         text, _ = _coverage_answer(facts, "why_not_compared")
     elif intent == "coverage.limitations":
         text, _ = _coverage_answer(facts, "limitations")
+    elif intent == "findings.chain_member":
+        text, _ = _chain_member_answer(facts)
     elif intent == "findings.by_id":
         text, _ = _by_id_answer(facts)
     elif intent == "findings.list":
@@ -4045,6 +4194,12 @@ def _items_for_intent(
                 or _text(item.get("finding_kind")) == requested_kind
             )
         ]
+    elif intent == "findings.chain_member":
+        items = [
+            item
+            for item in current
+            if _text(item.get("rule_id")) == "R-J7"
+        ][:50]
     elif intent == "coverage.limitations":
         coverage = _mapping(facts.get("coverage"))
         ocr = _mapping(coverage.get("ocr"))

@@ -170,6 +170,92 @@ for (const key of [
   check(i18nSource.includes(`"${key}"`), `missing truthful legacy-state label: ${key}`);
 }
 
+// PHASE 3C-1: the previous-decision banner must never silently apply a carried
+// decision, and every closed reason value needs a controlled Icelandic text.
+for (const key of [
+  "review.previous.candidate.title",
+  "review.previous.candidate.body",
+  "review.previous.needs.title",
+  "review.previous.needs.body",
+  "review.previous.confirm",
+  "review.previous.prefill",
+  "review.previous.dirtyBlocked",
+  "review.previous.confirmNote",
+  "review.previous.reason.rejected_or_resolved_never_auto",
+  "review.previous.reason.evidence_changed",
+  "review.previous.reason.version_changed",
+  "review.previous.reason.version_unproven",
+  "review.previous.reason.context_changed",
+  "review.previous.reason.context_unproven",
+  "review.previous.reason.current_stale",
+  "review.previous.reason.current_source_unverified",
+  "review.previous.reason.chain_gap",
+  "review.previous.reason.generic",
+]) {
+  check(i18nSource.includes(`"${key}"`), `missing previous-decision label: ${key}`);
+}
+
+// PHASE 3C-2: re-analysis creates a new run. A matching previous human decision
+// is shown as "Fyrri ákvörðun" and must be confirmed by a human; nothing is
+// applied automatically. The old claim that decisions/history carry over must
+// never return.
+check(
+  !i18nSource.includes("ákvarðanir og saga varðveitast"),
+  "re-analysis wording must not claim decisions/history carry over",
+);
+const reanalysisKeys = [
+  "results.missing.reanalyzeConfirm",
+  "results.missing.addedReanalyze",
+  "results.missing.howTo",
+];
+const i18nValue = (key) => {
+  const start = i18nSource.indexOf(`"${key}"`);
+  if (start < 0) return "";
+  const colon = i18nSource.indexOf(":", start);
+  const firstQuote = i18nSource.indexOf('"', colon + 1);
+  const endQuote = i18nSource.indexOf('"', firstQuote + 1);
+  if (firstQuote < 0 || endQuote < 0) return "";
+  return i18nSource.slice(firstQuote + 1, endQuote);
+};
+for (const key of reanalysisKeys) {
+  check(i18nSource.includes(`"${key}"`), `missing re-analysis wording: ${key}`);
+  const value = i18nValue(key);
+  for (const phrase of [
+    "Fyrri ákvörðun",
+    "þarf að staðfesta",
+    "ekkert flyst sjálfkrafa yfir",
+  ]) {
+    check(value.includes(phrase), `${key} must state: ${phrase}`);
+  }
+}
+for (const key of [
+  "review.list.previous",
+  "review.list.previousBadge",
+  "review.list.previousBadgeNeeds",
+  "review.list.emptyPrevious.title",
+  "review.list.emptyPrevious.body",
+]) {
+  check(i18nSource.includes(`"${key}"`), `missing previous-decision list label: ${key}`);
+}
+for (const key of [
+  "category.dimension_chain_member_contradiction",
+  "results.coverage.chainMemberChains",
+  "results.coverage.chainMemberScope",
+  "results.coverage.chainMemberScale",
+  "results.coverage.chainMemberScaleNote",
+  "review.chainMember.heading",
+  "review.chainMember.memberPrinted",
+  "review.chainMember.memberDrawn",
+  "review.chainMember.overallPrinted",
+  "review.chainMember.geometricSum",
+  "review.chainMember.note",
+  "review.evidence.chainMember",
+  "review.evidence.chainOverall",
+  "review.evidence.chainMemberExtent",
+]) {
+  check(i18nSource.includes(`"${key}"`), `missing R-J7 surface label: ${key}`);
+}
+
 if (failures.length > 0) {
   console.error("Localization contract failures:");
   for (const failure of failures) console.error(`- ${failure}`);

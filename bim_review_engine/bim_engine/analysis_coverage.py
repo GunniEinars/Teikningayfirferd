@@ -70,7 +70,7 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: when no scale-corroborated annotation or qualified geometric measurement was
 #: established on it. Read coverage, findings, comparisons and admissions are
 #: unchanged; only the engineering completeness claim and its limitation change.
-COVERAGE_VERSION = "1.25.0"
+COVERAGE_VERSION = "1.26.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -132,6 +132,10 @@ class CoverageSummary:
     # CONSTRUCTION REVIEW-7: completed consecutive dimension-chain arithmetic
     # integrity. It is a completed deterministic check, not a coverage claim.
     dimension_chain_coverage: dict[str, Any] = None  # type: ignore[assignment]
+    # EV-3C: advisory chain-member contradiction coverage. It counts the
+    # members and chains the check could not examine, so zero findings with a
+    # non-empty skipped block is never presented as a clean result.
+    dimension_chain_member_coverage: dict[str, Any] = None  # type: ignore[assignment]
     # CONSTRUCTION REVIEW-8: foundation type vs plan occurrence geometry. A
     # completed type-level coordination check, never a physical-instance claim.
     foundation_pad_coverage: dict[str, Any] = None  # type: ignore[assignment]
@@ -161,6 +165,8 @@ class CoverageSummary:
             object.__setattr__(self, "ocr_documentary_qualification", {})
         if self.dimension_chain_coverage is None:
             object.__setattr__(self, "dimension_chain_coverage", {})
+        if self.dimension_chain_member_coverage is None:
+            object.__setattr__(self, "dimension_chain_member_coverage", {})
         if self.foundation_pad_coverage is None:
             object.__setattr__(self, "foundation_pad_coverage", {})
         if self.opening_schedule_coverage is None:
@@ -210,6 +216,9 @@ class CoverageSummary:
             "ocr_documentary_coverage": dict(self.ocr_documentary_coverage),
             "ocr_documentary_qualification": dict(self.ocr_documentary_qualification),
             "dimension_chain_coverage": dict(self.dimension_chain_coverage),
+            "dimension_chain_member_coverage": dict(
+                self.dimension_chain_member_coverage
+            ),
             "foundation_pad_coverage": dict(self.foundation_pad_coverage),
             "opening_schedule_coverage": dict(self.opening_schedule_coverage),
             "opening_property_coverage": dict(self.opening_property_coverage),
@@ -1637,6 +1646,50 @@ def build_coverage_summary(
                 "niðurstaða"
             )
 
+    # EV-3C: advisory chain-member contradiction. The check counts what it could
+    # not examine; a zero-finding result with a non-empty skipped block is a
+    # limitation, never a clean chain review.
+    dimension_chain_member_coverage: dict[str, Any] = {}
+    try:
+        from .dimension_chain_member import (
+            summarise_for_coverage as chain_member_coverage_summary,
+        )
+
+        dimension_chain_member_coverage = chain_member_coverage_summary(db, run_id)
+    except Exception:
+        dimension_chain_member_coverage = {}
+    if dimension_chain_member_coverage.get("qualified_chains"):
+        limitations.append(
+            f"{int(dimension_chain_member_coverage['qualified_chains'])} "
+            "endurbyggð víddarkeðja var athuguð með tilliti til eins hlutmáls "
+            "sem stemmir ekki við teiknaða lengd sína; niðurstaðan er vélræn "
+            "ábending fyrir yfirferðarmann, ekki staðfest hönnunarvilla og ekki "
+            "fullyrðing um hvort gildið er rétt"
+        )
+    if dimension_chain_member_coverage.get("advisory_inquiries"):
+        limitations.append(
+            f"{int(dimension_chain_member_coverage['advisory_inquiries'])} "
+            "hlutmál í víddarkeðju víkur frá teiknaðri lengd sinni á meðan önnur "
+            "hlutmál og heildarmálið stemma; það er ábending, ekki staðfest "
+            "hönnunarvilla"
+        )
+    skipped_members = int(
+        dimension_chain_member_coverage.get("members_skipped_by_gate") or 0
+    ) + int(
+        dimension_chain_member_coverage.get("members_without_usable_ends") or 0
+    ) + int(
+        dimension_chain_member_coverage.get("members_lost_millimetre_qualification")
+        or 0
+    ) + int(
+        dimension_chain_member_coverage.get("gated_out") or 0
+    )
+    if skipped_members:
+        limitations.append(
+            f"{skipped_members} víddarmerking eða keðja var ekki metin í "
+            "keðjuathuguninni vegna ófullnægjandi endamarka, valskilyrða eða "
+            "einingar; núll ábendingar þýða því ekki hreina niðurstöðu fyrir þau"
+        )
+
     # Stale OCR engineering evidence is an explicit engineering gap: the run
     # cannot be described as engineering-complete merely because the *task*
     # finished and the source PDF hash is unchanged.
@@ -1796,6 +1849,7 @@ def build_coverage_summary(
         ocr_documentary_coverage=dict(ocr_documentary_coverage),
         ocr_documentary_qualification=dict(ocr_documentary_qualification),
         dimension_chain_coverage=dict(dimension_chain_coverage),
+        dimension_chain_member_coverage=dict(dimension_chain_member_coverage),
         foundation_pad_coverage=dict(foundation_pad_coverage),
         opening_schedule_coverage=dict(opening_schedule_coverage),
         opening_property_coverage=dict(opening_property_coverage),

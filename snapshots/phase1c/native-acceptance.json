@@ -1,0 +1,2009 @@
+{
+  "task": "PHASE-1C native acceptance of evidence zoom in the main review pane",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright, isolated roots",
+  "target": {
+    "endpoint": "http://127.0.0.1:9345",
+    "page_targets": [
+      {
+        "url": "http://127.0.0.1:1420/",
+        "title": "Teikningayfirferð"
+      }
+    ],
+    "app_targets": 1,
+    "verified": true
+  },
+  "app_url": "http://127.0.0.1:1420/",
+  "fixture": {
+    "project": "prj-phase1ca01",
+    "run_id": "run-20261112-150416-10fcc6f5",
+    "current_findings": 5,
+    "stale_finding_id": 5,
+    "geometry": {
+      "normal_rect": {
+        "values": [
+          4000,
+          4130
+        ],
+        "finding_id": 2
+      },
+      "tiny_rect": {
+        "values": [
+          5000,
+          5120
+        ],
+        "finding_id": 3
+      },
+      "point_anchor": {
+        "values": [
+          6000,
+          6140
+        ],
+        "finding_id": 4
+      },
+      "rotated_target": {
+        "target_rel_path": "beta-target.pdf",
+        "target_frame": {
+          "cropbox": [
+            0,
+            0,
+            1191,
+            842
+          ],
+          "page_rect": [
+            0,
+            0,
+            842,
+            1191
+          ],
+          "rotation": 90,
+          "coordinate_origin": "top-left",
+          "coordinate_unit": "pt"
+        }
+      },
+      "sheet_only": {
+        "finding_id": 5
+      },
+      "source_multi": {
+        "finding_id": 1
+      },
+      "multi_page_rel_path": "multi-source.pdf"
+    }
+  },
+  "main_pane": {
+    "normal_rect": {
+      "label": "normal stored rectangle",
+      "key": "visual_finding:2",
+      "fit_buttons_found": {
+        "source": true,
+        "target": true
+      },
+      "after_focus": {
+        "source": {
+          "present": true,
+          "scale": 1.2,
+          "zoom_text": "120%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 176,
+          "scroll_top": 367,
+          "client_width": 271,
+          "client_height": 622,
+          "scroll_width": 1428,
+          "scroll_height": 1045,
+          "box": {
+            "left": 39.859375,
+            "top": 274.609375,
+            "right": 231.734375,
+            "bottom": 346.5625,
+            "width": 191.875,
+            "height": 71.953125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 1.2,
+          "zoom_text": "120%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 176,
+          "scroll_top": 381,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1428,
+          "scroll_height": 1045,
+          "box": {
+            "left": 39.859375,
+            "top": 260.609375,
+            "right": 231.734375,
+            "bottom": 332.5625,
+            "width": 191.875,
+            "height": 71.953125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "fit_page": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 633,
+          "scroll_width": 282,
+          "scroll_height": 633,
+          "box": {
+            "left": 56.5625,
+            "top": 123.65625,
+            "right": 89.0625,
+            "bottom": 135.84375,
+            "width": 32.5,
+            "height": 12.1875
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 604,
+          "scroll_width": 282,
+          "scroll_height": 604,
+          "box": {
+            "left": 56.5625,
+            "top": 123.65625,
+            "right": 89.0625,
+            "bottom": 135.84375,
+            "width": 32.5,
+            "height": 12.1875
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "refocus": {
+        "source": {
+          "present": true,
+          "scale": 1.2,
+          "zoom_text": "120%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 176,
+          "scroll_top": 367,
+          "client_width": 271,
+          "client_height": 622,
+          "scroll_width": 1428,
+          "scroll_height": 1045,
+          "box": {
+            "left": 39.859375,
+            "top": 274.609375,
+            "right": 231.734375,
+            "bottom": 346.5625,
+            "width": 191.875,
+            "height": 71.953125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 1.2,
+          "zoom_text": "120%",
+          "page": 1,
+          "pane_subs": [
+            "gamma-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 176,
+          "scroll_top": 381,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1428,
+          "scroll_height": 1045,
+          "box": {
+            "left": 39.859375,
+            "top": 260.609375,
+            "right": 231.734375,
+            "bottom": 332.5625,
+            "width": 191.875,
+            "height": 71.953125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      }
+    },
+    "tiny_rect": {
+      "label": "tiny stored rectangle",
+      "key": "visual_finding:3",
+      "fit_buttons_found": {
+        "source": true,
+        "target": true
+      },
+      "after_focus": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "delta-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 255,
+          "scroll_top": 560,
+          "client_width": 271,
+          "client_height": 622,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": {
+            "left": 127.46875,
+            "top": 305.25,
+            "right": 142.703125,
+            "bottom": 317.4375,
+            "width": 15.234375,
+            "height": 12.1875
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "delta-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 255,
+          "scroll_top": 575,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": {
+            "left": 127.46875,
+            "top": 290.25,
+            "right": 142.703125,
+            "bottom": 302.4375,
+            "width": 15.234375,
+            "height": 12.1875
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "fit_page": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "delta-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 633,
+          "scroll_width": 282,
+          "scroll_height": 633,
+          "box": {
+            "left": 71,
+            "top": 130.96875,
+            "right": 75,
+            "bottom": 134.96875,
+            "width": 4,
+            "height": 4
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "delta-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 604,
+          "scroll_width": 282,
+          "scroll_height": 604,
+          "box": {
+            "left": 71,
+            "top": 130.96875,
+            "right": 75,
+            "bottom": 134.96875,
+            "width": 4,
+            "height": 4
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "refocus": {
+        "source": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "delta-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 274,
+          "scroll_top": 602,
+          "client_width": 271,
+          "client_height": 622,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": {
+            "left": 127.34375,
+            "top": 305.03125,
+            "right": 143.328125,
+            "bottom": 317.8125,
+            "width": 15.984375,
+            "height": 12.78125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "delta-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 274,
+          "scroll_top": 617,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": {
+            "left": 127.34375,
+            "top": 290.03125,
+            "right": 143.328125,
+            "bottom": 302.8125,
+            "width": 15.984375,
+            "height": 12.78125
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      }
+    },
+    "point_anchor": {
+      "label": "native point anchor",
+      "key": "visual_finding:4",
+      "fit_buttons_found": {
+        "source": true,
+        "target": true
+      },
+      "after_focus": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 434,
+          "scroll_top": 567,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.984375,
+            "top": 295.34375,
+            "right": 144.984375,
+            "bottom": 313.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 428,
+          "scroll_top": 581,
+          "client_width": 271,
+          "client_height": 581,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.9375,
+            "top": 281.34375,
+            "right": 144.9375,
+            "bottom": 299.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      },
+      "fit_page": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 620,
+          "scroll_width": 282,
+          "scroll_height": 620,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 87,
+            "top": 122.78125,
+            "right": 105,
+            "bottom": 140.78125,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": -45,
+            "y": -178
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 592,
+          "scroll_width": 282,
+          "scroll_height": 592,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 86.1875,
+            "top": 122.78125,
+            "right": 104.1875,
+            "bottom": 140.78125,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": -46,
+            "y": -164
+          }
+        }
+      },
+      "refocus": {
+        "source": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 463,
+          "scroll_top": 609,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.09375,
+            "top": 295.4375,
+            "right": 144.09375,
+            "bottom": 313.4375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 456,
+          "scroll_top": 623,
+          "client_width": 271,
+          "client_height": 581,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.75,
+            "top": 281.4375,
+            "right": 144.75,
+            "bottom": 299.4375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    },
+    "sheet_only": {
+      "label": "sheet-only stale finding",
+      "key": "visual_finding:5",
+      "fit_buttons_found": {
+        "source": true,
+        "target": true
+      },
+      "after_focus": {
+        "source": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 463,
+          "scroll_top": 609,
+          "client_width": 271,
+          "client_height": 622,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 456,
+          "scroll_top": 623,
+          "client_width": 271,
+          "client_height": 634,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "fit_page": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 633,
+          "scroll_width": 282,
+          "scroll_height": 633,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 645,
+          "scroll_width": 282,
+          "scroll_height": 645,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "refocus": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 633,
+          "scroll_width": 282,
+          "scroll_height": 633,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 645,
+          "scroll_width": 282,
+          "scroll_height": 645,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      }
+    }
+  },
+  "direct_pane": {
+    "rect": {
+      "source": {
+        "rel_path": "gamma-target.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 160,
+          "height": 60
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 3.69,
+        "after_focus": {
+          "scale": 3.69,
+          "zoom_text": "369%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 655,
+          "scroll_top": 1521,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4394,
+          "scroll_height": 3142,
+          "box": {
+            "left": 83,
+            "top": 342,
+            "right": 673.390625,
+            "bottom": 563.390625,
+            "width": 590.390625,
+            "height": 221.390625
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      },
+      "target": {
+        "rel_path": "gamma-source.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 160,
+          "height": 60
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 3.69,
+        "after_focus": {
+          "scale": 3.69,
+          "zoom_text": "369%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 655,
+          "scroll_top": 1521,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4394,
+          "scroll_height": 3142,
+          "box": {
+            "left": 83,
+            "top": 342,
+            "right": 673.390625,
+            "bottom": 563.390625,
+            "width": 590.390625,
+            "height": 221.390625
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      }
+    },
+    "tiny_rect": {
+      "source": {
+        "rel_path": "gamma-target.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 120,
+          "height": 120
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 646,
+          "scroll_top": 1805,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4764,
+          "scroll_height": 3404,
+          "box": {
+            "left": 358,
+            "top": 437,
+            "right": 398,
+            "bottom": 469,
+            "width": 40,
+            "height": 32
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      },
+      "target": {
+        "rel_path": "gamma-source.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 120,
+          "height": 120
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 646,
+          "scroll_top": 1805,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4764,
+          "scroll_height": 3404,
+          "box": {
+            "left": 358,
+            "top": 437,
+            "right": 398,
+            "bottom": 469,
+            "width": 40,
+            "height": 32
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      }
+    },
+    "point": {
+      "source": {
+        "rel_path": "gamma-target.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 120,
+          "height": 120
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 822,
+          "scroll_top": 1685,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4764,
+          "scroll_height": 3404,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 369,
+            "top": 444,
+            "right": 387,
+            "bottom": 462,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "scale_after_matches_expanded": true
+      },
+      "target": {
+        "rel_path": "gamma-source.pdf",
+        "page_index": 0,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 120,
+          "height": 120
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 822,
+          "scroll_top": 1685,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 4764,
+          "scroll_height": 3404,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 369,
+            "top": 444,
+            "right": 387,
+            "bottom": 462,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "scale_after_matches_expanded": true
+      }
+    },
+    "rotated": {
+      "source": {
+        "rel_path": "beta-target.pdf",
+        "page_index": 0,
+        "frame_rotation": 90,
+        "expanded_focus_pt": {
+          "width": 160,
+          "height": 60
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.74,
+          "zoom_text": "74%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 870,
+          "scroll_top": 685,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 3368,
+          "scroll_height": 4800,
+          "box": {
+            "left": 258,
+            "top": 133,
+            "right": 498,
+            "bottom": 773,
+            "width": 240,
+            "height": 640
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      },
+      "target": {
+        "rel_path": "beta-target.pdf",
+        "page_index": 0,
+        "frame_rotation": 90,
+        "expanded_focus_pt": {
+          "width": 160,
+          "height": 60
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.74,
+          "zoom_text": "74%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 4,
+        "after_focus": {
+          "scale": 4,
+          "zoom_text": "400%",
+          "page": 1,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 870,
+          "scroll_top": 685,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 3368,
+          "scroll_height": 4800,
+          "box": {
+            "left": 258,
+            "top": 133,
+            "right": 498,
+            "bottom": 773,
+            "width": 240,
+            "height": 640
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      }
+    },
+    "different_page": {
+      "source": {
+        "rel_path": "multi-source.pdf",
+        "page_index": 1,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 200,
+          "height": 80
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 2.952,
+        "after_focus": {
+          "scale": 2.95,
+          "zoom_text": "295%",
+          "page": 2,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 655,
+          "scroll_top": 1100,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 3515,
+          "scroll_height": 2521,
+          "box": {
+            "left": 83,
+            "top": 334.953125,
+            "right": 673.390625,
+            "bottom": 571.109375,
+            "width": 590.390625,
+            "height": 236.15625
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      },
+      "target": {
+        "rel_path": "multi-source.pdf",
+        "page_index": 1,
+        "frame_rotation": 0,
+        "expanded_focus_pt": {
+          "width": 200,
+          "height": 80
+        },
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": 2.952,
+        "after_focus": {
+          "scale": 2.95,
+          "zoom_text": "295%",
+          "page": 2,
+          "overlay_boxes": 1,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 655,
+          "scroll_top": 1100,
+          "client_width": 757,
+          "client_height": 906,
+          "scroll_width": 3515,
+          "scroll_height": 2521,
+          "box": {
+            "left": 83,
+            "top": 334.953125,
+            "right": 673.390625,
+            "bottom": 571.109375,
+            "width": 590.390625,
+            "height": 236.15625
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": true
+      }
+    },
+    "sheet_only": {
+      "source": {
+        "rel_path": "multi-source.pdf",
+        "page_index": 1,
+        "frame_rotation": 0,
+        "expanded_focus_pt": null,
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": null,
+        "after_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 2,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": null
+      },
+      "target": {
+        "rel_path": "multi-source.pdf",
+        "page_index": 1,
+        "frame_rotation": 0,
+        "expanded_focus_pt": null,
+        "minimum_focus_pt": 120,
+        "before_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 1,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "expected_scale_from_expanded": null,
+        "after_focus": {
+          "scale": 0.61,
+          "zoom_text": "61%",
+          "page": 2,
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 768,
+          "client_height": 917,
+          "scroll_width": 768,
+          "scroll_height": 917,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "scale_after_matches_expanded": null
+      }
+    }
+  },
+  "navigation": {
+    "source": {
+      "key": "phase3_finding:1",
+      "fit_click": true,
+      "next_click": true,
+      "prev_click": true,
+      "before_nav": {
+        "source": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "multi-source.pdf",
+            "/ 2"
+          ],
+          "overlay_boxes": 2,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 604,
+          "scroll_width": 282,
+          "scroll_height": 604,
+          "box": {
+            "left": 60.625,
+            "top": 119.59375,
+            "right": 101.25,
+            "bottom": 131.78125,
+            "width": 40.625,
+            "height": 12.1875
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 678,
+          "scroll_width": 282,
+          "scroll_height": 678,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "after_next": {
+        "source": {
+          "present": true,
+          "scale": 0.96,
+          "zoom_text": "96%",
+          "page": 2,
+          "pane_subs": [
+            "multi-source.pdf",
+            "/ 2"
+          ],
+          "overlay_boxes": 2,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 248,
+          "scroll_top": 134,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1142,
+          "scroll_height": 843,
+          "box": {
+            "left": 39.8125,
+            "top": 267.75,
+            "right": 231.6875,
+            "bottom": 325.3125,
+            "width": 191.875,
+            "height": 57.5625
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 678,
+          "scroll_width": 282,
+          "scroll_height": 678,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "after_prev": {
+        "source": {
+          "present": true,
+          "scale": 0.91,
+          "zoom_text": "91%",
+          "page": 1,
+          "pane_subs": [
+            "multi-source.pdf",
+            "/ 2"
+          ],
+          "overlay_boxes": 2,
+          "overlay_markers": 0,
+          "active_overlay": true,
+          "scroll_left": 139,
+          "scroll_top": 206,
+          "client_width": 271,
+          "client_height": 593,
+          "scroll_width": 1088,
+          "scroll_height": 805,
+          "box": {
+            "left": 43.859375,
+            "top": 269.140625,
+            "right": 226.71875,
+            "bottom": 323.984375,
+            "width": 182.859375,
+            "height": 54.84375
+          },
+          "box_inside": true,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 0,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 678,
+          "scroll_width": 282,
+          "scroll_height": 678,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      }
+    },
+    "target": {
+      "key": "visual_finding:1",
+      "fit_click": true,
+      "next_click": true,
+      "prev_click": true,
+      "before_nav": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 256,
+          "scroll_top": 567,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.15625,
+            "top": 295.34375,
+            "right": 144.15625,
+            "bottom": 313.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 592,
+          "scroll_width": 282,
+          "scroll_height": 592,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 63.71875,
+            "top": 122.78125,
+            "right": 81.71875,
+            "bottom": 140.78125,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": -68,
+            "y": -164
+          }
+        }
+      },
+      "after_next": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 256,
+          "scroll_top": 567,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.15625,
+            "top": 295.34375,
+            "right": 144.15625,
+            "bottom": 313.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 0.2,
+          "zoom_text": "20%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": false,
+          "scroll_left": 0,
+          "scroll_top": 0,
+          "client_width": 282,
+          "client_height": 635,
+          "scroll_width": 282,
+          "scroll_height": 635,
+          "box": null,
+          "box_inside": false,
+          "marker": null,
+          "marker_inside": false,
+          "marker_center_offset": null
+        }
+      },
+      "after_prev": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 256,
+          "scroll_top": 567,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.15625,
+            "top": 295.34375,
+            "right": 144.15625,
+            "bottom": 313.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 1.6,
+          "zoom_text": "160%",
+          "page": 1,
+          "pane_subs": [
+            "alpha-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 279,
+          "scroll_top": 623,
+          "client_width": 271,
+          "client_height": 581,
+          "scroll_width": 1904,
+          "scroll_height": 1382,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.984375,
+            "top": 281.4375,
+            "right": 144.984375,
+            "bottom": 299.4375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    },
+    "rapid_switch": {
+      "sequence": [
+        "visual_finding:2",
+        "visual_finding:3",
+        "visual_finding:4"
+      ],
+      "final_active_key": "visual_finding:4",
+      "final_panes": {
+        "source": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-target.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 434,
+          "scroll_top": 567,
+          "client_width": 271,
+          "client_height": 609,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.984375,
+            "top": 295.34375,
+            "right": 144.984375,
+            "bottom": 313.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "target": {
+          "present": true,
+          "scale": 1.52,
+          "zoom_text": "152%",
+          "page": 1,
+          "pane_subs": [
+            "epsilon-source.pdf",
+            "/ 1"
+          ],
+          "overlay_boxes": 0,
+          "overlay_markers": 1,
+          "active_overlay": true,
+          "scroll_left": 428,
+          "scroll_top": 581,
+          "client_width": 271,
+          "client_height": 581,
+          "scroll_width": 1814,
+          "scroll_height": 1319,
+          "box": null,
+          "box_inside": false,
+          "marker": {
+            "left": 126.9375,
+            "top": 281.34375,
+            "right": 144.9375,
+            "bottom": 299.34375,
+            "width": 18,
+            "height": 18
+          },
+          "marker_inside": true,
+          "marker_center_offset": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    }
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "after_checks": {
+      "console_errors": 0,
+      "console_warnings": 0,
+      "page_errors": 0,
+      "request_failures": 0
+    }
+  }
+}

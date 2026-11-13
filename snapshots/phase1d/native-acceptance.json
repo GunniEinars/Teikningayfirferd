@@ -1,0 +1,129 @@
+{
+  "task": "PHASE-1D native acceptance: unsaved review drafts + re-analysis wording",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright, isolated roots",
+  "target": {
+    "endpoint": "http://127.0.0.1:9346",
+    "page_targets": [
+      {
+        "url": "http://127.0.0.1:1420/",
+        "title": "Teikningayfirferð"
+      }
+    ],
+    "app_targets": 1,
+    "verified": true
+  },
+  "app_url": "http://127.0.0.1:1420/",
+  "fixture": {
+    "project_a_undecided": 3,
+    "project_a_keys": [
+      "visual_finding:3",
+      "visual_finding:4",
+      "visual_finding:5"
+    ],
+    "project_b_key": "visual_finding:1",
+    "project_c_missing_targets": [
+      "P0000"
+    ]
+  },
+  "journeys": {
+    "0-startup-sweep": {
+      "pass": true,
+      "expired_present": false,
+      "keep_value": "keep-me"
+    },
+    "1-restore-after-reload": {
+      "pass": true,
+      "stored_draft_keys_after_typing": 1,
+      "active_key": "visual_finding:3",
+      "note_restored": true,
+      "dirty_marker_visible": true,
+      "restored_toast_seen": true
+    },
+    "2-save-clears-draft": {
+      "pass": true,
+      "saved_status": "Samþykkt",
+      "saved_note": true,
+      "note_after_reload": "phase1d saved decision note",
+      "dirty_after_reload": false,
+      "restored_toast_seen": false
+    },
+    "3-discard-clears-draft": {
+      "pass": true,
+      "discard_clicked": true,
+      "note_after_discard": "",
+      "dirty_after_discard": false,
+      "note_after_reload": "",
+      "restored_toast_seen": false
+    },
+    "4-revision-conflict": {
+      "pass": true,
+      "bumped_rows": "1",
+      "note_after_reload": "",
+      "dirty_after_reload": false,
+      "conflict_toast_seen": true,
+      "conflicting_entry_removed": true
+    },
+    "5-draft-isolation": {
+      "pass": true,
+      "other_finding_key": "visual_finding:4",
+      "other_finding_note_differs": true,
+      "other_finding_dirty": false,
+      "other_project_key": "visual_finding:1",
+      "other_project_note_differs": true,
+      "other_project_dirty": false
+    },
+    "6-debounce-does-not-re-render": {
+      "pass": true,
+      "value_length": 30,
+      "caret": 30,
+      "focused": true,
+      "dirty_marker_visible": true
+    },
+    "7-unsaved-guard": {
+      "pass": true,
+      "attempted_key": "visual_finding:3",
+      "active_before": "visual_finding:5",
+      "active_after": "visual_finding:5",
+      "note_unchanged": true,
+      "blocked_toast_seen": true,
+      "toasts_before": []
+    }
+  },
+  "reanalysis_wording": {
+    "pass": true,
+    "card_rendered": true,
+    "howTo_has_new_sentence": true,
+    "howTo_sample": "g endurgreina. Upprunateikningum er hvorki breytt né afritað; fyrri greining og ákvarðanir hennar geymast í sögunni en flytjast ekki sjálfkrafa yfir í nýja greiningu. Forðastu að sækja skrár sjálfkrafa utan valins safns.",
+    "reanalyze_button_clicked": true,
+    "reanalyze_dialog_exact": true,
+    "reanalyze_dialog_text": "Endurgreining keyrir yfir valið teikningasafn og býr til nýja greiningu ef skrár hafa breyst. Fyrri greining og ákvarðanir hennar geymast í sögunni en flytjast ekki sjálfkrafa yfir í nýju greininguna. Halda áfram?",
+    "added_dialog_exact": true,
+    "added_dialog_note": "The add-drawings file picker is native and was not automated; the same in-app confirm dialog was rendered with the served i18n value."
+  },
+  "draft_storage": [
+    {
+      "key": "bim.reviewDraft.v1:prj-phase1va01:run-20261112-164319-ae72f26c:visual_finding:3",
+      "fields": [
+        "baseRevision",
+        "note",
+        "savedAt",
+        "status",
+        "version"
+      ],
+      "raw_length": 131
+    }
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "total_journeys": 8,
+    "passed_journeys": 8,
+    "all_journeys_pass": true,
+    "reanalysis_wording_pass": true,
+    "diagnostics_clean": true
+  }
+}

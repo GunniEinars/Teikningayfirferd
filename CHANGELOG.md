@@ -4,7 +4,127 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
-## TEIKNINGAYFIRFERÐ 0.9.7 — PRODUCTION PRESENTATION RELEASE (2026-11-12)
+## EV-3D - R-J7 SURFACE (2026-11-13, UNRELEASED, NATIVE-VERIFIED)
+
+Surface work only; R-J7 detection and the frozen definition are unchanged. `review_contract` now projects the persisted R-J7 payload as an additive `chain_member` block (`CONTRACT_VERSION` 1.63.0); Results shows the `dimension_chain_member_coverage` rows, the count of readings withheld because the view's printed scale was not explicit, and a plain scope sentence; Review reuses the existing evidence overlay for the member/overall text boxes and the two persisted extension-line boxes, adds a bounded numeric evidence block, and lets the evidence navigator reach both appended extension-line items; both PDF kinds render the same evidence and advisory wording (`REPORT_VERSION` 1.5.36); the deterministic assistant adds the `findings.chain_member` intent (`ASSISTANT_VERSION` 1.3.19); `DIMENSION_CHAIN_MEMBER_VERSION` is 1.1.1 for whole-millimetre message text only. Schema v18, `INDEX_RULE_VERSION` 2.9.19, `RULE_SET_VERSION` 3.15.0 and the comparator are unchanged. The 10 % detect-cost gate was **waived** by the reviewer (R-J7 adds about +0.2 to +2.2 s, about 2 % of whole-review time) and remains a low-priority backlog item. Detection re-proved after 1.1.1: EV-3A P2 12 eligible/10 signatures (set-a 5/7, set-b 5/5), P3 497 pages/2 raw/0 gated/2 `gated_out`, P4 deterministic, P5 29 databases unchanged; EV-3C A1 10 planted/0 identity, A2 10 families/0 findings/2 `gated_out`. Native acceptance in the isolated source app: 44-sheet planted project produced one R-J7 finding with both anchors and both extension-line boxes, no finding on its identity control, deferred review survived a process restart, the assistant answered from the contract, both reports were written through native Save As, and the 49-page scale-unverifiable set showed 9 examined chains, 96 skipped members and 338 readings without explicit scale with the plain statement. No installer or release exists. See `docs/deepseek/reports/EV-3D.md`.
+
+## EV-3C - R-J7 CHAIN-MEMBER CONTRADICTION RULE (2026-11-13, UNRELEASED)
+
+Engine-only integration of the frozen EV-3A definition into the ordinary rule/finding lifecycle. `bim_engine/dimension_chain_member.py` (`DIMENSION_CHAIN_MEMBER_VERSION` 1.1.0) now owns `R-J7` (`dimension_chain_member_contradiction`, severity `inquiry`), registered in `rules.ALL_RULES` and selected by the adaptive plan on the same pages as R-J1 with an evidence-based re-add. One gated signature per reconstructed chain becomes one advisory candidate with locatable member/overall/sibling text boxes, the member's printed and geometric lengths, the overall and geometric sum, the stored-frame orientation, the scale, the anchor source and the extension-line boxes; the payload states `confirmed_defect=false` and `states_which_value_is_correct=false`. `RULE_SET_VERSION` 3.15.0, `COVERAGE_VERSION` 1.26.0, `CONTRACT_VERSION` 1.62.0; schema v18 and `INDEX_RULE_VERSION` 2.9.19 unchanged; no desktop, Rust, bridge, PDF or assistant change. Coverage adds `dimension_chain_member_coverage` and explicit limitations for gated-out, no-ends and unit-lost members. Proof: full replant of the 12 eligible EV-2A/EV-2B typos through scan/extract/index/detect gives 12 planted, 10 R-J7 findings and 0 in the identity control; 10 untouched families give 0 findings and 2 `gated_out`; production R-J1 digests identical on 18 roots; repeat detect and re-index keep one finding and an accepted review. See `docs/deepseek/reports/EV-3C.md`.
+
+## EV-3A - INERT CHAIN-MEMBER CONTRADICTION SHADOW (2026-11-13, UNRELEASED)
+
+Engine-only, read-side and deliberately inert. New `bim_engine/dimension_chain_member.py` (`DIMENSION_CHAIN_MEMBER_VERSION` 1.0.0, owned by the module, not `constants.py`) reproduces the frozen EV-2A..EV-2D-F signature: one reconstructed R-J1 chain with exactly one member whose persisted corroboration is `contradicted`, every other member and the overall corroborated, the overall equal to the geometric sum, the contradicted member's geometric length restoring the printed sum, and `candidate_selection.plausible_geometry_count = 1` with `geometry_stable = true` on that member. The extent is the persisted `termination_json.ends` extension-line pair in the stored frame (row column only as fallback) and the selected boundaries only when no usable ends pair exists; the printed value never selects it. It writes nothing, creates no finding/comparison/subject/review/UI/contract/PDF/assistant row, is not imported by the bridge, desktop, Rust or any pipeline step, and bumps no schema, index, rule-set, contract, coverage, report or assistant version. New DEV-only `tools/chain_member_shadow.py` prints counts and an optional private `--detail-out`. Parity: 18 disposable databases byte-identical and production R-J1 output digests identical before/after; planted recall 10 of 12 (set-a 5/7, set-b 5/5); untouched 497 pages 2 signatures without the gate, 0 with it, 2 `gated_out`; deterministic; 14 tests. See `docs/deepseek/reports/EV-3A.md`.
+
+## PHASE 3C-2 - TRUTHFUL RE-ANALYSIS WORDING, LIST BADGE AND FILTER (2026-11-12, UNRELEASED)
+
+Desktop TypeScript-and-docs-only slice; no engine, Rust, bridge, schema, contract-shape, version, PDF, assistant, bulk-review or installed-data change. The three re-analysis strings (`results.missing.reanalyzeConfirm`, `results.missing.addedReanalyze`, `results.missing.howTo`) now state the true Phase 3A/3C-1 behaviour: a matching previous human decision appears as **Fyrri ákvörðun**, must be confirmed, and nothing is applied automatically; the Phase 1D "will make this true; revert wording then" comments are removed and the localization contract asserts the new phrases. The Drawing Review list row shows an informational `Fyrri ákvörðun` badge for a candidate and `Fyrri ákvörðun (óstaðfest)` for needs-confirmation, reusing existing badge classes and never changing the status badge, sorting, counts or selection. New opt-in `ReviewListMode` `previous` lists current, undecided findings whose `previousDecisionView(f, false)` is non-null, with its own empty state; the default stays `unreviewed`/`active` and reveal widening to `all` still applies. All 13 required desktop contracts pass; isolated native Tauri/WebView2 acceptance (reused Phase 3C-1 fixture) covers the badges before/after confirmation, the 4-row filter, reveal widening, the re-analysis confirmation text, the 1B-R dirty-draft guard and 0 console/page/request errors. See `PHASE3C2_ACCEPTANCE.md`.
+
+## PHASE 3C-1 - PREVIOUS-DECISION BANNER IN THE REVIEW PANE (2026-11-12, UNRELEASED)
+
+Desktop TypeScript-only slice; no engine, Rust, bridge, schema, contract-shape, version, PDF, assistant, bulk-review or installed-data change. The review pane now renders a read-only banner above the status/note controls for a finding whose `previous_decision` is a `candidate` (accepted/deferred with unchanged evidence, versions, context and verified-current sources) or `needs_confirmation`. A decision is never applied automatically: the new finding stays `Óyfirfarið` until a human clicks **Staðfesta fyrri ákvörðun** (candidate; fills the draft status plus the Icelandic provenance note and calls the existing `saveReview` expected-revision write) or **Nota sem drög** (needs-confirmation; draft only). A dirty draft disables both actions with „Vistaðu eða hentu óvistuðum breytingum fyrst.“; a rejected/resolved previous decision can never confirm even if a malformed contract claimed `candidate`; unknown reason codes render the generic Icelandic explanation. New pure `desktop/src/previous_decision.ts` plus `PreviousDecision`/`ReviewCarry` types and the `review.previous.*` i18n texts. `npm run test:previous-decision` (unit contract), typecheck, layout 147/147, localization, review-list, review-draft, review-status, bulk-review, state, viewer-focus, settings-remove, analysis and assistant-context pass. Isolated two-run native Tauri/WebView2 acceptance (real extract → index → detect → human review; run B created with the verified-current `previous_run` note): **4/4 journeys** (accepted candidate with date/reviewer, dirty confirm hidden and selection guard, deferred candidate, rejected needs + draft-only prefill, evidence_changed reason), **29/29 DB checks** (one event each, expected 0 → resulting 1, DB note equals the UI provenance note, draft/rejected/evidence-changed rows unwritten), Results and the review list show `Samþykkt`/`Frestað`, 0 console/page/request errors. See `PHASE3C1_ACCEPTANCE.md`.
+
+## PHASE 3A-F - CARRY SOURCE-FRESHNESS FAIL-CLOSED CORRECTION (2026-11-12, UNRELEASED)
+
+Engine-only successor to PHASE 3A; no schema, no review write, no comparator, provider, OCR/VLM, scheduler, bridge, Rust, UI, PDF, assistant, installer, release or installed-data change. `plan_previous_decisions` now accepts the review contract's `source_freshness` projection and treats it as fail-closed: only `current=True` with `status="current"` permits a `candidate`. Each of the real non-current contract states (`changed`, `missing`, `unreadable`, `unverified`, `unavailable`) makes an otherwise-eligible candidate `needs_confirmation` with the new closed reason `current_source_unverified`; source-staleness reasons are replaced by that reason, while every other existing `needs_confirmation` reason is preserved. A missing freshness argument (the default, so callers outside the contract) is treated as unverified. `build_review_contract` passes its current-run freshness. `CONTRACT_VERSION` remains **1.61.0** and `REVIEW_CARRY_VERSION` remains **1.0.0** because PHASE 3A is still unreleased; the reason enum addition is the only policy change. The 3000-finding latency test now warms both paths and measures seven alternating with/without pairs; two final-tree runs recorded median **167.2 ms** and **193.0 ms**, p90 **284.3 ms** and **217.9 ms**, max **325.6 ms** and **247.2 ms** (all medians < 300 ms and all maxima < 1000 ms). A cProfile pass found no hotspot above 30% (JSON mapping load ≈22% cumulative; evidence pages ≈11%; finding fetch ≈9.5%), so no optimisation was made. `tests/test_construction_review_29_ocr_timeout.py` passes **22/22** under `.venv-ocr` and fails under the system interpreter with `ModuleNotFoundError: No module named 'numpy'` in the OCR worker child: environmental, with no test/worker edit. `tests/test_review_carry.py` is **27 passed**; the two pinned-version files pass **17** and **9**. See the PHASE 3A-F successor note in `PHASE3A_ACCEPTANCE.md`.
+
+## PHASE 3A - READ-ONLY PREVIOUS-DECISION PLANNER (2026-11-12, UNRELEASED)
+
+Engine-only, derive-on-read projection; no schema, no review write, no comparator,
+provider, OCR/VLM, scheduler, bridge, Rust, UI, PDF, assistant, installer, release
+or installed-data change. New `bim_engine/review_carry.py`
+(`REVIEW_CARRY_VERSION` 1.0.0) parses the exact
+`Fresh review after verified source change; previous_run=<run-id>` note, validates
+the predecessor's database/source root/completed detection, and classifies each
+current finding against the nearest human `review_events` decision up to three
+display links. `accepted`/`deferred` may be `candidate` only with identical
+non-empty evidence page sets, equal per-finding `rule_version`, equal run
+`rule_set_version`/`INDEX_RULE_VERSION`/`engine_version` and a matching persisted
+Q3 context checker; `rejected`/`resolved`, version/evidence/context changes,
+unknown rules and missing metadata are `needs_confirmation` with a closed reason
+code. Candidates remain `unreviewed` in every existing count, bucket, PDF and
+assistant answer. `build_review_contract` adds `previous_decision` to each finding
+and the top-level `review_carry` block; `CONTRACT_VERSION` is **1.61.0**. 19 new production-path tests pass, including a changed-sheet R-D1/R-E1 proof, visual
+findings, a read-only before/after hash and a 3000-finding latency probe (90.8–
+273.6 ms added across four runs, all below the 300 ms budget). See
+`PHASE3A_ACCEPTANCE.md`.
+
+## PHASE 2A - VERIFIED PRE-MIGRATION BACKUP (2026-11-12, UNRELEASED)
+
+Engine-only, fail-closed infrastructure: no DDL, `SCHEMA_VERSION` (18), comparator, provider, OCR/VLM, scheduler, UI, installer, release or installed-data change. An existing file database that is about to be migrated now gets a consistent copy first, written under the same `BEGIN IMMEDIATE` lock as the migration and before the first DDL statement. The file is `<dbfilename>.pre-v<from>-<UTC yyyymmddThhmmssZ>.bak` beside the database (numeric suffix on collision, never overwritten); the backup uses `sqlite3.Connection.backup` from a separate source connection (the transaction-holding connection blocks) with a `wal_checkpoint(TRUNCATE)` + `VACUUM INTO` fallback. The copy is verified open read-only for `PRAGMA integrity_check = ok`, source `user_version`, identical table-name set and identical per-table row counts; any failure deletes the partial file, raises the new `BackupError` (`RuntimeError` subclass, because the storage layer had no dedicated error type) and leaves the original byte-identical and unmigrated. A free-space guard requires 1.2x the logical database size. Rotation keeps only the three newest backups for that exact database filename. `Database.migration_backup_path`/`migrated_from_version` expose the result, and the bridge `upgrade-database` response adds `migration_backup` as a file name only. `open_readonly`/`open_worker`, fresh databases, already-current databases and newer-than-engine refusals never back up. New `tests/test_migration_backup.py` (16 tests, `tmp_path` only) covers all of the above including WAL rows, the fallback, rotation/collision, an existing target never being deleted, copying the backup back to restore the pre-migration file, and two concurrent openers producing exactly one backup and one migration. See `PHASE2A_ACCEPTANCE.md`.
+
+## PHASE 1D - UNSAVED REVIEW DRAFTS ACROSS RELOAD (2026-11-12, UNRELEASED)
+
+Desktop TypeScript-only slice; no engine, Rust, schema, contract or evidence change. A reviewer's unsaved status/note draft is now persisted in a 400 ms-debounced `localStorage` record keyed by project + run + finding (`bim.reviewDraft.v1:`) through a new pure, injectable `review_draft_store.ts`; a reload restores it as dirty with a toast, a changed finding revision drops it with a conflict toast, entries expire after 14 days, storage denial never throws, and a successful save or "Henda breytingum" clears it. The 1B-R unsaved-switch guard is unchanged. The three re-analysis strings now state that earlier decisions remain in the old run's history but are not carried into the new run, each with a Phase 3 revert comment. New `npm run test:review-draft` (11 pure cases) and a localization assertion; typecheck, layout 147/147, build and the desktop contracts pass (`test:assistant` retains its pre-existing 1.3.14 version expectation against engine 1.3.18). Native isolated Tauri/WebView2 proof: 8/8 reload/draft journeys, 0 console/page/request errors, and the three re-analysis strings read from the running app with a real project-C missing-drawings card. See `PHASE1D_ACCEPTANCE.md`.
+
+## PHASE 1C - EVIDENCE ZOOM IN THE MAIN REVIEW PANE (2026-11-12, UNRELEASED)
+
+Desktop TypeScript-only slice; no engine, Rust, schema, contract or evidence-data change. The main Drawing Review source and target panes now call the existing `PdfPane.focusEvidence()` instead of `focusActive()`, so selecting a finding (and stepping through its source/target locations) zooms and centres the evidence. Native point anchors and tiny rectangles are expanded around their centre to a minimum 120 x 120 pt (`EVIDENCE_MIN_FOCUS_PT`) before the scale is computed; sheet-only evidence still falls back to a page change. The existing pane fit-page control (`review.zoom.fitPage`) returns to the whole sheet; no new toolbar chrome. A proven 18 px vertical centring defect (the `.pdf-stage` top margin was omitted from the scroll calculation) is corrected in the same viewer method. New `npm run test:viewer-focus` covers the pure `expandFocusRect` helper. Isolated native Tauri/WebView2 proof: normal rectangle fit 0.20 -> 1.20; tiny 0.20 -> 1.52 with expected 120 pt expansion (direct pane 0.61 -> 4.00); point anchor 0.20 -> 1.52 (direct 0.61 -> 4.00); rotated 90 page 0.74 -> 4.00; different page 0.61 -> 2.95 on page 2; every active overlay fully inside and centred (0,0); sheet-only page change with no zoom; source/target location navigation re-focuses each location; rapid switching settles on the final finding with 0 console/page/request errors. See `PHASE1C_ACCEPTANCE.md`.
+
+## PHASE 1S — AI-KEY REMOVAL ASKS BEFORE DELETING (2026-11-12, UNRELEASED)
+
+Desktop TypeScript-only correction; no engine, Rust, schema or contract change. The Phase 1V D1 defect is closed: settings no longer calls `window.confirm`. A first click on „Fjarlægja lykil“ arms an in-place danger „Staðfesta fjarlægingu“ button and a ghost „Hætta við“ button appears; only a confirm after arming calls `api.deleteAiKey()` (once). Cancel, Escape inside the AI section, any drawer re-render and an 8-second timer disarm without deleting. Two new i18n keys; the pure `nextRemoveState` helper plus `npm run test:settings-remove` cover first-click, confirm, unarmed confirm, double-confirm, cancel, timeout and re-render, and assert `settings.ts` has no `window.confirm`/`window.alert`. Typecheck, layout 147/147, localization, review-list, analysis and assistant-context pass. Isolated native Tauri/WebView2 source-app run: save a throwaway fake key → Remove kept the key and showed the armed buttons → Cancel/Escape/timeout/re-render kept it → Remove → Confirm deleted it once with the success toast; 0 page exceptions/errors during the interaction and Remove disabled again after reopening. See `PHASE1S_ACCEPTANCE.md`.
+
+## PHASE 1V — NATIVE ACCEPTANCE OF PHASE 1A + 1B + 1B-R (2026-11-12, VERIFICATION ONLY)
+
+Verification only, no production source change: the isolated Tauri/WebView2 source app passed 11/11 Phase 1A/1B/1B-R native review-workflow journeys with persisted review events and revisions; the pre-existing settings AI-key removal still does not ask before deleting (the native `dialog.confirm` command is refused and its rejection is unawaited) and is reported, not fixed. See `PHASE1V_ACCEPTANCE.md`.
+
+## PHASE 1B-R — UNSAVED REVIEW DRAFT GUARD IN TAURI (2026-11-12, UNRELEASED)
+
+TypeScript-only correction; no engine, Rust, schema or contract change. The
+Phase 1B native limitation is closed: `selectFinding` no longer calls
+`window.confirm` (asynchronous in Tauri, always truthy). A different finding
+selection while `reviewDraft.dirty` now returns `false`, keeps the selection
+and draft intact and shows „Óvistuð athugasemd — vistaðu eða hentu henni áður
+en þú skiptir um athugasemd.“. New `shouldBlockSelection(dirty, currentKey,
+nextKey)` and `discardReviewDraft()` (current finding only, no-op when clean).
+The review detail panel shows „Henda breytingum“ only while dirty. The two
+existing callers already restore their previous mode on a refusal and were
+verified, not changed; `selectFinding` remains synchronous and other caller
+signatures are untouched. Production-state tests (red → green) plus typecheck,
+layout 147/147, analysis, assistant-context and localization pass. Native
+WebView2 click-through and the installed app are NOT VERIFIED. See
+`PHASE1BR_ACCEPTANCE.md`.
+
+## PHASE 1B — ÓYFIRFARIÐ SEM UPPHAFSPUNKTUR (2026-11-12, ÓÚTGEFIÐ)
+
+TypeScript-only review-start slice; no engine, Rust, schema or contract change.
+The Results page now opens with a compact **Hefja yfirferð** card above the
+summary when current findings are still undecided. The card states
+„N athugasemdir án ákvörðunar“ and its **Opna fyrstu óyfirfarnu** button opens
+the first finding with no recorded human decision. A newly selected project now
+starts the review list on **Óyfirfarið** when current undecided work exists,
+otherwise on **Virkar**; the choice is made once per project selection, after the
+contract loads, and later same-project refreshes (saving a decision, reanalysis)
+preserve the reviewer's chosen view. Opening a finding from Results that the
+current view excludes (for example an accepted finding while Óyfirfarið is
+selected) widens the list to **Allar** so the detail and list always agree; the
+original rejected-in-active behaviour is preserved. Stale/historical findings
+(`machine_stale`) are not current pending work: they remain visible in **Allar**
+with their review history but are excluded from the undecided count/default and
+from the Óyfirfarið queue. `open` remains a recorded decision, not undecided.
+New pure helpers `modeToRevealFinding` and `defaultReviewListMode`; tests-first
+coverage in `scripts/review_list_test.mjs`. Native isolated DEV Tauri/WebView2
+acceptance passed 10/10 journeys. A pre-existing Tauri `window.confirm` async
+mismatch leaves the existing synchronous dirty-draft confirmation ineffective in
+the native runtime; it is disclosed in `PHASE1B_ACCEPTANCE.md` and was not
+changed in this slice. *(Superseded by PHASE 1B-R above.)*
+
+## PHASE 1A — ÓYFIRFARIÐ REVIEW VIEW AND NEXT-UNDECIDED ACTION (2026-11-12, UNRELEASED)
+
+TypeScript-only Drawing Review slice; no engine, Rust, schema or contract change.
+The review list gains an explicit **Óyfirfarið** view showing only findings with
+no recorded human decision (`review_status` `unreviewed` or missing). `open` is a
+distinct, explicitly recorded human review status and is therefore not undecided,
+along with accepted, deferred, resolved and rejected. Existing Virkar/Allar/Hafnað
+membership and save-following selection are unchanged. A new **Næsta óyfirfarna**
+action selects the next undecided finding after the current row within the
+selected view, wrapping once, and shows a non-blocking hint instead of wrapping
+onto the current finding. `findings.ts` exports the single `isUndecided` rule and
+`nextUndecidedFinding`; `scripts/review_list_test.mjs` covers the new view,
+navigation and save-following cases. See `PHASE1A_ACCEPTANCE.md`.
+
+## TEIKNINGAYFIRFERÐ 0.9.7 — PRODUCTION PRESENTATION RELEASE (2026-11-12; INSTALLED 2026-11-12)
 
 Built on the release channel from clean source commit `943586d` with
 `-ReleaseOcr -OfflineWebView2`; the later documentation successor commit is the
@@ -46,12 +166,29 @@ change, and no installed-data change.
   zero. Focused Python 162 passed / 1 skipped; frontend typecheck, 147/147
   layout, localization/analysis/review-status contracts; Rust 191 unit + 3
   integration (1 ignored). Closing the app left **no** owned bridge/OCR process.
-- **Installed 0.9.6 remains untouched.** The live application and
+- **Pre-install state (historical build-verification note).** At build
+  verification time the live 0.9.6 application and
   `%LOCALAPPDATA%\Teikningayfirferd` were not written: 2,855 files, 18 project
   databases and `projects.json` SHA-256
-  `0E9B6D30041F96F193D8FB4BC844EB5090332442B85E33DEEB11913B143CF1A1` are
-  unchanged, and the installed executable remains 0.9.6
+  `0E9B6D30041F96F193D8FB4BC844EB5090332442B85E33DEEB11913B143CF1A1` were
+  unchanged, and the installed executable was 0.9.6
   (`3E460A2420B14636903C915927807984B36EBE3F55346788F21FC10BA39C067B`).
+- **Installed (2026-11-12).** The owner separately authorized and completed the
+  controlled per-user installation of this exact artifact over 0.9.6, without
+  administrator privileges. Installed `Teikningayfirferd.exe` is 0.9.7 with
+  SHA-256
+  `3B6487BF6F404F0675B6FB5CE801D72634AC93DA52E643B12202ABE07BF29531` and the
+  engine `bim_bridge.exe` is
+  `3FB89CDDFC2AF1030776F346B118414024D6117316C09271724E5D43AF4E2C73` (129
+  files). All 18 project databases remained integrity-clean and byte-identical
+  before/after installation and after a runtime verification session; the full
+  data root (2,855 files) and both source drawing folders were unchanged.
+  Results/Review, the `→` review-history arrow, the legacy `Saga (úrelt)`
+  presentation, both PDF kinds from the installed engine (management 4 pages,
+  detailed 12 pages) and the offline assistant were verified; the app closed and
+  restarted with no orphan bridge/OCR process. A verified pre-install backup is
+  at `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.9.7\`. See
+  `OWNER_INSTALL_097_ACCEPTANCE.md` and `snapshots/owner_install_097/`.
 - **USB delivery.** Copied to the identified removable USB drive:
   `D:\Teikningayfirferð\Teikningayfirferd-Setup-0.9.7-x64.exe` (same 345,599,526
   bytes and SHA-256 as the build artifact) with
@@ -59,11 +196,12 @@ change, and no installed-data change.
   `545F99C9115684C9CB8BA00EF2B97BB91E6E590209F575F5F65A81AC14AB719D`). The copied
   hash and size were re-read from the USB after writing and the volume cache was
   flushed; all 194 pre-existing USB files retained their exact SHA-256/size.
-- **Boundary.** 0.9.7 is **built, artifact-verified and USB-delivered**, but it
-  was **not installed**; installation over 0.9.6 and any distribution beyond the
-  owner-approved USB copy remain subject to a separate owner decision. The
-  installer is unsigned. The DEV channel is unchanged (0.5.3, qualification
-  `dev-20261111`, SHA-256
+- **Boundary (historical build note).** When this build was recorded it was
+  built, artifact-verified and USB-delivered but not yet installed; the owner
+  subsequently authorized and completed the installation on 2026-11-12. Any
+  distribution beyond the owner-approved USB copy remains subject to a separate
+  owner decision. The installer is unsigned. The DEV channel is unchanged
+  (0.5.3, qualification `dev-20261111`, SHA-256
   `5ACD1EA95E8E0741D965B256C2D5C0C273E5BB8D6270DAA87F7C5FA720ACB735`).
 
 ## POST-INSTALL PRODUCT FINISHING (2026-11-12, SUPERSEDED BY 0.9.7)

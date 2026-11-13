@@ -87,6 +87,7 @@ from .native_dimension_comparison import (
     project_property_engineering_gap,
 )
 from .orchestration import ADVISORY_QUESTION_ORIGINS
+from .review_carry import plan_previous_decisions
 from .storage import Database
 from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
@@ -162,7 +163,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: explicit `cross_drawing_subject_local_reference_unproven` admission reason.
 #: The cross-drawing evidence also records `relationship_authority`,
 #: `revision_claim=false` and the independent-revision-history semantics.
-CONTRACT_VERSION = "1.60.0"
+CONTRACT_VERSION = "1.63.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -299,6 +300,95 @@ def _finding_provenance(evidence: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _chain_member_projection(f: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Presentation projection of a persisted R-J7 finding (EV-3D).
+
+    The numbers and boxes come from the rule's persisted ``comparison_json``.
+    They are exposed for display only; no value is recomputed here and no
+    value-correctness claim is added. Only R-J7 findings receive this block.
+    """
+
+    if str(f["rule_id"] or "") != "R-J7":
+        return None
+    try:
+        comparison = json.loads(f["comparison_json"] or "{}")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(comparison, Mapping):
+        return None
+    member = comparison.get("member")
+    overall = comparison.get("overall")
+    if not isinstance(member, Mapping) or not isinstance(overall, Mapping):
+        return None
+
+    def _number(value: Any) -> float | None:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    def _box(value: Any) -> list[float] | None:
+        if not isinstance(value, (list, tuple)) or len(value) < 4:
+            return None
+        try:
+            return [round(float(item), 3) for item in value[:4]]
+        except (TypeError, ValueError):
+            return None
+
+    boxes = member.get("extension_line_boxes")
+    extension_boxes = (
+        [
+            box
+            for box in (_box(item) for item in boxes)
+            if box is not None
+        ]
+        if isinstance(boxes, (list, tuple))
+        else []
+    )
+    return {
+        "rule_id": "R-J7",
+        "authority": comparison.get("authority"),
+        "page_uid": comparison.get("page_uid"),
+        "view_key": comparison.get("view_key"),
+        "orientation": comparison.get("orientation"),
+        "declared_scale_denominator": comparison.get(
+            "declared_scale_denominator"
+        ),
+        "segment_count": comparison.get("segment_count"),
+        "member": {
+            "annotation_key": member.get("annotation_key"),
+            "printed_text": member.get("printed_text"),
+            "printed_mm": _number(member.get("printed_mm")),
+            "geometric_mm": _number(member.get("geometric_mm")),
+            "anchor_source": member.get("anchor_source"),
+            "text_bbox": _box(member.get("text_bbox")),
+            "extension_line_boxes": extension_boxes,
+            "plausible_geometry_count": member.get("plausible_geometry_count"),
+            "geometry_stable": member.get("geometry_stable"),
+        },
+        "overall": {
+            "annotation_key": overall.get("annotation_key"),
+            "printed_text": overall.get("printed_text"),
+            "printed_mm": _number(overall.get("printed_mm")),
+            "geometric_sum_mm": _number(comparison.get("geometric_sum_mm")),
+            "text_bbox": _box(overall.get("text_bbox")),
+        },
+        "printed_value_used_for_chain_identity": comparison.get(
+            "printed_value_used_for_chain_identity"
+        ),
+        "geometry_established_independently_of_values": comparison.get(
+            "geometry_established_independently_of_values"
+        ),
+        "confirmed_defect": comparison.get("confirmed_defect"),
+        "states_which_value_is_correct": comparison.get(
+            "states_which_value_is_correct"
+        ),
+        "physical_instance_identity": comparison.get(
+            "physical_instance_identity"
+        ),
+    }
+
+
 def _phase3_findings(
     db: Database, run_id: str, index, latest_detection_id: str | None = None
 ) -> list[dict]:
@@ -334,6 +424,7 @@ def _phase3_findings(
             "detail_is": f["detail_is"],
             "uncertainty_is": f["uncertainty_is"],
             "fingerprint": f["finding_fingerprint"],
+            "chain_member": _chain_member_projection(f),
             "evidence": {
                 **provenance,
                 "source": ev["source"],
@@ -4366,6 +4457,20 @@ def build_review_contract(
     source_verification_limited_findings = _apply_source_verification_limit(
         findings, source_freshness
     )
+    # PHASE 3A: read-only previous-decision projection. It is computed once per
+    # contract build, never writes a review row, and the contract passes its
+    # already-projected findings so this projection shares the exact
+    # `machine_stale`/`review_status` semantics of the rest of the contract.
+    carry_plan = plan_previous_decisions(
+        db,
+        run_id,
+        current_findings=findings,
+        source_freshness=source_freshness,
+    )
+    for finding in findings:
+        finding["previous_decision"] = carry_plan.decision_for(
+            finding.get("kind"), finding.get("fingerprint")
+        )
     # Occurrence traceability: a finding is tied to every selected occurrence
     # whose shared page evidence carries it. Identical-content duplicates remain
     # distinct inputs while the evidence itself is reused.
@@ -5292,6 +5397,9 @@ def build_review_contract(
             ),
         },
         "findings": findings,
+        # PHASE 3A read-only previous-decision projection. Candidates remain
+        # `unreviewed`; this section is informational and never a decision.
+        "review_carry": carry_plan.contract(),
         # Distinct review issues vs their finding occurrences. The flat
         # ``findings`` list remains authoritative and complete; this projection
         # never replaces or suppresses it.

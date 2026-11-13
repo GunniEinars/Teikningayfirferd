@@ -73,6 +73,7 @@ from .findings import (
     make_candidate,
 )
 from .dimension_chain import DimensionChainClosure
+from .dimension_chain_member import ChainMemberContradiction
 from .duplicate_dimension import DuplicateDimensionConsistency
 from .foundation_pads import FoundationPadTypeConsistency
 from .opening_schedule import OpeningScheduleCoverage
@@ -1600,6 +1601,11 @@ ALL_RULES: list[Rule] = [
     # set/series. Type-level cross-drawing coordination, never a confirmed
     # defect and never a physical-instance or revision claim.
     LevelElevationConsistency(),
+    # EV-3C: exactly one member of a geometry-qualified consecutive dimension
+    # chain has a printed value that contradicts its own drawn length while the
+    # rest of the chain and the overall agree. Advisory inquiry only; it never
+    # says which value is correct and never claims a confirmed defect.
+    ChainMemberContradiction(),
 ]
 
 RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in ALL_RULES}

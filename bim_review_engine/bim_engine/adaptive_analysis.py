@@ -36,6 +36,7 @@ from .dimension_chain import (
     DIMENSION_CHAIN_RULE_ID,
     candidate_pages as dimension_chain_candidate_pages,
 )
+from .dimension_chain_member import CHAIN_MEMBER_RULE_ID
 from .duplicate_dimension import DUPLICATE_DIMENSION_RULE_ID, candidate_pages
 from .foundation_pads import (
     FOUNDATION_PAD_RULE_ID,
@@ -353,6 +354,30 @@ CHECK_REGISTRY: tuple[dict[str, Any], ...] = (
         "alternative_routes": (
             "storey-level schedule review",
             "elevation/section datum investigation",
+        ),
+        "discipline_specific": False,
+    },
+    {
+        "check_id": CHAIN_MEMBER_RULE_ID,
+        "title_is": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+        "scope": "drawing",
+        "implemented": True,
+        "owner": "bim_engine.dimension_chain_member.ChainMemberContradiction",
+        "required_evidence": (
+            "a reconstructed consecutive dimension chain",
+            "two real extension-line terminations per member",
+            "one explicit view scale and millimetres",
+            "the persisted measured extent and corroboration per member",
+            "one contradicted member and an agreeing overall",
+        ),
+        "supported_conditions": (
+            "exactly one member's printed value contradicts its own drawn "
+            "length while every other member and the overall agree; the "
+            "member passes the recorded selection gate",
+        ),
+        "alternative_routes": (
+            "human review of the chain and its extension lines",
+            "dimension-line/termination investigation",
         ),
         "discipline_specific": False,
     },
@@ -978,6 +1003,12 @@ def _page_checks(
     checks[DIMENSION_CHAIN_RULE_ID] = (
         DECISION_SELECTED if is_chain_page else DECISION_NOT_APPLICABLE
     )
+    # EV-3C: the chain-member contradiction check reads the same reconstructed
+    # chains as R-J1, so it is selected on the same evidence shape. The rule
+    # re-reads and re-qualifies every chain; this selection is never evidence.
+    checks[CHAIN_MEMBER_RULE_ID] = (
+        DECISION_SELECTED if is_chain_page else DECISION_NOT_APPLICABLE
+    )
     # CR8: foundation type/plan consistency is selected where a foundation type
     # heading or a foundation-plan mark exists. The rule re-reads the view,
     # scale, project scope and closed footprints; the plan is never evidence.
@@ -1385,6 +1416,7 @@ def _selection_summary(
         "pages_total": len(profiles),
         "pages_selected_for_duplicate_check": len(set(duplicate_pages)),
         "pages_selected_for_dimension_chain_check": len(set(chain_pages)),
+        "pages_selected_for_chain_member_check": len(set(chain_pages)),
         "pages_selected_for_foundation_check": len(set(foundation_pages)),
         "pages_selected_for_opening_schedule_check": len(set(opening_pages)),
         "pages_selected_for_level_consistency_check": len(set(level_pages)),

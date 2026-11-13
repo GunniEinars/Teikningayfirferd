@@ -17,6 +17,7 @@
     "test:analysis-view": "node --experimental-strip-types scripts/analysis_view_state_test.mjs",
     "test:review-status": "node --experimental-strip-types scripts/review_status_test.mjs",
     "test:review-list": "node --experimental-strip-types scripts/review_list_test.mjs",
+    "test:viewer-focus": "node --experimental-transform-types scripts/viewer_focus_test.mjs",
     "test:review-multiselect": "node --experimental-strip-types scripts/review_multiselect_test.mjs",
     "test:bulk-review": "node scripts/bulk_review_contract_test.mjs",
     "test:wizard": "node --experimental-strip-types scripts/wizard_helpers_test.mjs",
@@ -26,7 +27,10 @@
     "test:assistant-context": "node --experimental-strip-types scripts/assistant_context_test.mjs",
     "test:assistant-state": "node --experimental-strip-types scripts/assistant_state_test.mjs",
     "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs",
-    "test:missing-drawings": "node --experimental-strip-types scripts/missing_drawings_test.mjs"
+    "test:missing-drawings": "node --experimental-strip-types scripts/missing_drawings_test.mjs",
+    "test:review-draft": "node --experimental-strip-types scripts/review_draft_store_test.mjs",
+    "test:previous-decision": "node --experimental-strip-types scripts/previous_decision_test.mjs",
+    "test:settings-remove": "node --experimental-strip-types scripts/settings_remove_confirm_test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",

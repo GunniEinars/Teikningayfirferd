@@ -1,0 +1,309 @@
+{
+  "task": "PHASE-1V native acceptance of Phase 1A + 1B + 1B-R",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright, isolated roots",
+  "target": {
+    "endpoint": "http://127.0.0.1:9344",
+    "page_targets": [
+      {
+        "url": "http://127.0.0.1:1420/",
+        "title": "Teikningayfirferð"
+      }
+    ],
+    "app_targets": 1,
+    "verified": true
+  },
+  "app_url": "http://127.0.0.1:1420/",
+  "fixture": {
+    "project_a_current": 5,
+    "project_a_undecided": 3,
+    "project_a_accepted": 1,
+    "project_a_rejected": 1,
+    "project_a_stale_unreviewed": 1,
+    "project_b_current": 2,
+    "project_b_undecided": 0,
+    "keys": {
+      "stale": "visual_finding:6",
+      "accepted": "visual_finding:1",
+      "rejected": "visual_finding:2",
+      "undecided": [
+        "visual_finding:3",
+        "visual_finding:4",
+        "visual_finding:5"
+      ]
+    }
+  },
+  "journeys": {
+    "1-unreviewed-default": {
+      "pass": true,
+      "mode": "unreviewed",
+      "visible_keys": [
+        "visual_finding:3",
+        "visual_finding:4",
+        "visual_finding:5"
+      ],
+      "visible_count": 3,
+      "stale_absent": true,
+      "decided_absent": true,
+      "count_text": "3 / 6"
+    },
+    "2-results-start-card": {
+      "pass": true,
+      "card_present": true,
+      "card_count": 3,
+      "card_count_text": "3 athugasemdir án ákvörðunar",
+      "is_first_results_card": false,
+      "before_summary": true,
+      "card_index": 4,
+      "summary_index": 5,
+      "button_text": "Opna fyrstu óyfirfarnu",
+      "opened_key": "visual_finding:3",
+      "opened_mode": "unreviewed",
+      "active_nav": "Teikningayfirferð"
+    },
+    "3a-next-undecided-advance-wrap": {
+      "pass": true,
+      "observed_active_keys": [
+        "visual_finding:4",
+        "visual_finding:5",
+        "visual_finding:3"
+      ],
+      "expected": [
+        "visual_finding:4",
+        "visual_finding:5",
+        "visual_finding:3"
+      ]
+    },
+    "4-reveal-accepted-widens": {
+      "pass": true,
+      "opened_key": "visual_finding:1",
+      "mode": "all",
+      "row_visible_in_all": true,
+      "stale_visible_in_all": true,
+      "results_rows_before_open": 6
+    },
+    "5-unsaved-guard": {
+      "pass": true,
+      "typed_note": "phase1v dirty draft note",
+      "dirty_marker_visible": true,
+      "discard_visible": true,
+      "attempts": [
+        {
+          "attempt": "a-open-other-from-results",
+          "action_ok": true,
+          "toast_seen": true,
+          "toast_new": true,
+          "check": true
+        },
+        {
+          "attempt": "b-next-undecided",
+          "action_ok": true,
+          "toast_seen": true,
+          "toast_new": true,
+          "check": true
+        },
+        {
+          "attempt": "c-change-list-mode",
+          "action_ok": true,
+          "toast_seen": true,
+          "toast_new": true,
+          "check": true
+        },
+        {
+          "attempt": "d-click-other-row",
+          "action_ok": true,
+          "toast_seen": true,
+          "toast_new": true,
+          "check": true
+        }
+      ],
+      "initial_active_key": "visual_finding:3"
+    },
+    "6-discard-then-switch": {
+      "pass": true,
+      "after_discard": {
+        "note_value_empty": true,
+        "status_badge": "Óyfirfarið",
+        "dirty_marker_visible": false,
+        "discard_visible": false,
+        "active_key": "visual_finding:3"
+      },
+      "switched_to": "visual_finding:4"
+    },
+    "7-save-and-save-next": {
+      "pass": true,
+      "first_save": {
+        "key": "visual_finding:3",
+        "status_badge": "Samþykkt",
+        "note_saved": true,
+        "dirty_cleared": true,
+        "selection_unchanged": true
+      },
+      "save_next": {
+        "key": "visual_finding:4",
+        "clicked": true,
+        "completed": true,
+        "selection_after": "visual_finding:5",
+        "mode_after": "all"
+      }
+    },
+    "8-start-card-count": {
+      "pass": true,
+      "after_two_saves_count": 1,
+      "expected_after_two_saves": 1,
+      "project_b_card_present": false,
+      "project_b_undecided": 0
+    },
+    "3b-next-undecided-none": {
+      "pass": true,
+      "active_key": "visual_finding:5",
+      "visible_count": 1,
+      "toast_seen": true
+    },
+    "9-project-switch-dirty-reset": {
+      "pass": true,
+      "dirty_before_switch": true,
+      "project_b_mode": "active",
+      "project_b_rows": 1,
+      "project_b_expected_active_rows": 1,
+      "project_b_clean": true,
+      "project_b_switch_works": true,
+      "back_to_a_mode": "unreviewed",
+      "back_to_a_rows": 1
+    },
+    "10-rapid-project-switch": {
+      "pass": true,
+      "final_project": "prj-phase1va01",
+      "mode": "unreviewed",
+      "rows": 1,
+      "active_key": null
+    },
+    "11-keyboard-focus": {
+      "pass": true,
+      "typed_length": 30,
+      "stored_length": 30,
+      "exact": true,
+      "still_focused": true,
+      "caret": 30,
+      "expected_caret": 30,
+      "dirty_marker_visible": true
+    },
+    "12-diagnostics": {
+      "pass": false,
+      "review_workflows_clean": true,
+      "console_errors": 0,
+      "console_warnings": 0,
+      "page_errors": 1,
+      "request_failures": 0,
+      "page_error_texts": [
+        "dialog.confirm not allowed. Command not found"
+      ],
+      "explanation": "The only page error is the out-of-scope settings AI-key removal check: the Tauri dialog confirm command is not permitted ('dialog.confirm not allowed. Command not found'), an unhandled promise rejection. No 1A/1B/1B-R review workflow produced an error."
+    }
+  },
+  "settings_ai_key_check": {
+    "fake_key_only": true,
+    "confirm_return_type": "async function(i){return await n(\"plugin:dialog|confirm\",{message:i.toString()})}",
+    "confirm_is_async": true,
+    "save_click": true,
+    "saved_toast_seen": true,
+    "credential_file_after_save": true,
+    "remove_enabled_after_save": true,
+    "remove_click": true,
+    "credential_file_removed": true,
+    "removal_toast_seen": true,
+    "remove_disabled_after_removal": true,
+    "js_dialog_events": 0,
+    "deletion_gated_by_confirmation": false,
+    "deletion_waited_for_confirmation_answer": false,
+    "asked_in_a_way_that_can_prevent_deletion": false,
+    "conclusion": "The app calls the Tauri dialog confirm, but the command is not permitted in this build ('dialog.confirm not allowed. Command not found'). No dialog is shown, the rejection is not awaited, and the deletion is committed: the user is not asked before deleting.",
+    "native_confirm_command_available": false,
+    "native_dialog_shown": false,
+    "asked_before_deleting": false
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [
+      "dialog.confirm not allowed. Command not found"
+    ],
+    "requestFailures": [],
+    "before_settings_check": {
+      "console_errors": 0,
+      "page_errors": 0,
+      "request_failures": 0,
+      "page_error_texts": []
+    }
+  },
+  "summary": {
+    "logical_journeys_total": 11,
+    "logical_journeys_passed": 11,
+    "all_recorded_checks_passed": false,
+    "diagnostics_clean": false,
+    "db_verification_pass": true,
+    "all_checks_passed": false
+  },
+  "db_verification": {
+    "database": "isolated disposable Phase 1V fixture (read-only connection)",
+    "run_id": "run-20261112-144046-039419dc",
+    "saved_findings": [
+      {
+        "finding_id": 3,
+        "present": true,
+        "review_status": "accepted",
+        "review_revision": 1,
+        "note_present": true,
+        "status_accepted": true,
+        "revision_incremented": true,
+        "event_count": 1,
+        "single_event": true,
+        "event_new_status": "accepted",
+        "event_resulting_revision": 1,
+        "event_expected_revision": 0,
+        "event_note_expected": true,
+        "reviewed_by_present": true
+      },
+      {
+        "finding_id": 4,
+        "present": true,
+        "review_status": "accepted",
+        "review_revision": 1,
+        "note_present": true,
+        "status_accepted": true,
+        "revision_incremented": true,
+        "event_count": 1,
+        "single_event": true,
+        "event_new_status": "accepted",
+        "event_resulting_revision": 1,
+        "event_expected_revision": 0,
+        "event_note_expected": true,
+        "reviewed_by_present": true
+      }
+    ],
+    "all_saves_pass": true,
+    "stale_row": {
+      "finding_id": 6,
+      "present": true,
+      "review_status": "unreviewed",
+      "review_revision": 0,
+      "undecided": true,
+      "revision_zero": true,
+      "event_count": 0,
+      "no_events": true
+    },
+    "current_counts": {
+      "total": 5,
+      "accepted": 3,
+      "rejected": 1,
+      "undecided": 1,
+      "undecided_ids": [
+        5
+      ],
+      "expected_remaining_undecided_ids": [
+        5
+      ]
+    },
+    "stale_row_untouched": true,
+    "pass": true
+  }
+}

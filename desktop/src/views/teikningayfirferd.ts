@@ -9,6 +9,7 @@ import {
   chooseReviewStatus,
   clearReviewMultiSelection,
   currentFinding,
+  discardReviewDraft,
   emit,
   findingKey,
   hasUnsavedReview,
@@ -30,12 +31,14 @@ import {
 } from "../state";
 import type {
   BulkReviewItem,
+  ChainMemberEvidence,
   EvidenceSide,
   Finding,
   ReviewEvent,
   TargetReference,
 } from "../types";
 import {
+  nextUndecidedFinding,
   reviewListFindings,
   sourceDrawings,
   targetReferenceLabel,
@@ -43,6 +46,7 @@ import {
   type ReviewListMode,
 } from "../findings";
 import { splitBulkEligibility } from "../review_multiselect";
+import { confirmationNote, previousDecisionView } from "../previous_decision";
 import {
   PaneEvidenceGuard,
   type PaneEvidenceContext,
@@ -67,10 +71,25 @@ import {
 // Live references used by the lightweight (focus-preserving) review listeners.
 let historyHost: HTMLElement | null = null;
 let dirtyMarker: HTMLElement | null = null;
+let discardButton: HTMLElement | null = null;
+// PHASE 3C-1: the previous-decision banner updates its buttons on the existing
+// focus-preserving `reviewDirty` event, so typing never re-renders the panel.
+let previousConfirmButton: HTMLButtonElement | null = null;
+let previousPrefillButton: HTMLButtonElement | null = null;
+let previousConfirmCapability = false;
 
 function updateDirtyIndicator(): void {
-  if (!dirtyMarker) return;
-  dirtyMarker.style.display = hasUnsavedReview() ? "" : "none";
+  const dirty = hasUnsavedReview();
+  if (dirtyMarker) dirtyMarker.style.display = dirty ? "" : "none";
+  if (discardButton) discardButton.style.display = dirty ? "" : "none";
+  if (previousConfirmButton) {
+    previousConfirmButton.disabled = !previousConfirmCapability || dirty;
+    previousConfirmButton.title = dirty ? t("review.previous.dirtyBlocked") : "";
+  }
+  if (previousPrefillButton) {
+    previousPrefillButton.disabled = dirty;
+    previousPrefillButton.title = dirty ? t("review.previous.dirtyBlocked") : "";
+  }
 }
 
 function renderHistorySection(): void {
@@ -120,6 +139,8 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
       },
     },
     h("option", { attrs: { value: "active" }, text: t("review.list.active") }),
+    h("option", { attrs: { value: "unreviewed" }, text: t("review.list.unreviewed") }),
+    h("option", { attrs: { value: "previous" }, text: t("review.list.previous") }),
     h("option", { attrs: { value: "all" }, text: t("review.list.all") }),
     h("option", { attrs: { value: "rejected" }, text: t("review.list.rejected") }),
   );
@@ -345,6 +366,11 @@ function renderFindingNav(navBar: HTMLElement): void {
       { class: "btn ghost icon-only", title: t("review.nextFinding"), disabled: findings.length === 0, on: { click: () => go(1) } },
       icon("chevronRight", 16),
     ),
+    h(
+      "button",
+      { class: "btn ghost sm", title: t("review.nextUndecided"), on: { click: () => goToNextUndecided() } },
+      t("review.nextUndecided"),
+    ),
     h("div", { class: "spacer" }),
     current
       ? h(
@@ -398,6 +424,10 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
       listBody.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
     } else if (state.reviewListMode === "rejected") {
       listBody.appendChild(emptyState("review", t("review.list.emptyRejected.title"), t("review.list.emptyRejected.body")));
+    } else if (state.reviewListMode === "unreviewed") {
+      listBody.appendChild(emptyState("review", t("review.list.emptyUnreviewed.title"), t("review.list.emptyUnreviewed.body")));
+    } else if (state.reviewListMode === "previous") {
+      listBody.appendChild(emptyState("review", t("review.list.emptyPrevious.title"), t("review.list.emptyPrevious.body")));
     } else if (state.reviewListMode === "active") {
       listBody.appendChild(emptyState("review", t("review.list.emptyActive.title"), t("review.list.emptyActive.body")));
     } else {
@@ -415,6 +445,9 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
     const key = findingKey(f.kind, f.finding_id);
     const active = key === currentKey;
     const isSelected = selected.has(key);
+    // Informational only: the carried-decision badge never changes the status
+    // badge, ordering, counts or selection behaviour.
+    const previous = previousDecisionView(f, false);
     const content = h(
       "div",
       { class: "li-main" },
@@ -424,6 +457,14 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
         { class: "li-meta" },
         h("span", { class: "li-id", text: `#${f.finding_id}` }),
         reviewStatusBadge(f.review_status),
+        previous
+          ? badge(
+              previous.kind === "candidate"
+                ? t("review.list.previousBadge")
+                : t("review.list.previousBadgeNeeds"),
+              previous.kind === "candidate" ? "sev-inquiry" : "plain",
+            )
+          : null,
         h("span", { class: "li-sep", text: "·" }),
         severityBadge(f.severity),
         f.kind === "visual_finding" ? badge(t("findingKind.visual_finding"), "plain") : null,
@@ -852,21 +893,33 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
         ? [finding.evidence.target]
         : [];
 
-  const sIdx = Math.min(state.selection.sourceIndex, Math.max(0, sourceLocs.length - 1));
   const tIdx = Math.min(state.selection.targetIndex, Math.max(0, targetLocs.length - 1));
 
-  sourcePane.setEvidence(sourceLocs, sIdx);
+  // EV-3D: the persisted extension-line boxes of the contradicted member are
+  // shown by the existing evidence overlay. They are appended after the real
+  // evidence rows so the primary member/overall boxes keep their indices.
+  const sourceWithExtents = sourceLocs.concat(
+    chainMemberExtentSides(finding, sourceLocs[0]),
+  );
+  // The navigation clamp must use the presented list: clamping to the base
+  // evidence count made the two appended extension-line items unreachable.
+  const sIdx = Math.min(
+    state.selection.sourceIndex,
+    Math.max(0, sourceWithExtents.length - 1),
+  );
+
+  sourcePane.setEvidence(sourceWithExtents, sIdx);
   targetPane.setEvidence(targetLocs, tIdx);
-  renderEvidenceNav(sourceNav, sourceLocs, sIdx, "source");
+  renderEvidenceNav(sourceNav, sourceWithExtents, sIdx, "source");
   renderEvidenceNav(targetNav, targetLocs, tIdx, "target");
 
-  const sourceSide = sourceLocs[sIdx];
+  const sourceSide = sourceWithExtents[sIdx];
   const targetSide = targetLocs[tIdx];
 
   if (sourceSide?.pdf.rel_path) {
     await sourcePane.load(project.id, sourceSide.pdf.rel_path);
     if (!stillCurrent()) return;
-    await sourcePane.focusActive();
+    await sourcePane.focusEvidence();
     if (!stillCurrent()) return;
   } else {
     sourcePane.showEmpty(t("review.pdf.notFound"), t("review.noDrawings"));
@@ -875,7 +928,7 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
   if (targetSide?.pdf.rel_path && targetSide.pdf.available) {
     await targetPane.load(project.id, targetSide.pdf.rel_path);
     if (!stillCurrent()) return;
-    await targetPane.focusActive();
+    await targetPane.focusEvidence();
     if (!stillCurrent()) return;
   } else if (targetSide && targetSide.observed_evidence === false) {
     // Reference context without a real target PDF. Never fall back to the
@@ -935,6 +988,62 @@ function sideRelPath(side: EvidenceSide | undefined): string | null {
   return side?.pdf.rel_path ?? null;
 }
 
+/** EV-3D: presentation-only whole-millimetre text, matching the rule message. */
+function formatMm(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "–";
+  const nearest = Math.floor(value + 0.5);
+  return Math.abs(value - nearest) <= 0.5
+    ? formatNumber(nearest)
+    : value.toFixed(1);
+}
+
+/**
+ * The persisted extension-line boxes of the contradicted member, shown with the
+ * existing evidence overlay. Only boxes recorded by R-J7 are used; nothing is
+ * derived from the printed value or from other geometry.
+ */
+function chainMemberExtentSides(
+  finding: Finding,
+  source: EvidenceSide | undefined,
+): EvidenceSide[] {
+  const boxes = finding.chain_member?.member.extension_line_boxes ?? [];
+  if (!source || !source.pdf.rel_path || boxes.length === 0) return [];
+  return boxes.map((box, index) => {
+    const [x0, y0, x1, y1] = box;
+    return {
+      role: "source",
+      evidence_role: "chain_member_extent",
+      observed_evidence: true,
+      evidence_id: null,
+      drawing_identifier: source.drawing_identifier,
+      page_uid: source.page_uid,
+      page_index: source.page_index,
+      pdf: source.pdf,
+      frame: source.frame,
+      location: {
+        status: "exact",
+        reason: t("review.chainMember.memberDrawn"),
+        rect: {
+          x0,
+          y0,
+          x1,
+          y1,
+          width: x1 - x0,
+          height: y1 - y0,
+        },
+        point: null,
+        source_text: finding.chain_member?.member.printed_text ?? null,
+        native_span_anchor: null,
+        confidence: null,
+        provenance: {
+          origin: "chain_member_extension_lines",
+          ordinal: index,
+        },
+      },
+    };
+  });
+}
+
 function evidenceTypeLabel(side: EvidenceSide): string {
   if (side.observed_evidence === false) {
     return side.reference_resolution?.label_is || t("review.evidence.context");
@@ -949,6 +1058,14 @@ function evidenceTypeLabel(side: EvidenceSide): string {
       return t("review.evidence.comparison");
     case "visual_observation":
       return t("review.evidence.visual");
+    case "chain_member_text":
+      return t("review.evidence.chainMember");
+    case "chain_overall_text":
+      return t("review.evidence.chainOverall");
+    case "chain_member_sibling":
+      return t("review.evidence.chainSibling");
+    case "chain_member_extent":
+      return t("review.evidence.chainMemberExtent");
     default:
       return t("review.evidence.observed");
   }
@@ -1040,6 +1157,7 @@ function renderDetailsPanel(container: HTMLElement): void {
   if (!finding || !project) {
     historyHost = null;
     dirtyMarker = null;
+    discardButton = null;
     container.appendChild(emptyState("review", t("review.noFinding"), t("review.noFindingHelp")));
     return;
   }
@@ -1092,6 +1210,7 @@ function renderDetailsPanel(container: HTMLElement): void {
     ),
     section(t("review.detail.explanation"), finding.summary_is),
     finding.detail_is && finding.detail_is !== finding.summary_is ? section(t("review.detail.observations"), localizeFindingDetail(finding.detail_is)) : null,
+    chainMemberDetailSection(finding.chain_member),
     section(
       t("review.detail.source"),
       h(
@@ -1163,6 +1282,46 @@ function kv(k: string, v: string): HTMLElement {
   return h("div", { class: "kv" }, h("span", { class: "k", text: k }), h("span", { class: "v mono", text: v }));
 }
 
+/**
+ * EV-3D R-J7 evidence block. Every displayed number comes from the review
+ * contract; the UI formats it but never recomputes a length or chooses a
+ * correct value.
+ */
+function chainMemberDetailSection(
+  chainMember: ChainMemberEvidence | null | undefined,
+): HTMLElement | null {
+  if (!chainMember) return null;
+  const member = chainMember.member ?? {};
+  const overall = chainMember.overall ?? {};
+  return h(
+    "div",
+    { class: "details-section" },
+    h("h4", { text: t("review.chainMember.heading") }),
+    h(
+      "div",
+      { class: "kv-list" },
+      kv(
+        t("review.chainMember.memberPrinted"),
+        member.printed_text
+          ? `${member.printed_text} mm`
+          : formatMm(member.printed_mm),
+      ),
+      kv(t("review.chainMember.memberDrawn"), `${formatMm(member.geometric_mm)} mm`),
+      kv(
+        t("review.chainMember.overallPrinted"),
+        overall.printed_text
+          ? `${overall.printed_text} mm`
+          : formatMm(overall.printed_mm),
+      ),
+      kv(
+        t("review.chainMember.geometricSum"),
+        `${formatMm(overall.geometric_sum_mm)} mm`,
+      ),
+    ),
+    h("div", { class: "hint", text: t("review.chainMember.note") }),
+  );
+}
+
 // The human-review decisions offered in the workspace. Wording is deliberate:
 // it never suggests the machine approved or rejected engineering work.
 const REVIEW_CHOICES: { status: string; labelKey: string; icon: string }[] = [
@@ -1181,6 +1340,20 @@ function goToNextFinding(): void {
   );
   const next = index >= 0 ? (index + 1) % findings.length : 0;
   openFindingInReview(findings[next].kind, findings[next].finding_id);
+}
+
+/**
+ * Jump to the next finding that has no recorded decision, within the current
+ * list view. A null result means the current view has no other undecided row, so
+ * the selection is never silently wrapped back onto itself.
+ */
+function goToNextUndecided(): void {
+  const next = nextUndecidedFinding(filteredFindings(), state.selection.findingKey);
+  if (!next) {
+    toast(t("review.nextUndecided.none"), "info");
+    return;
+  }
+  openFindingInReview(next.kind, next.finding_id);
 }
 
 function renderHistory(host: HTMLElement): void {
@@ -1212,6 +1385,103 @@ function renderHistory(host: HTMLElement): void {
     );
   }
   host.appendChild(list);
+}
+
+/**
+ * PHASE 3C-1 previous-decision banner.
+ *
+ * A carried decision is never applied automatically: the new finding stays
+ * "Óyfirfarið" until the reviewer explicitly confirms or uses the previous
+ * decision as a draft. A dirty draft can never confirm or prefill.
+ */
+function previousDecisionBanner(finding: Finding): HTMLElement | null {
+  const view = previousDecisionView(finding, state.reviewDraft.dirty);
+  previousConfirmButton = null;
+  previousPrefillButton = null;
+  previousConfirmCapability = false;
+  if (!view) return null;
+
+  const pd = view.previous;
+  const confirmable =
+    view.kind === "candidate" && (pd.status === "accepted" || pd.status === "deferred");
+  const actions = h("div", { class: "row wrap", style: { gap: "8px", marginTop: "8px" } });
+
+  if (confirmable) {
+    const confirmBtn = h(
+      "button",
+      {
+        class: "btn primary sm",
+        disabled: !view.canConfirm || state.reviewDraft.saving,
+        title: state.reviewDraft.dirty ? t("review.previous.dirtyBlocked") : "",
+        on: {
+          click: async () => {
+            if (state.reviewDraft.saving) return;
+            // Fill status + provenance note through the existing draft setters.
+            // Setting the note first ensures the following status emit performs
+            // the single re-render that shows the completed draft.
+            setReviewNote(confirmationNote(pd));
+            chooseReviewStatus(pd.status);
+            await saveReview();
+          },
+        },
+      },
+      t("review.previous.confirm"),
+    ) as HTMLButtonElement;
+    previousConfirmButton = confirmBtn;
+    previousConfirmCapability = !state.reviewDraft.saving;
+    actions.appendChild(confirmBtn);
+  }
+
+  if (view.kind === "needs") {
+    const prefillBtn = h(
+      "button",
+      {
+        class: "btn ghost sm",
+        disabled: !view.canPrefill,
+        title: state.reviewDraft.dirty ? t("review.previous.dirtyBlocked") : "",
+        on: {
+          click: () => {
+            if (state.reviewDraft.dirty || state.reviewDraft.saving) return;
+            // Draft only: the Phase 1B-R/1D guards still apply until Save.
+            setReviewNote(confirmationNote(pd));
+            chooseReviewStatus(pd.status);
+          },
+        },
+      },
+      t("review.previous.prefill"),
+    ) as HTMLButtonElement;
+    previousPrefillButton = prefillBtn;
+    actions.appendChild(prefillBtn);
+  }
+
+  return h(
+    "div",
+    { class: "callout info previous-decision" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px", alignItems: "center" } },
+      icon("info", 16),
+      h("strong", { text: t(view.titleKey) }),
+    ),
+    h("p", {
+      class: "hint",
+      text: t(
+        view.kind === "candidate"
+          ? "review.previous.candidate.body"
+          : "review.previous.needs.body",
+        view.bodyParams,
+      ),
+    }),
+    view.reasonKey ? h("p", { class: "hint", text: t(view.reasonKey) }) : null,
+    pd.note
+      ? h("div", {
+          class: "history-note",
+          style: { whiteSpace: "pre-wrap" },
+          text: pd.note,
+        })
+      : null,
+    actions,
+  );
 }
 
 function reviewPanel(finding: Finding): HTMLElement {
@@ -1261,6 +1531,19 @@ function reviewPanel(finding: Finding): HTMLElement {
     style: { display: hasUnsavedReview() ? "" : "none" },
   });
 
+  // The draft is discarded only by this explicit action: selecting another
+  // finding while dirty is refused, and there is no asynchronous confirm.
+  discardButton = h(
+    "button",
+    {
+      class: "btn ghost sm",
+      title: t("review.unsaved.discardDraft"),
+      style: { display: hasUnsavedReview() ? "" : "none" },
+      on: { click: () => discardReviewDraft() },
+    },
+    t("review.unsaved.discardDraft"),
+  );
+
   const saveBtn = h(
     "button",
     {
@@ -1304,13 +1587,14 @@ function reviewPanel(finding: Finding): HTMLElement {
     { class: "details-section review-panel" },
     h("h4", { text: t("review.actions.title") }),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("review.actions.humanNote") })),
+    previousDecisionBanner(finding),
     savedRow,
     h("div", { class: "review-field-label", text: t("review.actions.choose") }),
     choiceRow,
     h("label", { class: "review-field-label", text: t("review.note") }),
     textarea,
     h("div", { class: "hint", text: t("review.note.help") }),
-    h("div", { class: "row wrap", style: { gap: "8px", marginTop: "8px" } }, saveBtn, saveNextBtn, dirtyMarker),
+    h("div", { class: "row wrap", style: { gap: "8px", marginTop: "8px" } }, saveBtn, saveNextBtn, dirtyMarker, discardButton),
     historyWrap,
   );
 }
