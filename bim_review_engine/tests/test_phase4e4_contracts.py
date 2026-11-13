@@ -141,6 +141,22 @@ def test_resolve_source_success_and_rejections(tmp_path):
     db.close()
 
 
+def test_resolve_source_resolves_registered_file_in_subfolder(tmp_path):
+    """Discovery registers forward-slash paths; resolution must find them on every OS."""
+    db, cfg, run_id, mapping, src = _seed_file_run(tmp_path, run_id="run-resolve-sub")
+    (src / "sub" / "deep").mkdir(parents=True)
+    (src / "plan.pdf").replace(src / "sub" / "deep" / "plan.pdf")
+    with db.transaction() as cur:
+        cur.execute(
+            "UPDATE run_files SET rel_path = ? WHERE run_id = ? AND rel_path = ?",
+            ("sub/deep/plan.pdf", run_id, "plan.pdf"),
+        )
+    for form in ("sub/deep/plan.pdf", "sub\\deep\\plan.pdf"):
+        got = resolve_source(db, run_id, form)
+        assert got.status == STATUS_RESOLVED and got.ok, (form, got.status, got.detail)
+    db.close()
+
+
 def test_resolve_source_detects_missing_and_changed_files(tmp_path):
     db, cfg, run_id, mapping, src = _seed_file_run(tmp_path, run_id="run-resolve-2")
     (src / "plan.pdf").write_bytes(b"tampered content that changes the hash entirely")

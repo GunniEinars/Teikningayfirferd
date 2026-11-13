@@ -196,7 +196,15 @@ def verify_identity(
 
 
 def _registered_row(db: Database, run_id: str, rel_path: str):
-    return db.get_run_file_by_path(run_id, rel_path)
+    # Discovery registers forward-slash relative paths; normalize_relative() returns
+    # the OS-native form (backslashes on Windows). Look up the registered form so a
+    # file in a subfolder resolves on every platform.
+    row = db.get_run_file_by_path(run_id, rel_path)
+    if row is None:
+        posix = str(rel_path).replace("\\", "/")
+        if posix != rel_path:
+            row = db.get_run_file_by_path(run_id, posix)
+    return row
 
 
 def resolve_source(
