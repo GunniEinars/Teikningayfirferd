@@ -1,0 +1,590 @@
+{
+ "best_rule": {
+  "direction": ">=",
+  "drawing_called_text": 0,
+  "label": "prose-length lines or many lines per text block",
+  "margin": null,
+  "note": "union of the two prose signals; thresholds fitted to dev",
+  "qualifies": true,
+  "signal": "chars_per_line_or_lines_per_block",
+  "structural": true,
+  "text_captured": 7,
+  "threshold": {
+   "chars_per_line": 49.379,
+   "lines_per_block": 10.759
+  }
+ },
+ "census": {
+  "candidate_rule": {
+   "case-USK23020107": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 39
+   },
+   "case-USK23070155": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 75
+   },
+   "case-USK24020089": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 31
+   },
+   "case-USK24100226": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 76
+   },
+   "i1-f01": {
+    "annotation_rows": 110,
+    "called_text": 160,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 4,
+    "findings": 0,
+    "pages": 407
+   },
+   "i1-f07": {
+    "annotation_rows": 0,
+    "called_text": 1,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 1,
+    "findings": 0,
+    "pages": 44
+   },
+   "i1-f08": {
+    "annotation_rows": 83,
+    "called_text": 2,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 2,
+    "findings": 0,
+    "pages": 68
+   },
+   "i1-f10": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 5
+   },
+   "i1-f12": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 5
+   },
+   "i1-f16": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 46
+   },
+   "i2-f04": {
+    "annotation_rows": 0,
+    "called_text": 1,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 1,
+    "findings": 0,
+    "pages": 26
+   },
+   "i2-f05": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 18
+   },
+   "i2-f06": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 17
+   },
+   "i2-f07": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 1
+   },
+   "i2-f10": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 171
+   },
+   "i2-f12": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 9
+   },
+   "i2-f13": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 35
+   }
+  },
+  "current_title_rule": {
+   "case-USK23020107": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 39
+   },
+   "case-USK23070155": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 75
+   },
+   "case-USK24020089": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 31
+   },
+   "case-USK24100226": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 76
+   },
+   "i1-f01": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 407
+   },
+   "i1-f07": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 44
+   },
+   "i1-f08": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 68
+   },
+   "i1-f10": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 5
+   },
+   "i1-f12": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 5
+   },
+   "i1-f16": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 46
+   },
+   "i2-f04": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 26
+   },
+   "i2-f05": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 18
+   },
+   "i2-f06": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 17
+   },
+   "i2-f07": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 1
+   },
+   "i2-f10": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 171
+   },
+   "i2-f12": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 9
+   },
+   "i2-f13": {
+    "annotation_rows": 0,
+    "called_text": 0,
+    "comparison_eligible_rows": 0,
+    "coverage_numerator_pages_removed": 0,
+    "findings": 0,
+    "pages": 35
+   }
+  }
+ },
+ "current_rule": {
+  "cross_tab": {
+   "drawing_drawing": 83,
+   "drawing_schedule_or_notes": 0,
+   "text_drawing": 18,
+   "text_schedule_or_notes": 0
+  },
+  "text_pages_classed_drawing": 18,
+  "text_pages_classed_schedule_or_notes": 0
+ },
+ "dev_only": true,
+ "distributions": {
+  "annotation_rows": {
+   "drawing": {
+    "max": 353.0,
+    "median": 1.0,
+    "min": 0.0,
+    "p25": 0.0,
+    "p75": 22.0
+   },
+   "text": {
+    "max": 58.0,
+    "median": 0.0,
+    "min": 0.0,
+    "p25": 0.0,
+    "p75": 47.0
+   }
+  },
+  "char_count": {
+   "drawing": {
+    "max": 14264.0,
+    "median": 1375.0,
+    "min": 0.0,
+    "p25": 773.0,
+    "p75": 2198.0
+   },
+   "text": {
+    "max": 4087.0,
+    "median": 2073.5,
+    "min": 0.0,
+    "p25": 1155.0,
+    "p75": 2510.0
+   }
+  },
+  "chars_per_line": {
+   "drawing": {
+    "max": 43.224,
+    "median": 11.1,
+    "min": 2.234,
+    "p25": 7.697,
+    "p75": 13.196
+   },
+   "text": {
+    "max": 64.873,
+    "median": 13.189,
+    "min": 8.971,
+    "p25": 11.55,
+    "p75": 26.949
+   }
+  },
+  "image_block_count": {
+   "drawing": {
+    "max": 280.0,
+    "median": 2.0,
+    "min": 0.0,
+    "p25": 1.0,
+    "p75": 5.0
+   },
+   "text": {
+    "max": 162.0,
+    "median": 0.0,
+    "min": 0.0,
+    "p25": 0.0,
+    "p75": 1.0
+   }
+  },
+  "lines_per_block": {
+   "drawing": {
+    "max": 8.429,
+    "median": 1.462,
+    "min": 1.111,
+    "p25": 1.333,
+    "p75": 1.764
+   },
+   "text": {
+    "max": 33.333,
+    "median": 4.4,
+    "min": 1.633,
+    "p25": 3.15,
+    "p75": 6.6
+   }
+  },
+  "same_file_fraction": {
+   "drawing": {
+    "max": 1.0,
+    "median": 0.105,
+    "min": 0.017,
+    "p25": 0.053,
+    "p75": 0.211
+   },
+   "text": {
+    "max": 0.283,
+    "median": 0.034,
+    "min": 0.003,
+    "p25": 0.017,
+    "p75": 0.074
+   }
+  },
+  "span_count": {
+   "drawing": {
+    "max": 1235.0,
+    "median": 148.0,
+    "min": 0.0,
+    "p25": 72.0,
+    "p75": 302.0
+   },
+   "text": {
+    "max": 350.0,
+    "median": 116.0,
+    "min": 0.0,
+    "p25": 52.0,
+    "p75": 154.0
+   }
+  },
+  "text_line_count": {
+   "drawing": {
+    "max": 688.0,
+    "median": 142.0,
+    "min": 0.0,
+    "p25": 69.0,
+    "p75": 252.0
+   },
+   "text": {
+    "max": 312.0,
+    "median": 105.0,
+    "min": 0.0,
+    "p25": 49.0,
+    "p75": 154.0
+   }
+  }
+ },
+ "drawing_pages": 83,
+ "labelled_pages": 101,
+ "misclassified_text_cost": {
+  "annotation_rows": 304,
+  "candidate_rows": 0,
+  "comparison_eligible_rows": 0,
+  "coverage_numerator_pages": 9,
+  "coverage_numerator_text_pages_not_applicable": 9,
+  "findings": 0,
+  "findings_by_rule": {},
+  "pages": 18
+ },
+ "pages_total": 1073,
+ "phase": "EV-9D-M",
+ "read_only": true,
+ "roots": 17,
+ "signals": {
+  "annotation_count": {
+   "direction": "<=",
+   "drawing_called_text": 40,
+   "label": "at most N persisted dimension annotations",
+   "margin": -353.0,
+   "note": "drawings with zero annotations are common; text registers can carry many",
+   "qualifies": false,
+   "signal": "annotation_count",
+   "structural": false,
+   "text_captured": 11,
+   "threshold": 0.0
+  },
+  "char_count": {
+   "direction": ">=",
+   "drawing_called_text": 1,
+   "label": "characters per page",
+   "margin": null,
+   "note": "a few drawing sheets carry more text than any dev text page",
+   "qualifies": false,
+   "signal": "char_count",
+   "structural": false,
+   "text_captured": 0,
+   "threshold": 14264.0
+  },
+  "chars_per_line": {
+   "direction": ">=",
+   "drawing_called_text": 0,
+   "label": "characters per text line",
+   "margin": 6.155,
+   "note": "prose lines carry many characters; dimension labels are short",
+   "qualifies": true,
+   "signal": "chars_per_line",
+   "structural": true,
+   "text_captured": 3,
+   "threshold": 49.379
+  },
+  "chars_per_line_or_lines_per_block": {
+   "direction": ">=",
+   "drawing_called_text": 0,
+   "label": "prose-length lines or many lines per text block",
+   "margin": null,
+   "note": "union of the two prose signals; thresholds fitted to dev",
+   "qualifies": true,
+   "signal": "chars_per_line_or_lines_per_block",
+   "structural": true,
+   "text_captured": 7,
+   "threshold": {
+    "chars_per_line": 49.379,
+    "lines_per_block": 10.759
+   }
+  },
+  "lines_per_block": {
+   "direction": ">=",
+   "drawing_called_text": 0,
+   "label": "text lines per text block",
+   "margin": 2.33,
+   "note": "a prose/table block holds many lines; a drawing block holds a few labels",
+   "qualifies": true,
+   "signal": "lines_per_block",
+   "structural": true,
+   "text_captured": 4,
+   "threshold": 10.759
+  },
+  "lines_per_page": {
+   "direction": ">=",
+   "drawing_called_text": 1,
+   "label": "text lines per page",
+   "margin": null,
+   "note": "overlaps heavily between classes on dev",
+   "qualifies": false,
+   "signal": "lines_per_page",
+   "structural": false,
+   "text_captured": 0,
+   "threshold": 688.0
+  },
+  "no_title_identity_and_lines": {
+   "direction": ">=",
+   "drawing_called_text": 1,
+   "label": "no persisted drawing title and at least N text lines",
+   "margin": null,
+   "note": "most dev drawings also have no persisted title, so it does not separate",
+   "qualifies": false,
+   "signal": "no_title_identity_and_lines",
+   "structural": false,
+   "text_captured": 0,
+   "threshold": 447.0
+  },
+  "same_file_fraction": {
+   "direction": ">=",
+   "drawing_called_text": 9,
+   "label": "fraction of the file's pages sharing this page's layout signature",
+   "margin": null,
+   "note": "a book of near-identical text pages; a drawing set varies page to page",
+   "qualifies": false,
+   "signal": "same_file_fraction",
+   "structural": true,
+   "text_captured": 0,
+   "threshold": 1.0
+  },
+  "span_count": {
+   "direction": ">=",
+   "drawing_called_text": 1,
+   "label": "text spans per page",
+   "margin": null,
+   "note": "overlaps heavily between classes on dev",
+   "qualifies": false,
+   "signal": "span_count",
+   "structural": false,
+   "text_captured": 0,
+   "threshold": 1235.0
+  },
+  "zero_annotations_and_chars_per_line": {
+   "direction": ">=",
+   "drawing_called_text": 0,
+   "label": "no persisted dimension annotations and at least N characters per line",
+   "margin": 5.919,
+   "note": "no annotation rows plus prose-length lines",
+   "qualifies": true,
+   "signal": "zero_annotations_and_chars_per_line",
+   "structural": true,
+   "text_captured": 4,
+   "threshold": 41.735
+  },
+  "zero_annotations_and_lines": {
+   "direction": ">=",
+   "drawing_called_text": 1,
+   "label": "no persisted dimension annotations and at least N text lines",
+   "margin": null,
+   "note": "phase-requested signal: no annotation rows plus a line-count bound",
+   "qualifies": false,
+   "signal": "zero_annotations_and_lines",
+   "structural": true,
+   "text_captured": 0,
+   "threshold": 688.0
+  }
+ },
+ "text_pages": 18
+}
