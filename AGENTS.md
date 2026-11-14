@@ -13,6 +13,8 @@ session only. A Fable session is the sole architect, coder and reviewer and work
 writes no phase files and does not maintain the READY/AWAITING_REVIEW states. All safety, evidence,
 documentation and review rules in this file still apply.
 
+**Successor note 2 (2026-11-14, later the same day, owner decision):** the DeepSeek queue loop is RESTORED because a Fable session is too expensive to run. The reviewer (Claude with its advisor) writes phase files and sets READY/ACCEPTED/NEEDS_FIX; a DeepSeek session executes the first READY entry and stops. The note above is historical: the Fable-direct period is closed (its entries are marked `DONE (Fable, direct)` in the queue). The safety, evidence and documentation rules below are unchanged.
+
 ## Authoritative documentation (update these, don't duplicate them)
 
 | Topic | File |

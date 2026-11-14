@@ -5,6 +5,9 @@ Verify any fact marked VERIFY with one command before relying on it; the reposit
 
 ---
 
+> **SUPERSEDED IN PART (2026-11-14, owner decision):** the owner restored the DeepSeek queue loop because a Fable session is too expensive. Section 0 (Fable as sole coder) no longer applies; the product-state facts, definition of done and non-negotiable rules below remain accurate. See `docs/deepseek/QUEUE.md` for the current work.
+
+
 ## 0. Your role (changed)
 
 You are now the **sole architect, coder and reviewer** of **Teikningayfirferð**, and your job is to **finish the product

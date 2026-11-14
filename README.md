@@ -1648,7 +1648,9 @@ certify engineering correctness.
   On the same 30 named roots the combined EV-9F/EV-9E census is 60 -> 56
   findings (EV-9F alone was 71 -> 64), 0 added, 28 silent roots identical;
   planted C1 stays 11/11. Known limit: a mixed-project family with a clean
-  short name but no printed project number relies on the name fallback. See
+  short name but no printed project number relies on the name fallback. EV-9E-R1 (3.3.1): a page with no printed project reading is
+  compared with every project group of its number instead of forming a group of
+  its own (`R-H1` unchanged). See
   `ARCHITECTURE.md` 2a-7k and `snapshots/ev11/results_9e_scope.json`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
