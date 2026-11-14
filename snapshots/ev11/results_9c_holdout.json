@@ -1,0 +1,96 @@
+{
+ "phase": "EV-9C-F holdout (reviewer, once)",
+ "date": "2026-11-14",
+ "frozen_commit": "0b79298eff713da839108565fd00eb5af33e0e85",
+ "reader": "titleblock_shadow 1.1.0, composed mode",
+ "privacy": "Counts only; labels, predictions and scorers stay outside the repository under the private truth directory.",
+ "holdout": {
+  "pages": 46,
+  "drawing_pages": 45,
+  "families": 9
+ },
+ "dev_rows_byte_equal_to_dev_run": true,
+ "baseline": {
+  "number": {
+   "correct": 31,
+   "wrong": 4,
+   "silent": 10
+  },
+  "title": {
+   "correct": 14,
+   "wrong": 2,
+   "silent": 29
+  },
+  "project": {
+   "correct": 15,
+   "wrong": 0,
+   "silent": 27
+  },
+  "revision": {
+   "correct": 11,
+   "wrong": 1,
+   "false_positive": 2
+  }
+ },
+ "composed": {
+  "number": {
+   "correct": 32,
+   "wrong": 2,
+   "silent": 11
+  },
+  "title": {
+   "correct": 17,
+   "wrong": 3,
+   "silent": 25,
+   "overcapture": 1,
+   "overcapture_is_engine_own": true
+  },
+  "project": {
+   "correct": 22,
+   "wrong": 0,
+   "silent": 20
+  },
+  "revision": {
+   "correct": 11,
+   "wrong": 1,
+   "false_positive": 2,
+   "silent": 6
+  },
+  "nondrawing_emissions": 0
+ },
+ "conversions": {
+  "number": {
+   "correct->correct": 31,
+   "wrong->silent": 3,
+   "wrong->wrong": 1,
+   "silent->correct": 1,
+   "silent->wrong": 1,
+   "silent->silent": 8
+  },
+  "title": {
+   "silent->correct": 3,
+   "silent->wrong": 1
+  },
+  "project": {
+   "silent->correct": 7
+  }
+ },
+ "families_losing_a_baseline_correct_number": 0,
+ "conditions": {
+  "number_correct_ge_33": "FAIL (32)",
+  "number_wrong_le_2": "PASS (2)",
+  "zero_silent_to_wrong_and_correct_to_wrong": "FAIL (1 silent->wrong)",
+  "no_family_loses_correct_number": "PASS",
+  "project_correct_ge_20_zero_wrong": "PASS (22 / 0)",
+  "title_correct_ge_20": "FAIL (17)",
+  "title_wrong_le_2": "FAIL (3)",
+  "title_overcapture_amended": "PASS (1, the engine's own)",
+  "revision_correct_ge_11_fp_le_2": "PASS (11 / 2)",
+  "nondrawing_fp_le_1": "PASS (0)"
+ },
+ "verdict": "FAIL: the composed reader is NOT promoted and the holdout is spent for tuning.",
+ "limits": [
+  "The per-file constant guard sees only the pages in the map, not the whole file.",
+  "The 46 holdout pages may not be used as an unseen set again."
+ ]
+}
