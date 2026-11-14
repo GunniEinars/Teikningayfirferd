@@ -58,15 +58,16 @@ _DB_NAME = "bim_review.sqlite3"
 
 #: The frozen guard ablations (EV-9C-G).
 GUARD_VARIANTS = {
-    "engine_constants_only": GuardOptions(shadow_constants=False),
-    "engine_plus_shadow_constants": GuardOptions(),
+    "engine_constants_only": GuardOptions(),
+    "engine_plus_shadow_constants": GuardOptions(shadow_constants=True),
     "no_digit_overlap": GuardOptions(digit_overlap=False),
     "no_project_role": GuardOptions(project_role=False),
-    "full": GuardOptions(),
+    "full": GuardOptions(shadow_constants=True),
 }
 #: The default is the smallest variant that reproduces every removal measured
 #: on the labelled dev pages (the engine's own repeated number plus the
-#: project-role rule). ``GuardOptions()`` itself remains the full guard.
+#: project-role rule). EV-9C-G-F: ``GuardOptions()`` itself is this default, so
+#: the module and the tool freeze one artefact.
 GUARD_DEFAULT_VARIANT = "engine_constants_only"
 
 #: Deterministic bound on the context pages loaded from one file.

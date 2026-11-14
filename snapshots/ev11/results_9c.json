@@ -836,5 +836,193 @@
         "silent_with_read_shadow_number": 3
       }
     }
+  },
+  "guard_ev9cg_f": {
+    "phase": "EV-9C-G-F guard reader fix pass (dev regression only)",
+    "date": "2026-11-14",
+    "reader_version": "1.2.1",
+    "note": "EV-9C-G-F: the guard drawing gate also counts a shadow-read sheet number, and GuardOptions() is the frozen engine_constants_only default. Dev is regression data only. Counts only; no values.",
+    "default_variant": "engine_constants_only",
+    "conditions": {
+      "number": {
+        "correct": 37,
+        "silent": 46
+      },
+      "project": {
+        "correct": 45,
+        "ok_absent": 22,
+        "silent": 16
+      },
+      "title": {
+        "correct": 11,
+        "silent": 69,
+        "wrong": 3
+      },
+      "revision": {
+        "correct": 25,
+        "false_positive": 3,
+        "ok_absent": 36,
+        "silent": 17,
+        "unscored": 1,
+        "wrong": 1
+      },
+      "number_conversions_vs_baseline": {
+        "correct->correct": 37,
+        "silent->silent": 29,
+        "wrong->silent": 17
+      },
+      "project_conversions_vs_baseline": {
+        "correct->correct": 24,
+        "false_positive->ok_absent": 3,
+        "ok_absent->ok_absent": 19,
+        "silent->correct": 21,
+        "silent->silent": 15,
+        "wrong->silent": 1
+      },
+      "families_losing_a_baseline_correct_number": 0,
+      "title_revision_byte_identity_diffs": {
+        "title": 0,
+        "revision": 0
+      },
+      "non_drawing_pages_with_number_or_project_emitted": 0,
+      "non_drawing_pages": 18,
+      "two_runs_byte_identical": true,
+      "guard_sha256": "9F9748ACD196C9F1695CBFD8D6E6D40C0A04DFD8B50F7E2C9EB4717CCCA370AD",
+      "composed_sha256": "494A049021188EE1D0AB4F85613461E688ECCF99B8C5A91FD0090507B6646349",
+      "shadow_sha256": "2E077CD7F3A92216C4CBC34C6D647B045A47A5CFEE20C52759BED5CBD8AFD7B2"
+    },
+    "project_conversion_before_to_after": {
+      "correct->correct": 40,
+      "ok_absent->ok_absent": 22,
+      "silent->correct": 5,
+      "silent->silent": 16
+    },
+    "field_rows_differing_before_to_after": {
+      "number": 0,
+      "title": 0,
+      "revision": 0,
+      "project": 5
+    },
+    "never_worse_than_the_engine": {
+      "number_invented": 0,
+      "title_changed": 0,
+      "revision_changed": 0,
+      "project_changed_where_engine_correct": 0,
+      "project_changed_from_other_to_other": 0,
+      "non_drawing_title_or_revision_changed": 0
+    },
+    "ablation": {
+      "engine_constants_only": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "silent->silent": 29,
+          "wrong->silent": 17
+        },
+        "families_losing_a_baseline_correct_number": 0
+      },
+      "engine_plus_shadow_constants": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "silent->silent": 29,
+          "wrong->silent": 17
+        },
+        "families_losing_a_baseline_correct_number": 0
+      },
+      "no_digit_overlap": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "silent->silent": 29,
+          "wrong->silent": 17
+        },
+        "families_losing_a_baseline_correct_number": 0
+      },
+      "no_project_role": {
+        "number": {
+          "correct": 37,
+          "silent": 41,
+          "wrong": 5
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "silent->silent": 29,
+          "wrong->silent": 12,
+          "wrong->wrong": 5
+        },
+        "families_losing_a_baseline_correct_number": 0
+      },
+      "full": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "silent->silent": 29,
+          "wrong->silent": 17
+        },
+        "families_losing_a_baseline_correct_number": 0
+      }
+    },
+    "context": {
+      "pages_in_map": 101,
+      "drawing_pages": 83,
+      "non_drawing_pages": 18,
+      "fully_mapped_files": 10,
+      "partially_mapped_files": 26,
+      "context_pages_added": 834,
+      "whole_file_vs_map_only_differing_rows": 0,
+      "whole_file_seconds": 10.271,
+      "map_only_seconds": 1.69
+    },
+    "gates": {
+      "python_isolated_files": 298,
+      "python_isolated_passed": 3651,
+      "python_isolated_skipped": 27,
+      "python_isolated_failed": 18,
+      "python_isolated_errors": 0,
+      "python_isolated_crashed_files": 0,
+      "python_isolated_timed_out_files": 0,
+      "python_isolated_failing_files": [
+        {
+          "file": "tests/test_construction_review_27_raster_apparatus.py",
+          "passed": 9,
+          "failed": 3,
+          "errors": 0
+        },
+        {
+          "file": "tests/test_construction_review_29_ocr_timeout.py",
+          "passed": 9,
+          "failed": 13,
+          "errors": 0
+        },
+        {
+          "file": "tests/test_real_drawing_verkis_regression.py",
+          "passed": 9,
+          "failed": 2,
+          "errors": 0
+        }
+      ],
+      "desktop_typecheck": "pass",
+      "desktop_layout_checks": "147/147",
+      "desktop_analysis": "pass",
+      "desktop_analysis_copy": "pass",
+      "desktop_assistant_context": "pass",
+      "rust_unit": 191,
+      "rust_integration": 3,
+      "rust_ignored": 1,
+      "packaging_guards": "workspace_paths, release_publish, qualification, toolchain all pass"
+    }
   }
 }

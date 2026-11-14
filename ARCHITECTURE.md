@@ -693,6 +693,20 @@ imported by no production path and changes no production version. DEV counts,
 ablation, census and context counts are in `snapshots/ev11/results_9c.json`; see
 `docs/deepseek/reports/EV-9C-G.md`.
 
+### 2a-7h. Guard reader fix pass: project gate and one frozen default (EV-9C-G-F, 2026-11-14 - source-only)
+
+`TITLEBLOCK_SHADOW_VERSION` is **1.2.1**. The guard's drawing gate now also
+counts a **shadow-read sheet number** as sheet-number evidence, so a correct
+engine project is no longer silenced when the page has neither an engine number
+nor a print-readable number label; the number field is still the engine's value
+or silent (no shadow number fallback) and title/revision are still the engine's
+verbatim. `GuardOptions()` is now the same frozen variant the DEV tool uses
+(`engine_constants_only`); `engine_plus_shadow_constants` and `full` require
+explicit options. `shadow` and `composed` outputs are byte-identical to EV-9C-F.
+DEV project 40 -> 45 correct with 0 wrong and nothing else changed; the reader
+remains inert (no production import, row or version). See
+`docs/deepseek/reports/EV-9C-G-F.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

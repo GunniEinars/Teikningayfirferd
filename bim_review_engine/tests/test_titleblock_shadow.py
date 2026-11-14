@@ -900,14 +900,14 @@ def test_guard_options_ablate_the_shadow_constant_set():
                 },
             )
         )
-    full = shadow.read_document(spans_pages, mode="guard")
-    ablated = shadow.read_document(
+    with_shadow = shadow.read_document(
         spans_pages,
         mode="guard",
-        options=shadow.GuardOptions(shadow_constants=False),
+        options=shadow.GuardOptions(shadow_constants=True),
     )
-    assert full["s0"].number == ""
-    assert ablated["s0"].number == "99001"
+    frozen_default = shadow.read_document(spans_pages, mode="guard")
+    assert with_shadow["s0"].number == ""
+    assert frozen_default["s0"].number == "99001"
 
 
 def test_guard_non_drawing_page_emits_no_number_or_project_but_keeps_title():
@@ -945,6 +945,169 @@ def test_guard_mode_is_deterministic():
     assert {k: v.to_row() for k, v in first.items()} == {
         k: v.to_row() for k, v in second.items()
     }
+
+
+# -- EV-9C-G-F: the project gate, one frozen default, never worse -------------
+
+
+def _unreadable_number_sheet(job: str = "99071") -> list[SpanRef]:
+    """A sheet whose declared number cell holds a date (no admitted number)."""
+    return [
+        span("TEIKNINGANÚMER:", 100.0, 480.0, block=0, line=0),
+        span("2024-05-06", 320.0, 480.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 100.0, 540.0, block=0, line=2),
+        span(job, 320.0, 540.0, block=0, line=2, index=1),
+    ]
+
+
+def test_module_default_is_the_tool_variant():
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    assert wrapper.GUARD_DEFAULT_VARIANT == "engine_constants_only"
+    assert wrapper._guard_options(wrapper.GUARD_DEFAULT_VARIANT) == shadow.GuardOptions()
+    assert wrapper.GUARD_VARIANTS[wrapper.GUARD_DEFAULT_VARIANT] == shadow.GuardOptions()
+    assert shadow.GuardOptions() == shadow.GuardOptions(shadow_constants=False)
+    # The other variants stay reachable only by explicit options.
+    assert wrapper.GUARD_VARIANTS["full"] == shadow.GuardOptions(shadow_constants=True)
+
+
+def test_guard_project_survives_with_shadow_number_evidence():
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                _sheet_spans("Q-7508", job="99081"),
+                engine={"number": "", "project": "77011"},
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.number == ""  # no shadow number fallback
+    assert reading.project == "77011"
+    assert reading.trace["page_role"] == "drawing"
+
+
+def test_guard_project_survives_with_a_number_label_and_no_readable_number():
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                _unreadable_number_sheet(),
+                engine={"number": "", "project": "77021"},
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.number == ""
+    assert reading.project == "77021"
+    assert reading.trace["page_role"] == "drawing"
+
+
+def test_guard_project_survives_when_the_engine_number_is_rejected():
+    pages = [
+        _guard_page(
+            _sheet_spans(f"Q-79{index:02d}"),
+            uid=f"k{index}",
+            file_key="file-K",
+            engine={
+                "number": "880091",
+                "project": "77041",
+                "title": "",
+                "revision": "",
+            },
+        )
+        for index in range(4)
+    ]
+    readings = shadow.read_document(pages, mode="guard")
+    for index in range(4):
+        assert readings[f"k{index}"].number == ""
+        assert readings[f"k{index}"].project == "77041"
+
+
+def test_guard_is_never_worse_than_the_engine_on_any_field():
+    pages = [
+        _guard_page(
+            _sheet_spans("Q-9001"),
+            uid="ok",
+            file_key="file-N1",
+            engine={
+                "number": "Q-9001",
+                "project": "77031",
+                "title": "ENGINE TITLE",
+                "revision": "C",
+            },
+        ),
+        _guard_page(
+            _sheet_spans("Q-9002"),
+            uid="shadow-number",
+            file_key="file-N2",
+            engine={"number": "", "project": "77032", "title": "", "revision": ""},
+        ),
+        _guard_page(
+            _unreadable_number_sheet("99073"),
+            uid="label-only",
+            file_key="file-N3",
+            engine={"number": "", "project": "77033", "title": "", "revision": ""},
+        ),
+        _guard_page(
+            [
+                span("HEITI", 100.0, 100.0, block=0, line=0),
+                span("A SYNTHETIC TABLE ROW", 100.0, 130.0, block=0, line=1),
+            ],
+            uid="non-drawing",
+            file_key="file-N4",
+            engine={
+                "number": "",
+                "project": "99074",
+                "title": "ENGINE TITLE",
+                "revision": "E",
+            },
+        ),
+        _guard_page(
+            _sheet_spans("Q-9003"),
+            uid="prose-project",
+            file_key="file-N5",
+            engine={
+                "number": "Q-9003",
+                "project": "Firm: Example | Studio: Example",
+                "title": "",
+                "revision": "",
+            },
+        ),
+    ]
+    pages.extend(
+        _guard_page(
+            _sheet_spans(f"Q-90{index:02d}"),
+            uid=f"constant-{index}",
+            file_key="file-N6",
+            engine={
+                "number": "880101",
+                "project": "77035",
+                "title": "",
+                "revision": "",
+            },
+        )
+        for index in range(3)
+    )
+    shadow_readings = shadow.read_document(pages, mode="shadow")
+    guard_readings = shadow.read_document(pages, mode="guard")
+    for input_page in pages:
+        engine = input_page.engine_values
+        guard = guard_readings[input_page.page_uid]
+        shadow_reading = shadow_readings[input_page.page_uid]
+        # Title and revision are the engine's exact bytes, never the shadow's.
+        assert guard.title == engine.get("title", "")
+        assert guard.revision == engine.get("revision", "")
+        # A number is the engine's persisted value, or silent; never invented.
+        assert guard.number in {engine.get("number", ""), ""}
+        # A project is the engine's value, silent, or a shadow recovery.
+        assert guard.project in {
+            engine.get("project", ""),
+            "",
+            shadow_reading.project,
+        }
+    assert guard_readings["shadow-number"].project == "77032"
+    assert guard_readings["label-only"].project == "77033"
+    assert guard_readings["non-drawing"].project == ""
 
 
 # -- DEV wrapper: whole-file context ----------------------------------------

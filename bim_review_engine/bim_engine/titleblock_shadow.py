@@ -16,7 +16,11 @@ EV-9C-G adds a ``guard`` mode: it keeps the engine's value and the two guard
 rules that did the work (a per-file number constant and a number that is the
 page's project), but the two shadow fallbacks that produced the holdout's new
 wrong values (sheet number, title) are cut. See
-``docs/deepseek/phases/EV-9C-G_guard_reader.md``.
+``docs/deepseek/phases/EV-9C-G_guard_reader.md``. EV-9C-G-F restores the
+shadow-read sheet number as drawing evidence for the project gate (a guard may
+never lose a project the engine had right) and makes ``GuardOptions()`` the
+frozen default the DEV tool uses. See
+``docs/deepseek/phases/EV-9C-G-F_guard_fix.md``.
 
 Design rules (see ``docs/deepseek/phases/EV-9C_titleblock_shadow_reader.md``):
 
@@ -55,7 +59,7 @@ from .textgroups import (
     oriented_bounds,
 )
 
-TITLEBLOCK_SHADOW_VERSION = "1.2.0"
+TITLEBLOCK_SHADOW_VERSION = "1.2.1"
 
 #: Minimum number of pages a value must repeat on before it may be treated as a
 #: per-file constant, and the minimum share of the file's block-bearing pages.
@@ -268,18 +272,20 @@ class ShadowReading:
 
 @dataclass(frozen=True)
 class GuardOptions:
-    """Which structural elements the ``guard`` mode applies (default: full).
+    """Which structural elements the ``guard`` mode applies.
 
     The guard mode keeps the unchanged engine's value and applies the two rules
     that removed wrong sheet numbers on dev and on the holdout: a per-file
     number constant and a number that is the page's own project. Each element
     can be switched off so its effect is measured separately (EV-9C-G
-    ablation). The defaults are the full guard; nothing else is configurable.
+    ablation). The default is the frozen artefact the DEV tool also uses —
+    engine constants only (EV-9C-G-F): the other variants are reachable only by
+    explicit options.
     """
 
     #: Include the shadow reader's own per-file constant set (the EV-9C-F rule)
-    #: in the constant test. Off = engine numbers only.
-    shadow_constants: bool = True
+    #: in the constant test. Off = engine numbers only (the default).
+    shadow_constants: bool = False
     #: Treat a purely numeric engine number that contains a long numeric
     #: per-file constant as that constant (a job number with a suffix).
     digit_overlap: bool = True
@@ -1774,7 +1780,10 @@ def _guard_reading(
     not persist. Title and revision are the engine's values, unchanged. The
     project is the engine's when it is project-shaped and not the page's sheet
     number; otherwise the shadow reader's project, otherwise silent. Number and
-    project are emitted only on a page with sheet-number evidence.
+    project are emitted only on a page with sheet-number evidence: an engine
+    number (even one the guard rejects), a shadow-read number, or a
+    drawing-number / drawing-label cell (EV-9C-G-F; the shadow-read number was
+    missing from the EV-9C-G gate and lost five baseline-correct projects).
     """
     # The engine's values are used verbatim: guard mode may not alter a title,
     # a revision or any other byte the engine persisted.
@@ -1788,7 +1797,9 @@ def _guard_reading(
         "project": "",
     }
 
-    is_drawing = bool(engine_number) or analysis.has_number_label
+    is_drawing = (
+        bool(engine_number) or bool(shadow.number) or analysis.has_number_label
+    )
     trace["page_role"] = "drawing" if is_drawing else "non_drawing"
 
     constants = engine_constants
