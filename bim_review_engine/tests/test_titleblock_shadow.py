@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import csv
 import hashlib
+import json
 import os
 import sqlite3
 import sys
@@ -748,3 +749,458 @@ def test_composed_mode_is_deterministic():
     assert {k: v.to_row() for k, v in first.items()} == {
         k: v.to_row() for k, v in second.items()
     }
+
+# ---------------------------------------------------------------------------
+# EV-9C-G: guard mode, whole-file context and the frozen ablation
+# ---------------------------------------------------------------------------
+
+
+def _guard_page(
+    spans: list[SpanRef],
+    *,
+    uid: str = "g-1",
+    file_key: str = "file-G",
+    engine: dict[str, str] | None = None,
+) -> shadow.PageInput:
+    """One guard-mode page input with engine values."""
+    return page(spans, page_uid=uid, file_key=file_key, engine=engine)
+
+
+def test_guard_keeps_the_engine_number_and_has_no_shadow_fallback():
+    # The shadow reads a number; the engine persisted none. Guard stays silent.
+    reading = shadow.read_document(
+        [_guard_page(_sheet_spans("Q-7501"), engine={"number": ""})],
+        mode="guard",
+    )["g-1"]
+    assert reading.number == ""
+
+
+def test_guard_copies_the_engine_title_and_revision_byte_for_byte():
+    engine_title = "SYNTHETIC  TITLE WITH  DOUBLE  SPACES"
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                _sheet_spans("Q-7502"),
+                engine={
+                    "number": "Q-7502",
+                    "title": engine_title,
+                    "revision": "B2",
+                    "project": "77002",
+                },
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.title == engine_title
+    assert reading.revision == "B2"
+    assert reading.number == "Q-7502"
+
+
+def test_guard_recovers_the_project_from_the_shadow_reader():
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                _sheet_spans("Q-7503", job="99073"),
+                engine={"number": "Q-7503", "project": ""},
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.project == "99073"
+
+
+def test_guard_rejects_a_number_that_is_the_pages_project():
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                _sheet_spans("Q-7504"),
+                engine={"number": "990001", "project": "990001"},
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.number == ""
+    assert reading.project == "990001"
+
+
+def test_guard_rejects_a_per_file_engine_number_constant():
+    pages = [
+        _guard_page(
+            _sheet_spans(f"Q-75{index:02d}"),
+            uid=f"g{index}",
+            file_key="file-H",
+            engine={
+                "number": "880031",
+                "project": "77003",
+                "title": "",
+                "revision": "",
+            },
+        )
+        for index in range(4)
+    ]
+    readings = shadow.read_document(pages, mode="guard")
+    assert [readings[f"g{i}"].number for i in range(4)] == [""] * 4
+
+
+def test_guard_options_ablate_the_project_role():
+    pages = [
+        _guard_page(
+            _sheet_spans("Q-7505"),
+            engine={"number": "990002", "project": "990002"},
+        )
+    ]
+    full = shadow.read_document(pages, mode="guard")
+    ablated = shadow.read_document(
+        pages, mode="guard", options=shadow.GuardOptions(project_role=False)
+    )
+    assert full["g-1"].number == ""
+    assert ablated["g-1"].number == "990002"
+
+
+def test_guard_options_ablate_the_digit_overlap_rule():
+    numbers = ["9900127", "990012", "990012", "990012"]
+    pages = [
+        _guard_page(
+            _sheet_spans(f"Q-76{index:02d}"),
+            uid=f"d{index}",
+            file_key="file-I",
+            engine={
+                "number": number,
+                "project": "77004",
+                "title": "",
+                "revision": "",
+            },
+        )
+        for index, number in enumerate(numbers)
+    ]
+    full = shadow.read_document(pages, mode="guard")
+    ablated = shadow.read_document(
+        pages, mode="guard", options=shadow.GuardOptions(digit_overlap=False)
+    )
+    assert full["d0"].number == ""
+    assert ablated["d0"].number == "9900127"
+
+
+def test_guard_options_ablate_the_shadow_constant_set():
+    # Every page prints the job number 99001; the engine numbers are distinct,
+    # so only the shadow's own constant set can reject page 0's 99001.
+    numbers = ["99001", "Q-7801", "Q-7802"]
+    spans_pages = []
+    for index, number in enumerate(numbers):
+        spans_pages.append(
+            _guard_page(
+                _sheet_spans(f"Q-77{index:02d}"),
+                uid=f"s{index}",
+                file_key="file-J",
+                engine={
+                    "number": number,
+                    "project": "77005",
+                    "title": "",
+                    "revision": "",
+                },
+            )
+        )
+    full = shadow.read_document(spans_pages, mode="guard")
+    ablated = shadow.read_document(
+        spans_pages,
+        mode="guard",
+        options=shadow.GuardOptions(shadow_constants=False),
+    )
+    assert full["s0"].number == ""
+    assert ablated["s0"].number == "99001"
+
+
+def test_guard_non_drawing_page_emits_no_number_or_project_but_keeps_title():
+    spans = [
+        span("HEITI", 100.0, 100.0, block=0, line=0),
+        span("A SYNTHETIC TABLE ROW", 100.0, 130.0, block=0, line=1),
+    ]
+    reading = shadow.read_document(
+        [
+            _guard_page(
+                spans,
+                engine={
+                    "number": "",
+                    "title": "ENGINE TITLE",
+                    "revision": "E",
+                    "project": "99041",
+                },
+            )
+        ],
+        mode="guard",
+    )["g-1"]
+    assert reading.number == ""
+    assert reading.project == ""
+    assert reading.title == "ENGINE TITLE"
+    assert reading.revision == "E"
+
+
+def test_guard_mode_is_deterministic():
+    pages = [_guard_page(_sheet_spans("Q-7506"), engine={"number": "Q-7506"})]
+    first = shadow.read_document(pages, mode="guard")
+    second = shadow.read_document(pages, mode="guard")
+    assert {k: v.trace for k, v in first.items()} == {
+        k: v.trace for k, v in second.items()
+    }
+    assert {k: v.to_row() for k, v in first.items()} == {
+        k: v.to_row() for k, v in second.items()
+    }
+
+
+# -- DEV wrapper: whole-file context ----------------------------------------
+
+
+def _guard_spec(
+    uid: str,
+    sha: str,
+    index: int,
+    *,
+    number: str,
+    project: str = "77006",
+    title: str = "SYNTHETIC TITLE",
+    revision: str = "A",
+) -> dict[str, object]:
+    """One synthetic persisted page for the guard wrapper tests."""
+    return {
+        "uid": uid,
+        "sha": sha,
+        "index": index,
+        "number": number,
+        "project": project,
+        "title": title,
+        "revision": revision,
+    }
+
+
+def _make_guard_database(directory: Path, specs: list[dict[str, object]]) -> str:
+    """Create a throw-away run database with engine identities; returns its path."""
+    database = directory / "bim_review.sqlite3"
+    connection = sqlite3.connect(database)
+    connection.executescript(
+        """
+        CREATE TABLE pages (
+            page_uid TEXT PRIMARY KEY, sha256 TEXT, page_index INTEGER,
+            width_pt REAL, height_pt REAL,
+            crop_x0 REAL, crop_y0 REAL, crop_x1 REAL, crop_y1 REAL,
+            rect_x0 REAL, rect_y0 REAL, rect_x1 REAL, rect_y1 REAL,
+            rotation INTEGER
+        );
+        CREATE TABLE text_spans (
+            page_uid TEXT, block_no INTEGER, line_no INTEGER, span_no INTEGER,
+            text TEXT, x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+            font TEXT, size REAL, direction_x REAL, direction_y REAL
+        );
+        CREATE TABLE runs (run_id TEXT PRIMARY KEY, created_at TEXT);
+        CREATE TABLE drawing_identities (
+            identity_id INTEGER PRIMARY KEY, run_id TEXT, page_uid TEXT,
+            full_identifier TEXT, drawing_title TEXT, revision_issue TEXT
+        );
+        CREATE TABLE titleblock_fields (
+            field_id INTEGER PRIMARY KEY, run_id TEXT, page_uid TEXT,
+            field_key TEXT, field_value TEXT
+        );
+        """
+    )
+    connection.execute("INSERT INTO runs VALUES ('run-1', '2026-01-01T00:00:00Z')")
+    for spec in specs:
+        uid = str(spec["uid"])
+        connection.execute(
+            "INSERT INTO pages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (uid, spec["sha"], spec["index"], 1190.0, 842.0, 0.0, 0.0, 1190.0,
+             842.0, 0.0, 0.0, 1190.0, 842.0, 0),
+        )
+        for item in _sheet_spans(f"Q-9{str(spec['index']).zfill(3)}"):
+            connection.execute(
+                "INSERT INTO text_spans VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (uid, item.block_no, item.line_no, item.span_no, item.text,
+                 item.x0, item.y0, item.x1, item.y1, "F1", item.size,
+                 item.direction_x, item.direction_y),
+            )
+        connection.execute(
+            "INSERT INTO drawing_identities "
+            "(run_id, page_uid, full_identifier, drawing_title, revision_issue) "
+            "VALUES (?,?,?,?,?)",
+            ("run-1", uid, spec["number"], spec["title"], spec["revision"]),
+        )
+        connection.execute(
+            "INSERT INTO titleblock_fields "
+            "(run_id, page_uid, field_key, field_value) VALUES (?,?,?,?)",
+            ("run-1", uid, "project_number", spec["project"]),
+        )
+    connection.commit()
+    connection.close()
+    return str(database)
+
+
+def _write_rows_map(path: Path, data_dir: Path, rows: list[tuple[str, str, str]]) -> None:
+    """Write a map with the given ``(sample_id, family, page_uid)`` rows."""
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(
+            ("sample_id", "family", "data_dir", "page_uid", "file_index", "page_index")
+        )
+        for sample_id, family, uid in rows:
+            writer.writerow((sample_id, family, str(data_dir), uid, 0, 0))
+
+
+def _read_predictions(path: Path) -> dict[str, dict[str, str]]:
+    with open(path, encoding="utf-8", newline="") as handle:
+        return {row["sample_id"]: row for row in csv.DictReader(handle, delimiter="\t")}
+
+
+def _six_page_number_file():
+    """A six-page file whose engine number repeats on five pages."""
+    return [
+        _guard_spec(f"a{i}", "sha-A", i, number="880041")
+        for i in range(5)
+    ] + [_guard_spec("a5", "sha-A", 5, number="Q-6616")]
+
+
+def test_whole_file_context_rejects_a_constant_the_map_alone_cannot_see(tmp_path):
+    _make_guard_database(
+        tmp_path,
+        _six_page_number_file()
+        + [
+            _guard_spec("b0", "sha-B", 0, number="880051"),
+            _guard_spec("b1", "sha-B", 1, number="880051"),
+        ],
+    )
+    mapping = tmp_path / "map.tsv"
+    _write_rows_map(
+        mapping, tmp_path, [("S-0", "synth", "a0"), ("S-1", "synth", "a1")]
+    )
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    with_file = tmp_path / "file.tsv"
+    map_only = tmp_path / "map.tsv.out"
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(with_file), "--mode", "guard"]
+    ) == 0
+    assert wrapper.main(
+        [
+            "--map",
+            str(mapping),
+            "--out",
+            str(map_only),
+            "--mode",
+            "guard",
+            "--context",
+            "map",
+        ]
+    ) == 0
+    rows = _read_predictions(with_file)
+    assert [rows[f"S-{i}"]["number"] for i in range(2)] == ["", ""]
+    alone = _read_predictions(map_only)
+    assert [alone[f"S-{i}"]["number"] for i in range(2)] == ["880041", "880041"]
+
+
+def test_two_page_file_is_unaffected_by_the_whole_file_constant():
+    # Separate database: a two-page file never reaches CONSTANT_MIN_PAGES.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        _make_guard_database(
+            root,
+            [
+                _guard_spec("b0", "sha-B", 0, number="880061"),
+                _guard_spec("b1", "sha-B", 1, number="880061"),
+            ],
+        )
+        mapping = root / "map.tsv"
+        _write_rows_map(
+            mapping, root, [("S-0", "synth", "b0"), ("S-1", "synth", "b1")]
+        )
+        sys.path.insert(0, str(TOOLS.parent))
+        import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+        out = root / "out.tsv"
+        assert wrapper.main(
+            ["--map", str(mapping), "--out", str(out), "--mode", "guard"]
+        ) == 0
+        rows = _read_predictions(out)
+        assert [rows[f"S-{i}"]["number"] for i in range(2)] == ["880061", "880061"]
+
+
+def test_two_genuine_repeats_in_a_six_page_file_are_kept(tmp_path):
+    numbers = ["Q-5001", "Q-5001", "Q-5003", "Q-5004", "Q-5005", "Q-5006"]
+    _make_guard_database(
+        tmp_path,
+        [_guard_spec(f"c{i}", "sha-C", i, number=number) for i, number in enumerate(numbers)],
+    )
+    mapping = tmp_path / "map.tsv"
+    _write_rows_map(
+        mapping, tmp_path, [("S-0", "synth", "c0"), ("S-1", "synth", "c1")]
+    )
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    out = tmp_path / "out.tsv"
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(out), "--mode", "guard"]
+    ) == 0
+    rows = _read_predictions(out)
+    assert [rows[f"S-{i}"]["number"] for i in range(2)] == ["Q-5001", "Q-5001"]
+
+
+def test_whole_file_and_map_only_agree_on_a_fully_mapped_file(tmp_path):
+    _make_guard_database(
+        tmp_path,
+        [
+            _guard_spec("b0", "sha-B", 0, number="880071", title="T  X"),
+            _guard_spec("b1", "sha-B", 1, number="880072"),
+        ],
+    )
+    mapping = tmp_path / "map.tsv"
+    _write_rows_map(
+        mapping, tmp_path, [("S-0", "synth", "b0"), ("S-1", "synth", "b1")]
+    )
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    with_file = tmp_path / "file.tsv"
+    map_only = tmp_path / "map_only.tsv"
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(with_file), "--mode", "guard"]
+    ) == 0
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(map_only), "--mode", "guard", "--context", "map"]
+    ) == 0
+    assert with_file.read_bytes() == map_only.read_bytes()
+    # The engine's title leaves the tool verbatim (double space preserved).
+    assert _read_predictions(with_file)["S-0"]["title"] == "T  X"
+
+
+def test_guard_wrapper_is_byte_deterministic_with_context(tmp_path):
+    _make_guard_database(tmp_path, _six_page_number_file())
+    mapping = tmp_path / "map.tsv"
+    _write_rows_map(mapping, tmp_path, [("S-0", "synth", "a0")])
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    first = tmp_path / "first.tsv"
+    second = tmp_path / "second.tsv"
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(first), "--mode", "guard"]
+    ) == 0
+    assert wrapper.main(
+        ["--map", str(mapping), "--out", str(second), "--mode", "guard"]
+    ) == 0
+    assert first.read_bytes() == second.read_bytes()
+
+
+def test_census_reports_counts_for_a_synthetic_root(tmp_path, capsys):
+    _make_guard_database(tmp_path, _six_page_number_file())
+    mapping = tmp_path / "map.tsv"
+    _write_rows_map(mapping, tmp_path, [("S-0", "synth", "a0")])
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    assert wrapper.main(["--map", str(mapping), "--census"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    pooled = report["census"]["pooled"]
+    assert pooled["pages"] == 6
+    assert pooled["pages_with_engine_number"] == 6
+    assert pooled["rejected_by_default"] == 5
+    assert pooled["files_with_3_or_more_number_pages"] == 1

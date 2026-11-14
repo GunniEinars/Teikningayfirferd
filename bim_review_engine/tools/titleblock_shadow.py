@@ -12,9 +12,18 @@ point the reader at a directory the caller did not name.
 ``--mode shadow`` (the default) writes the reader's own four fields.
 ``--mode composed`` keeps the unchanged engine's persisted value for each field
 unless the composed guard rejects it or it is empty, in which case the shadow
-reader's value is used. The engine values are read from the page's persisted
-``drawing_identities`` row and its ``titleblock_fields`` rows, from the latest
-run that owns the page.
+reader's value is used. ``--mode guard`` (EV-9C-G) keeps the engine value with
+no shadow sheet-number or title fallback and applies only the two number guards.
+
+In ``guard`` mode the reader runs over **whole files**: every persisted page of
+a mapped page's file (same database, same ``sha256``) is loaded as context, in
+page-index order, and only mapped pages are written. ``--context map`` runs the
+map's pages only (the ablation control). ``--guard-variant`` selects one of the
+frozen guard ablations. ``--census`` reports counts over every page of every
+mapped data root instead of writing predictions.
+
+The engine values are read from the page's persisted ``drawing_identities`` row
+and its ``titleblock_fields`` rows, from the latest run that owns the page.
 
 Every database is opened read-only (``mode=ro``). Nothing is written anywhere
 except the output TSV. Standard output carries counts only: no drawing number,
@@ -29,6 +38,7 @@ import json
 import os
 import sqlite3
 import sys
+import time
 from collections import Counter
 
 if __package__ in (None, ""):  # pragma: no cover - direct script execution
@@ -38,11 +48,29 @@ from bim_engine.extraction import page_frame_size  # noqa: E402
 from bim_engine.textgroups import spans_from_rows  # noqa: E402
 from bim_engine.titleblock_shadow import (  # noqa: E402
     TITLEBLOCK_SHADOW_VERSION,
+    GuardOptions,
     PageInput,
+    number_cell_states,
     read_document,
 )
 
 _DB_NAME = "bim_review.sqlite3"
+
+#: The frozen guard ablations (EV-9C-G).
+GUARD_VARIANTS = {
+    "engine_constants_only": GuardOptions(shadow_constants=False),
+    "engine_plus_shadow_constants": GuardOptions(),
+    "no_digit_overlap": GuardOptions(digit_overlap=False),
+    "no_project_role": GuardOptions(project_role=False),
+    "full": GuardOptions(),
+}
+#: The default is the smallest variant that reproduces every removal measured
+#: on the labelled dev pages (the engine's own repeated number plus the
+#: project-role rule). ``GuardOptions()`` itself remains the full guard.
+GUARD_DEFAULT_VARIANT = "engine_constants_only"
+
+#: Deterministic bound on the context pages loaded from one file.
+MAX_CONTEXT_PAGES = 300
 
 
 def _read_map(path: str) -> list[dict[str, str]]:
@@ -95,15 +123,25 @@ def _latest_run(connection: sqlite3.Connection, page_uid: str) -> str | None:
     return row["run_id"] if row is not None else None
 
 
-def _single_value(rows: list[sqlite3.Row], column: str) -> str:
-    """One distinct non-empty value from `rows`, or ``""`` when ambiguous."""
-    values = {" ".join(str(row[column] or "").split()) for row in rows}
+def _single_value(
+    rows: list[sqlite3.Row], column: str, *, collapse: bool = True
+) -> str:
+    """One distinct non-empty value from `rows`, or ``""`` when ambiguous.
+
+    ``collapse`` normalises whitespace for the composed reading. Guard mode
+    takes the value verbatim so the engine's own title/revision bytes are what
+    leave the tool (EV-9C-G condition).
+    """
+    values = {
+        " ".join(str(row[column] or "").split()) if collapse else str(row[column] or "")
+        for row in rows
+    }
     values.discard("")
     return values.pop() if len(values) == 1 else ""
 
 
 def _engine_values(
-    connection: sqlite3.Connection, page_uid: str
+    connection: sqlite3.Connection, page_uid: str, *, collapse: bool = True
 ) -> dict[str, str]:
     """The unchanged engine's persisted reading of one page (fail closed)."""
     values = {"number": "", "title": "", "revision": "", "project": ""}
@@ -124,10 +162,12 @@ def _engine_values(
         ).fetchall()
     except sqlite3.OperationalError:
         return values
-    values["number"] = _single_value(identities, "full_identifier")
-    values["title"] = _single_value(identities, "drawing_title")
-    values["revision"] = _single_value(identities, "revision_issue")
-    values["project"] = _single_value(fields, "field_value")
+    values["number"] = _single_value(identities, "full_identifier", collapse=collapse)
+    values["title"] = _single_value(identities, "drawing_title", collapse=collapse)
+    values["revision"] = _single_value(
+        identities, "revision_issue", collapse=collapse
+    )
+    values["project"] = _single_value(fields, "field_value", collapse=collapse)
     return values
 
 
@@ -164,80 +204,342 @@ def _page_input(
         rotation=int(page["rotation"] or 0),
         spans=tuple(spans_from_rows(spans)),
         engine_values=(
-            _engine_values(connection, page_uid) if mode == "composed" else {}
+            _engine_values(connection, page_uid, collapse=mode != "guard")
+            if mode in {"composed", "guard"}
+            else {}
         ),
     )
+
+
+def _guard_options(name: str) -> GuardOptions:
+    """The frozen GuardOptions for a variant name; ``SystemExit`` when unknown."""
+    try:
+        return GUARD_VARIANTS[name]
+    except KeyError:
+        raise SystemExit(f"unknown guard variant: {name}") from None
+
+
+def _file_page_uids(connection: sqlite3.Connection, sha256: str) -> list[str]:
+    """Every persisted page of one file, in a deterministic page order."""
+    return [
+        str(row["page_uid"])
+        for row in connection.execute(
+            "SELECT page_uid FROM pages WHERE sha256 = ? "
+            "ORDER BY page_index, page_uid",
+            (sha256,),
+        ).fetchall()
+    ]
+
+
+def _collect_pages(
+    rows: list[dict[str, str]],
+    *,
+    mode: str,
+    context: str,
+) -> tuple[
+    list[PageInput],
+    list[tuple[str, str]],
+    Counter[str],
+    Counter[str],
+]:
+    """Build the mapped and context page inputs.
+
+    Returns ``(pages, mapped, counts, context_by_family)`` where ``mapped`` is
+    the map's ``(sample_id, page_uid)`` rows in map order. The pages list holds
+    the context pages plus the mapped pages; the caller writes only the mapped
+    rows. Context pages are loaded per file (same database, same ``sha256``)
+    in page-index order, deterministically capped at ``MAX_CONTEXT_PAGES``
+    (mapped pages are always kept).
+    """
+    allowed = allowed_dirs(rows)
+    connections: dict[str, sqlite3.Connection] = {}
+    counts: Counter[str] = Counter()
+    context_by_family: Counter[str] = Counter()
+    mapped: list[tuple[str, str]] = []
+    groups: dict[tuple[str, str], dict[str, object]] = {}
+    for row in rows:
+        resolved = checked_dir(row["data_dir"], allowed)
+        connection = connections.get(resolved)
+        if connection is None:
+            connection = _connect(row["data_dir"])
+            connections[resolved] = connection
+        try:
+            meta = connection.execute(
+                "SELECT sha256 FROM pages WHERE page_uid = ?",
+                (row["page_uid"],),
+            ).fetchone()
+        except sqlite3.OperationalError:
+            meta = None
+        if meta is None:
+            counts["page_unreadable"] += 1
+            continue
+        sha = str(meta["sha256"] or "")
+        key = (resolved, sha) if sha else (resolved, "page:" + row["page_uid"])
+        group = groups.setdefault(
+            key, {"data_dir": row["data_dir"], "mapped": [], "family": row["family"]}
+        )
+        group["mapped"].append(row["page_uid"])  # type: ignore[union-attr]
+        mapped.append((row["sample_id"], row["page_uid"]))
+
+    mapped_uids = {uid for _sample, uid in mapped}
+    pages: list[PageInput] = []
+    for key in sorted(groups):
+        group = groups[key]
+        connection = connections[key[0]]
+        group_mapped = list(group["mapped"])  # type: ignore[arg-type]
+        uids = list(group_mapped)
+        if context == "file" and not str(key[1]).startswith("page:"):
+            uids = _file_page_uids(connection, str(key[1]))
+            if len(uids) > MAX_CONTEXT_PAGES:
+                counts["file_capped"] += 1
+                kept = uids[:MAX_CONTEXT_PAGES]
+                kept_set = set(kept)
+                uids = kept + [uid for uid in group_mapped if uid not in kept_set]
+        for uid in uids:
+            page = _page_input(
+                connection,
+                data_dir=str(group["data_dir"]),
+                page_uid=uid,
+                mode=mode,
+            )
+            if page is None:
+                counts[
+                    "page_unreadable" if uid in mapped_uids else "context_page_unreadable"
+                ] += 1
+                continue
+            pages.append(page)
+            if uid not in mapped_uids:
+                counts["context_pages"] += 1
+                context_by_family[str(group["family"])] += 1
+
+    for connection in connections.values():
+        connection.close()
+    return pages, mapped, counts, context_by_family
+
+
+def _run_map(
+    rows: list[dict[str, str]],
+    args: argparse.Namespace,
+    *,
+    mode: str,
+    context: str,
+    options: GuardOptions | None = None,
+) -> int:
+    """Run one mode over the map and write the prediction TSV."""
+    started = time.perf_counter()
+    pages, mapped, counts, context_by_family = _collect_pages(
+        rows, mode=mode, context=context
+    )
+    readings = read_document(pages, mode=mode, options=options)
+    elapsed = round(time.perf_counter() - started, 3)
+
+    fields = ("number", "title", "revision", "project")
+    outputs: Counter[str] = Counter()
+    with open(args.out, "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(("sample_id",) + fields)
+        for sample_id, page_uid in mapped:
+            reading = readings[page_uid]
+            writer.writerow(
+                (sample_id,) + tuple(getattr(reading, name) for name in fields)
+            )
+            for name in fields:
+                if getattr(reading, name):
+                    outputs[f"{name}_emitted"] += 1
+            for reason in reading.trace.values():
+                outputs[f"reason:{reason}"] += 1
+
+    summary = {
+        "version": TITLEBLOCK_SHADOW_VERSION,
+        "mode": mode,
+        "context": context,
+        "guard_variant": (
+            args.guard_variant if mode == "guard" and options is not None else None
+        ),
+        "pages_in_map": len(rows),
+        "mapped_pages_read": len(mapped),
+        "files": len({page.file_key for page in pages}),
+        "context_pages_added": counts["context_pages"],
+        "context_pages_by_family": dict(sorted(context_by_family.items())),
+        "elapsed_seconds": elapsed,
+    }
+    print(
+        json.dumps(
+            {
+                "summary": summary,
+                "counts": dict(sorted(counts.items())),
+                "output": dict(sorted(outputs.items())),
+            },
+            indent=1,
+        )
+    )
+    return 0
+
+
+def _census(rows: list[dict[str, str]]) -> int:
+    """Counts over every page of every mapped root (EV-9C-G census)."""
+    allowed = allowed_dirs(rows)
+    families: dict[str, set[str]] = {}
+    directories: dict[str, str] = {}
+    for row in rows:
+        resolved = checked_dir(row["data_dir"], allowed)
+        directories.setdefault(resolved, row["data_dir"])
+        families.setdefault(resolved, set()).add(row["family"])
+
+    started = time.perf_counter()
+    per_family: dict[str, dict[str, int]] = {}
+    pooled: Counter[str] = Counter()
+    for resolved in sorted(directories):
+        connection = _connect(directories[resolved])
+        uids = [
+            str(row["page_uid"])
+            for row in connection.execute(
+                "SELECT page_uid FROM pages ORDER BY page_index, page_uid"
+            ).fetchall()
+        ]
+        pages: list[PageInput] = []
+        unreadable = 0
+        for uid in uids:
+            page = _page_input(
+                connection,
+                data_dir=directories[resolved],
+                page_uid=uid,
+                mode="guard",
+            )
+            if page is None:
+                unreadable += 1
+                continue
+            pages.append(page)
+        connection.close()
+
+        variants = {
+            name: read_document(pages, mode="guard", options=_guard_options(name))
+            for name in sorted(GUARD_VARIANTS)
+        }
+        primary = variants[GUARD_DEFAULT_VARIANT]
+        cells = number_cell_states(pages)
+
+        stats: Counter[str] = Counter()
+        stats["pages"] = len(pages)
+        stats["pages_unreadable"] = unreadable
+        engines: dict[str, str] = {}
+        file_numbers: dict[str, list[str]] = {}
+        for page in pages:
+            number = " ".join(
+                str((page.engine_values or {}).get("number", "")).split()
+            )
+            if not number:
+                continue
+            engines[page.page_uid] = number
+            file_numbers.setdefault(page.file_key, []).append(number)
+        stats["files"] = len({page.file_key for page in pages})
+        stats["files_with_3_or_more_number_pages"] = sum(
+            1 for values in file_numbers.values() if len(values) >= 3
+        )
+        stats["pages_with_engine_number"] = len(engines)
+
+        primary_rejected = {
+            uid
+            for uid, number in engines.items()
+            if number and not primary[uid].number
+        }
+        stats["rejected_by_default"] = len(primary_rejected)
+        stats["rejected_by_constant_element"] = sum(
+            1
+            for uid in engines
+            if primary[uid].trace.get("number") == "guard_constant_rejected"
+        )
+        stats["rejected_by_project_role_element"] = sum(
+            1
+            for uid in engines
+            if primary[uid].trace.get("number") == "guard_project_role_rejected"
+        )
+        for name in sorted(GUARD_VARIANTS):
+            readings = variants[name]
+            stats[f"rejected_by_{name}"] = sum(
+                1
+                for uid, number in engines.items()
+                if number and not readings[uid].number
+            )
+        stats["silent_with_labelled_shadow_cell"] = sum(
+            1 for uid in primary_rejected if cells.get(uid) in {"labelled", "read"}
+        )
+        stats["silent_with_read_shadow_number"] = sum(
+            1 for uid in primary_rejected if cells.get(uid) == "read"
+        )
+        guard_files = {
+            page.file_key for page in pages if page.page_uid in primary_rejected
+        }
+        stats["files_where_guard_fires"] = len(guard_files)
+        stats["distinct_engine_numbers_in_guard_files"] = sum(
+            len(set(file_numbers[file_key])) for file_key in guard_files
+        )
+
+        family_label = "+".join(sorted(families[resolved]))
+        per_family[family_label] = dict(sorted(stats.items()))
+        for name, value in stats.items():
+            pooled[name] += value
+
+    elapsed = round(time.perf_counter() - started, 3)
+    print(
+        json.dumps(
+            {
+                "version": TITLEBLOCK_SHADOW_VERSION,
+                "census": {
+                    "roots": len(directories),
+                    "elapsed_seconds": elapsed,
+                    "per_family": per_family,
+                    "pooled": dict(sorted(pooled.items())),
+                },
+            },
+            indent=1,
+        )
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     """Run the reader over the map and write predictions; returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--map", required=True)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out")
     parser.add_argument(
         "--mode",
-        choices=("shadow", "composed"),
+        choices=("shadow", "composed", "guard"),
         default="shadow",
-        help="shadow reads its own values; composed keeps the engine value unless a guard rejects it",
+        help="shadow reads its own values; composed keeps the engine value unless a guard rejects it; "
+        "guard keeps the engine value with no shadow number/title fallback",
+    )
+    parser.add_argument(
+        "--guard-variant",
+        choices=tuple(sorted(GUARD_VARIANTS)),
+        default=GUARD_DEFAULT_VARIANT,
+        help="guard mode only: the frozen ablation to run",
+    )
+    parser.add_argument(
+        "--context",
+        choices=("file", "map"),
+        default=None,
+        help="guard mode only: whole-file context (default) or the map's pages only",
+    )
+    parser.add_argument(
+        "--census",
+        action="store_true",
+        help="report counts over every page of every mapped data root; writes no predictions",
     )
     args = parser.parse_args(argv)
 
     rows = _read_map(args.map)
-    allowed = allowed_dirs(rows)
+    if args.census:
+        return _census(rows)
+    if not args.out:
+        parser.error("--out is required unless --census is given")
 
-    pages: list[PageInput] = []
-    samples: dict[str, str] = {}
-    counts: Counter[str] = Counter()
-    connections: dict[str, sqlite3.Connection] = {}
-    for row in rows:
-        data_dir = row["data_dir"]
-        resolved = checked_dir(data_dir, allowed)
-        connection = connections.get(resolved)
-        if connection is None:
-            connection = _connect(data_dir)
-            connections[resolved] = connection
-        page = _page_input(
-            connection,
-            data_dir=data_dir,
-            page_uid=row["page_uid"],
-            mode=args.mode,
-        )
-        if page is None:
-            counts["page_unreadable"] += 1
-            continue
-        pages.append(page)
-        samples[page.page_uid] = row["sample_id"]
-        counts["pages_read"] += 1
-
-    readings = read_document(pages, mode=args.mode)
-
-    fields = ("number", "title", "revision", "project")
-    with open(args.out, "w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t")
-        writer.writerow(("sample_id",) + fields)
-        for page in pages:
-            reading = readings[page.page_uid]
-            writer.writerow(
-                (samples[page.page_uid],)
-                + tuple(getattr(reading, name) for name in fields)
-            )
-            for name in fields:
-                if getattr(reading, name):
-                    counts[f"{name}_emitted"] += 1
-            for reason in reading.trace.values():
-                counts[f"reason:{reason}"] += 1
-
-    for connection in connections.values():
-        connection.close()
-
-    summary = {
-        "version": TITLEBLOCK_SHADOW_VERSION,
-        "mode": args.mode,
-        "pages_in_map": len(rows),
-        "files": len({page.file_key for page in pages}),
-    }
-    print(json.dumps({"summary": summary, "counts": dict(sorted(counts.items()))}, indent=1))
-    return 0
+    context = args.context or ("file" if args.mode == "guard" else "map")
+    if context == "file" and args.mode != "guard":
+        parser.error("--context file is implemented for guard mode only")
+    options = _guard_options(args.guard_variant) if args.mode == "guard" else None
+    return _run_map(rows, args, mode=args.mode, context=context, options=options)
 
 
 if __name__ == "__main__":

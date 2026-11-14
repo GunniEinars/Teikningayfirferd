@@ -347,5 +347,494 @@
       "wrong_class": "the nearest single-token cell of a band that joins two columns (a table row, not the drawing title)",
       "decision": "kept off (5 wrong against 3 correct; no structural guard found)"
     }
+  },
+  "guard_ev9cg": {
+    "phase": "EV-9C-G guard reader (dev regression only)",
+    "date": "2026-11-14",
+    "reader_version": "1.2.0",
+    "note": "The modes and reason classes above were measured with reader 1.1.0; this section is 1.2.0 guard mode. Dev is regression data only.",
+    "default_variant": "engine_constants_only",
+    "conditions": {
+      "number": {
+        "correct": 37,
+        "silent": 46
+      },
+      "project": {
+        "correct": 40,
+        "ok_absent": 22,
+        "silent": 21
+      },
+      "title": {
+        "silent": 69,
+        "correct": 11,
+        "wrong": 3
+      },
+      "revision": {
+        "silent": 17,
+        "correct": 25,
+        "ok_absent": 36,
+        "false_positive": 3,
+        "wrong": 1,
+        "unscored": 1
+      },
+      "number_conversions_vs_baseline": {
+        "correct->correct": 37,
+        "wrong->silent": 17,
+        "silent->silent": 29
+      },
+      "families_losing_a_baseline_correct_number": {},
+      "title_revision_byte_identity_diffs": {
+        "title": 0,
+        "revision": 0
+      },
+      "non_drawing_pages_with_number_or_project_emitted": 0,
+      "two_runs_byte_identical": true
+    },
+    "ablation": {
+      "engine_constants_only": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "wrong->silent": 17,
+          "silent->silent": 29
+        },
+        "families_losing_a_baseline_correct_number": {}
+      },
+      "engine_plus_shadow_constants": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "wrong->silent": 17,
+          "silent->silent": 29
+        },
+        "families_losing_a_baseline_correct_number": {}
+      },
+      "no_digit_overlap": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "wrong->silent": 17,
+          "silent->silent": 29
+        },
+        "families_losing_a_baseline_correct_number": {}
+      },
+      "no_project_role": {
+        "number": {
+          "correct": 37,
+          "wrong": 3,
+          "silent": 43
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "wrong->wrong": 3,
+          "silent->silent": 29,
+          "wrong->silent": 14
+        },
+        "families_losing_a_baseline_correct_number": {}
+      },
+      "full": {
+        "number": {
+          "correct": 37,
+          "silent": 46
+        },
+        "conversions_vs_baseline": {
+          "correct->correct": 37,
+          "wrong->silent": 17,
+          "silent->silent": 29
+        },
+        "families_losing_a_baseline_correct_number": {}
+      }
+    },
+    "guard_vs_composed_differing_rows_by_field": {
+      "number": 10,
+      "title": 19,
+      "project": 5
+    },
+    "context": {
+      "pages_in_map": 101,
+      "context_pages_added": 834,
+      "files": 36,
+      "fully_mapped_files": 10,
+      "whole_file_vs_map_only_differing_rows": 0,
+      "whole_file_seconds": 11.388,
+      "map_only_seconds": 1.733,
+      "file_capped": 1,
+      "capped_file_pages_read": 301,
+      "capped_file_total_pages": 340,
+      "context_pages_by_family": {
+        "case-USK23020107": 30,
+        "case-USK23070155": 33,
+        "case-USK24020089": 7,
+        "case-USK24100226": 18,
+        "i1-f01": 360,
+        "i1-f07": 32,
+        "i1-f08": 57,
+        "i1-f12": 2,
+        "i1-f16": 41,
+        "i2-f04": 23,
+        "i2-f05": 15,
+        "i2-f06": 14,
+        "i2-f10": 165,
+        "i2-f12": 5,
+        "i2-f13": 32
+      }
+    },
+    "census": {
+      "roots": 17,
+      "elapsed_seconds": 72.768,
+      "per_family": {
+        "case-USK23020107": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 4,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 2,
+          "pages": 39,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 15,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "case-USK23070155": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 25,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 5,
+          "pages": 75,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 38,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "case-USK24020089": {
+          "distinct_engine_numbers_in_guard_files": 1,
+          "files": 2,
+          "files_where_guard_fires": 1,
+          "files_with_3_or_more_number_pages": 1,
+          "pages": 31,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 16,
+          "rejected_by_constant_element": 16,
+          "rejected_by_default": 16,
+          "rejected_by_engine_constants_only": 16,
+          "rejected_by_engine_plus_shadow_constants": 16,
+          "rejected_by_full": 16,
+          "rejected_by_no_digit_overlap": 16,
+          "rejected_by_no_project_role": 16,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 16,
+          "silent_with_read_shadow_number": 1
+        },
+        "case-USK24100226": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 8,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 76,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f04": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 26,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 1,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 1,
+          "rejected_by_full": 1,
+          "rejected_by_no_digit_overlap": 1,
+          "rejected_by_no_project_role": 1,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f05": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 18,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 1,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f06": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 17,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f07": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 1,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f10": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 2,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 171,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f12": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 1,
+          "pages": 9,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 9,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i2-f13": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 1,
+          "pages": 35,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 35,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i1-f01": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 2,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 407,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i1-f07": {
+          "distinct_engine_numbers_in_guard_files": 36,
+          "files": 1,
+          "files_where_guard_fires": 1,
+          "files_with_3_or_more_number_pages": 1,
+          "pages": 44,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 39,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 5,
+          "rejected_by_engine_constants_only": 5,
+          "rejected_by_engine_plus_shadow_constants": 5,
+          "rejected_by_full": 5,
+          "rejected_by_no_digit_overlap": 5,
+          "rejected_by_no_project_role": 2,
+          "rejected_by_project_role_element": 5,
+          "silent_with_labelled_shadow_cell": 3,
+          "silent_with_read_shadow_number": 2
+        },
+        "i1-f08": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 3,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 3,
+          "pages": 68,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 61,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i1-f10": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 3,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 5,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 2,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i1-f12": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 5,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        },
+        "i1-f16": {
+          "distinct_engine_numbers_in_guard_files": 0,
+          "files": 1,
+          "files_where_guard_fires": 0,
+          "files_with_3_or_more_number_pages": 0,
+          "pages": 46,
+          "pages_unreadable": 0,
+          "pages_with_engine_number": 0,
+          "rejected_by_constant_element": 0,
+          "rejected_by_default": 0,
+          "rejected_by_engine_constants_only": 0,
+          "rejected_by_engine_plus_shadow_constants": 0,
+          "rejected_by_full": 0,
+          "rejected_by_no_digit_overlap": 0,
+          "rejected_by_no_project_role": 0,
+          "rejected_by_project_role_element": 0,
+          "silent_with_labelled_shadow_cell": 0,
+          "silent_with_read_shadow_number": 0
+        }
+      },
+      "pooled": {
+        "distinct_engine_numbers_in_guard_files": 37,
+        "files": 58,
+        "files_where_guard_fires": 2,
+        "files_with_3_or_more_number_pages": 14,
+        "pages": 1073,
+        "pages_unreadable": 0,
+        "pages_with_engine_number": 217,
+        "rejected_by_constant_element": 16,
+        "rejected_by_default": 21,
+        "rejected_by_engine_constants_only": 21,
+        "rejected_by_engine_plus_shadow_constants": 22,
+        "rejected_by_full": 22,
+        "rejected_by_no_digit_overlap": 22,
+        "rejected_by_no_project_role": 19,
+        "rejected_by_project_role_element": 5,
+        "silent_with_labelled_shadow_cell": 19,
+        "silent_with_read_shadow_number": 3
+      }
+    }
   }
 }

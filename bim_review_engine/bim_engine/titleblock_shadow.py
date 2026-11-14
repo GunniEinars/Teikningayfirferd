@@ -12,6 +12,12 @@ EV-9C-F added a ``composed`` mode: it keeps the unchanged engine's own persisted
 value for each field unless a structural guard rejects it, then falls back to
 the shadow reading. See ``docs/deepseek/phases/EV-9C-F_titleblock_shadow_fix.md``.
 
+EV-9C-G adds a ``guard`` mode: it keeps the engine's value and the two guard
+rules that did the work (a per-file number constant and a number that is the
+page's project), but the two shadow fallbacks that produced the holdout's new
+wrong values (sheet number, title) are cut. See
+``docs/deepseek/phases/EV-9C-G_guard_reader.md``.
+
 Design rules (see ``docs/deepseek/phases/EV-9C_titleblock_shadow_reader.md``):
 
 * Text is read in the **visual** (``/Rotate``-applied) frame. Persisted spans
@@ -49,7 +55,7 @@ from .textgroups import (
     oriented_bounds,
 )
 
-TITLEBLOCK_SHADOW_VERSION = "1.1.0"
+TITLEBLOCK_SHADOW_VERSION = "1.2.0"
 
 #: Minimum number of pages a value must repeat on before it may be treated as a
 #: per-file constant, and the minimum share of the file's block-bearing pages.
@@ -258,6 +264,27 @@ class ShadowReading:
             "revision": self.revision,
             "project": self.project,
         }
+
+
+@dataclass(frozen=True)
+class GuardOptions:
+    """Which structural elements the ``guard`` mode applies (default: full).
+
+    The guard mode keeps the unchanged engine's value and applies the two rules
+    that removed wrong sheet numbers on dev and on the holdout: a per-file
+    number constant and a number that is the page's own project. Each element
+    can be switched off so its effect is measured separately (EV-9C-G
+    ablation). The defaults are the full guard; nothing else is configurable.
+    """
+
+    #: Include the shadow reader's own per-file constant set (the EV-9C-F rule)
+    #: in the constant test. Off = engine numbers only.
+    shadow_constants: bool = True
+    #: Treat a purely numeric engine number that contains a long numeric
+    #: per-file constant as that constant (a job number with a suffix).
+    digit_overlap: bool = True
+    #: Reject an engine number that is (or contains) the page's project number.
+    project_role: bool = True
 
 
 @dataclass
@@ -1571,20 +1598,25 @@ def _engine_number_constants(pages: Sequence[PageInput]) -> set[str]:
     return {value for value, count in counts.items() if count >= minimum}
 
 
-def _engine_number_is_constant(value: str, constants: set[str]) -> bool:
+def _engine_number_is_constant(
+    value: str, constants: set[str], *, digit_overlap: bool = True
+) -> bool:
     """True when an engine sheet number is a per-file constant or derives from one.
 
     A job number is sometimes read together with a suffix (a printed job number
     can arrive with a trailing digit). A purely numeric engine value that
     contains a long numeric constant is treated as that constant: a sheet
     number is not a job number plus a digit. Values with letters are compared
-    exactly only.
+    exactly only. ``digit_overlap=False`` keeps only the exact-value test
+    (EV-9C-G ablation).
     """
     normalized = norm_identifier(value)
     if not normalized:
         return False
     if normalized in constants:
         return True
+    if not digit_overlap:
+        return False
     # Compare digit sequences: `9.999.999` and `9.999.999 9` carry the same
     # printed job number with different separators or a trailing digit.
     digits = "".join(ch for ch in normalized if ch.isdigit())
@@ -1726,18 +1758,134 @@ def _composed_reading(
     )
 
 
+def _guard_reading(
+    page: PageInput,
+    shadow: ShadowReading,
+    analysis: _PageAnalysis,
+    identifier_constants: set[str],
+    engine_constants: set[str],
+    options: GuardOptions,
+) -> ShadowReading:
+    """The guard reading: the engine's value, minus its proven number failure.
+
+    The number is the unchanged engine's persisted sheet number unless one of
+    the two guard rules rejects it, in which case the field is silent. There is
+    no shadow number fallback: the guard never emits a number the engine did
+    not persist. Title and revision are the engine's values, unchanged. The
+    project is the engine's when it is project-shaped and not the page's sheet
+    number; otherwise the shadow reader's project, otherwise silent. Number and
+    project are emitted only on a page with sheet-number evidence.
+    """
+    # The engine's values are used verbatim: guard mode may not alter a title,
+    # a revision or any other byte the engine persisted.
+    engine = {key: str(value or "") for key, value in (page.engine_values or {}).items()}
+    engine_number = engine.get("number", "")
+    trace = {
+        "page_role": "",
+        "number": "",
+        "title": "",
+        "revision": "",
+        "project": "",
+    }
+
+    is_drawing = bool(engine_number) or analysis.has_number_label
+    trace["page_role"] = "drawing" if is_drawing else "non_drawing"
+
+    constants = engine_constants
+    if options.shadow_constants:
+        constants = constants | identifier_constants
+    number = engine_number
+    if number and _engine_number_is_constant(
+        number, constants, digit_overlap=options.digit_overlap
+    ):
+        number = ""
+        trace["number"] = "guard_constant_rejected"
+    elif number and options.project_role and _is_the_project_number(
+        number, _project_digits(engine.get("project", ""))
+    ):
+        # A value cannot be both the project and the sheet number.
+        number = ""
+        trace["number"] = "guard_project_role_rejected"
+    elif number:
+        trace["number"] = "guard_engine"
+    else:
+        trace["number"] = "guard_silent"
+
+    project = engine.get("project", "")
+    if project:
+        if not _project_shaped(project):
+            project = ""
+            trace["project"] = "guard_shape_rejected"
+        elif number and norm_identifier(project) == norm_identifier(number):
+            project = ""
+            trace["project"] = "guard_role_collision"
+        else:
+            trace["project"] = "guard_engine"
+    if not project:
+        project = shadow.project
+        trace["project"] = "guard_shadow" if project else "guard_silent"
+
+    title = engine.get("title", "")
+    trace["title"] = "guard_engine" if title else "guard_silent"
+    revision = engine.get("revision", "")
+    trace["revision"] = "guard_engine" if revision else "guard_silent"
+
+    if not is_drawing:
+        # A register, cover or specification page carries no sheet identity:
+        # number and project are silent. Title and revision stay the engine's.
+        number = ""
+        project = ""
+        trace["number"] = "non_drawing_gate"
+        trace["project"] = "non_drawing_gate"
+
+    return ShadowReading(
+        number=number or "",
+        title=title or "",
+        revision=revision or "",
+        project=project or "",
+        trace=trace,
+    )
+
+
+def number_cell_states(pages: Sequence[PageInput]) -> dict[str, str]:
+    """Per page: the state of the shadow's labelled sheet-number cell.
+
+    ``absent`` - no drawing-number/drawing-label cell was found; ``labelled`` -
+    the cell exists but held no admitted value; ``read`` - the cell holds one
+    admitted value. A census helper (EV-9C-G) for counting the information a
+    later production phase could use. It reports a class per page and never
+    emits a value.
+    """
+    result: dict[str, str] = {}
+    for page in pages:
+        analysis = _analyse(page)
+        if analysis.number_value and analysis.number_row is not None:
+            result[page.page_uid] = "read"
+        elif analysis.has_number_label:
+            result[page.page_uid] = "labelled"
+        else:
+            result[page.page_uid] = "absent"
+    return result
+
+
 def read_document(
-    pages: Sequence[PageInput], *, mode: str = "shadow"
+    pages: Sequence[PageInput],
+    *,
+    mode: str = "shadow",
+    options: GuardOptions | None = None,
 ) -> dict[str, ShadowReading]:
     """Read every page of a document set. Pure; deterministic; writes nothing.
 
-    ``mode`` is ``shadow`` (the reader's own values) or ``composed`` (keep the
+    ``mode`` is ``shadow`` (the reader's own values), ``composed`` (keep the
     unchanged engine's persisted value unless a structural guard rejects it,
-    then fall back to the shadow value). The composed mode needs each page's
-    ``engine_values``; nothing here queries a database.
+    then fall back to the shadow value) or ``guard`` (keep the engine value
+    with no shadow number/title fallback). ``composed`` and ``guard`` need each
+    page's ``engine_values`` and accept the ``options`` guard ablation;
+    nothing here queries a database.
     """
-    if mode not in {"shadow", "composed"}:
+    if mode not in {"shadow", "composed", "guard"}:
         raise ValueError(f"unknown mode: {mode!r}")
+    guard_options = options if options is not None else GuardOptions()
     pages = tuple(pages)
     analyses = [_analyse(page) for page in pages]
     by_file: dict[str, list[_PageAnalysis]] = {}
@@ -1814,6 +1962,15 @@ def read_document(
                 identifiers,
                 engine_constants[analysis.file_key],
             )
+        elif mode == "guard":
+            reading = _guard_reading(
+                inputs[analysis.page_uid],
+                reading,
+                analysis,
+                identifiers,
+                engine_constants[analysis.file_key],
+                guard_options,
+            )
         result[analysis.page_uid] = reading
     return result
 
@@ -1821,9 +1978,11 @@ def read_document(
 __all__ = [
     "CONSTANT_MIN_PAGES",
     "CONSTANT_MIN_SHARE",
+    "GuardOptions",
     "PageInput",
     "ShadowReading",
     "TITLEBLOCK_SHADOW_VERSION",
     "build_rows",
+    "number_cell_states",
     "read_document",
 ]

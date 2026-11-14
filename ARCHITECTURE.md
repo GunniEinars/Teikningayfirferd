@@ -671,6 +671,28 @@ still imports only `extraction`/`profiles`/`textgroups`, writes nothing, creates
 no row and changes no production version; DEV counts are in
 `snapshots/ev11/results_9c.json`. See `docs/deepseek/reports/EV-9C-F.md`.
 
+### 2a-7g. Guard reader: engine value kept, shadow fallbacks cut (EV-9C-G, 2026-11-14 - source-only)
+
+`bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.2.0) stays a
+deliberately inert read-side measurement shadow. Its **guard** mode
+(`read_document(..., mode="guard")`, DEV tool `--mode guard`) keeps the
+unchanged engine's persisted sheet number unless one of two structural guards
+rejects it, in which case the number is silent: the value is a per-file constant
+(measured over all number-bearing pages of the file) or it is (or contains) the
+page's project number. There is no shadow number fallback and no shadow title
+fallback; title and revision are the engine's values verbatim, and number and
+project emit only on a page with a drawing-number/drawing-label cell or an
+engine number. The project is the engine's when project-shaped and not the sheet
+number, otherwise the shadow reader's project. The whole-file denominator is
+supplied by the DEV tool, which loads every persisted page of each mapped file
+(same database, same `sha256`, page-index order, deterministic 300-page cap) as
+context and emits only mapped rows. A frozen `GuardOptions` and `--guard-variant`
+expose the ablation. The reader still imports only
+`extraction`/`profiles`/`textgroups`, writes nothing, creates no row, is
+imported by no production path and changes no production version. DEV counts,
+ablation, census and context counts are in `snapshots/ev11/results_9c.json`; see
+`docs/deepseek/reports/EV-9C-G.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and
