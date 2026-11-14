@@ -176,3 +176,25 @@ unsealed. Order beyond the first five: `i2-f14`, `i2-f01`, `i2-f12`, `i2-f06`, `
 confirmation before EV-10B is released (asked in chat on 2026-11-14; answer recorded below).
 
 **Owner answer (chat, 2026-11-14):** "Yes, approve them" for all reviewer-added rows (f08, f10-f15), limits unchanged.
+
+## Status after EV-10B acquisition and blind run (2026-11-14)
+
+- 15/15 family codes obtained: 16 files, 177,922,439 bytes, 468 pages (limits 100 files / 2.5 GB; largest file 29,949,536 bytes; limit 150 MB per file). No unauthorised host was contacted and no off-host redirect was followed.
+- Count-only content gate (literal conjunction: fewer than 3 pages AND fewer than 50 % larger than A4): no listed file was refused, so no replacement was used. The 1-page C1/B1 drawings and the 10-page reviewer rafmagn file pass because the two conditions do not both hold. A disjunctive reading would have refused all three; the literal phase wording is a conjunction.
+- Floor rule applied after the run: the initial sealed set was below 150 large pages, so `i2-f14` and `i2-f01` were sealed as well. Final SEALED: `i2-f02`, `i2-f03`, `i2-f08`, `i2-f09`, `i2-f11`, `i2-f14`, `i2-f01` (7 families, 163 pages of which 153 larger than A4, 5 distinct projects). Final OPEN: `i2-f04`, `i2-f05`, `i2-f06`, `i2-f07`, `i2-f10`, `i2-f12`, `i2-f13`, `i2-f15` (8 families, 305 pages).
+- Overlap check: three non-zero pairs (`i2-f01`/`i2-f02`, `i2-f01`/`i2-f03`, `i2-f13`/`i2-f14`) share extracted sheet numbers; no pair shares a project number. Full counts are in `docs/deepseek/reports/EV-10B.md`.
+
+## Sealed promotion protocol (pre-registered by the reviewer, 2026-11-14)
+
+The sealed families (intake 2: i2-f01, f02, f03, f08, f09, f11, f14; intake 1: i1-f02, f04, f05, f06) exist to
+test a FROZEN reader once. Nobody may open them before that test; afterwards they are spent.
+
+1. The reader (EV-9C) is frozen at a recorded commit SHA. No change after that, no tuning on any sealed output.
+2. The reviewer (not DeepSeek) draws a deterministic sample of sealed drawing pages by sha256 order, labels the
+   title-block fields from the rendered pages BEFORE looking at the reader's output, runs the frozen scorer once,
+   and publishes counts only.
+3. Scoring is by project cluster, not by family: families that share extracted sheet numbers count as one cluster.
+4. Sealed Icelandic rafmagn is about 11 pages (i2-f08 10, i2-f09 1): it can support no per-discipline claim.
+   The owner is told this plainly; electrical findings stay counts-only unless the owner adds unseen electrical
+   drawings in `intake-2-owner`.
+5. After the test the sealed families are spent and may be used for development.

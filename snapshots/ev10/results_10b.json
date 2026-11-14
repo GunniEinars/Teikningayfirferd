@@ -1,0 +1,2749 @@
+{
+ "acquisition": {
+  "bytes": 177922439,
+  "families": 15,
+  "files": 16,
+  "limits": {
+   "bytes": 2500000000,
+   "bytes_per_file": 157286400,
+   "families": 15,
+   "files": 100
+  },
+  "per_family": {
+   "i2-f01": {
+    "bytes": 21345162,
+    "files": 1,
+    "large_pages": 33,
+    "native_pages": 33,
+    "page_size_classes": {
+     "A1": 27,
+     "A2": 6
+    },
+    "pages": 33,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f02": {
+    "bytes": 30924928,
+    "files": 1,
+    "large_pages": 26,
+    "native_pages": 26,
+    "page_size_classes": {
+     "A1": 23,
+     "A2": 3
+    },
+    "pages": 26,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f03": {
+    "bytes": 17626363,
+    "files": 1,
+    "large_pages": 33,
+    "native_pages": 33,
+    "page_size_classes": {
+     "A1": 31,
+     "A2": 2
+    },
+    "pages": 33,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f04": {
+    "bytes": 6313299,
+    "files": 1,
+    "large_pages": 26,
+    "native_pages": 26,
+    "page_size_classes": {
+     "A1": 23,
+     "A2": 3
+    },
+    "pages": 26,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f05": {
+    "bytes": 9490972,
+    "files": 1,
+    "large_pages": 17,
+    "native_pages": 17,
+    "page_size_classes": {
+     "A0": 6,
+     "A1": 9,
+     "A2": 2,
+     "A3": 1
+    },
+    "pages": 18,
+    "raster_pages": 1,
+    "status": "completed"
+   },
+   "i2-f06": {
+    "bytes": 3511227,
+    "files": 1,
+    "large_pages": 17,
+    "native_pages": 17,
+    "page_size_classes": {
+     "A2": 17
+    },
+    "pages": 17,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f07": {
+    "bytes": 631635,
+    "files": 1,
+    "large_pages": 1,
+    "native_pages": 1,
+    "page_size_classes": {
+     "A0": 1
+    },
+    "pages": 1,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f08": {
+    "bytes": 1328773,
+    "files": 1,
+    "large_pages": 0,
+    "native_pages": 10,
+    "page_size_classes": {
+     "A3": 10
+    },
+    "pages": 10,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f09": {
+    "bytes": 493330,
+    "files": 1,
+    "large_pages": 1,
+    "native_pages": 1,
+    "page_size_classes": {
+     "A0": 1
+    },
+    "pages": 1,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f10": {
+    "bytes": 35761111,
+    "files": 2,
+    "large_pages": 165,
+    "native_pages": 171,
+    "page_size_classes": {
+     "A0": 164,
+     "A2": 1,
+     "A3": 6
+    },
+    "pages": 171,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f11": {
+    "bytes": 18412526,
+    "files": 1,
+    "large_pages": 48,
+    "native_pages": 48,
+    "page_size_classes": {
+     "A0": 48
+    },
+    "pages": 48,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f12": {
+    "bytes": 2382051,
+    "files": 1,
+    "large_pages": 9,
+    "native_pages": 9,
+    "page_size_classes": {
+     "A0": 8,
+     "A1": 1
+    },
+    "pages": 9,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f13": {
+    "bytes": 8543602,
+    "files": 1,
+    "large_pages": 35,
+    "native_pages": 35,
+    "page_size_classes": {
+     "A0+": 35
+    },
+    "pages": 35,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f14": {
+    "bytes": 4384005,
+    "files": 1,
+    "large_pages": 12,
+    "native_pages": 12,
+    "page_size_classes": {
+     "A0+": 12
+    },
+    "pages": 12,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f15": {
+    "bytes": 16773455,
+    "files": 1,
+    "large_pages": 28,
+    "native_pages": 28,
+    "page_size_classes": {
+     "A0+": 28
+    },
+    "pages": 28,
+    "raster_pages": 0,
+    "status": "completed"
+   }
+  },
+  "replacements_used": []
+ },
+ "baseline": {
+  "intake1_open_families": {
+   "available": 8,
+   "coverage": {
+    "clean_but_examined_zero": 8,
+    "could_not_check": 24,
+    "outcomes": {
+     "candidate_detected": 33,
+     "deferred_visual": 16,
+     "evaluated_clean": 204,
+     "insufficient_evidence": 8,
+     "not_applicable": 4600
+    },
+    "pairs": 4861
+   },
+   "families_with_zero_annotations": 1,
+   "findings": {
+    "by_review_status": {
+     "unreviewed": 33
+    },
+    "by_rule": {
+     "R-D1": 5,
+     "R-E1": 9,
+     "R-H1": 19
+    },
+    "by_severity": {
+     "inquiry": 24,
+     "warning": 9
+    },
+    "findings": 33
+   },
+   "funnel": {
+    "annotations": 7976,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 152,
+     "not_a_linear_dimension": 4970,
+     "not_corroborated": 218,
+     "not_in_qualified_chain": 42,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 2594
+    },
+    "sub_reasons": {
+     "no_usable_extension_line_pair.arrow_only_no_extension_line": 149,
+     "no_usable_extension_line_pair.degenerate_pair": 3,
+     "not_a_linear_dimension.unclassified_numeric_annotation": 4970,
+     "not_corroborated.agrees_at_another_declaration": 2,
+     "not_corroborated.agrees_at_declared_not_independently_established": 12,
+     "not_corroborated.agrees_at_none": 196,
+     "not_corroborated.view_mixed": 8,
+     "not_in_qualified_chain.competing_chain_candidates": 7,
+     "not_in_qualified_chain.corroborated_but_not_production_supported": 4,
+     "not_in_qualified_chain.no_parallel_overall_dimension": 8,
+     "not_in_qualified_chain.single_member_run_not_a_chain": 23,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 77,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 2517
+    }
+   },
+   "identity_all_pages": {
+    "drawing_pages": 582,
+    "identifier_sources": {
+     "none": 480,
+     "titleblock": 102
+    },
+    "with_any_identity": 104,
+    "with_drawing_number": 102,
+    "with_project_number": 59,
+    "with_revision": 31,
+    "with_title": 30,
+    "with_titleblock_number": 102
+   },
+   "requested": 8
+  },
+  "known_families": {
+   "available": true,
+   "families": 21,
+   "findings": 38,
+   "identity_all_pages": {
+    "drawing_pages": 643,
+    "with_any_identity": 283,
+    "with_drawing_number": 283,
+    "with_project_number": 184,
+    "with_revision": 199,
+    "with_title": 201,
+    "with_titleblock_number": 283
+   }
+  }
+ },
+ "generated_at": "2026-11-14T00:56:15Z",
+ "method": {
+  "acquisition": "HEAD, then a streamed GET with a hard 150 MB and 2.5 GB cap; authorised hosts only; robots.txt honoured; 1 request/second/host; off-host redirects not followed",
+  "floor_rule": "pre-registered in INTAKE2_SOURCES.md; sealed codes are never unsealed and shared sheet/project numbers merge two families into one project",
+  "funnel": "ev6a_checkability_funnel helpers imported, not copied",
+  "identity": "over drawing pages: normalized_identifier / titleblock_identifier / drawing_title / revision_issue non-empty and titleblock project number; identity_all_pages repeats the EV-8A all-page definition",
+  "overlap": "normalised extracted sheet numbers and project numbers per family; only pairwise counts are published",
+  "page_classes": "EV-8A characterisation: a drawing page is a page whose first-120-character title label is not `not_a_drawing`; a text-only page is one labelled `not_a_drawing`",
+  "pipeline": "bridge scan + pipeline extract/index/detect with --native-dimension-comparison; no OCR, no provider, no tuning",
+  "replacements": "A2, A9, A7 in order; a replacement inherits the family code",
+  "wrong_content": "count-only conjunction: unreadable, or fewer than 3 pages AND fewer than half the pages larger than A4"
+ },
+ "note": "Counts, family codes, discipline labels, rule ids and class names only. No drawing text, title, identifier, file name, URL, printed value or coordinate is stored.",
+ "open_families": {
+  "i2-f04": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 26,
+      "not_applicable": 26
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D1": {
+      "applicable": 1,
+      "candidate_detected": 1,
+      "evaluated_clean": 14,
+      "examined": 23
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-E1": {
+      "applicable": 1,
+      "evaluated_clean": 1,
+      "examined": 1
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-H1": {
+      "applicable": 1,
+      "evaluated_clean": 1,
+      "examined": 26,
+      "not_applicable": 25
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 26
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 27
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 27
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 27
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 27
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 27
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "candidate_detected": 1,
+     "deferred_visual": 2,
+     "evaluated_clean": 16,
+     "insufficient_evidence": 1,
+     "not_applicable": 214
+    },
+    "pairs": 234
+   },
+   "drawing_pages": 26,
+   "findings": {
+    "available": true,
+    "by_category": {
+     "missing_or_unresolved_target": 1
+    },
+    "by_review_status": {
+     "unreviewed": 1
+    },
+    "by_rule": {
+     "R-D1": 1
+    },
+    "by_severity": {
+     "inquiry": 1
+    },
+    "detection_id": "det-20261114-005156-78628145",
+    "findings": 1,
+    "run_id": "run-20261114-005143-6de6ad08"
+   },
+   "funnel": {
+    "annotations": 11,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 0,
+     "not_a_linear_dimension": 8,
+     "not_corroborated": 0,
+     "not_in_qualified_chain": 0,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 3
+    },
+    "sub_reasons": {
+     "not_a_linear_dimension.unclassified_numeric_annotation": 8,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 2,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 1
+    }
+   },
+   "hint": "multi",
+   "identity_all_pages": {
+    "drawing_pages": 26,
+    "identifier_sources": {
+     "none": 25,
+     "titleblock": 1
+    },
+    "with_any_identity": 2,
+    "with_drawing_number": 1,
+    "with_project_number": 24,
+    "with_revision": 0,
+    "with_title": 1,
+    "with_titleblock_number": 1
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 26,
+    "identifier_sources": {
+     "none": 25,
+     "titleblock": 1
+    },
+    "with_any_identity": 2,
+    "with_drawing_number": 1,
+    "with_project_number": 24,
+    "with_revision": 0,
+    "with_title": 1,
+    "with_titleblock_number": 1
+   },
+   "large_pages": 26,
+   "native_pages": 26,
+   "pages": 26,
+   "raster_pages": 0,
+   "source_row": "A5",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 91881472,
+     "returncode": 0,
+     "seconds": 0.828
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 203108352,
+     "returncode": 0,
+     "seconds": 6.828
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 116207616,
+     "returncode": 0,
+     "seconds": 5.187
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 69058560,
+     "returncode": 0,
+     "seconds": 0.532
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 0
+  },
+  "i2-f05": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 18,
+      "not_applicable": 18
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D1": {
+      "applicable": 2,
+      "candidate_detected": 2,
+      "examined": 2
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-E1": {
+      "applicable": 1,
+      "evaluated_clean": 1,
+      "examined": 1
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 2
+     },
+     "R-H1": {
+      "applicable": 1,
+      "evaluated_clean": 1,
+      "examined": 18,
+      "not_applicable": 17
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 19
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 19
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 19
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 19
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 19
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 4,
+    "outcomes": {
+     "candidate_detected": 2,
+     "deferred_visual": 2,
+     "evaluated_clean": 2,
+     "insufficient_evidence": 2,
+     "not_applicable": 149
+    },
+    "pairs": 157
+   },
+   "drawing_pages": 17,
+   "findings": {
+    "available": true,
+    "by_category": {
+     "missing_or_unresolved_target": 2
+    },
+    "by_review_status": {
+     "unreviewed": 2
+    },
+    "by_rule": {
+     "R-D1": 2
+    },
+    "by_severity": {
+     "inquiry": 2
+    },
+    "detection_id": "det-20261114-005211-81077c73",
+    "findings": 2,
+    "run_id": "run-20261114-005156-96a02dc5"
+   },
+   "funnel": {
+    "annotations": 272,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 0,
+     "not_a_linear_dimension": 172,
+     "not_corroborated": 0,
+     "not_in_qualified_chain": 0,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 100
+    },
+    "sub_reasons": {
+     "not_a_linear_dimension.unclassified_numeric_annotation": 172,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 6,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 94
+    }
+   },
+   "hint": "arkitekt, lod",
+   "identity_all_pages": {
+    "drawing_pages": 18,
+    "identifier_sources": {
+     "none": 17,
+     "titleblock": 1
+    },
+    "with_any_identity": 1,
+    "with_drawing_number": 1,
+    "with_project_number": 13,
+    "with_revision": 0,
+    "with_title": 1,
+    "with_titleblock_number": 1
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 17,
+    "identifier_sources": {
+     "none": 16,
+     "titleblock": 1
+    },
+    "with_any_identity": 1,
+    "with_drawing_number": 1,
+    "with_project_number": 13,
+    "with_revision": 0,
+    "with_title": 1,
+    "with_titleblock_number": 1
+   },
+   "large_pages": 17,
+   "native_pages": 17,
+   "pages": 18,
+   "raster_pages": 1,
+   "source_row": "A6",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 97247232,
+     "returncode": 0,
+     "seconds": 0.968
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 624283648,
+     "returncode": 0,
+     "seconds": 9.406
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 117682176,
+     "returncode": 0,
+     "seconds": 4.438
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 67911680,
+     "returncode": 0,
+     "seconds": 0.516
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 1
+  },
+  "i2-f06": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 17,
+      "not_applicable": 17
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D1": {
+      "applicable": 0,
+      "evaluated_clean": 1,
+      "examined": 1
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 15
+     },
+     "R-H1": {
+      "applicable": 0,
+      "examined": 17,
+      "not_applicable": 17
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 17
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 18
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "deferred_visual": 2,
+     "evaluated_clean": 1,
+     "insufficient_evidence": 1,
+     "not_applicable": 143
+    },
+    "pairs": 147
+   },
+   "drawing_pages": 17,
+   "findings": {
+    "available": true,
+    "by_category": {},
+    "by_review_status": {},
+    "by_rule": {},
+    "by_severity": {},
+    "detection_id": "det-20261114-005216-ea5150dd",
+    "findings": 0,
+    "run_id": "run-20261114-005211-f77bd34b"
+   },
+   "funnel": {
+    "annotations": 55,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 0,
+     "not_a_linear_dimension": 14,
+     "not_corroborated": 0,
+     "not_in_qualified_chain": 0,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 41
+    },
+    "sub_reasons": {
+     "not_a_linear_dimension.unclassified_numeric_annotation": 14,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 41
+    }
+   },
+   "hint": "lod, gotur_veitur",
+   "identity_all_pages": {
+    "drawing_pages": 17,
+    "identifier_sources": {
+     "none": 17
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 17,
+    "identifier_sources": {
+     "none": 17
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "large_pages": 17,
+   "native_pages": 17,
+   "pages": 17,
+   "raster_pages": 0,
+   "source_row": "A8",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 91107328,
+     "returncode": 0,
+     "seconds": 0.828
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 124248064,
+     "returncode": 0,
+     "seconds": 1.562
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 98357248,
+     "returncode": 0,
+     "seconds": 1.875
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 67588096,
+     "returncode": 0,
+     "seconds": 0.516
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 0
+  },
+  "i2-f07": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 1,
+      "not_applicable": 1
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D1": {
+      "applicable": 0,
+      "evaluated_clean": 1,
+      "examined": 1
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-H1": {
+      "applicable": 0,
+      "examined": 1,
+      "not_applicable": 1
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 2
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 2
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 2
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 2
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 2
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "deferred_visual": 2,
+     "evaluated_clean": 1,
+     "insufficient_evidence": 1,
+     "not_applicable": 15
+    },
+    "pairs": 19
+   },
+   "drawing_pages": 1,
+   "findings": {
+    "available": true,
+    "by_category": {},
+    "by_review_status": {},
+    "by_rule": {},
+    "by_severity": {},
+    "detection_id": "det-20261114-005219-84a90455",
+    "findings": 0,
+    "run_id": "run-20261114-005216-dead9ad3"
+   },
+   "funnel": {
+    "annotations": 0,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 0,
+     "not_a_linear_dimension": 0,
+     "not_corroborated": 0,
+     "not_in_qualified_chain": 0,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 0
+    },
+    "sub_reasons": {}
+   },
+   "hint": "lagnir",
+   "identity_all_pages": {
+    "drawing_pages": 1,
+    "identifier_sources": {
+     "none": 1
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 1,
+    "identifier_sources": {
+     "none": 1
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "large_pages": 1,
+   "native_pages": 1,
+   "pages": 1,
+   "raster_pages": 0,
+   "source_row": "C1",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 87502848,
+     "returncode": 0,
+     "seconds": 0.828
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 137986048,
+     "returncode": 0,
+     "seconds": 0.969
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 102739968,
+     "returncode": 0,
+     "seconds": 0.984
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 67571712,
+     "returncode": 0,
+     "seconds": 0.516
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 0
+  },
+  "i2-f10": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 171,
+      "not_applicable": 171
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D1": {
+      "applicable": 0,
+      "evaluated_clean": 5,
+      "examined": 50
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 13
+     },
+     "R-H1": {
+      "applicable": 0,
+      "examined": 171,
+      "not_applicable": 171
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 171
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 172
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 172
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 172
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 172
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 110,
+      "not_applicable": 172
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "deferred_visual": 2,
+     "evaluated_clean": 5,
+     "insufficient_evidence": 1,
+     "not_applicable": 1375
+    },
+    "pairs": 1383
+   },
+   "drawing_pages": 164,
+   "findings": {
+    "available": true,
+    "by_category": {},
+    "by_review_status": {},
+    "by_rule": {},
+    "by_severity": {},
+    "detection_id": "det-20261114-005339-ab548baa",
+    "findings": 0,
+    "run_id": "run-20261114-005232-ad9ca7ac"
+   },
+   "funnel": {
+    "annotations": 776,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 32,
+     "not_a_linear_dimension": 521,
+     "not_corroborated": 105,
+     "not_in_qualified_chain": 3,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 115
+    },
+    "sub_reasons": {
+     "no_usable_extension_line_pair.arrow_only_no_extension_line": 32,
+     "not_a_linear_dimension.unclassified_numeric_annotation": 521,
+     "not_corroborated.agrees_at_none": 88,
+     "not_corroborated.view_mixed": 17,
+     "not_in_qualified_chain.single_member_run_not_a_chain": 3,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 88,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 27
+    }
+   },
+   "hint": "lagnir, loftraesting, rafmagn",
+   "identity_all_pages": {
+    "drawing_pages": 171,
+    "identifier_sources": {
+     "none": 171
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 164,
+    "identifier_sources": {
+     "none": 164
+    },
+    "with_any_identity": 0,
+    "with_drawing_number": 0,
+    "with_project_number": 0,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 0
+   },
+   "large_pages": 165,
+   "native_pages": 171,
+   "pages": 171,
+   "raster_pages": 0,
+   "source_row": "reviewer",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 111230976,
+     "returncode": 0,
+     "seconds": 1.282
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 480059392,
+     "returncode": 0,
+     "seconds": 34.531
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 125370368,
+     "returncode": 0,
+     "seconds": 31.359
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 66985984,
+     "returncode": 0,
+     "seconds": 0.688
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 7
+  },
+  "i2-f12": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 9,
+      "not_applicable": 9
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 0
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-E1": {
+      "applicable": 9,
+      "evaluated_clean": 9,
+      "examined": 9
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 8
+     },
+     "R-H1": {
+      "applicable": 9,
+      "candidate_detected": 2,
+      "evaluated_clean": 7,
+      "examined": 9
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 9
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 10
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 10
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 10
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 10
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 10
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "candidate_detected": 2,
+     "deferred_visual": 2,
+     "evaluated_clean": 16,
+     "insufficient_evidence": 1,
+     "not_applicable": 70
+    },
+    "pairs": 91
+   },
+   "drawing_pages": 9,
+   "findings": {
+    "available": true,
+    "by_category": {
+     "drawing_set_consistency": 2
+    },
+    "by_review_status": {
+     "unreviewed": 2
+    },
+    "by_rule": {
+     "R-H1": 2
+    },
+    "by_severity": {
+     "inquiry": 2
+    },
+    "detection_id": "det-20261114-005405-3e0549ad",
+    "findings": 2,
+    "run_id": "run-20261114-005402-59e07aa1"
+   },
+   "funnel": {
+    "annotations": 65,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 0,
+     "no_usable_extension_line_pair": 0,
+     "not_a_linear_dimension": 2,
+     "not_corroborated": 0,
+     "not_in_qualified_chain": 0,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 63
+    },
+    "sub_reasons": {
+     "not_a_linear_dimension.unclassified_numeric_annotation": 2,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 14,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 49
+    }
+   },
+   "hint": "burdarthol",
+   "identity_all_pages": {
+    "drawing_pages": 9,
+    "identifier_sources": {
+     "titleblock": 9
+    },
+    "with_any_identity": 9,
+    "with_drawing_number": 9,
+    "with_project_number": 8,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 9
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 9,
+    "identifier_sources": {
+     "titleblock": 9
+    },
+    "with_any_identity": 9,
+    "with_drawing_number": 9,
+    "with_project_number": 8,
+    "with_revision": 0,
+    "with_title": 0,
+    "with_titleblock_number": 9
+   },
+   "large_pages": 9,
+   "native_pages": 9,
+   "pages": 9,
+   "raster_pages": 0,
+   "source_row": "reviewer",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 90021888,
+     "returncode": 0,
+     "seconds": 0.672
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 193060864,
+     "returncode": 0,
+     "seconds": 1.422
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 97054720,
+     "returncode": 0,
+     "seconds": 1.281
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 34365440,
+     "returncode": 0,
+     "seconds": 0.375
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 0
+  },
+  "i2-f13": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 35,
+      "not_applicable": 35
+     },
+     "R-B1": {
+      "applicable": 54,
+      "evaluated_clean": 54,
+      "examined": 54
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 54
+     },
+     "R-D1": {
+      "applicable": 5,
+      "candidate_detected": 5,
+      "evaluated_clean": 11,
+      "examined": 21
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-E1": {
+      "applicable": 35,
+      "evaluated_clean": 35,
+      "examined": 35
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 54,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 178
+     },
+     "R-H1": {
+      "applicable": 35,
+      "evaluated_clean": 35,
+      "examined": 35
+     },
+     "R-I1": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 35
+     },
+     "R-J1": {
+      "applicable": 0,
+      "examined": 18,
+      "not_applicable": 36
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 36
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 36
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 36
+     },
+     "R-J7": {
+      "applicable": 0,
+      "examined": 315,
+      "not_applicable": 36
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "candidate_detected": 5,
+     "deferred_visual": 2,
+     "evaluated_clean": 135,
+     "insufficient_evidence": 1,
+     "not_applicable": 252
+    },
+    "pairs": 395
+   },
+   "drawing_pages": 31,
+   "findings": {
+    "available": true,
+    "by_category": {
+     "missing_or_unresolved_target": 5
+    },
+    "by_review_status": {
+     "unreviewed": 5
+    },
+    "by_rule": {
+     "R-D1": 5
+    },
+    "by_severity": {
+     "inquiry": 5
+    },
+    "detection_id": "det-20261114-005426-ccf87e84",
+    "findings": 5,
+    "run_id": "run-20261114-005405-966ec2a3"
+   },
+   "funnel": {
+    "annotations": 747,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 69,
+     "no_usable_extension_line_pair": 231,
+     "not_a_linear_dimension": 116,
+     "not_corroborated": 283,
+     "not_in_qualified_chain": 7,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 41
+    },
+    "sub_reasons": {
+     "no_resolved_view.view_assignment_unresolved": 50,
+     "no_resolved_view.view_key_missing": 19,
+     "no_usable_extension_line_pair.arrow_only_no_extension_line": 176,
+     "no_usable_extension_line_pair.terminations_missing": 55,
+     "not_a_linear_dimension.unclassified_numeric_annotation": 116,
+     "not_corroborated.agrees_at_another_declaration": 2,
+     "not_corroborated.agrees_at_declared_not_independently_established": 14,
+     "not_corroborated.agrees_at_none": 255,
+     "not_corroborated.view_mixed": 12,
+     "not_in_qualified_chain.corroborated_but_not_production_supported": 1,
+     "not_in_qualified_chain.single_member_run_not_a_chain": 6,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 41
+    }
+   },
+   "hint": "us_mep, rafmagn, loftraesting, lagnir",
+   "identity_all_pages": {
+    "drawing_pages": 35,
+    "identifier_sources": {
+     "titleblock": 35
+    },
+    "with_any_identity": 35,
+    "with_drawing_number": 35,
+    "with_project_number": 1,
+    "with_revision": 34,
+    "with_title": 2,
+    "with_titleblock_number": 35
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 31,
+    "identifier_sources": {
+     "titleblock": 31
+    },
+    "with_any_identity": 31,
+    "with_drawing_number": 31,
+    "with_project_number": 1,
+    "with_revision": 30,
+    "with_title": 1,
+    "with_titleblock_number": 31
+   },
+   "large_pages": 35,
+   "native_pages": 35,
+   "pages": 35,
+   "raster_pages": 0,
+   "source_row": "reviewer",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 109768704,
+     "returncode": 0,
+     "seconds": 1.266
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 349286400,
+     "returncode": 0,
+     "seconds": 8.344
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 129089536,
+     "returncode": 0,
+     "seconds": 11.5
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 67575808,
+     "returncode": 0,
+     "seconds": 0.516
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {
+     "R-D1": 5
+    },
+    "findings": 5
+   },
+   "text_only_pages": 4
+  },
+  "i2-f15": {
+   "available": true,
+   "coverage": {
+    "available": true,
+    "by_rule": {
+     "R-A1": {
+      "applicable": 0,
+      "examined": 28,
+      "not_applicable": 28
+     },
+     "R-B1": {
+      "applicable": 3,
+      "evaluated_clean": 3,
+      "examined": 3
+     },
+     "R-C1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 3
+     },
+     "R-D1": {
+      "applicable": 5,
+      "candidate_detected": 5,
+      "evaluated_clean": 4,
+      "examined": 17
+     },
+     "R-D2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-E1": {
+      "applicable": 27,
+      "evaluated_clean": 27,
+      "examined": 27
+     },
+     "R-F1": {
+      "applicable": 0,
+      "examined": 0,
+      "insufficient_evidence": 1
+     },
+     "R-G1": {
+      "applicable": 0,
+      "deferred_visual": 1,
+      "examined": 9
+     },
+     "R-H1": {
+      "applicable": 27,
+      "evaluated_clean": 27,
+      "examined": 28,
+      "not_applicable": 1
+     },
+     "R-I1": {
+      "applicable": 1,
+      "candidate_detected": 1,
+      "examined": 4,
+      "not_applicable": 27
+     },
+     "R-J1": {
+      "applicable": 4,
+      "evaluated_clean": 3,
+      "examined": 101,
+      "not_applicable": 26
+     },
+     "R-J2": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 29
+     },
+     "R-J3": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 29
+     },
+     "R-J4": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 1
+     },
+     "R-J6": {
+      "applicable": 0,
+      "examined": 0,
+      "not_applicable": 29
+     },
+     "R-J7": {
+      "applicable": 5,
+      "evaluated_clean": 3,
+      "examined": 194,
+      "not_applicable": 26
+     }
+    },
+    "clean_but_examined_zero": 0,
+    "could_not_check": 3,
+    "outcomes": {
+     "candidate_detected": 6,
+     "deferred_visual": 2,
+     "evaluated_clean": 67,
+     "insufficient_evidence": 1,
+     "not_applicable": 197
+    },
+    "pairs": 273
+   },
+   "drawing_pages": 28,
+   "findings": {
+    "available": true,
+    "by_category": {
+     "conflicting_duplicate_dimension": 1,
+     "missing_or_unresolved_target": 5
+    },
+    "by_review_status": {
+     "unreviewed": 6
+    },
+    "by_rule": {
+     "R-D1": 5,
+     "R-I1": 1
+    },
+    "by_severity": {
+     "inquiry": 6
+    },
+    "detection_id": "det-20261114-005446-acc9a9ca",
+    "findings": 6,
+    "run_id": "run-20261114-005434-bb877617"
+   },
+   "funnel": {
+    "annotations": 355,
+    "available": true,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 59,
+     "no_usable_extension_line_pair": 32,
+     "not_a_linear_dimension": 36,
+     "not_corroborated": 103,
+     "not_in_qualified_chain": 76,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 49
+    },
+    "sub_reasons": {
+     "no_resolved_view.view_assignment_unresolved": 40,
+     "no_resolved_view.view_key_missing": 19,
+     "no_usable_extension_line_pair.arrow_only_no_extension_line": 21,
+     "no_usable_extension_line_pair.terminations_missing": 11,
+     "not_a_linear_dimension.unclassified_numeric_annotation": 36,
+     "not_corroborated.agrees_at_declared_not_independently_established": 16,
+     "not_corroborated.agrees_at_none": 13,
+     "not_corroborated.view_mixed": 74,
+     "not_in_qualified_chain.corroborated_but_not_production_supported": 2,
+     "not_in_qualified_chain.no_parallel_overall_dimension": 33,
+     "not_in_qualified_chain.single_member_run_not_a_chain": 41,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 49
+    }
+   },
+   "hint": "us_mep, rafmagn, lagnir",
+   "identity_all_pages": {
+    "drawing_pages": 28,
+    "identifier_sources": {
+     "none": 1,
+     "titleblock": 27
+    },
+    "with_any_identity": 27,
+    "with_drawing_number": 27,
+    "with_project_number": 1,
+    "with_revision": 12,
+    "with_title": 1,
+    "with_titleblock_number": 27
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 28,
+    "identifier_sources": {
+     "none": 1,
+     "titleblock": 27
+    },
+    "with_any_identity": 27,
+    "with_drawing_number": 27,
+    "with_project_number": 1,
+    "with_revision": 12,
+    "with_title": 1,
+    "with_titleblock_number": 27
+   },
+   "large_pages": 28,
+   "native_pages": 28,
+   "pages": 28,
+   "raster_pages": 0,
+   "source_row": "reviewer",
+   "stages": {
+    "detect": {
+     "error_class": null,
+     "peak_working_set": 101388288,
+     "returncode": 0,
+     "seconds": 0.969
+    },
+    "extract": {
+     "error_class": null,
+     "peak_working_set": 477921280,
+     "returncode": 0,
+     "seconds": 6.235
+    },
+    "index": {
+     "error_class": null,
+     "peak_working_set": 113082368,
+     "returncode": 0,
+     "seconds": 5.625
+    },
+    "scan": {
+     "error_class": null,
+     "peak_working_set": 67883008,
+     "returncode": 0,
+     "seconds": 0.531
+    }
+   },
+   "status": "completed",
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 0
+  }
+ },
+ "overlap": {
+  "non_zero_pairs": 3,
+  "pairs": [
+   {
+    "a": "i2-f01",
+    "b": "i2-f02",
+    "project_numbers": 0,
+    "sheet_numbers": 1
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f03",
+    "project_numbers": 0,
+    "sheet_numbers": 4
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f04",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f05",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f06",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f01",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f03",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f04",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f05",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f06",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f02",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f04",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f05",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f06",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f03",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f05",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f06",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f04",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f06",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f05",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f07",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f06",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f08",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f07",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f09",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f08",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f10",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f09",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f10",
+    "b": "i2-f11",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f10",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f10",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f10",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f10",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f11",
+    "b": "i2-f12",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f11",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f11",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f11",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f12",
+    "b": "i2-f13",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f12",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f12",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f13",
+    "b": "i2-f14",
+    "project_numbers": 0,
+    "sheet_numbers": 4
+   },
+   {
+    "a": "i2-f13",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   },
+   {
+    "a": "i2-f14",
+    "b": "i2-f15",
+    "project_numbers": 0,
+    "sheet_numbers": 0
+   }
+  ]
+ },
+ "phase": "EV-10B",
+ "privacy": {},
+ "quota": {
+  "obtained": {
+   "burdarthol": 1,
+   "civil_landscape": 3,
+   "lagnir_loftraesting": 6,
+   "rafmagn": 5,
+   "us_mep": 3
+  },
+  "satisfied": {
+   "burdarthol": false,
+   "civil_landscape": true,
+   "lagnir_loftraesting": true,
+   "rafmagn": true,
+   "us_mep": true
+  },
+  "targets": {
+   "burdarthol": 2,
+   "civil_landscape": 2,
+   "lagnir_loftraesting": 3,
+   "rafmagn": 3,
+   "us_mep": 2
+  }
+ },
+ "seal": {
+  "added_codes": [
+   "i2-f14",
+   "i2-f01"
+  ],
+  "floor": {
+   "distinct_projects": 5,
+   "large_pages": 153,
+   "met": true,
+   "pages_floor": 150,
+   "projects_floor": 4
+  },
+  "open_codes": [
+   "i2-f04",
+   "i2-f05",
+   "i2-f06",
+   "i2-f07",
+   "i2-f10",
+   "i2-f12",
+   "i2-f13",
+   "i2-f15"
+  ],
+  "sealed_codes": [
+   "i2-f02",
+   "i2-f03",
+   "i2-f08",
+   "i2-f09",
+   "i2-f11",
+   "i2-f14",
+   "i2-f01"
+  ]
+ },
+ "sealed": {
+  "acquisition": {
+   "i2-f01": {
+    "bytes": 21345162,
+    "files": 1,
+    "large_pages": 33,
+    "native_pages": 33,
+    "page_size_classes": {
+     "A1": 27,
+     "A2": 6
+    },
+    "pages": 33,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f02": {
+    "bytes": 30924928,
+    "files": 1,
+    "large_pages": 26,
+    "native_pages": 26,
+    "page_size_classes": {
+     "A1": 23,
+     "A2": 3
+    },
+    "pages": 26,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f03": {
+    "bytes": 17626363,
+    "files": 1,
+    "large_pages": 33,
+    "native_pages": 33,
+    "page_size_classes": {
+     "A1": 31,
+     "A2": 2
+    },
+    "pages": 33,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f08": {
+    "bytes": 1328773,
+    "files": 1,
+    "large_pages": 0,
+    "native_pages": 10,
+    "page_size_classes": {
+     "A3": 10
+    },
+    "pages": 10,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f09": {
+    "bytes": 493330,
+    "files": 1,
+    "large_pages": 1,
+    "native_pages": 1,
+    "page_size_classes": {
+     "A0": 1
+    },
+    "pages": 1,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f11": {
+    "bytes": 18412526,
+    "files": 1,
+    "large_pages": 48,
+    "native_pages": 48,
+    "page_size_classes": {
+     "A0": 48
+    },
+    "pages": 48,
+    "raster_pages": 0,
+    "status": "completed"
+   },
+   "i2-f14": {
+    "bytes": 4384005,
+    "files": 1,
+    "large_pages": 12,
+    "native_pages": 12,
+    "page_size_classes": {
+     "A0+": 12
+    },
+    "pages": 12,
+    "raster_pages": 0,
+    "status": "completed"
+   }
+  },
+  "families": 7,
+  "pooled": {
+   "coverage": {
+    "clean_but_examined_zero": 0,
+    "could_not_check": 21,
+    "outcomes": {
+     "candidate_detected": 3,
+     "deferred_visual": 14,
+     "evaluated_clean": 145,
+     "insufficient_evidence": 7,
+     "not_applicable": 1266
+    },
+    "pairs": 1435
+   },
+   "drawing_pages": 162,
+   "families": 7,
+   "findings": {
+    "by_review_status": {
+     "unreviewed": 3
+    },
+    "by_rule": {
+     "R-D1": 1,
+     "R-E1": 1,
+     "R-H1": 1
+    },
+    "by_severity": {
+     "inquiry": 2,
+     "warning": 1
+    },
+    "findings": 3
+   },
+   "funnel": {
+    "annotations": 1240,
+    "chains": 0,
+    "stages": {
+     "no_explicit_declared_scale": 0,
+     "no_resolved_view": 8,
+     "no_usable_extension_line_pair": 26,
+     "not_a_linear_dimension": 736,
+     "not_corroborated": 175,
+     "not_in_qualified_chain": 18,
+     "qualified_chain": 0,
+     "unit_not_millimetre_or_unresolved": 277
+    },
+    "sub_reasons": {
+     "no_resolved_view.view_assignment_unresolved": 8,
+     "no_usable_extension_line_pair.arrow_only_no_extension_line": 26,
+     "not_a_linear_dimension.unclassified_numeric_annotation": 736,
+     "not_corroborated.agrees_at_declared_not_independently_established": 7,
+     "not_corroborated.agrees_at_none": 168,
+     "not_in_qualified_chain.no_parallel_overall_dimension": 4,
+     "not_in_qualified_chain.single_member_run_not_a_chain": 14,
+     "unit_not_millimetre_or_unresolved.unit_status_not_millimetre": 94,
+     "unit_not_millimetre_or_unresolved.unit_unresolved": 183
+    }
+   },
+   "identity_all_pages": {
+    "drawing_pages": 163,
+    "identifier_sources": {
+     "none": 76,
+     "titleblock": 87
+    },
+    "with_any_identity": 87,
+    "with_drawing_number": 87,
+    "with_project_number": 55,
+    "with_revision": 89,
+    "with_title": 4,
+    "with_titleblock_number": 87
+   },
+   "identity_drawing_pages": {
+    "drawing_pages": 162,
+    "identifier_sources": {
+     "none": 76,
+     "titleblock": 86
+    },
+    "with_any_identity": 86,
+    "with_drawing_number": 86,
+    "with_project_number": 55,
+    "with_revision": 88,
+    "with_title": 4,
+    "with_titleblock_number": 86
+   },
+   "large_pages": 153,
+   "native_pages": 163,
+   "page_size_classes": {
+    "A0": 49,
+    "A0+": 12,
+    "A1": 81,
+    "A2": 11,
+    "A3": 10
+   },
+   "pages": 163,
+   "raster_pages": 0,
+   "text_only_findings": {
+    "by_rule": {},
+    "findings": 0
+   },
+   "text_only_pages": 1
+  }
+ },
+ "sealed_guard": {
+  "clean": true,
+  "violations": []
+ }
+}
