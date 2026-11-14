@@ -189,12 +189,29 @@ confirmation before EV-10B is released (asked in chat on 2026-11-14; answer reco
 The sealed families (intake 2: i2-f01, f02, f03, f08, f09, f11, f14; intake 1: i1-f02, f04, f05, f06) exist to
 test a FROZEN reader once. Nobody may open them before that test; afterwards they are spent.
 
-1. The reader (EV-9C) is frozen at a recorded commit SHA. No change after that, no tuning on any sealed output.
+1. The reader under test is the GUARD reader (EV-9C-G family, `--mode guard`; the EV-9C-F composed reader failed its holdout and is NOT the candidate). It is frozen at a recorded commit SHA after EV-9C-G-G is accepted. No change after that, no tuning on any sealed output.
 2. The reviewer (not DeepSeek) draws a deterministic sample of sealed drawing pages by sha256 order, labels the
    title-block fields from the rendered pages BEFORE looking at the reader's output, runs the frozen scorer once,
    and publishes counts only.
-3. Scoring is by project cluster, not by family: families that share extracted sheet numbers count as one cluster.
+3. Scoring is by project cluster, not by family: families that share extracted sheet numbers count as one cluster. Because the per-file constant guard is all-or-nothing per file, results are reported per FILE (about 13 units), not pooled over pages.
 4. Sealed Icelandic rafmagn is about 11 pages (i2-f08 10, i2-f09 1): it can support no per-discipline claim.
    The owner is told this plainly; electrical findings stay counts-only unless the owner adds unseen electrical
    drawings in `intake-2-owner`.
 5. After the test the sealed families are spent and may be used for development.
+
+### Sealed sample and pre-registration order (reviewer, 2026-11-14)
+
+* Drawn (not opened): 66 pages = i1-f02 8, i1-f04 2, i1-f05 6, i1-f06 3, i2-f01 8, i2-f02 8, i2-f03 8, i2-f08 6, i2-f09 1,
+  i2-f11 8, i2-f14 8; drawing-role pages with at least 50 native characters, ordered by `sha256('ev9ch:' + page_uid)`.
+  Quotas were chosen after seeing per-family page counts only. The private map is `truth\sealed\sealed_pages.tsv`
+  (its sha256, committed here before the first render: `2a4195fb29aa09fdd45949f7533839237c2ce76ed32a595ac41c4e8f72d6a0e5`).
+* Order: (1) EV-9C-G-G accepted and the guard reader re-frozen at a recorded SHA; (2) commit this protocol with
+  threshold FORMULAS of baseline counts (number correct equals baseline correct in every file, zero new wrong, project
+  zero wrong and none lost, title and revision byte-identical to the engine), what each outcome authorises, and the
+  case where the sample holds no wrong baseline number (it can then only show no harm: decide beforehand whether that
+  suffices for EV-9F); (3) optional go/no-go: a pooled count of sealed files in which the frozen guard rejects any
+  engine number - if zero, the test cannot show value and the seal is not spent; (4) label number, project and
+  is-drawing only, hash and commit the labels BEFORE opening the baseline file; (5) the feasibility check may only
+  confirm the formulas are attainable (any amendment logged); (6) run the frozen reader once from a clean tree at the
+  recorded SHA (the dev guard output hash must still match); (7) score per file, counts only; the sealed families are
+  then spent.

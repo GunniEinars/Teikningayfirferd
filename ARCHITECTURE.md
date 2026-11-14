@@ -671,6 +671,8 @@ still imports only `extraction`/`profiles`/`textgroups`, writes nothing, creates
 no row and changes no production version; DEV counts are in
 `snapshots/ev11/results_9c.json`. See `docs/deepseek/reports/EV-9C-F.md`.
 
+**Holdout verdict (2026-11-14):** the composed reader, frozen at commit 0b79298, FAILED the one-shot holdout (46 pages): number 32 correct (needed 33) with one silent->wrong, title 17 correct / 3 wrong (needed 20 / at most 2); project 22 / 0 and revision passed. It is not promoted, the holdout is spent, and the sheet-number and title shadow fallbacks were cut (see 2a-7g). Counts: `snapshots/ev11/results_9c_holdout.json`.
+
 ### 2a-7g. Guard reader: engine value kept, shadow fallbacks cut (EV-9C-G, 2026-11-14 - source-only)
 
 `bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.2.0) stays a
@@ -706,6 +708,8 @@ explicit options. `shadow` and `composed` outputs are byte-identical to EV-9C-F.
 DEV project 40 -> 45 correct with 0 wrong and nothing else changed; the reader
 remains inert (no production import, row or version). See
 `docs/deepseek/reports/EV-9C-G-F.md`.
+
+**Status (2026-11-14):** the guard reader is dev-measured only and has never seen unseen data. Its freeze was withdrawn before any sealed page was opened: the project-role rule rejects any numeric sheet number whose digits contain the project digits, and `digit_overlap` rejects numbers containing a per-file constant; dev cannot protect against a legitimate `job-sequence` number being silenced, so EV-9C-G-G narrows both (exact shapes only; `digit_overlap` off by default). After it, the reviewer re-freezes, commits the sealed protocol and runs the one-shot sealed test (EV-9C-H); production wiring (EV-9F) follows only a pass. A file-level guard needs an index post-pass or a derive-on-read layer: `drawing_identity.build_identity` is per page.
 
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
