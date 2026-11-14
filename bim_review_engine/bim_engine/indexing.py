@@ -1023,6 +1023,27 @@ class IndexingController:
         # numbers against secondary sheet codes. This is additive evidence and
         # never changes an identity.
         if remaining == 0 and not cancelled_run:
+            # EV-9F: the file-level sheet-number guard needs every page of a
+            # file, so it runs once the whole set is indexed. It records
+            # evidence only; a failure must not weaken the index itself.
+            try:
+                guarded = self.store.annotate_identity_guard(run_id)
+                if guarded:
+                    self.db.add_event(
+                        run_id,
+                        "identity_guard",
+                        f"{guarded} page(s) carry a sheet number that repeats as a "
+                        "per-file constant or equals the project number; it is not "
+                        "used as a sheet number",
+                    )
+            except Exception as exc:  # noqa: BLE001 - evidence only
+                self.db.add_error(
+                    run_id,
+                    STAGE_PAGE,
+                    f"identity_guard_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
             self.store.annotate_set_identity_scope(run_id)
 
         digest = None

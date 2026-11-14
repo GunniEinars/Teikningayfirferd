@@ -79,7 +79,10 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: 1.29.0 (EV-11A) adds the identity-coverage honesty block: drawing-page and
 #: extracted-sheet-number counts, the cross-sheet `identity_low` state and its
 #: limitation. It changes no read, finding or comparison count.
-COVERAGE_VERSION = "1.29.0"
+#: 1.30.0 (EV-9F) honours the file-level identity guard: a rejected sheet number
+#: does not count as an extracted number, `guard_rejected_pages` is reported and
+#: a limitation says so. It changes no read, finding or comparison count.
+COVERAGE_VERSION = "1.30.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -990,9 +993,14 @@ def build_coverage_summary(
     # (``classify_page_role`` on the persisted drawing title); a page already
     # classified non-applicable by the identity layer is excluded.
     from .dimension_annotations import classify_page_role
+    from .identity_guard import guard_reason
 
+    # EV-9F (1.30.0): a sheet number rejected by the file-level identity guard
+    # (a per-file constant or the project number) is not an extracted sheet
+    # number for this purpose, and the run says so in a limitation.
     drawing_pages = 0
     drawing_pages_with_identifier = 0
+    identity_guard_rejected_pages = 0
     for page_row in page_rows:
         page_uid = str(page_row["page_uid"])
         if page_uid in identity_not_applicable_uids:
@@ -1009,21 +1017,43 @@ def build_coverage_summary(
         if identity_row is not None and str(
             _row_value(identity_row, "full_identifier") or ""
         ).strip():
-            drawing_pages_with_identifier += 1
+            if guard_reason(identity_row) is not None:
+                identity_guard_rejected_pages += 1
+            else:
+                drawing_pages_with_identifier += 1
     identity_coverage_state = "not_applicable"
     identity_coverage_limitation: str | None = None
     identity_pages_without_number = drawing_pages - drawing_pages_with_identifier
     if drawing_pages >= 5:
         if drawing_pages_with_identifier * 2 < drawing_pages:
             identity_coverage_state = "identity_low"
-            identity_coverage_limitation = (
-                f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
-                "fannst ekkert teikninganúmer, því var ekki hægt að meta afrit, "
-                "auðkennavenju og tilvísanir milli blaða."
-            )
+            if identity_guard_rejected_pages:
+                # One truthful sentence: some pages had no number, on others a
+                # number was read but is not the sheet number.
+                identity_coverage_limitation = (
+                    f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
+                    "er ekkert nothæft teikninganúmer (þar af "
+                    f"{identity_guard_rejected_pages} þar sem lesið númer "
+                    "endurtekur sig á blöðum skrárinnar eða er verknúmerið), því "
+                    "var ekki hægt að meta afrit, auðkennavenju og tilvísanir "
+                    "milli blaða."
+                )
+            else:
+                identity_coverage_limitation = (
+                    f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
+                    "fannst ekkert teikninganúmer, því var ekki hægt að meta afrit, "
+                    "auðkennavenju og tilvísanir milli blaða."
+                )
             limitations.append(identity_coverage_limitation)
         else:
             identity_coverage_state = "ok"
+    if identity_guard_rejected_pages and identity_coverage_state != "identity_low":
+        limitations.append(
+            f"Á {identity_guard_rejected_pages} blöðum var lesið númer ekki notað "
+            "sem teikninganúmer því það endurtekur sig á blöðum skrárinnar eða er "
+            "verknúmerið; þau blöð eru ekki metin í afritum, auðkennavenju og "
+            "tilvísunum milli blaða."
+        )
 
     if identity_unresolved_pages:
         limitations.append(
@@ -1904,6 +1934,7 @@ def build_coverage_summary(
             "drawing_pages": drawing_pages,
             "drawing_pages_with_identifier": drawing_pages_with_identifier,
             "pages_without_drawing_number": identity_pages_without_number,
+            "guard_rejected_pages": identity_guard_rejected_pages,
             # ``state`` is the contract state for the cross-sheet rules. It is
             # ``identity_low`` only when at least five drawing pages exist and
             # fewer than half carry an extracted sheet number.

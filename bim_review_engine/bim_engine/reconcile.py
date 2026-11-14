@@ -180,7 +180,8 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
     """
     store.clear_reconciliation(run_id)
 
-    identities = store.iter_identities(run_id)
+    # EV-9F: a guard-rejected sheet number is not a resolution target.
+    identities = store.iter_effective_identities(run_id)
     by_norm: dict[str, list] = {}
     for idrow in identities:
         for value in (idrow["normalized_identifier"], idrow["filename_identifier"], idrow["titleblock_identifier"]):

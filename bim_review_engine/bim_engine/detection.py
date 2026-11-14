@@ -142,7 +142,8 @@ class DetectionController:
 
     # ------------------------------------------------------------------
     def _build_context(self, run_id: str, detection_id: str) -> RuleContext:
-        identities = self.index_store.iter_identities(run_id)
+        # EV-9F: the rules see a guard-rejected sheet number as no number.
+        identities = self.index_store.iter_effective_identities(run_id)
         if not identities:
             raise NotIndexedError(
                 f"Run {run_id} has no indexed drawing identities. Run 'index' (Phase 2) first."

@@ -179,11 +179,15 @@ def build_document_roles(db: Any, run_id: str) -> dict[str, Any]:
             (run_id,),
         )
     ]
+    # EV-9F: a guard-rejected sheet number is not a sheet identity here either.
+    from .identity_guard import effective_identity
+
     identity_rows = [
-        dict(row)
+        dict(effective_identity(row))
         for row in db.conn.execute(
             "SELECT page_uid, normalized_identifier, full_identifier, "
-            "identifier_source FROM drawing_identities WHERE run_id = ?",
+            "identifier_source, evidence_json FROM drawing_identities "
+            "WHERE run_id = ?",
             (run_id,),
         )
     ]

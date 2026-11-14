@@ -1512,7 +1512,7 @@ def build_review_from_context(context: dict) -> dict:
     store = context["store"]
     review = build_drawing_set_review(
         projection=projection,
-        identities=list(store.iter_identities(projection.run_id)),
+        identities=list(store.iter_effective_identities(projection.run_id)),
         page_context=context["page_map"],
         reference_rows=list(store.iter_references(projection.run_id)),
     )

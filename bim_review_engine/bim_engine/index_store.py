@@ -1119,6 +1119,41 @@ class IndexStore:
             (run_id,),
         ).fetchall()
 
+    def iter_effective_identities(self, run_id: str) -> list:
+        """Identities as the cross-sheet logic must see them (EV-9F).
+
+        A sheet number rejected by the file-level identity guard is blank in
+        this view, exactly like a page the extractor found no number for. The
+        stored rows are unchanged; use :meth:`iter_identities` for the printed
+        values as extracted.
+        """
+        from .identity_guard import effective_identities
+
+        return effective_identities(self.iter_identities(run_id))
+
+    def annotate_identity_guard(self, run_id: str) -> int:
+        """Persist the file-level sheet-number guard decision as evidence.
+
+        Recomputed from scratch on every complete index; the identifier
+        columns are never changed. Returns the number of rejected pages.
+        """
+        from .identity_guard import annotate, input_digest
+
+        # An index pass that rewrote no identity row needs no recomputation.
+        key = f"identity_guard:{run_id}"
+        digest = input_digest(self.db.conn, run_id)
+        cached = self.db.get_meta(key)
+        if cached:
+            try:
+                stored_digest, stored_count = cached.split("|", 1)
+                if stored_digest == digest:
+                    return int(stored_count)
+            except ValueError:
+                pass
+        count = annotate(self.db.conn, run_id)
+        self.db.set_meta(key, f"{input_digest(self.db.conn, run_id)}|{count}")
+        return count
+
     def annotate_set_identity_scope(self, run_id: str) -> int:
         """Add read-only set-level reconciliation evidence to identities.
 

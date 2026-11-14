@@ -1,0 +1,71 @@
+{
+ "scope": "EV-9F findings census on disposable copies; A = no guard evidence, B = guard annotated; reconcile + detect each; counts and rule ids only",
+ "open_and_spent_roots": {
+  "pooled": {
+   "findings_after": 65,
+   "findings_before": 72,
+   "guard_rejected_pages": 21,
+   "removed:R-E1": 2,
+   "removed:R-H1": 5,
+   "roots": 26,
+   "roots_silent_and_identical": 24,
+   "roots_silent_but_changed": 0,
+   "roots_where_guard_fires": 2
+  },
+  "per_family": {
+   "case-USK24020089": {
+    "guard_rejected_pages": 16,
+    "reasons": {
+     "per_file_constant": 16
+    },
+    "findings_before": 0,
+    "findings_after": 0,
+    "removed_by_rule": {},
+    "added_by_rule": {},
+    "references_changed": false,
+    "refs_before": {},
+    "refs_after": {},
+    "edges_before": 31,
+    "edges_after": 31,
+    "identical": true
+   },
+   "i1-f07": {
+    "guard_rejected_pages": 5,
+    "reasons": {
+     "project_number": 5
+    },
+    "findings_before": 21,
+    "findings_after": 14,
+    "removed_by_rule": {
+     "R-E1": 2,
+     "R-H1": 5
+    },
+    "added_by_rule": {},
+    "references_changed": false,
+    "refs_before": {
+     "resolved_self": 48,
+     "resolved_unique": 32,
+     "target_absent": 27
+    },
+    "refs_after": {
+     "resolved_self": 48,
+     "resolved_unique": 32,
+     "target_absent": 27
+    },
+    "edges_before": 107,
+    "edges_after": 107,
+    "identical": false
+   }
+  }
+ },
+ "sealed_roots_pooled": {
+  "findings_after": 3,
+  "findings_before": 4,
+  "guard_rejected_pages": 48,
+  "removed:R-E1": 1,
+  "roots": 11,
+  "roots_silent_and_identical": 10,
+  "roots_silent_but_changed": 0,
+  "roots_where_guard_fires": 1
+ }
+}

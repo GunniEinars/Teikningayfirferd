@@ -193,7 +193,13 @@ SCHEMA_VERSION = 18
 # date/time stamp are no longer extracted as single-sheet references. Existing
 # indexes are re-queued and their references rebuilt; schema and comparison
 # admission are unchanged.
-INDEX_RULE_VERSION = "2.9.21"
+# 2.9.22 (EV-9F) adds the file-level sheet-number guard: once a set is fully
+# indexed, a persisted sheet number that repeats as a per-file constant or
+# equals the page's project number is marked in the identity evidence and is
+# not used as a sheet number by reference resolution or the cross-sheet rules.
+# Existing indexes are re-queued so their evidence and resolutions are rebuilt;
+# the identifier columns, schema and comparison admission are unchanged.
+INDEX_RULE_VERSION = "2.9.22"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

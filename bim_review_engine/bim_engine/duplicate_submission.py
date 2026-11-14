@@ -529,9 +529,15 @@ def _load_pages(db: Database, run_id: str) -> dict[str, DuplicateSubmissionPage]
             "FROM drawing_identities WHERE run_id = ?",
             (run_id,),
         ):
+            # EV-9F: a guard-rejected number is not a printed sheet identity.
+            from .identity_guard import guard_reason
+
             identities[_text(row["page_uid"])] = {
-                "titleblock_identifier": _text(row["titleblock_identifier"]).strip()
-                or None,
+                "titleblock_identifier": (
+                    None
+                    if guard_reason(row) is not None
+                    else _text(row["titleblock_identifier"]).strip() or None
+                ),
                 "evidence_json": row["evidence_json"],
             }
     except Exception:

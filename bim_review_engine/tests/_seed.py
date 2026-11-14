@@ -47,6 +47,7 @@ def seed_run(db: Database, pages, run_id: str = "run-test-0001", source_root: st
         min_native_text_chars=20,
     )
     mapping: dict[str, str] = {}
+    run_files: dict[str, int] = {}
     for p in pages:
         rel_path = p["rel_path"]
         sha = p.get("sha") or _sha(run_id + ":" + rel_path)
@@ -56,13 +57,19 @@ def seed_run(db: Database, pages, run_id: str = "run-test-0001", source_root: st
             valid=True, page_count=1, metadata={"format": "PDF 1.7"},
             is_pdf=True, is_encrypted=False, needs_pass=False,
         )
-        db.upsert_source_file(sha, 1000, info, "valid")
-        puid = page_uid(sha, 0)
-        db.ensure_page(puid, sha, 0)
-        run_file_id = db.add_run_file(
-            run_id, rel_path, sha, 1000, 0.0, 1, "pending"
-        )
-        db.add_run_page(run_id, run_file_id, puid, 0, "extracted")
+        # ``page_index`` (default 0) lets several entries share one ``sha`` and
+        # ``rel_path`` to model a multi-page source file; ``mapping`` then keys
+        # the later pages as ``"<rel_path>#<page_index>"``.
+        page_index = int(p.get("page_index", 0))
+        puid = page_uid(sha, page_index)
+        if rel_path not in run_files:
+            db.upsert_source_file(sha, 1000, info, "valid")
+            run_files[rel_path] = db.add_run_file(
+                run_id, rel_path, sha, 1000, 0.0, 1, "pending"
+            )
+        run_file_id = run_files[rel_path]
+        db.ensure_page(puid, sha, page_index)
+        db.add_run_page(run_id, run_file_id, puid, page_index, "extracted")
 
         spans = p.get("spans", [])
         blocks = [TextBlock(block_no=0, block_type=0, x0=0, y0=0, x1=width, y1=height)]
@@ -105,7 +112,7 @@ def seed_run(db: Database, pages, run_id: str = "run-test-0001", source_root: st
             requires_alternative=False, warnings=[], blocks=blocks, lines=lines,
             spans=tspan, extraction_ms=1,
         )
-        mapping[rel_path] = puid
+        mapping[rel_path if not page_index else f"{rel_path}#{page_index}"] = puid
     return run_id, mapping
 
 
