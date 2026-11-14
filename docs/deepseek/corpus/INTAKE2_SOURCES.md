@@ -174,3 +174,5 @@ unsealed. Order beyond the first five: `i2-f14`, `i2-f01`, `i2-f12`, `i2-f06`, `
 
 **Status of this list:** the added rows (f08 and f10-f15) are the reviewer's proposal and need the owner's
 confirmation before EV-10B is released (asked in chat on 2026-11-14; answer recorded below).
+
+**Owner answer (chat, 2026-11-14):** "Yes, approve them" for all reviewer-added rows (f08, f10-f15), limits unchanged.
