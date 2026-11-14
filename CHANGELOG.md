@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-9E-R1 - UNREAD PROJECT IS A WILDCARD, NOT A GROUP (2026-11-14, UNRELEASED)
+
+Review of EV-9E found that a page with no printed project reading formed its own group in `R-E1` (so a duplicate between it and a page with a read project was lost) and in `R-H1` (`project:?` and `discipline:?` groups), contradicting the documented rule that missing evidence never splits. `R-E1` 3.3.1 joins an unread page to every project group of its number. `R-H1` stays 3.2.0: a wildcard variant was rejected because it added 10 inquiries on 26 real roots (unread pages are usually a coherent set), so unread pages stay a group judged among themselves. Census EV-9E vs R1: identical finding sets. `RULE_SET_VERSION` 3.19.1; pinned constants hashes refreshed. New production-path tests (`tests/test_ev9e_identity_scope.py`).
+
 ## EV-9E - PROJECT/DISCIPLINE SCOPING OF R-E1 AND R-H1 (2026-11-14, UNRELEASED)
 
 `R-E1` 3.3.0 and `R-H1` 3.2.0 now scope a set-wide comparison by the printed

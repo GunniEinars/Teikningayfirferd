@@ -6,7 +6,7 @@
     "snapshots/phase5g/phase5g-preflight.json": "ed152e4dbdbfb1832175c15c9c3119ae3fd8519d90e8aacffd173129d2d157e3",
     "snapshots/phase5f/phase5f-vision-qualification.json": "b110fb852e623a0ed49d4775ac0d6bcb89d64b84fa0cb1c596d5414daee1aa2c",
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f",
-    "snapshots/phase5h/phase5h-baseline-manifest.json": "1bce88668c38c114d2cc3cae01625944eb166d67182d15a11a31ca6f9207eceb"
+    "snapshots/phase5h/phase5h-baseline-manifest.json": "e9d1639943f95f4c049c754c29d8a666a7ddf6ca1860bbd54c716217b8ed12eb"
   },
   "phase5i_changed_code_hashes": {
     "bim_engine/vision_qualification_holdout.py": "fe57479dd6d6e5a44b2ca9cbaacada0ea9ce6b7fa9b8ca76c096b962456ed31b",

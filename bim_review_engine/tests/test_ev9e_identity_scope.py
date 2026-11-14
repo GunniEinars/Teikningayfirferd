@@ -138,3 +138,76 @@ def test_rh1_break_inside_one_project_is_still_reported(make_config):
         comparison = json.loads(findings[0]["comparison_json"] or "{}")
         assert comparison.get("identity_scope") == "project:P1"
         assert comparison.get("full_identifier") == "A-103-X"
+
+
+# --- EV-9E-R1: a page with no project/discipline reading is a wildcard -------
+
+
+def _no_project(rel_path, number, disc="ARK"):
+    spans = title_block_spans(number, project="PX", disc=disc)
+    spans = [s for s in spans if s["text"] not in ("Verkefni:", "PX")]
+    return {"rel_path": rel_path, "spans": spans}
+
+
+def test_re1_page_without_project_still_joins_the_duplicate(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _prepare(
+            cfg,
+            db,
+            [
+                _page("p1.pdf", "A-101", "P1"),
+                _page("p2.pdf", "A-101", "P2"),
+                _no_project("u.pdf", "A-101"),
+            ],
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        # The unread page may belong to either project, so it is compared with
+        # each; neither project's finding is lost and each says it was unread.
+        assert len(findings) == 2
+        for finding in findings:
+            comparison = json.loads(finding["comparison_json"] or "{}")
+            assert comparison.get("unknown_project_pages") == 1
+            assert len(comparison.get("pages") or []) == 2
+
+
+def test_re1_two_projects_without_a_third_page_stay_clean(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _prepare(
+            cfg,
+            db,
+            [_page("p1.pdf", "A-101", "P1"), _page("p2.pdf", "A-101", "P2")],
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        assert _findings(db, run_id, "R-E1") == []
+
+
+def test_rh1_pages_without_project_are_still_judged_among_themselves(make_config):
+    # EV-9E-R1 census: judging unread pages against the known projects'
+    # conventions added false inquiries on real sets where the unread pages are
+    # a coherent set of their own, so R-H1 keeps them as one group.
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _prepare(
+            cfg,
+            db,
+            [
+                _page("a1.pdf", "A-101", "P1"),
+                _page("a2.pdf", "A-102", "P1"),
+                _page("b1.pdf", "B-01", "P2"),
+                _page("b2.pdf", "B-02", "P2"),
+                _no_project("u1.pdf", "C-01"),
+                _no_project("u2.pdf", "C-02"),
+                _no_project("u3.pdf", "C-03-9-9"),
+            ],
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-H1"])
+        findings = _findings(db, run_id, "R-H1")
+        assert len(findings) == 1
+        comparison = json.loads(findings[0]["comparison_json"] or "{}")
+        assert comparison.get("full_identifier") == "C-03-9-9"

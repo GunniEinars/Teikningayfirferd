@@ -803,7 +803,7 @@ class UnresolvedReference(Rule):
 
 class DuplicateDrawingIdentity(Rule):
     rule_id = "R-E1"
-    rule_version = "3.3.0"
+    rule_version = "3.3.1"
     category = CAT_DUPLICATE
     title_is = "Tvö blöð bera sama auðkenni teikningar"
     description_is = (
@@ -846,16 +846,21 @@ class DuplicateDrawingIdentity(Rule):
         scoped_by_id: dict[str, list] = {}
         norm_by_scope: dict[str, str] = {}
         project_by_scope: dict[str, str] = {}
+        unknown_by_scope: dict[str, int] = {}
         for norm, rows in by_id.items():
-            for project, group, split in self._scoped_identifier_groups(ctx, rows):
+            for project, group, split, n_unknown in self._scoped_identifier_groups(
+                ctx, rows
+            ):
                 scope_key = f"{norm}@{project}" if split else norm
                 scoped_by_id[scope_key] = group
                 norm_by_scope[scope_key] = norm
                 project_by_scope[scope_key] = project if split else ""
+                unknown_by_scope[scope_key] = n_unknown
         for scope_key in sorted(scoped_by_id):
             rows = scoped_by_id[scope_key]
             norm = norm_by_scope[scope_key]
             scope_project = project_by_scope[scope_key]
+            n_unknown = unknown_by_scope.get(scope_key, 0)
             pages = sorted({r["page_uid"] for r in rows})
             if len(pages) < 2:
                 result.add_eval("identifier", scope_key, EVAL_CLEAN, examined=len(rows), applicable=1)
@@ -925,6 +930,12 @@ class DuplicateDrawingIdentity(Rule):
                         f"Eftirfarandi blöð bera öll staðfærða auðkennið „{norm}“: {paths}. "
                         f"Ef um er að ræða endurtekin blöð er það réttmætt, en bæði "
                         f"margin séu skoðuð."
+                        + (
+                            f" Á {n_unknown} blöðum var verkefni ekki lesið; þau gætu "
+                            f"tilheyrt öðru verkefni."
+                            if n_unknown
+                            else ""
+                        )
                     ),
                     reviewer_action_is="Staðfestu hvort um endurtekningu eða auðkennisárekstur er að ræða.",
                     source_identifier=norm,
@@ -936,6 +947,11 @@ class DuplicateDrawingIdentity(Rule):
                         **(
                             {"project_scope": scope_project}
                             if scope_project
+                            else {}
+                        ),
+                        **(
+                            {"unknown_project_pages": n_unknown}
+                            if n_unknown
                             else {}
                         ),
                     },
@@ -957,23 +973,26 @@ class DuplicateDrawingIdentity(Rule):
 
     def _scoped_identifier_groups(
         self, ctx: RuleContext, rows: list
-    ) -> list[tuple[str, list, bool]]:
+    ) -> list[tuple[str, list, bool, int]]:
         """Split one repeated printed number by its printed project number.
 
         EV-9E: a family folder may hold unrelated projects. The same sheet-style
         number in two different projects is not a duplicate sheet. The split is
         made only when at least two distinct non-empty project numbers are
-        present; a page with no project number stays in the same group as the
-        others, because missing evidence must not silently remove recall.
+        present. EV-9E-R1: a page with no project reading may belong to any of
+        them, so it joins EVERY project group (a wildcard) instead of forming a
+        group of its own; missing evidence must not silently remove recall. The
+        last tuple item is the number of such wildcard pages in the group.
         """
         accessor = _project_scope_accessor(ctx, rows)
         if accessor is None:
-            return [("", list(rows), False)]
+            return [("", list(rows), False, 0)]
         grouped: dict[str, list] = collections.defaultdict(list)
         for row in rows:
             grouped[accessor(row["page_uid"])].append(row)
+        wildcards = grouped.pop("", [])
         return [
-            (project, grouped[project], True)
+            (project, grouped[project] + wildcards, True, len(wildcards))
             for project in sorted(grouped)
         ]
 

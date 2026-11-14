@@ -821,7 +821,19 @@ The scope is chosen by the rule, not by a global filter:
   disciplines each carry two or more identified pages; otherwise the project
   group stays together;
 - missing project/discipline evidence never splits a group, so a data gap does
-  not silently remove recall.
+  not silently remove recall. EV-9E-R1 (2026-11-14) corrected the first EV-9E
+  implementation, which gave a page with no project reading a group of its own
+  (it was then compared only with other unread pages). Such a page is now a
+  wildcard: `R-E1` 3.3.1 adds it to every project group of its number (the finding
+  records `comparison.unknown_project_pages` and says the project was unread);
+  `R-H1` is unchanged (3.2.0): pages with no project/discipline reading are judged
+  among themselves, not dropped. A wildcard variant (judge them in every known
+  group) was built and rejected on the census: on 26 real roots it added 10
+  inquiries, because unread pages are usually a coherent set of their own. A
+  convention is a group property; a duplicate is pairwise. `RULE_SET_VERSION`
+  3.19.1 (contract/report/assistant versions unchanged: only an optional
+  `comparison` field was added). Census, EV-9E vs R1, 26 roots: finding sets
+  identical (R-E1 16, R-H1 6, total 54).
 
 `R-E1` records the chosen scope in `comparison.project_scope` and in the
 fingerprint/group key only when it actually split; `R-H1` records

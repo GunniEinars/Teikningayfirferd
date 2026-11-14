@@ -222,7 +222,7 @@ INDEX_RULE_VERSION = "2.9.22"
 # 3.18.0 (EV-11A) changes R-D1 only: a foreign-prefix typo needs both prefixes to
 # be at least four characters and one edit apart, and R-D1 is
 # ``insufficient_evidence`` instead of clean when no collection identity exists.
-RULE_SET_VERSION = "3.19.0"
+RULE_SET_VERSION = "3.19.1"
 
 # Semantic version of the generalized measurement-subject representation
 # (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence
