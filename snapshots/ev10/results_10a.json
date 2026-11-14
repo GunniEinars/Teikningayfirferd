@@ -1,0 +1,342 @@
+{
+ "budget": {
+  "bytes": 110409949,
+  "families": 10,
+  "files": 10,
+  "limits": {
+   "bytes": 2500000000,
+   "bytes_per_file": 157286400,
+   "families": 15,
+   "files": 100
+  },
+  "satisfied": true
+ },
+ "candidates": {
+  "directory": 5,
+  "file": 13,
+  "total": 18
+ },
+ "generated_at": "2026-11-13T23:55:52Z",
+ "host_counts": {
+  "gardabaer.is": 3,
+  "korpuskoli.reykjavik.is": 2,
+  "oa.mo.gov": 1,
+  "portlavaca.org": 1,
+  "reykjavik.is": 7,
+  "ust.is": 2,
+  "vegagerdin.is": 2
+ },
+ "host_status_counts": {
+  "gardabaer.is": {
+   "needs_reviewer_url": 2,
+   "size_unknown": 1
+  },
+  "korpuskoli.reykjavik.is": {
+   "ok_pdf": 2
+  },
+  "oa.mo.gov": {
+   "needs_reviewer_url": 1
+  },
+  "portlavaca.org": {
+   "offsite_redirect": 1
+  },
+  "reykjavik.is": {
+   "ok_pdf": 7
+  },
+  "ust.is": {
+   "needs_reviewer_url": 1,
+   "ok_pdf": 1
+  },
+  "vegagerdin.is": {
+   "needs_reviewer_url": 1,
+   "size_unknown": 1
+  }
+ },
+ "per_candidate": [
+  {
+   "bytes": 21345162,
+   "host": "reykjavik.is",
+   "id": "A1",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 4628019,
+   "host": "reykjavik.is",
+   "id": "A2",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 30924928,
+   "host": "korpuskoli.reykjavik.is",
+   "id": "A3",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 17626363,
+   "host": "korpuskoli.reykjavik.is",
+   "id": "A4",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 6313299,
+   "host": "reykjavik.is",
+   "id": "A5",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 9490972,
+   "host": "reykjavik.is",
+   "id": "A6",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 1565155,
+   "host": "reykjavik.is",
+   "id": "A7",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 3511227,
+   "host": "reykjavik.is",
+   "id": "A8",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": 14373189,
+   "host": "reykjavik.is",
+   "id": "A9",
+   "redirect_host": null,
+   "section": "A",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": null,
+   "host": "gardabaer.is",
+   "id": "B1",
+   "redirect_host": null,
+   "section": "B",
+   "status": "size_unknown"
+  },
+  {
+   "bytes": null,
+   "host": "gardabaer.is",
+   "id": "B2",
+   "redirect_host": null,
+   "section": "B",
+   "status": "needs_reviewer_url"
+  },
+  {
+   "bytes": null,
+   "host": "gardabaer.is",
+   "id": "B3",
+   "redirect_host": null,
+   "section": "B",
+   "status": "needs_reviewer_url"
+  },
+  {
+   "bytes": 631635,
+   "host": "ust.is",
+   "id": "C1",
+   "redirect_host": null,
+   "section": "C",
+   "status": "ok_pdf"
+  },
+  {
+   "bytes": null,
+   "host": "ust.is",
+   "id": "C2",
+   "redirect_host": null,
+   "section": "C",
+   "status": "needs_reviewer_url"
+  },
+  {
+   "bytes": null,
+   "host": "vegagerdin.is",
+   "id": "D1",
+   "redirect_host": null,
+   "section": "D",
+   "status": "size_unknown"
+  },
+  {
+   "bytes": null,
+   "host": "vegagerdin.is",
+   "id": "D2",
+   "redirect_host": null,
+   "section": "D",
+   "status": "needs_reviewer_url"
+  },
+  {
+   "bytes": null,
+   "host": "oa.mo.gov",
+   "id": "E1",
+   "redirect_host": null,
+   "section": "E",
+   "status": "needs_reviewer_url"
+  },
+  {
+   "bytes": null,
+   "host": "portlavaca.org",
+   "id": "E2",
+   "redirect_host": "portlavaca.gov",
+   "section": "E",
+   "status": "offsite_redirect"
+  }
+ ],
+ "phase": "EV-10A",
+ "planned_families": [
+  {
+   "bytes": 21345162,
+   "code": "i2-f01",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 4628019,
+   "code": "i2-f02",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 17626363,
+   "code": "i2-f03",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "korpuskoli.reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 3511227,
+   "code": "i2-f04",
+   "discipline_hint": "landscape",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 30924928,
+   "code": "i2-f05",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "korpuskoli.reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 14373189,
+   "code": "i2-f06",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 1565155,
+   "code": "i2-f07",
+   "discipline_hint": "landscape",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 9490972,
+   "code": "i2-f08",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 6313299,
+   "code": "i2-f09",
+   "discipline_hint": "unknown",
+   "files": 1,
+   "host": "reykjavik.is",
+   "kind_hint": "drawings"
+  },
+  {
+   "bytes": 631635,
+   "code": "i2-f10",
+   "discipline_hint": "lagnir",
+   "files": 1,
+   "host": "ust.is",
+   "kind_hint": "drawings"
+  }
+ ],
+ "privacy_scan": {},
+ "quota_rows": [
+  {
+   "planned": 0,
+   "required": 3,
+   "row": "rafmagn",
+   "satisfied": false,
+   "source": "verified_urls"
+  },
+  {
+   "planned": 1,
+   "required": 3,
+   "row": "lagnir_loftraesting",
+   "satisfied": false,
+   "source": "verified_urls"
+  },
+  {
+   "planned": 0,
+   "required": 2,
+   "row": "burdarthol",
+   "satisfied": false,
+   "source": "verified_urls"
+  },
+  {
+   "planned": 2,
+   "required": 2,
+   "row": "civil_landscape",
+   "satisfied": true,
+   "source": "verified_urls"
+  },
+  {
+   "planned": 0,
+   "required": 2,
+   "row": "foreign_imperial_mep",
+   "satisfied": false,
+   "source": "verified_urls"
+  },
+  {
+   "planned": 0,
+   "required": null,
+   "row": "scanned_ocr_lane",
+   "satisfied": null,
+   "source": "owner_manual_not_url_verifiable"
+  },
+  {
+   "planned": 0,
+   "required": 2,
+   "row": "non_drawing_negatives",
+   "satisfied": false,
+   "source": "existing_intake1_corpus"
+  }
+ ],
+ "status_counts": {
+  "needs_reviewer_url": 5,
+  "offsite_redirect": 1,
+  "ok_pdf": 10,
+  "size_unknown": 2
+ }
+}

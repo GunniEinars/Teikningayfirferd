@@ -75,3 +75,102 @@ registration, CAPTCHA, crawling, directory enumeration or scanned archive; files
 committed. Stage 1 (EV-10A) checks links only (no downloads). Stage 2 (EV-10B, not yet written) downloads only
 the exact list the reviewer approves after EV-10A. The owner may place own unseen folders in
 `C:\Users\goe\Build\drawing-corpus\intake-2-owner\<name>\` (one project per folder).
+
+## Status after EV-10A link check (HEAD only, 2026-11-13)
+
+Rows follow document order within each section: A1–A9 are the nine bullets in A; B1 is the explicit
+B file, B2 the "sibling files" row and B3 the Brekkuás folder; C1 is the explicit Sagaplast file and
+C2 the unlisted B/C siblings; D1 is the explicit Vegagerðin file and D2 the media tree; E1 is the
+Missouri bid directory and E2 the Port Lavaca file. URLs are not repeated here.
+
+| id | section | host class | status class | content length (bytes) |
+|---|---|---|---|---|
+| A1 | A | reykjavik.is | ok_pdf | 21,345,162 |
+| A2 | A | reykjavik.is | ok_pdf | 4,628,019 |
+| A3 | A | korpuskoli.reykjavik.is | ok_pdf | 30,924,928 |
+| A4 | A | korpuskoli.reykjavik.is | ok_pdf | 17,626,363 |
+| A5 | A | reykjavik.is | ok_pdf | 6,313,299 |
+| A6 | A | reykjavik.is | ok_pdf | 9,490,972 |
+| A7 | A | reykjavik.is | ok_pdf | 1,565,155 |
+| A8 | A | reykjavik.is | ok_pdf | 3,511,227 |
+| A9 | A | reykjavik.is | ok_pdf | 14,373,189 |
+| B1 | B | gardabaer.is | size_unknown | — |
+| B2 | B | gardabaer.is | needs_reviewer_url | — |
+| B3 | B | gardabaer.is | needs_reviewer_url | — |
+| C1 | C | ust.is | ok_pdf | 631,635 |
+| C2 | C | ust.is | needs_reviewer_url | — |
+| D1 | D | vegagerdin.is | size_unknown | — |
+| D2 | D | vegagerdin.is | needs_reviewer_url | — |
+| E1 | E | oa.mo.gov | needs_reviewer_url | — |
+| E2 | E | portlavaca.org | offsite_redirect (to portlavaca.gov) | — |
+
+Notes.
+
+* No candidate was `404`, `not_pdf`, `too_large`, `gated_or_login` or `unreachable` in this run.
+* B1 and D1 answer `200` with the document type but no `Content-Length`, so their size is not
+  verified against the 150 MB per-file limit; they are not in the verified plan.
+* E2 redirects to `portlavaca.gov`, which is not on the owner-authorised host list. The redirect was
+  not followed; it needs an owner/reviewer decision or a direct `portlavaca.org` address.
+* B2, B3, C2, D2 and E1 are directory or sibling rows. They were not crawled and no URL was
+  enumerated; the reviewer must supply exact addresses if those sets are wanted.
+* Section F (manual scanned archive) was not contacted. Section G (owner folders) is absent at check
+  time. Section H (registration/tender systems) was not contacted.
+* The ten `ok_pdf` files form ten planned families totalling 110,409,949 bytes. Quota gaps and the
+  budget statement are in `docs/deepseek/reports/EV-10A.md`.
+
+## Reviewer decision after EV-10A (2026-11-13): final intake-2 list and seal
+
+EV-10A verified ten files. The reviewer replaced the weakest of them with sources that fill the quota gaps
+(rafmagn, lagnir/loftræsing, burðarþol, foreign imperial MEP). The added URLs are on hosts the owner already
+authorised; they were found by web search and are NOT yet link-checked, so EV-10B checks each one (HEAD, then
+a streamed GET with a hard 150 MB cap) before it downloads. Port Lavaca is dropped: its file redirects to
+`portlavaca.gov`, a host the owner did not authorise. One project per family. Family codes are assigned by
+position in this table, not by quality.
+
+| code | source row / exact URL | hint (unverified) |
+|---|---|---|
+| i2-f01 | A1 | Reykjavík yfirborðsfrágangur, götulýsing |
+| i2-f02 | A3 | Korpuskóli útboðsbók 3 teikningasett |
+| i2-f03 | A4 | Korpuskóli teikningasett 2025 |
+| i2-f04 | A5 | Reykjavík útboðsbók 3 teikningar |
+| i2-f05 | A6 | Viðburðaflöt |
+| i2-f06 | A8 | grenndarstöð Austurberg (landscape hint) |
+| i2-f07 | C1 | Sagaplast lagnateikning (older producer) |
+| i2-f08 | `https://www.gardabaer.is/media/2019-kirkjubol-staekkun-og-endurbaetur/2019-04-02-Raflagnateikningar-Kirkjulundur-1-UTBOD.pdf` | rafmagn, VSB |
+| i2-f09 | `https://www.gardabaer.is/media/2021-alftanes-breidumyri-skolpdaelustod/07101-011.E04.001-1-ID-162118-.pdf` (B1, size unverified) | rafmagn, pump station |
+| i2-f10 | two files of ONE project (Urriðaholtsskóli 1. áfangi, útboð 05): `https://www.gardabaer.is/media/file/urridaholtsskoli-utb-05-lagna-og-loftraesiteikningar-071118.pdf` and `https://www.gardabaer.is/media/file/urridaholtsskoli-utb-05-raflagnateikningar-071118.pdf` | lagnir, loftræsing and raflagnir, school (open family, so the open set has Icelandic electrical drawings) |
+| i2-f11 | `https://gardabaer.is/media/2022-leikskolinn-urridaholti/03-LAG.pdf` | lagnir og loftræsing, kindergarten |
+| i2-f12 | `https://www.gardabaer.is/media/file/17097utbodsteikningar.pdf` | göngustígur og stoðveggir (structural retaining walls) |
+| i2-f13 | `https://oa.mo.gov/sites/default/files/bid-opportunities/_T2421-01%20-%20Final%20Plans.pdf` | US imperial, 35 sheets incl. E/M/P |
+| i2-f14 | `https://oa.mo.gov/sites/default/files/bid-opportunities/_H2409-01%20Final%20Bid%20Plans.pdf` | US imperial, HVAC replacement |
+| i2-f15 | `https://oa.mo.gov/sites/default/files/bid-opportunities/W2501-01_5001_7815001008_Bid%20Documents_01-07-2026.pdf` | US imperial, MEP renovation |
+
+Replacements, used in this order only if a listed family fails its check (not reachable, not a PDF, over
+150 MB, or wrong content): A2, A9, A7. A replacement takes the code of the family it replaces and, by the seal
+rule below, inherits that code's sealed or open status.
+
+Non-drawing negatives (specification text) are NOT separate downloads: EV-9A/EV-8A already hold text documents.
+
+**Seal (drawn by the reviewer before any run, deterministic):** order the 15 codes by
+`sha256('ev10-seal:' + code)`; the first 5 are sealed.
+
+* SEALED (counts only, never opened, no overlay, no title-block crop, no adjudication, never used to tune):
+  `i2-f02`, `i2-f03`, `i2-f08`, `i2-f09`, `i2-f11`.
+* OPEN: `i2-f01`, `i2-f04`, `i2-f05`, `i2-f06`, `i2-f07`, `i2-f10`, `i2-f12`, `i2-f13`, `i2-f14`, `i2-f15`.
+
+Consequence, accepted because the seal was drawn blind: both electrical families (f08, f09) and one of the two
+lagnir/loftræsing families (f11) are sealed. They become the blind promotion test for the title-block reader;
+the open set carries lagnir/loftræsing (f10), structural (f12) and three US MEP sets for development.
+
+The owner folder `intake-2-owner` does not exist yet. If the owner adds folders later, the reviewer draws a
+separate seal for them.
+
+**Floor rule for the sealed set (pre-registered, counts only):** after the run the sealed set must hold at
+least 150 drawing-format pages (pages larger than A4, text or raster) and at least four distinct projects,
+where two families that share extracted sheet numbers or project numbers (see the overlap check in EV-10B)
+count as one project. If either floor fails, the next codes in the seal hash order are sealed as well, never
+unsealed. Order beyond the first five: `i2-f14`, `i2-f01`, `i2-f12`, `i2-f06`, `i2-f15`, `i2-f07`, `i2-f04`,
+`i2-f10`, `i2-f05`, `i2-f13`.
+
+**Status of this list:** the added rows (f08 and f10-f15) are the reviewer's proposal and need the owner's
+confirmation before EV-10B is released (asked in chat on 2026-11-14; answer recorded below).
