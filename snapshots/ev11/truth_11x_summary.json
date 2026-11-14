@@ -1,0 +1,44 @@
+{
+  "phase": "EV-9B extension (reviewer labelling, private)",
+  "date": "2026-11-14",
+  "privacy": "Counts, family codes, hashes and class names only. Labels, renders, sample list, native flags and scorers live outside the repository under C:\\Users\\goe\\Build\\drawing-corpus\\truth\\ (ev11x\\, dev_export\\, score_all.py). No layout, firm or number is described here.",
+  "protocol": "Same as EV-9B: value | ABSENT | UNREADABLE per field, read from rendered title blocks (title cells re-rendered at high zoom where the spelling was uncertain). Each labelled value was then checked against the PERSISTED text_spans of its page (what the reader will see) and classified per field.",
+  "sampling": "Per OPEN intake-2 family, drawing-role pages (existing classify_page_role) with at least 50 native characters, ordered by sha256('ev11-ext:' + page_uid), first N taken (f04 3, f05 3, f06 3, f07 1, f10 4, f12 4, f13 3, f15 4). Reviewer then added the first 2 pages of the second f10 file by the same order, because none of the first 4 came from it.",
+  "families": {
+    "i2-f04": {"pages": 3, "split": "dev"},
+    "i2-f05": {"pages": 3, "split": "dev"},
+    "i2-f06": {"pages": 3, "split": "holdout"},
+    "i2-f07": {"pages": 1, "split": "holdout"},
+    "i2-f10": {"pages": 6, "split": "holdout"},
+    "i2-f12": {"pages": 4, "split": "dev"},
+    "i2-f13": {"pages": 3, "split": "dev"},
+    "i2-f15": {"pages": 4, "split": "holdout"}
+  },
+  "pages_total": 27,
+  "drawing_pages": 25,
+  "non_drawing_pages": 2,
+  "dev_drawing_pages": 12,
+  "holdout_drawing_pages": 13,
+  "split_method": "frozen scorer make_split: families with a wrong baseline number first (none among these), then sha256('ev9b-split:' + family) alternating; with no failing family every family fell in the second group. Families with no drawing page (i1-f01, i1-f03, i1-f16) were assigned by the parity of the same sha256 so that the non-drawing pages can be split too.",
+  "sealed_families_touched": 0,
+  "hashes": {
+    "labels_tsv_sha256": "d7b6a0b6cae3cbcd07e41705d096ac0b7d7283ebfafd12a8ee0af486af33ab91",
+    "sample_tsv_sha256": "e1f68c8a27262d06909f5ac583c97c97b7e4d46ee49bff8b928f9652d1035e69",
+    "split_json_sha256": "1ebb87d121ddaddfe58e4998335c5b18cffb14af5256b8ccd299ba701f776dd6"
+  },
+  "baseline_unchanged_engine_on_these_25_drawing_pages": {
+    "number": {"correct": 11, "wrong": 0, "silent": 14},
+    "title": {"correct": 0, "wrong": 0, "silent": 25},
+    "project": {"correct": 6, "wrong": 1, "silent": 14, "ok_absent": 4},
+    "revision": {"correct": 0, "wrong": 0, "silent": 4, "ok_absent": 17, "false_positive": 3, "unscored": 1}
+  },
+  "native_visibility_of_labelled_values": {
+    "note": "Classified against persisted text_spans. 'visible' = the whole value (or every title word) is present contiguously. These are ceilings for a native-text reader; a field that is not visible cannot be blamed on the reader.",
+    "number": {"visible": 21, "split_across_spans": 2, "not_in_spans": 2, "labelled_absent_or_non_drawing": 2},
+    "project": {"visible": 16, "not_in_spans": 5},
+    "revision": {"visible": 4},
+    "title": {"fully_visible": 19, "partly_visible": 5, "not_in_spans": 1}
+  },
+  "native_check_correction": "The first labelling pass reported 19 native-check misses; the check had used an ASCII-folding comparison on rendered-page text. Re-done against persisted spans most misses disappear. The remaining ones are: one raster page (nothing native), three letter-spaced numbers split across spans (two present only as separate tokens, one cut mid-number), and four plumbing/ventilation pages whose small project-number text and parts of the title are not native.",
+  "note": "Extension labels were made after EV-11A left the working tree. They add layouts the first 120 pages did not cover; they do not replace the EV-9B split. Combined scoring uses score_all.py, which imports the frozen EV-9B scorer unchanged; DeepSeek receives dev labels only through dev_export\\ (score_dev.py is a restricted copy with identical rules; parity on the baseline was checked)."
+}
