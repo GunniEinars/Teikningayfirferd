@@ -116,7 +116,11 @@ made by two independent blind labellers, not by the author. The sample was drawn
 
 ## Run record
 
-(filled in at run time: frozen commit, dev hash check, go/no-go integers, label hash, verdict)
+* Frozen reader commit `d8e15490ff68b128c9212bf669789a54218fe9fe`; protocol commit `50a88fb`.
+* Go/no-go (pooled, whole-file, version 1.2.2): 66 sampled pages in 12 files read; the guard rejects an engine number in 1 sampled file (48 engine numbers over all its pages); number differs from the engine on 8 sampled pages and project on 19. Decision: continue; the seal is spent.
+* Rendered 66 of 66 pages. Two independent blind passes (four labeller sessions, renders only) labelled all 66 pages; the passes agree on every field of every page under the frozen EV-9B normalisation (0 disagreements, 0 adjudications).
+* Final label file sha256 `a76b41f5229aee302e00d84e815ad82af9c4a882c6946f8e39c487cee657c993` (66 rows), committed here before `baseline_sealed.tsv` was opened and before the reader was run on the sample.
+
 
 ## Amendments
 
