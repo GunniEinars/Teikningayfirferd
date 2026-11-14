@@ -59,7 +59,7 @@ from .textgroups import (
     oriented_bounds,
 )
 
-TITLEBLOCK_SHADOW_VERSION = "1.2.1"
+TITLEBLOCK_SHADOW_VERSION = "1.2.2"
 
 #: Minimum number of pages a value must repeat on before it may be treated as a
 #: per-file constant, and the minimum share of the file's block-bearing pages.
@@ -281,16 +281,31 @@ class GuardOptions:
     ablation). The default is the frozen artefact the DEV tool also uses —
     engine constants only (EV-9C-G-F): the other variants are reachable only by
     explicit options.
+
+    1.2.2 (EV-9C-G-G) narrows the default so that it rejects a subset of what
+    1.2.1 rejected: the project-role rule matches exact shapes only, the
+    digit-containment constant rule is off, and a number that the page's own
+    labelled sheet-number cell confirms is never rejected.
     """
 
     #: Include the shadow reader's own per-file constant set (the EV-9C-F rule)
     #: in the constant test. Off = engine numbers only (the default).
     shadow_constants: bool = False
     #: Treat a purely numeric engine number that contains a long numeric
-    #: per-file constant as that constant (a job number with a suffix).
-    digit_overlap: bool = True
-    #: Reject an engine number that is (or contains) the page's project number.
+    #: per-file constant as that constant (a job number with a suffix). Off by
+    #: default since 1.2.2: it changed no measured row and could silence a
+    #: legitimate ``job-sequence`` sheet number.
+    digit_overlap: bool = False
+    #: Reject an engine number that is the page's project number.
     project_role: bool = True
+    #: Project-role match by exact shape only (the digits equal the project
+    #: digits, or the project followed by stray single-digit tokens). ``False``
+    #: restores the 1.2.1 digit-containment match (ablation only).
+    project_role_exact: bool = True
+    #: Keep an engine number that the page's own labelled sheet-number cell
+    #: reads as the same value, even when it repeats through the file (a
+    #: multi-page drawing legitimately prints one number on every page).
+    label_agreement_keeps: bool = True
 
 
 @dataclass
@@ -1658,6 +1673,27 @@ def _is_the_project_number(value: str, project_digits: str) -> bool:
     return project_digits in digits
 
 
+def _is_the_project_number_exact(value: str, project_digits: str) -> bool:
+    """True when a sheet-number value is exactly the page's project number.
+
+    Two shapes only (EV-9C-G-G): the value's digits equal the project digits
+    (separators ``.``, ``-``, ``/`` and whitespace ignored), or the value is
+    the project number followed by whitespace-separated stray single digits
+    (a job number read together with a neighbouring cell's digit). Any other
+    containment - a ``job-sequence`` or ``job/sequence`` sheet number, a letter
+    suffix, a longer digit run - is a possible real sheet number and is kept.
+    """
+    if len(project_digits) < 6:
+        return False
+    tokens = str(value or "").split()
+    if not tokens:
+        return False
+    first = _project_digits(tokens[0])
+    if first != project_digits:
+        return False
+    return all(len(token) == 1 and token.isdigit() for token in tokens[1:])
+
+
 _PROJECT_TOKEN_RE = re.compile(r"^[0-9A-Za-z.\-/]{3,20}$")
 
 
@@ -1806,17 +1842,44 @@ def _guard_reading(
     if options.shadow_constants:
         constants = constants | identifier_constants
     number = engine_number
-    if number and _engine_number_is_constant(
+    project_role_test = (
+        _is_the_project_number_exact
+        if options.project_role_exact
+        else _is_the_project_number
+    )
+    # A labelled sheet-number cell that reads the engine's value protects it
+    # from the constant rule only, and never when that value is also one of
+    # the page's project readings (a job number printed in the number cell is
+    # still a job number). The project-role rule applies regardless, so the
+    # project field is decided exactly as it is without the protection.
+    project_readings = {
+        norm_identifier(engine.get("project", "")),
+        norm_identifier(analysis.project or ""),
+    } - {""}
+    label_confirms = bool(
+        options.label_agreement_keeps
+        and number
+        and analysis.number_value
+        and analysis.number_row is not None
+        and norm_identifier(analysis.number_value) == norm_identifier(number)
+        and norm_identifier(number) not in project_readings
+    )
+    is_constant = bool(number) and _engine_number_is_constant(
         number, constants, digit_overlap=options.digit_overlap
-    ):
+    )
+    if is_constant and not label_confirms:
         number = ""
         trace["number"] = "guard_constant_rejected"
-    elif number and options.project_role and _is_the_project_number(
+    elif number and options.project_role and project_role_test(
         number, _project_digits(engine.get("project", ""))
     ):
         # A value cannot be both the project and the sheet number.
         number = ""
         trace["number"] = "guard_project_role_rejected"
+    elif is_constant:
+        # The page's own labelled sheet-number cell reads this value: it is
+        # the sheet number even though it repeats through the file.
+        trace["number"] = "guard_engine_label_confirmed"
     elif number:
         trace["number"] = "guard_engine"
     else:

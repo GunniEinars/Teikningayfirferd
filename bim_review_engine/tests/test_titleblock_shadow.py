@@ -873,12 +873,16 @@ def test_guard_options_ablate_the_digit_overlap_rule():
         )
         for index, number in enumerate(numbers)
     ]
-    full = shadow.read_document(pages, mode="guard")
-    ablated = shadow.read_document(
-        pages, mode="guard", options=shadow.GuardOptions(digit_overlap=False)
+    # EV-9C-G-G: digit containment is off by default; only the explicit
+    # variant treats a constant plus a suffix as that constant.
+    default = shadow.read_document(pages, mode="guard")
+    overlap = shadow.read_document(
+        pages, mode="guard", options=shadow.GuardOptions(digit_overlap=True)
     )
-    assert full["d0"].number == ""
-    assert ablated["d0"].number == "9900127"
+    assert default["d0"].number == "9900127"
+    assert overlap["d0"].number == ""
+    # The exact repeats are rejected either way.
+    assert [default[f"d{i}"].number for i in (1, 2, 3)] == [""] * 3
 
 
 def test_guard_options_ablate_the_shadow_constant_set():
@@ -1367,3 +1371,213 @@ def test_census_reports_counts_for_a_synthetic_root(tmp_path, capsys):
     assert pooled["pages_with_engine_number"] == 6
     assert pooled["rejected_by_default"] == 5
     assert pooled["files_with_3_or_more_number_pages"] == 1
+
+
+# -- EV-9C-G-G: exact project-role shapes, no digit containment, label keep ---
+
+
+def _role_reading(number: str, project: str = "9900017", **options) -> str:
+    """Guard number for one single-page file with the given engine values."""
+    return shadow.read_document(
+        [
+            _guard_page(
+                _sheet_spans("Q-7901"),
+                engine={"number": number, "project": project},
+            )
+        ],
+        mode="guard",
+        options=shadow.GuardOptions(**options) if options else None,
+    )["g-1"].number
+
+
+def test_project_role_rejects_the_exact_shape_with_any_separators():
+    assert _role_reading("9900017") == ""
+    assert _role_reading("9.900.017") == ""
+    assert _role_reading("99-00017") == ""
+
+
+def test_project_role_rejects_the_stray_trailing_digit_shape():
+    assert _role_reading("9.900.017 4") == ""
+    assert _role_reading("9900017 4 2") == ""
+
+
+def test_project_role_keeps_job_sequence_sheet_numbers():
+    for number in (
+        "9900017-1",
+        "9900017/01",
+        "9900017A",
+        "99000171",
+        "9900017 12",
+        "9900017 A",
+        "19900017",
+    ):
+        assert _role_reading(number) == number, number
+    # The 1.2.1 containment match is still reachable for the ablation and
+    # rejected the purely numeric ones.
+    assert _role_reading("9900017-1", project_role_exact=False) == ""
+    assert _role_reading("9900017A", project_role_exact=False) == "9900017A"
+
+
+def test_project_role_needs_six_project_digits():
+    assert _role_reading("99001", project="99001") == "99001"
+
+
+def _repeating_file(cell_numbers: list[str], engine_number: str) -> list:
+    return [
+        _guard_page(
+            _sheet_spans(cell),
+            uid=f"r{index}",
+            file_key="file-R",
+            engine={"number": engine_number, "project": "77021"},
+        )
+        for index, cell in enumerate(cell_numbers)
+    ]
+
+
+def test_label_confirmed_repeat_is_kept_as_the_sheet_number():
+    # A four-page drawing prints one number in its labelled cell on every page
+    # and the engine read exactly that: a genuine repeat, not a job constant.
+    pages = _repeating_file(["Q-8100"] * 4, "Q-8100")
+    readings = shadow.read_document(pages, mode="guard")
+    assert [readings[f"r{i}"].number for i in range(4)] == ["Q-8100"] * 4
+    assert readings["r0"].trace["number"] == "guard_engine_label_confirmed"
+    off = shadow.read_document(
+        pages, mode="guard", options=shadow.GuardOptions(label_agreement_keeps=False)
+    )
+    assert [off[f"r{i}"].number for i in range(4)] == [""] * 4
+
+
+def test_unconfirmed_repeat_is_still_rejected():
+    # The labelled cell reads a different number on each page: the repeated
+    # engine value is the per-file constant the guard exists to remove.
+    pages = _repeating_file(["Q-8200", "Q-8201", "Q-8202", "Q-8203"], "Q-8100")
+    readings = shadow.read_document(pages, mode="guard")
+    assert [readings[f"r{i}"].number for i in range(4)] == [""] * 4
+
+
+def test_label_confirmation_never_protects_a_project_reading():
+    # Review finding: a job number printed in the labelled number cell is still
+    # a job number. The engine project decides; the project field is untouched.
+    legacy = shadow.GuardOptions(
+        digit_overlap=True, project_role_exact=False, label_agreement_keeps=False
+    )
+    page_input = _guard_page(
+        _sheet_spans("9900017"),
+        engine={"number": "9900017", "project": "9900017"},
+    )
+    new = shadow.read_document([page_input], mode="guard")["g-1"]
+    old = shadow.read_document([page_input], mode="guard", options=legacy)["g-1"]
+    assert (new.number, new.project) == (old.number, old.project) == ("", "9900017")
+
+    # A short repeated value that is also the engine project is not protected.
+    pages = [
+        _guard_page(
+            _sheet_spans("Q-8100"),
+            uid=f"p{index}",
+            file_key="file-P",
+            engine={"number": "Q-8100", "project": "Q-8100"},
+        )
+        for index in range(4)
+    ]
+    new_file = shadow.read_document(pages, mode="guard")
+    old_file = shadow.read_document(pages, mode="guard", options=legacy)
+    for index in range(4):
+        assert new_file[f"p{index}"].to_row() == old_file[f"p{index}"].to_row()
+
+    # The shadow's own project reading equal to the number cell blocks it too.
+    pages = [
+        _guard_page(
+            _sheet_spans("99000", job="99000"),
+            uid=f"s{index}",
+            file_key="file-S",
+            engine={"number": "99000", "project": ""},
+        )
+        for index in range(4)
+    ]
+    new_file = shadow.read_document(pages, mode="guard")
+    old_file = shadow.read_document(pages, mode="guard", options=legacy)
+    for index in range(4):
+        assert new_file[f"s{index}"].to_row() == old_file[f"s{index}"].to_row()
+
+
+def test_narrowed_default_rejects_a_subset_of_the_1_2_1_rules():
+    # Monotonicity carries the dev and holdout no-harm evidence forward: every
+    # number 1.2.2 silences, 1.2.1 silenced too, and the project field is
+    # decided identically.
+    import random
+
+    rng = random.Random(9022)
+    legacy = shadow.GuardOptions(
+        digit_overlap=True, project_role_exact=False, label_agreement_keeps=False
+    )
+    job = "9900031"
+    role_shapes = [job, "9.900.031", job + " 3", job + "-1", job + "/02", job + "7"]
+    cells = ["Q-8300", "Q-8301", "Q-8302"]
+    rejected = {"guard_constant_rejected": 0, "guard_project_role_rejected": 0}
+    newly_kept = {"role": 0, "label": 0, "overlap": 0}
+    for trial in range(300):
+        size = rng.randint(1, 7)
+        kind = rng.choice(["role", "constant", "confirmed", "overlap", "mixed"])
+        pages = []
+        for index in range(size):
+            cell = rng.choice(cells + [f"Q-84{index:02d}", job])
+            if kind == "role":
+                number = rng.choice(role_shapes)
+            elif kind == "constant":
+                number = "880041" if rng.random() < 0.8 else f"Q-85{index:02d}"
+            elif kind == "confirmed":
+                cell = "Q-8300" if rng.random() < 0.85 else cell
+                number = "Q-8300"
+            elif kind == "overlap":
+                number = "880041" if index else "8800412"
+            else:
+                number = rng.choice(role_shapes + cells + ["880041", "8800412", ""])
+            pages.append(
+                _guard_page(
+                    _sheet_spans(cell, job=rng.choice([job, "77031"])),
+                    uid=f"m{trial}-{index}",
+                    file_key=f"file-M{trial}",
+                    engine={
+                        "number": number,
+                        "project": rng.choice([job, "", "77031", "Q-8300"]),
+                    },
+                )
+            )
+        new = shadow.read_document(pages, mode="guard")
+        old = shadow.read_document(pages, mode="guard", options=legacy)
+        engine_numbers = {p.page_uid: p.engine_values["number"] for p in pages}
+        for uid, reading in new.items():
+            engine_number = engine_numbers[uid]
+            assert reading.number in ("", engine_number)
+            assert reading.project == old[uid].project, (uid, kind)
+            if engine_number and not reading.number:
+                rejected[reading.trace["number"]] += 1
+                assert old[uid].number == "", (uid, engine_number)
+            elif engine_number and not old[uid].number:
+                if reading.trace["number"] == "guard_engine_label_confirmed":
+                    newly_kept["label"] += 1
+                elif old[uid].trace["number"] == "guard_project_role_rejected":
+                    newly_kept["role"] += 1
+                else:
+                    newly_kept["overlap"] += 1
+    # Every rule and every narrowing is exercised, not vacuous.
+    assert min(rejected.values()) > 30, rejected
+    assert min(newly_kept.values()) > 5, newly_kept
+
+
+def test_tool_variants_cover_the_narrowing():
+    sys.path.insert(0, str(TOOLS.parent))
+    import tools.titleblock_shadow as wrapper  # noqa: WPS433
+
+    default = shadow.GuardOptions()
+    assert default.digit_overlap is False
+    assert default.project_role_exact is True
+    assert default.label_agreement_keeps is True
+    assert wrapper.GUARD_VARIANTS[wrapper.GUARD_DEFAULT_VARIANT] == default
+    assert wrapper.GUARD_VARIANTS["digit_overlap_on"] == shadow.GuardOptions(
+        digit_overlap=True
+    )
+    assert wrapper.GUARD_VARIANTS["legacy_1_2_1"] == shadow.GuardOptions(
+        digit_overlap=True, project_role_exact=False, label_agreement_keeps=False
+    )
+    assert "no_digit_overlap" not in wrapper.GUARD_VARIANTS

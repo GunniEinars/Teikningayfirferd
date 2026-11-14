@@ -709,6 +709,23 @@ DEV project 40 -> 45 correct with 0 wrong and nothing else changed; the reader
 remains inert (no production import, row or version). See
 `docs/deepseek/reports/EV-9C-G-F.md`.
 
+### 2a-7i. Guard reader narrowed before the sealed test (EV-9C-G-G, 2026-11-14 - source-only)
+
+`TITLEBLOCK_SHADOW_VERSION` is **1.2.2**. The default guard rejects a strict
+subset of what 1.2.1 rejected. The project-role rule matches exact shapes only
+(`_is_the_project_number_exact`: the digits equal the project digits, or the
+project number followed by stray single-digit tokens), `digit_overlap` is off
+by default, and an engine number confirmed by the page's own labelled
+sheet-number cell is kept even when it repeats through the file
+(`label_agreement_keeps`; it overrides the constant rule only and never
+applies when the value is also one of the page's project readings, so the
+project field is decided exactly as in 1.2.1). The 1.2.1 behaviour stays reachable as the
+`legacy_1_2_1` tool variant for measurement. Dev guard output is byte-identical
+to 1.2.1; `shadow` and `composed` are untouched; the reader remains inert. The
+sealed promotion protocol is `docs/EV-9C-H_SEALED_PROTOCOL.md`.
+
+The following status paragraph is historical (it describes the state before 1.2.2):
+
 **Status (2026-11-14):** the guard reader is dev-measured only and has never seen unseen data. Its freeze was withdrawn before any sealed page was opened: the project-role rule rejects any numeric sheet number whose digits contain the project digits, and `digit_overlap` rejects numbers containing a per-file constant; dev cannot protect against a legitimate `job-sequence` number being silenced, so EV-9C-G-G narrows both (exact shapes only; `digit_overlap` off by default). After it, the reviewer re-freezes, commits the sealed protocol and runs the one-shot sealed test (EV-9C-H); production wiring (EV-9F) follows only a pass. A file-level guard needs an index post-pass or a derive-on-read layer: `drawing_identity.build_identity` is per page.
 
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)

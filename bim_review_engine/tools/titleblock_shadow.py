@@ -56,13 +56,19 @@ from bim_engine.titleblock_shadow import (  # noqa: E402
 
 _DB_NAME = "bim_review.sqlite3"
 
-#: The frozen guard ablations (EV-9C-G).
+#: The frozen guard ablations (EV-9C-G; narrowed by EV-9C-G-G, 1.2.2).
 GUARD_VARIANTS = {
     "engine_constants_only": GuardOptions(),
     "engine_plus_shadow_constants": GuardOptions(shadow_constants=True),
-    "no_digit_overlap": GuardOptions(digit_overlap=False),
+    "digit_overlap_on": GuardOptions(digit_overlap=True),
     "no_project_role": GuardOptions(project_role=False),
+    "no_label_agreement": GuardOptions(label_agreement_keeps=False),
     "full": GuardOptions(shadow_constants=True),
+    # The exact 1.2.1 default (digit containment for both rules, no label
+    # confirmation): kept so the narrowing can be measured against it.
+    "legacy_1_2_1": GuardOptions(
+        digit_overlap=True, project_role_exact=False, label_agreement_keeps=False
+    ),
 }
 #: The default is the smallest variant that reproduces every removal measured
 #: on the labelled dev pages (the engine's own repeated number plus the
@@ -472,6 +478,30 @@ def _census(rows: list[dict[str, str]]) -> int:
             page.file_key for page in pages if page.page_uid in primary_rejected
         }
         stats["files_where_guard_fires"] = len(guard_files)
+        # EV-9C-G-G: engine numbers the 1.2.1 rules rejected and 1.2.2 keeps,
+        # and the reverse (which must be zero: 1.2.2 rejects a subset).
+        legacy = variants["legacy_1_2_1"]
+        stats["kept_now_rejected_by_legacy"] = sum(
+            1
+            for uid, number in engines.items()
+            if number and primary[uid].number and not legacy[uid].number
+        )
+        stats["rejected_now_kept_by_legacy"] = sum(
+            1
+            for uid, number in engines.items()
+            if number and not primary[uid].number and legacy[uid].number
+        )
+        # Guard mode must decide the project exactly as the 1.2.1 rules did.
+        stats["project_differs_from_legacy"] = sum(
+            1 for uid in primary if primary[uid].project != legacy[uid].project
+        )
+        # Causal: the trace is set only when the confirmation overrode the
+        # constant rule.
+        stats["kept_by_label_confirmation"] = sum(
+            1
+            for uid in engines
+            if primary[uid].trace.get("number") == "guard_engine_label_confirmed"
+        )
         stats["distinct_engine_numbers_in_guard_files"] = sum(
             len(set(file_numbers[file_key])) for file_key in guard_files
         )
