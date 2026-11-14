@@ -33,6 +33,7 @@ loop is retired; do not write phase files). Read first: `AGENTS.md` (rules, non-
 run it in the background). Expected: 298+ files, only the 18 named baseline failures in exactly
 three files (`test_construction_review_27_raster_apparatus.py` 3,
 `test_construction_review_29_ocr_timeout.py` 13, `test_real_drawing_verkis_regression.py` 2).
+Note from the last session: a single-process run of the whole tree at commit de7e68f gave 3,672 passed / 27 skipped / 19 failed = the 18 named baselines plus `tests/test_phase7_benchmark.py::test_concurrency_is_deterministic_and_faster` (a wall-clock speed-up ratio, 1.1x measured vs 1.3x required; it passed in both isolated-runner runs earlier the same day and touches no code changed by EV-9F). Re-run it on an idle machine; if it still fails, investigate it as timing, do not weaken it.
 Then `cd desktop; npm run typecheck; npm run test:layout; npm run test:analysis; npm run
 test:analysis-copy; npm run test:assistant-context`, `cargo test` in `desktop/src-tauri` with
 `C:\msys64\mingw64\bin` on PATH (191 unit + 3 integration), and the four packaging guards **from
