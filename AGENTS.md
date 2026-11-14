@@ -105,6 +105,7 @@ Unreleased staged work; native; PASSED; only; Stage 4B-2; PARTIAL; only Stage 4C
 
 ## Latest slice state (kept inline)
 
+**EV-9C-F (2026-11-14) is implemented in source, uncommitted, unreleased and not independently reviewed.** `bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.1.0) adds an inert `composed` mode that keeps the unchanged engine's persisted title-block value unless a structural guard rejects it, and fixes the shadow's label-cell, multi-slot, caption, declared-cell, dotted-number, minimum-length and title-column rules; all DEV conditions pass with zero correct-to-wrong and zero silent-to-wrong on number, 45 correct / 2 wrong, project 45 / 0, title 28 / 3, revision 25 / 1. See `docs/deepseek/reports/EV-9C-F.md`; the holdout is closed and no later slice may start automatically.
 **EV-9C (2026-11-14) is implemented in source, uncommitted, unreleased and not independently reviewed.** `bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.0.0) is an inert read-side shadow that reads sheet number, title, revision and project from persisted native spans in the visual frame, refuses purely numeric tokens as sheet numbers without a label, keeps a per-file repeated job number out of the number, and stays silent on every ambiguity; it imports no rule/bridge/scheduler/persistence code, writes nothing and changes no version. See `docs/deepseek/reports/EV-9C.md`; do not open the holdout or begin a later slice automatically.
 
 

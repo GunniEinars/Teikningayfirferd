@@ -643,7 +643,33 @@ directories named in the map it is given, writes one predictions TSV and prints
 counts only. `snapshots/ev11/results_9c.json` holds DEV counts only. It is not a
 frozen engine artefact, changes no version, and creates no finding, comparison,
 review, contract, report, assistant or database row. See
-`docs/deepseek/reports/EV-9C.md`.
+`docs/deepseek/reports/EV-9C.md`. EV-9C-F supersedes this version and behaviour;
+see 2a-7f.
+
+### 2a-7f. Shadow title-block reader fix pass and composed mode (EV-9C-F, 2026-11-14 - source-only)
+
+`bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.1.0) stays a
+deliberately inert read-side measurement shadow. It adds a **composed** mode
+(`read_document(..., mode="composed")`, DEV tool `--mode composed`) that keeps
+the unchanged engine's own persisted value for each field - the latest run's
+`drawing_identities` row and the `titleblock_fields` project rows, read-only,
+with ambiguous values failing closed - unless a structural guard rejects it,
+then falls back to the shadow value. Guards: a per-file sheet-number constant
+(the engine's own repeated number on the file's number-bearing pages, plus the
+shadow's constant set and a digit-subsequence match), a value that is the page's
+project number, a prose or non-number project, or a project equal to the sheet
+number; a page with no sheet-number evidence emits nothing even if the engine
+persisted a stray title/project cell. The shadow reading itself now searches
+slots from the label's own cell, reads a multi-cell slot as cells whose admitted
+values must agree, refuses a caption trailing a label as a value, stays silent
+when the declared number cell is unreadable (a date-shaped stamp or
+placeholder), admits a labelled dotted number but never a printed chain, refuses
+numbers shorter than four characters, refuses title bands that join two columns,
+and reads a title only in the block's label column. The short `Útg.`/`Br.`
+revision cues and the labelled title path were re-measured and kept off. It
+still imports only `extraction`/`profiles`/`textgroups`, writes nothing, creates
+no row and changes no production version; DEV counts are in
+`snapshots/ev11/results_9c.json`. See `docs/deepseek/reports/EV-9C-F.md`.
 
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 

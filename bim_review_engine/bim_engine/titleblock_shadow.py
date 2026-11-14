@@ -8,6 +8,10 @@ rule/bridge/scheduler/persistence layers, and is imported by no production
 pipeline. It is a measurement shadow (compare ``dimension_chain_member.py``,
 EV-3A) that a later, separately authorised sealed test may consider.
 
+EV-9C-F added a ``composed`` mode: it keeps the unchanged engine's own persisted
+value for each field unless a structural guard rejects it, then falls back to
+the shadow reading. See ``docs/deepseek/phases/EV-9C-F_titleblock_shadow_fix.md``.
+
 Design rules (see ``docs/deepseek/phases/EV-9C_titleblock_shadow_reader.md``):
 
 * Text is read in the **visual** (``/Rotate``-applied) frame. Persisted spans
@@ -45,7 +49,7 @@ from .textgroups import (
     oriented_bounds,
 )
 
-TITLEBLOCK_SHADOW_VERSION = "1.0.0"
+TITLEBLOCK_SHADOW_VERSION = "1.1.0"
 
 #: Minimum number of pages a value must repeat on before it may be treated as a
 #: per-file constant, and the minimum share of the file's block-bearing pages.
@@ -89,6 +93,11 @@ _NUMERIC_GRAMMARS = frozenset(
         "numeric_dotted",
     }
 )
+
+#: A sheet number shorter than this is a fragment, a suffix or a placeholder,
+#: never a printed drawing number (the dev labels' shortest real number is 4
+#: characters; a two- or three-character stamp is a piece of a split value).
+MIN_NUMBER_CHARS = 4
 
 #: Shapes that a title-block cell prints as a measurement compound. Even in a
 #: drawing-number slot they are a dimension chain (`30+80+30`) rather than a
@@ -214,6 +223,11 @@ class PageInput:
     the stored spans), not the display rectangle; ``rotation`` is the page
     ``/Rotate`` value. ``file_key`` groups pages that came from one PDF file for
     the per-file constant guard.
+
+    ``engine_values`` carries the unchanged engine's own persisted reading of
+    this page (``number``, ``title``, ``revision``, ``project``) and is used by
+    :func:`read_document` in its ``composed`` mode only. It is empty in
+    ``shadow`` mode; the reader itself never queries a database.
     """
 
     page_uid: str
@@ -222,6 +236,7 @@ class PageInput:
     height: float
     rotation: int
     spans: tuple[SpanRef, ...]
+    engine_values: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -481,7 +496,13 @@ def build_rows(runs: Sequence[TextRun]) -> list[_Row]:
 
 
 def _lookup() -> dict[str, str]:
-    """The generic title-block lookup: normalised label text -> field key."""
+    """The generic title-block lookup: normalised label text -> field key.
+
+    The `Útg.`/`Br.` short forms named in the phase were measured on dev with
+    the final slot geometry: they add one correct revision but also one wrong
+    value and one false positive. Net harmful, so the shadow keeps the shared
+    lexicon unchanged. See the phase report for the counts.
+    """
     return titleblock_label_lookup(None)
 
 
@@ -591,6 +612,33 @@ def _row_is_numeric_only(row: _Row) -> bool:
     return not any(ch.isalpha() for ch in row.text)
 
 
+def _is_multicolumn_row(row: _Row) -> bool:
+    """True when a row joins cells that sit in different columns.
+
+    A visual band can merge a table row's cells: a caption cell on the left and
+    a value cell on the right end up in one reconstructed row. Such a string is
+    not a printed line and must never become a title (it can splice two
+    unrelated cells into one phrase). Runs that are separated along the reading
+    direction by more than 1.5 character widths are treated as different cells.
+    """
+    if len(row.runs) < 2:
+        return False
+    for left, right in zip(row.runs, row.runs[1:]):
+        lu0, lu1, ld0, ld1 = oriented_bounds(
+            (left.x0, left.y0, left.x1, left.y1), row.orientation
+        )
+        ru0, _ru1, rd0, rd1 = oriented_bounds(
+            (right.x0, right.y0, right.x1, right.y1), row.orientation
+        )
+        overlap = min(ld1, rd1) - max(ld0, rd0)
+        if overlap <= 0:
+            continue
+        gap = ru0 - lu1
+        if gap > 1.5 * max(_char_width(left), _char_width(right)):
+            return True
+    return False
+
+
 def _oriented(row: _Row) -> tuple[float, float, float, float]:
     """The row box in its own reading orientation: ``(u0, u1, d0, d1)``."""
     return oriented_bounds((row.x0, row.y0, row.x1, row.y1), row.orientation)
@@ -632,28 +680,28 @@ def _slot_value(
             gap = u0 - lu1
             if gap < -1.0 or gap > dx_limit:
                 continue
-            if height <= 0 or overlap_d < 0.5 * height:
+            if height <= 0 or overlap_d < -1.0:
                 continue
             score = gap
         elif slot == "left":
             gap = lu0 - u1
             if gap < -1.0 or gap > dx_limit:
                 continue
-            if height <= 0 or overlap_d < 0.5 * height:
+            if height <= 0 or overlap_d < -1.0:
                 continue
             score = gap
         elif slot == "below":
             gap = d0 - ld1
             if gap < -1.0 or gap > dy_limit:
                 continue
-            if width <= 0 or overlap_u < 0.5 * width:
+            if width <= 0 or overlap_u < -1.0:
                 continue
             score = gap
         else:  # above
             gap = ld0 - d1
             if gap < -1.0 or gap > dy_limit:
                 continue
-            if width <= 0 or overlap_u < 0.5 * width:
+            if width <= 0 or overlap_u < -1.0:
                 continue
             score = gap
         if best is None or score < best[0]:
@@ -674,9 +722,14 @@ def _label_value(
     """
     if hit.inline:
         return None
-    row_box = (hit.row.x0, hit.row.y0, hit.row.x1, hit.row.y1)
+    # Search from the label's own cell: a visual band can be much wider than
+    # its label, and a value printed below a neighbouring field would otherwise
+    # be mistaken for this label's value.
+    label_box = hit.box()
     for slot in prefer:
-        found = _slot_value(row_box, hit.row.orientation, rows, label_hits, slot=slot)
+        found = _slot_value(
+            label_box, hit.row.orientation, rows, label_hits, slot=slot
+        )
         if found is not None:
             return found, slot
     return None
@@ -695,7 +748,7 @@ def _nearest_run(
     (below/above), never the whole row.
     """
     lu0, lu1, ld0, ld1 = oriented_bounds(label_box, orientation)
-    best: tuple[float, TextRun] | None = None
+    best: tuple[tuple[float, float], TextRun] | None = None
     for run in row.runs:
         u0, u1, d0, d1 = oriented_bounds(
             (run.x0, run.y0, run.x1, run.y1), row.orientation
@@ -705,22 +758,25 @@ def _nearest_run(
             gap = u0 - lu1
             if gap < -1.0:
                 continue
-            key = gap
+            key = (gap, 0.0)
         elif slot == "left":
             gap = lu0 - u1
             if gap < -1.0:
                 continue
-            key = gap
+            key = (gap, 0.0)
         elif slot == "below":
             gap = d0 - ld1
             if gap < -1.0:
                 continue
-            key = -overlap_u
+            # The value cell is printed in the label's column; a table row may
+            # hold several cells, so the nearest column wins and overlap only
+            # breaks a tie.
+            key = (abs((u0 + u1) / 2.0 - (lu0 + lu1) / 2.0), -overlap_u)
         else:
             gap = ld0 - d1
             if gap < -1.0:
                 continue
-            key = -overlap_u
+            key = (abs((u0 + u1) / 2.0 - (lu0 + lu1) / 2.0), -overlap_u)
         if best is None or key < best[0]:
             best = (key, run)
     return best[1] if best is not None else None
@@ -910,6 +966,10 @@ class _PageAnalysis:
     block_keys: frozenset[str] = frozenset()
     #: True when the block prints a project-number label (value may be unread).
     has_project_label: bool = False
+    #: True when the block prints a drawing-number / drawing-label cell.
+    has_number_label: bool = False
+    #: True when that cell was located but held no admitted identifier.
+    number_label_unread: bool = False
     trace: dict[str, str] = field(default_factory=dict)
 
 
@@ -975,6 +1035,12 @@ def _analyse(page: PageInput) -> _PageAnalysis:
             return "", None
         row, slot = found
         if not cell:
+            if _is_multicolumn_row(row):
+                # A table row with several cells is not one value: the cell
+                # nearest the label is the value, never the whole band.
+                run = _nearest_run(hit.box(), hit.row.orientation, row, slot)
+                if run is not None:
+                    return " ".join(run.text.split()), row
             return row.text, row
         run = _nearest_run(hit.box(), hit.row.orientation, row, slot)
         if run is not None:
@@ -984,35 +1050,6 @@ def _analyse(page: PageInput) -> _PageAnalysis:
         if len(row.text.split()) <= 6:
             return row.text, row
         return "", row
-
-    # -- number from a labelled slot ---------------------------------------
-    number_values: list[tuple[str, str, str, _Row, str]] = []
-    for hit in labels:
-        if hit.key not in {"drawing_number", "drawing_label"}:
-            continue
-        bare_label = hit.key == "drawing_label"
-        source = "inline" if hit.inline else "slot"
-        if hit.inline:
-            text = hit.value
-            row = hit.row
-        else:
-            text, row = slot_text(hit, cell=False)
-        if row is None:
-            continue
-        for value, grammar in _admitted_values(text, profile, field_grammars=True):
-            if grammar in _DIMENSION_SHAPES:
-                continue
-            if bare_label and grammar in _NUMERIC_GRAMMARS:
-                continue
-            number_values.append(
-                (norm_identifier(value), value, grammar, row, source)
-            )
-    labelled_numbers: list[tuple[str, str, str, _Row, str]] = []
-    seen: set[str] = set()
-    for normalized, printed, grammar, row, source in number_values:
-        if normalized and normalized not in seen:
-            seen.add(normalized)
-            labelled_numbers.append((normalized, printed, grammar, row, source))
 
     # -- project -----------------------------------------------------------
     project_values: list[str] = []
@@ -1026,6 +1063,89 @@ def _analyse(page: PageInput) -> _PageAnalysis:
         project = _project_number(text, profile)
         if project:
             project_values.append(project)
+
+    # -- number from a labelled slot ---------------------------------------
+    labelled_other_values = {norm_identifier(value) for value in project_values}
+    number_values: list[tuple[str, str, str, _Row, str]] = []
+    for hit in labels:
+        if hit.key not in {"drawing_number", "drawing_label"}:
+            continue
+        bare_label = hit.key == "drawing_label"
+        source = "inline" if hit.inline else "slot"
+        if hit.inline and any(ch.isdigit() for ch in hit.value):
+            text = hit.value
+            row = hit.row
+            admitted = _admitted_values(text, profile, field_grammars=True)
+            if not admitted:
+                analysis.number_label_unread = True
+            for value, grammar in admitted:
+                if grammar == "numeric_composite":
+                    continue
+                if bare_label and grammar in _NUMERIC_GRAMMARS:
+                    continue
+                normalized = norm_identifier(value)
+                if len(normalized) < MIN_NUMBER_CHARS:
+                    continue
+                number_values.append((normalized, value, grammar, row, source))
+            continue
+        # The label has no inline value (or only a caption): read its slots.
+        # Every slot cell that holds an admitted identifier is evidence; the
+        # label's value must be the same value in every slot. Two different
+        # identifiers next to one label are an ambiguity, not a number.
+        slot_box = hit.box()
+        per_value: dict[str, tuple[str, str, _Row]] = {}
+        any_text = False
+        for slot in _SLOT_ORDER:
+            found = _slot_value(
+                slot_box, hit.row.orientation, rows, label_hits, slot=slot
+            )
+            if found is None:
+                continue
+            found_row = found
+            cells = (
+                [" ".join(run.text.split()) for run in found_row.runs]
+                if _is_multicolumn_row(found_row)
+                else [found_row.text]
+            )
+            for text in cells:
+                if text.strip():
+                    any_text = True
+                for value, grammar in _admitted_values(
+                    text, profile, field_grammars=True
+                ):
+                    if grammar == "numeric_composite":
+                        continue
+                    if bare_label and grammar in _NUMERIC_GRAMMARS:
+                        continue
+                    normalized = norm_identifier(value)
+                    if len(normalized) < MIN_NUMBER_CHARS:
+                        continue
+                    if normalized in labelled_other_values:
+                        # A cell that is another labelled field's value is not
+                        # this label's value.
+                        continue
+                    per_value.setdefault(
+                        normalized,
+                        (value, grammar, found_row),
+                    )
+        if not per_value:
+            if any_text:
+                # The declared number cell exists but holds no admitted
+                # identifier (a date-shaped stamp, a placeholder, a caption).
+                # Structural tokens elsewhere are not a substitute for it.
+                analysis.number_label_unread = True
+            continue
+        if len(per_value) > 1:
+            analysis.number_label_unread = True
+            continue
+        for normalized, (value, grammar, found_row) in per_value.items():
+            number_values.append((normalized, value, grammar, found_row, source))
+    labelled_numbers: list[tuple[str, str, str, _Row, str]] = []
+    seen: set[str] = set()
+    for normalized, printed, grammar, row, source in number_values:
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            labelled_numbers.append((normalized, printed, grammar, row, source))
 
     # -- revision ----------------------------------------------------------
     revision_values: list[str] = []
@@ -1135,6 +1255,27 @@ def _analyse(page: PageInput) -> _PageAnalysis:
                 # A one-word cell is a heading or a name; a cell with digits is
                 # a date, a number caption or a registration line.
                 continue
+            if _is_multicolumn_row(row):
+                # A band that merges two columns is a table row, not a line.
+                continue
+            width, _height = _display_size(page)
+            number_cells = [
+                hit.box()
+                for hit in labels
+                if hit.key in {"drawing_number", "drawing_label"}
+            ]
+            if number_cells:
+                band_x0 = min(box[0] for box in number_cells)
+                band_x1 = max(box[2] for box in number_cells)
+            else:
+                band_x0 = min(hit.box()[0] for hit in labels)
+                band_x1 = max(hit.box()[2] for hit in labels)
+            label_x0 = band_x0 - 0.1 * width
+            label_x1 = band_x1 + 0.1 * width
+            if not (label_x0 <= row.cx <= label_x1):
+                # A title is printed in the block's own label column, not in a
+                # legend or notes area far to the side.
+                continue
             cleaned = _clean_title(row.text)
             if cleaned and not _row_labels(row, lookup):
                 analysis.prose.setdefault(norm_label(cleaned), (cleaned, row))
@@ -1151,6 +1292,9 @@ def _analyse(page: PageInput) -> _PageAnalysis:
         analysis.trace["number"] = "ambiguous_label_value"
 
     analysis.has_project_label = "project_number" in block.keys
+    analysis.has_number_label = bool(
+        block.keys & {"drawing_number", "drawing_label"}
+    )
     analysis.project = project_values[0] if project_values else ""
     if project_values:
         analysis.trace["project"] = "labelled"
@@ -1290,14 +1434,17 @@ def _finalise(
             analysis["project"] = "constant"
         number = ""
 
-    if not number:
+    if not number and page.number_label_unread:
+        analysis.setdefault("number", "label_slot_unread")
         remaining: list[_Candidate] = []
-        for normalized, candidate in page.candidates.items():
-            if normalized in identifier_constants:
-                continue
-            if project and normalized == norm_identifier(project):
-                continue
-            remaining.append(candidate)
+    elif not number:
+        remaining = [
+            candidate
+            for normalized, candidate in page.candidates.items()
+            if len(normalized) >= MIN_NUMBER_CHARS
+            and normalized not in identifier_constants
+            and not (project and normalized == norm_identifier(project))
+        ]
         if len(remaining) == 1:
             number = remaining[0].printed
             analysis.setdefault("number", "unique_structural")
@@ -1398,16 +1545,213 @@ def _number_anchor(page: _PageAnalysis, number: str) -> _Row | None:
     return None
 
 
-def read_document(pages: Sequence[PageInput]) -> dict[str, ShadowReading]:
-    """Read every page of a document set. Pure; deterministic; writes nothing."""
+def _engine_number_constants(pages: Sequence[PageInput]) -> set[str]:
+    """Engine sheet numbers that repeat on most number-bearing pages of a file.
+
+    The unchanged engine's wrong sheet numbers are per-file constants (a job
+    number printed on every page). The composed mode measures that directly on
+    the engine's own persisted values: the denominator is the pages of the file
+    that carry an engine number, so a page whose number was not read does not
+    dilute the evidence. Fewer than ``CONSTANT_MIN_PAGES`` number-bearing pages
+    never produce a constant.
+    """
+    numbers = [
+        norm_identifier((page.engine_values or {}).get("number", ""))
+        for page in pages
+    ]
+    numbers = [value for value in numbers if value]
+    if len(numbers) < CONSTANT_MIN_PAGES:
+        return set()
+    counts: dict[str, int] = {}
+    for value in numbers:
+        counts[value] = counts.get(value, 0) + 1
+    minimum = max(
+        CONSTANT_MIN_PAGES, int(CONSTANT_MIN_SHARE * len(numbers) + 0.999)
+    )
+    return {value for value, count in counts.items() if count >= minimum}
+
+
+def _engine_number_is_constant(value: str, constants: set[str]) -> bool:
+    """True when an engine sheet number is a per-file constant or derives from one.
+
+    A job number is sometimes read together with a suffix (a printed job number
+    can arrive with a trailing digit). A purely numeric engine value that
+    contains a long numeric constant is treated as that constant: a sheet
+    number is not a job number plus a digit. Values with letters are compared
+    exactly only.
+    """
+    normalized = norm_identifier(value)
+    if not normalized:
+        return False
+    if normalized in constants:
+        return True
+    # Compare digit sequences: `9.999.999` and `9.999.999 9` carry the same
+    # printed job number with different separators or a trailing digit.
+    digits = "".join(ch for ch in normalized if ch.isdigit())
+    if not digits:
+        return False
+    numeric_only = all(ch.isdigit() or ch in ".-/" for ch in normalized)
+    if not numeric_only:
+        return False
+    for constant in constants:
+        candidate = "".join(ch for ch in norm_identifier(constant) if ch.isdigit())
+        if len(candidate) >= 6 and candidate in digits:
+            return True
+    return False
+
+
+def _project_digits(value: str) -> str:
+    """The digit sequence of a printed project value, or ``""``."""
+    normalized = norm_identifier(value)
+    if not normalized:
+        return ""
+    if any(ch.isalpha() for ch in normalized):
+        return ""
+    return "".join(ch for ch in normalized if ch.isdigit())
+
+
+def _is_the_project_number(value: str, project_digits: str) -> bool:
+    """True when a numeric sheet-number value is the page's project number."""
+    if len(project_digits) < 6:
+        return False
+    digits = _project_digits(value)
+    if not digits:
+        return False
+    return project_digits in digits
+
+
+_PROJECT_TOKEN_RE = re.compile(r"^[0-9A-Za-z.\-/]{3,20}$")
+
+
+def _project_shaped(value: str) -> bool:
+    """True when an engine project value reads as a job number, not prose.
+
+    A persisted project cell is sometimes a whole label band or a caption. A
+    project number is one token of a few digits with optional separators and a
+    short letter prefix.
+    """
+    text = (value or "").strip()
+    if not _PROJECT_TOKEN_RE.match(text):
+        return False
+    return sum(ch.isdigit() for ch in text) >= 3
+
+
+def _composed_reading(
+    page: PageInput,
+    shadow: ShadowReading,
+    analysis: _PageAnalysis,
+    identifier_constants: set[str],
+    engine_constants: set[str],
+) -> ShadowReading:
+    """The composed reading: the engine value unless a structural guard rejects it.
+
+    The unchanged engine read the page already; its value is kept when it is a
+    plausible field for the role. The engine's per-file number constant is
+    rejected (that is the whole failure mode this mode exists to correct), and
+    a project value that is prose, not a number, or that is the page's sheet
+    number is rejected. Every rejected or missing value falls back to the
+    shadow reader, which may also stay silent.
+    """
+    engine = {
+        key: " ".join(str(value or "").split())
+        for key, value in (page.engine_values or {}).items()
+    }
+    engine_number = engine.get("number", "")
+    trace = dict(shadow.trace)
+
+    is_drawing = (
+        bool(engine_number) or bool(shadow.number) or analysis.has_number_label
+    )
+    if not is_drawing:
+        # A register, cover or specification page carries no sheet identity.
+        # Nothing is emitted even when the engine persisted a stray title or
+        # project cell on it (the EV-9C non-drawing gate).
+        trace["page_role"] = "non_drawing"
+        for field in ("number", "title", "revision", "project"):
+            trace[field] = "non_drawing_gate"
+        return ShadowReading(trace=trace)
+    trace["page_role"] = "drawing"
+
+    project_number_evidence = _project_digits(engine.get("project", ""))
+    number = engine_number
+    if number and _engine_number_is_constant(
+        number, identifier_constants | engine_constants
+    ):
+        trace["number"] = "composed_constant_rejected"
+        number = ""
+    elif number and _is_the_project_number(number, project_number_evidence):
+        # A value cannot be both the project and the sheet number. The engine
+        # repeatedly reads the printed job number as the sheet number; its own
+        # project cell is the structural evidence that this value is the job.
+        trace["number"] = "composed_project_role_rejected"
+        number = ""
+    if not number:
+        number = shadow.number
+        trace["number"] = "composed_shadow" if number else "composed_none"
+    else:
+        trace["number"] = "composed_engine"
+
+    project = engine.get("project", "")
+    if project:
+        if not _project_shaped(project):
+            trace["project"] = "composed_shape_rejected"
+            project = ""
+        elif number and norm_identifier(project) == norm_identifier(number):
+            trace["project"] = "composed_role_collision"
+            project = ""
+        else:
+            trace["project"] = "composed_engine"
+    if not project:
+        project = shadow.project
+        trace["project"] = "composed_shadow" if project else "composed_none"
+
+    title = engine.get("title", "") or shadow.title
+    trace["title"] = (
+        "composed_engine"
+        if engine.get("title")
+        else ("composed_shadow" if title else "composed_none")
+    )
+    revision = engine.get("revision", "") or shadow.revision
+    trace["revision"] = (
+        "composed_engine"
+        if engine.get("revision")
+        else ("composed_shadow" if revision else "composed_none")
+    )
+    return ShadowReading(
+        number=number or "",
+        title=title or "",
+        revision=revision or "",
+        project=project or "",
+        trace=trace,
+    )
+
+
+def read_document(
+    pages: Sequence[PageInput], *, mode: str = "shadow"
+) -> dict[str, ShadowReading]:
+    """Read every page of a document set. Pure; deterministic; writes nothing.
+
+    ``mode`` is ``shadow`` (the reader's own values) or ``composed`` (keep the
+    unchanged engine's persisted value unless a structural guard rejects it,
+    then fall back to the shadow value). The composed mode needs each page's
+    ``engine_values``; nothing here queries a database.
+    """
+    if mode not in {"shadow", "composed"}:
+        raise ValueError(f"unknown mode: {mode!r}")
     pages = tuple(pages)
     analyses = [_analyse(page) for page in pages]
     by_file: dict[str, list[_PageAnalysis]] = {}
-    for analysis in analyses:
+    inputs_by_file: dict[str, list[PageInput]] = {}
+    for page, analysis in zip(pages, analyses):
         by_file.setdefault(analysis.file_key, []).append(analysis)
+        inputs_by_file.setdefault(page.file_key, []).append(page)
     constants: dict[str, tuple[set[str], set[str]]] = {}
+    engine_constants: dict[str, set[str]] = {}
     for file_key, members in by_file.items():
         constants[file_key] = _file_constants(members)
+        engine_constants[file_key] = _engine_number_constants(
+            inputs_by_file[file_key]
+        )
 
     project_for_file: dict[str, list[str]] = {}
     labelled_project: dict[str, str] = {}
@@ -1452,15 +1796,25 @@ def read_document(pages: Sequence[PageInput]) -> dict[str, ShadowReading]:
             labelled_project[file_key] = labelled_printed[only]
 
     result: dict[str, ShadowReading] = {}
+    inputs = {page.page_uid: page for page in pages}
     for analysis in analyses:
         identifiers, prose = constants[analysis.file_key]
-        result[analysis.page_uid] = _finalise(
+        reading = _finalise(
             analysis,
             identifiers,
             prose,
             project_for_file.get(analysis.file_key, []),
             labelled_project.get(analysis.file_key, ""),
         )
+        if mode == "composed":
+            reading = _composed_reading(
+                inputs[analysis.page_uid],
+                reading,
+                analysis,
+                identifiers,
+                engine_constants[analysis.file_key],
+            )
+        result[analysis.page_uid] = reading
     return result
 
 

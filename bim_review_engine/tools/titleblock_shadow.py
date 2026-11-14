@@ -9,6 +9,13 @@ data_dir, page_uid, file_index, page_index``. Every ``data_dir`` used must
 appear in the map itself; the tool refuses anything else, so a map can never
 point the reader at a directory the caller did not name.
 
+``--mode shadow`` (the default) writes the reader's own four fields.
+``--mode composed`` keeps the unchanged engine's persisted value for each field
+unless the composed guard rejects it or it is empty, in which case the shadow
+reader's value is used. The engine values are read from the page's persisted
+``drawing_identities`` row and its ``titleblock_fields`` rows, from the latest
+run that owns the page.
+
 Every database is opened read-only (``mode=ro``). Nothing is written anywhere
 except the output TSV. Standard output carries counts only: no drawing number,
 title, file name or project name is ever printed.
@@ -73,11 +80,63 @@ def _connect(data_dir: str) -> sqlite3.Connection:
     return connection
 
 
+def _latest_run(connection: sqlite3.Connection, page_uid: str) -> str | None:
+    """The latest run that owns the page, or ``None`` (missing table is empty)."""
+    try:
+        row = connection.execute(
+            "SELECT di.run_id AS run_id FROM drawing_identities di "
+            "LEFT JOIN runs r ON r.run_id = di.run_id "
+            "WHERE di.page_uid = ? "
+            "ORDER BY COALESCE(r.created_at, '') DESC, di.run_id DESC LIMIT 1",
+            (page_uid,),
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return row["run_id"] if row is not None else None
+
+
+def _single_value(rows: list[sqlite3.Row], column: str) -> str:
+    """One distinct non-empty value from `rows`, or ``""`` when ambiguous."""
+    values = {" ".join(str(row[column] or "").split()) for row in rows}
+    values.discard("")
+    return values.pop() if len(values) == 1 else ""
+
+
+def _engine_values(
+    connection: sqlite3.Connection, page_uid: str
+) -> dict[str, str]:
+    """The unchanged engine's persisted reading of one page (fail closed)."""
+    values = {"number": "", "title": "", "revision": "", "project": ""}
+    run_id = _latest_run(connection, page_uid)
+    if run_id is None:
+        return values
+    try:
+        identities = connection.execute(
+            "SELECT full_identifier, drawing_title, revision_issue "
+            "FROM drawing_identities WHERE page_uid = ? AND run_id = ?",
+            (page_uid, run_id),
+        ).fetchall()
+        fields = connection.execute(
+            "SELECT field_value FROM titleblock_fields "
+            "WHERE page_uid = ? AND run_id = ? AND field_key = 'project_number' "
+            "ORDER BY field_id",
+            (page_uid, run_id),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return values
+    values["number"] = _single_value(identities, "full_identifier")
+    values["title"] = _single_value(identities, "drawing_title")
+    values["revision"] = _single_value(identities, "revision_issue")
+    values["project"] = _single_value(fields, "field_value")
+    return values
+
+
 def _page_input(
     connection: sqlite3.Connection,
     *,
     data_dir: str,
     page_uid: str,
+    mode: str,
 ) -> PageInput | None:
     """One page input, or ``None`` when the page is missing or has no frame."""
     page = connection.execute(
@@ -104,6 +163,9 @@ def _page_input(
         height=float(height),
         rotation=int(page["rotation"] or 0),
         spans=tuple(spans_from_rows(spans)),
+        engine_values=(
+            _engine_values(connection, page_uid) if mode == "composed" else {}
+        ),
     )
 
 
@@ -112,6 +174,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--map", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--mode",
+        choices=("shadow", "composed"),
+        default="shadow",
+        help="shadow reads its own values; composed keeps the engine value unless a guard rejects it",
+    )
     args = parser.parse_args(argv)
 
     rows = _read_map(args.map)
@@ -128,7 +196,12 @@ def main(argv: list[str] | None = None) -> int:
         if connection is None:
             connection = _connect(data_dir)
             connections[resolved] = connection
-        page = _page_input(connection, data_dir=data_dir, page_uid=row["page_uid"])
+        page = _page_input(
+            connection,
+            data_dir=data_dir,
+            page_uid=row["page_uid"],
+            mode=args.mode,
+        )
         if page is None:
             counts["page_unreadable"] += 1
             continue
@@ -136,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         samples[page.page_uid] = row["sample_id"]
         counts["pages_read"] += 1
 
-    readings = read_document(pages)
+    readings = read_document(pages, mode=args.mode)
 
     fields = ("number", "title", "revision", "project")
     with open(args.out, "w", encoding="utf-8", newline="") as handle:
@@ -159,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = {
         "version": TITLEBLOCK_SHADOW_VERSION,
+        "mode": args.mode,
         "pages_in_map": len(rows),
         "files": len({page.file_key for page in pages}),
     }

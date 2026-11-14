@@ -81,3 +81,5 @@ independently reviewed. Run the new tests, the full Python gate (named baselines
 typecheck/layout/analysis, `cargo test` and the four packaging guards. Documentation current (CHANGELOG, TESTING,
 ARCHITECTURE, at most 3 lines in AGENTS.md). Set the EV-9C-F queue status AWAITING_REVIEW. No commit/push/tag. Do
 not start any other entry. Do not edit `snapshots/ev9/`, `snapshots/ev10/` or `snapshots/ev11/truth_11x_summary.json`.
+
+**Reviewer amendment (2026-11-14, before any holdout score; baseline-only information).** The engine's own title over-captures on one holdout drawing page and composed mode keeps the engine title, so 'zero over-capture' cannot be met by construction. The holdout title condition is amended to: over-capture count at most 1 and every over-captured title equal to the engine's own title. All other holdout thresholds are unchanged.

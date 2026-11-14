@@ -69,8 +69,9 @@ def page(
     rotation: int = 0,
     page_uid: str = "page-1",
     file_key: str = "file-1",
+    engine: dict[str, str] | None = None,
 ) -> shadow.PageInput:
-    """Wrap synthetic spans as a page input."""
+    """Wrap synthetic spans as a page input (optionally with engine values)."""
     return shadow.PageInput(
         page_uid=page_uid,
         file_key=file_key,
@@ -78,6 +79,7 @@ def page(
         height=height,
         rotation=rotation,
         spans=tuple(spans),
+        engine_values=engine or {},
     )
 
 
@@ -553,3 +555,196 @@ def test_wrapper_refuses_a_directory_it_was_not_given(tmp_path):
     os.replace(database, other / "bim_review.sqlite3")
     with pytest.raises(SystemExit):
         wrapper.main(["--map", str(mapping), "--out", str(tmp_path / "c.tsv")])
+
+
+# ---------------------------------------------------------------------------
+# EV-9C-F: label slots, the declared number cell, revision cues, composed mode
+# ---------------------------------------------------------------------------
+
+
+def test_a_trailing_caption_after_a_label_is_not_the_number():
+    spans = [
+        span("TEIKNINGANÚMER: SYNTHETIC NOTE", 100.0, 480.0, block=0, line=0),
+        span("Q-3003", 100.0, 448.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 400.0, 480.0, block=0, line=0, index=2),
+        span("99003", 400.0, 512.0, block=0, line=1, index=2),
+    ]
+    reading = shadow.read_document([page(spans)])["page-1"]
+    assert reading.number == "Q-3003"
+
+
+def test_two_different_values_next_to_the_number_label_stay_silent():
+    spans = [
+        span("TEIKNINGANÚMER:", 100.0, 480.0, block=0, line=0),
+        span("Q-4004", 100.0, 448.0, block=0, line=0, index=1),
+        span("Q-9999", 100.0, 512.0, block=0, line=1, index=1),
+        span("VERKNÚMER:", 400.0, 480.0, block=0, line=0, index=2),
+        span("99004", 400.0, 512.0, block=0, line=1, index=2),
+    ]
+    reading = shadow.read_document([page(spans)])["page-1"]
+    assert reading.number == ""
+
+
+def test_a_labelled_dotted_number_is_read():
+    spans = [
+        span("TEIKNINGANÚMER:", 100.0, 480.0, block=0, line=0),
+        span("99.99.99", 320.0, 480.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 100.0, 540.0, block=0, line=2),
+        span("99005", 320.0, 540.0, block=0, line=2, index=1),
+    ]
+    reading = shadow.read_document([page(spans)])["page-1"]
+    assert reading.number == "99.99.99"
+
+
+def test_a_date_in_the_declared_number_cell_is_silent():
+    spans = [
+        span("TEIKNINGANÚMER:", 100.0, 480.0, block=0, line=0),
+        span("2024-05-06", 320.0, 480.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 100.0, 540.0, block=0, line=2),
+        span("99006", 320.0, 540.0, block=0, line=2, index=1),
+    ]
+    reading = shadow.read_document([page(spans)])["page-1"]
+    assert reading.number == ""
+
+
+def test_a_band_that_joins_two_columns_is_not_a_title():
+    spans = [
+        span("TEIKNINGANÚMER:", 100.0, 490.0, block=0, line=0),
+        span("Q-5005", 320.0, 490.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 100.0, 515.0, block=0, line=1, index=1),
+        span("FIRST CELL WORDS", 100.0, 455.0, block=0, line=0, index=2),
+        span("SECOND CELL WORDS", 600.0, 455.0, block=0, line=0, index=3),
+    ]
+    reading = shadow.read_document([page(spans)])["page-1"]
+    assert reading.title == ""
+
+
+def _composed_pages():
+    """Two files: one page with engine values, one page without."""
+    engine_spans = _sheet_spans("Q-7007")
+    shadow_spans = _sheet_spans("Q-7008")
+    return [
+        page(
+            engine_spans,
+            page_uid="engine",
+            file_key="file-1",
+            engine={
+                "number": "Q-8008",
+                "title": "ENGINE TITLE",
+                "revision": "D",
+                "project": "99008",
+            },
+        ),
+        page(shadow_spans, page_uid="shadow", file_key="file-2"),
+    ]
+
+
+def test_composed_keeps_the_engine_value_unless_a_guard_rejects_it():
+    readings = shadow.read_document(_composed_pages(), mode="composed")
+    assert readings["engine"].number == "Q-8008"
+    assert readings["engine"].title == "ENGINE TITLE"
+    assert readings["engine"].revision == "D"
+    assert readings["engine"].project == "99008"
+
+
+def test_composed_falls_back_to_shadow_when_the_engine_is_empty():
+    readings = shadow.read_document(_composed_pages(), mode="composed")
+    assert readings["shadow"].number == "Q-7008"
+    assert readings["shadow"].project == "99001"
+
+
+def test_composed_rejects_a_per_file_number_constant():
+    pages = [
+        page(
+            _sheet_spans(f"Q-91{index:02d}"),
+            page_uid=f"p{index}",
+            file_key="file-C",
+            engine={
+                "number": "99001",
+                "project": "99001",
+                "title": "",
+                "revision": "",
+            },
+        )
+        for index in range(5)
+    ]
+    readings = shadow.read_document(pages, mode="composed")
+    assert [readings[f"p{i}"].number for i in range(5)] == [
+        f"Q-91{i:02d}" for i in range(5)
+    ]
+    assert all(readings[f"p{i}"].project == "99001" for i in range(5))
+
+
+def test_composed_rejects_a_project_number_used_as_the_sheet_number():
+    pages = [
+        page(
+            _sheet_spans("Q-9201"),
+            engine={
+                "number": "990001",
+                "project": "990001",
+                "title": "",
+                "revision": "",
+            },
+        )
+    ]
+    reading = shadow.read_document(pages, mode="composed")["page-1"]
+    assert reading.number != "990001"
+    assert reading.project == "990001"
+
+
+def test_composed_rejects_a_prose_project_value():
+    spans = [
+        span("TEIKNINGANÚMER:", 100.0, 480.0, block=0, line=0),
+        span("Q-9301", 320.0, 480.0, block=0, line=0, index=1),
+        span("VERKNÚMER:", 100.0, 540.0, block=0, line=2),
+        span("99031", 320.0, 540.0, block=0, line=2, index=1),
+    ]
+    reading = shadow.read_document(
+        [
+            page(
+                spans,
+                engine={
+                    "number": "",
+                    "project": "Firm: Example | Studio: Example",
+                    "title": "",
+                    "revision": "",
+                },
+            )
+        ],
+        mode="composed",
+    )["page-1"]
+    assert reading.project == "99031"
+
+
+def test_composed_non_drawing_page_emits_nothing():
+    spans = [
+        span("HEITI", 100.0, 100.0, block=0, line=0),
+        span("A SYNTHETIC TABLE ROW", 100.0, 130.0, block=0, line=1),
+        span("ANOTHER SYNTHETIC ROW", 100.0, 160.0, block=0, line=2),
+    ]
+    reading = shadow.read_document(
+        [
+            page(
+                spans,
+                engine={
+                    "number": "",
+                    "title": "ENGINE TITLE",
+                    "revision": "E",
+                    "project": "99041",
+                },
+            )
+        ],
+        mode="composed",
+    )["page-1"]
+    assert reading.number == ""
+    assert reading.title == ""
+    assert reading.revision == ""
+    assert reading.project == ""
+
+
+def test_composed_mode_is_deterministic():
+    first = shadow.read_document(_composed_pages(), mode="composed")
+    second = shadow.read_document(_composed_pages(), mode="composed")
+    assert {k: v.to_row() for k, v in first.items()} == {
+        k: v.to_row() for k, v in second.items()
+    }
