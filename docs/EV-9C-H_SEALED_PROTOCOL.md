@@ -125,3 +125,8 @@ made by two independent blind labellers, not by the author. The sample was drawn
 ## Amendments
 
 (none)
+## Result (2026-11-14, scored once)
+
+Sealed sample, 66 pages / 12 files / 60 drawing pages, scored once at frozen commit d8e1549 (dev hash 9f9748ac... re-checked; the tool's engine values equal `baseline_sealed.tsv`; title and revision identical on 66 of 66). **NUMBER: PASS** - unchanged engine 23 correct / 10 wrong / 25 silent / 2 unscored; guard 23 correct / 2 wrong / 33 silent (8 wrong->silent, all in one file; 0 correct lost in any file; 0 new wrong). **PROJECT: FAIL** - engine 9 correct / 11 wrong / 29 silent; guard 16 correct / 1 wrong / 32 silent (6 silent->correct, 2 wrong->correct, 9 wrong->silent, but 1 correct->silent (P1) and 1 silent->wrong (P2)). Counts: `snapshots/ev11/results_9ch_sealed.json`.
+
+Consequences, exactly as registered: the **number guard may be wired** into production (EV-9F) and is then judged by the findings census; **project recovery is not wired** (it removed 9 wrong projects and added 8 correct ones on this sample, but it lost one correct project and produced one new wrong one, and the bar was zero of each). The dispute re-read was not invoked: both blind passes already agreed on the two failing pages. The sealed families are spent for title-block work; no rule may be tuned on these pages. Honest reading of the engine itself on unseen offices: the sheet number is right on 23 of 58 scored drawing pages (40 %), wrong on 10 and silent on 25, so sheet-number recall, not only the constant defect, limits the cross-sheet rules on unfamiliar title blocks.

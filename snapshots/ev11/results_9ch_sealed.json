@@ -1,0 +1,128 @@
+{
+ "pages": 66,
+ "files": 12,
+ "nondrawing": {
+  "pages": 6
+ },
+ "baseline_states": {
+  "number": {
+   "correct": 23,
+   "silent": 25,
+   "wrong": 10,
+   "unscored": 2
+  },
+  "project": {
+   "wrong": 11,
+   "correct": 9,
+   "ok_absent": 11,
+   "silent": 29
+  }
+ },
+ "guard_states": {
+  "number": {
+   "correct": 23,
+   "silent": 33,
+   "wrong": 2,
+   "unscored": 2
+  },
+  "project": {
+   "silent": 32,
+   "correct": 16,
+   "ok_absent": 11,
+   "wrong": 1
+  }
+ },
+ "conversions": {
+  "number": {
+   "correct->correct": 23,
+   "silent->silent": 25,
+   "unscored->unscored": 2,
+   "wrong->silent": 8,
+   "wrong->wrong": 2
+  },
+  "project": {
+   "correct->correct": 8,
+   "correct->silent": 1,
+   "ok_absent->ok_absent": 11,
+   "silent->correct": 6,
+   "silent->silent": 22,
+   "silent->wrong": 1,
+   "wrong->correct": 2,
+   "wrong->silent": 9
+  }
+ },
+ "per_file": {
+  "0": {
+   "number:correct->correct": 2,
+   "number:silent->silent": 5,
+   "number:wrong->wrong": 1,
+   "project:correct->correct": 1,
+   "project:ok_absent->ok_absent": 1,
+   "project:silent->silent": 3,
+   "project:silent->wrong": 1,
+   "project:wrong->correct": 2
+  },
+  "1": {
+   "number:correct->correct": 1,
+   "number:silent->silent": 5,
+   "project:correct->correct": 4,
+   "project:correct->silent": 1,
+   "project:ok_absent->ok_absent": 1
+  },
+  "2": {
+   "number:silent->silent": 6,
+   "number:unscored->unscored": 2,
+   "project:silent->silent": 4,
+   "project:wrong->silent": 4
+  },
+  "3": {
+   "number:correct->correct": 6,
+   "project:silent->correct": 6
+  },
+  "4": {
+   "number:wrong->wrong": 1,
+   "project:correct->correct": 1
+  },
+  "5": {
+   "number:wrong->silent": 8,
+   "project:silent->silent": 8
+  },
+  "6": {
+   "number:correct->correct": 7,
+   "project:silent->silent": 7
+  },
+  "7": {
+   "number:correct->correct": 7,
+   "project:correct->correct": 2,
+   "project:wrong->silent": 5
+  },
+  "10": {
+   "number:silent->silent": 6,
+   "project:ok_absent->ok_absent": 6
+  },
+  "11": {
+   "number:silent->silent": 3,
+   "project:ok_absent->ok_absent": 3
+  }
+ },
+ "files_losing_a_correct_number": [],
+ "title_revision_changed_pages": 0,
+ "value": {
+  "number_wrong_to_silent": 8,
+  "project_silent_to_correct": 6,
+  "project_wrong_removed": 9
+ },
+ "conditions": {
+  "N1_no_correct_number_lost": true,
+  "N2_no_new_wrong_number": true,
+  "T_title_revision_identical": true,
+  "ND_number": true,
+  "P1_no_correct_project_lost": false,
+  "P2_no_new_wrong_project": false,
+  "ND_project": true
+ },
+ "verdict": {
+  "NUMBER": "PASS",
+  "PROJECT": "FAIL"
+ }
+}
