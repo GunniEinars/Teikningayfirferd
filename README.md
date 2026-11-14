@@ -1639,6 +1639,17 @@ certify engineering correctness.
   proved), `COVERAGE_VERSION` 1.30.0, `CONTRACT_VERSION` 1.67.0. See
   `docs/EV-9C-H_SEALED_PROTOCOL.md`, `ARCHITECTURE.md` 2a-7j and
   `snapshots/ev11/results_9f_finish.json`.
+- **EV-9E scopes duplicate-number and convention checks by project (2026-11-14,
+  unreleased).** A delivery folder can hold unrelated projects, so `R-E1` and
+  `R-H1` now compare within the printed project: the project number is used
+  first, a short stable printed project name second, and `R-H1` also splits by
+  discipline when two disciplines each carry two or more identified pages. A
+  missing project never splits the group, so recall is not silently removed.
+  On the same 30 named roots the combined EV-9F/EV-9E census is 60 -> 56
+  findings (EV-9F alone was 71 -> 64), 0 added, 28 silent roots identical;
+  planted C1 stays 11/11. Known limit: a mixed-project family with a clean
+  short name but no printed project number relies on the name fallback. See
+  `ARCHITECTURE.md` 2a-7k and `snapshots/ev11/results_9e_scope.json`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
   printed value contradicts its own drawn extension-line extent while every

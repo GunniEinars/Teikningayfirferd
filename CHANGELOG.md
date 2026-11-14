@@ -4,6 +4,29 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-9E - PROJECT/DISCIPLINE SCOPING OF R-E1 AND R-H1 (2026-11-14, UNRELEASED)
+
+`R-E1` 3.3.0 and `R-H1` 3.2.0 now scope a set-wide comparison by the printed
+project. A family folder may hold unrelated projects; the same sheet-style
+number in two different projects is not a duplicate, and a convention is a
+property of a project, not of every PDF in the folder. The project number is
+preferred; the printed project name is used only when the numeric field does
+not distinguish the set and the name is a short (<=32 characters) stable label
+(a whole title-block line is not a project key). `R-H1` additionally splits by
+discipline inside a project when at least two disciplines each carry two or
+more identified pages. Missing evidence never splits a group, so recall is not
+silently removed. `RULE_SET_VERSION` 3.19.0, `CONTRACT_VERSION` 1.68.0,
+`REPORT_VERSION` 1.5.40, `ASSISTANT_VERSION` 1.3.21; `INDEX_RULE_VERSION`
+2.9.22 and schema v18 unchanged. Evidence: 5 production-path tests
+(`tests/test_ev9e_identity_scope.py`); on the same 30 named roots the EV-9F-only
+census was 71 -> 64 and EV-9E is 60 -> 56 (scoping removed 11 findings before
+the guard, the guard 4 more), 0 added, 28 silent roots identical, i1-f07
+21 -> 14 (EV-9F) and 9 -> 5 (EV-9E); planted C1 stays 11/11 with 1 side effect,
+C2 5/12 and C7 0/6 are unchanged, so the known blindness remains. Counts:
+`snapshots/ev11/results_9e_scope.json`. See `ARCHITECTURE.md` 2a-7k. Not
+verified: native GUI; a mixed-project family with a clean short printed project
+name but no printed project number.
+
 ## EV-9F - NUMBER GUARD WIRED INTO THE INDEX (2026-11-14, UNRELEASED)
 
 `bim_engine/identity_guard.py` (`IDENTITY_GUARD_VERSION` 1.0.0) applies the sealed-tested number guard of `titleblock_shadow` (1.2.2, unchanged) at the whole-set index hook and stores only its number decision as `evidence_json["identity_guard"]`; the identifier columns are never rewritten and the reader's project/title/revision readings are never persisted. Reference resolution (`reconcile`), the rule context (`detection`), `bulk_review` document roles, `duplicate_submission` and `drawing_set_review` read identities through the effective view (`IndexStore.iter_effective_identities` / `identity_guard.effective_identity`), where a rejected number is blank. Only a native title-block number can be rejected (not filename-derived, not OCR/fused); the constant rule is per source file, the project-number rule per page. Coverage 1.30.0 does not count a rejected number as an extracted sheet number, reports `guard_rejected_pages` and one truthful limitation; `CONTRACT_VERSION` 1.67.0; `INDEX_RULE_VERSION` 2.9.22 (existing indexes re-queue); schema v18 unchanged. Evidence: production decisions equal the frozen reader on dev (21 rejections) and on the sealed roots (48), zero differences; findings census on disposable copies of 37 roots (`snapshots/ev11/results_9f_census.json`, tool `tools/identity_guard_census.py`): 34 roots where the guard is silent are identical in findings, reference states and edges; 3 roots fire; 8 findings removed (R-E1 3, R-H1 5), 0 added (the dev ones had been examined as false-accusation/cross-file artefacts in EV-8A; that was not a formal adjudication). 16 production-path tests (`tests/test_ev9f_identity_guard.py`). Independent adversarial review done; its confirmed points (scope for filename/OCR numbers, truthful low-coverage sentence, no-op skip digest) are fixed. **Finish pass (2026-11-14):** the full Python isolated gate is 299 files / 3,676 passed / 27 skipped / **18 failed**, all 18 in the three named baseline files, 0 crashes, and `test_phase7_benchmark.py` passed on the idle machine; desktop typecheck, layout 147/147, analysis, analysis-copy and assistant-context pass; Rust 191 unit + 3 integration; the four PowerShell packaging guards pass. Re-queue proof on a copy of the preserved 49-page bench-wcu root: 49/49 pages completed at 2.9.22 from 2.9.20, references 137 and markers 1 rebuilt, no force flag. The remaining pairing readers were decided by a 30-root disposable-copy census (28 silent roots identical, 2 fire, 7 findings removed, 0 added): `native_dimension_comparison`, `grid_correspondence` and `view_references` now read the effective view, so a rejected number cannot pair revisions, correspond grids or name a view; `project_property_consistency` deliberately keeps the printed identifier as its project/series grouping key (a project-identity check, not a sheet-number claim) and report/contract labels keep the printed value, both documented as limits. A partial index pass (pending or failed pages) now withdraws a stale guard decision (`identity_guard_withdrawn`) until the set completes, where it is recomputed. `ARCHITECTURE.md`, `TESTING.md`, `README.md` and `docs/deepseek/QUEUE.md` carry the EV-9F state. Not verified: native GUI.

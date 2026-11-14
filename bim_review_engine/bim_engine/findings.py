@@ -188,6 +188,13 @@ class RuleContext:
     collection_prefixes: set
     canonical_arity: int
     manifest_fingerprint: str | None = None
+    #: EV-9E: normalized printed project number per page, when the title block
+    #: carried one. Rules use it only to scope a set-wide comparison; it is not
+    #: a sheet identity and never replaces one.
+    project_by_page: dict[str, str] = field(default_factory=dict)
+    #: EV-9E: normalized printed project name/label per page. Used only when
+    #: the numeric project field is absent or constant across the set.
+    project_name_by_page: dict[str, str] = field(default_factory=dict)
     #: Adaptive Engine-1: the persisted evidence-driven plan for this detection
     #: pass. ``None`` when planning failed or the rule is evaluated directly.
     #: A rule must treat this as advisory selection, not as evidence; the rule's
@@ -200,6 +207,14 @@ class RuleContext:
 
     def page_index(self, page_uid: str | None) -> int | None:
         return self.page_index_by_page.get(page_uid) if page_uid else None
+
+    def project_key(self, page_uid: str | None) -> str:
+        """Normalized printed project number, or ``""`` when none was read."""
+        return (self.project_by_page.get(page_uid) or "") if page_uid else ""
+
+    def project_name_key(self, page_uid: str | None) -> str:
+        """Normalized printed project name/label, or ``""``."""
+        return (self.project_name_by_page.get(page_uid) or "") if page_uid else ""
 
     def drawing_id(self, page_uid: str | None) -> str | None:
         row = self.identity_by_page.get(page_uid) if page_uid else None

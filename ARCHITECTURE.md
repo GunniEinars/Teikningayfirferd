@@ -799,6 +799,46 @@ reasoning on unfamiliar title blocks. Gates and the re-queue proof are recorded
 in the EV-9F entry of `CHANGELOG.md`; counts are in
 `snapshots/ev11/results_9f_finish.json`.
 
+### 2a-7k. Project/discipline scoping of set-wide identity rules (EV-9E, 2026-11-14 - production, unreleased)
+
+`R-E1` (duplicate drawing number) and `R-H1` (set identity convention) are
+set-wide rules. A delivery folder can hold unrelated projects, and the same
+sheet-style number or numbering structure in two projects is not an
+inconsistency. The detection context now carries the printed project number and
+project name per page from `titleblock_fields` (`project_number`, `project`),
+normalized once; rules read them through `RuleContext.project_key` /
+`project_name_key`, never through the sheet identity.
+
+The scope is chosen by the rule, not by a global filter:
+
+- the project number is preferred;
+- the project name is used only when the numeric field is absent or constant
+  across the group **and** the normalized name is a short (<=32 characters)
+  stable label. A whole printed title-block line ("Verkhluti | street | postal
+  code | phase | discipline | ...") is a composite label and never separates
+  projects;
+- `R-H1` splits by discipline inside a project only when at least two
+  disciplines each carry two or more identified pages; otherwise the project
+  group stays together;
+- missing project/discipline evidence never splits a group, so a data gap does
+  not silently remove recall.
+
+`R-E1` records the chosen scope in `comparison.project_scope` and in the
+fingerprint/group key only when it actually split; `R-H1` records
+`comparison.identity_scope`. In a single-project set every evaluation and
+fingerprint is unchanged. `RULE_SET_VERSION` 3.19.0, `CONTRACT_VERSION` 1.68.0,
+`REPORT_VERSION` 1.5.40, `ASSISTANT_VERSION` 1.3.21; `INDEX_RULE_VERSION`
+2.9.22 and schema v18 unchanged.
+
+Census on the same 30 named roots: EV-9F-only 71 -> 64; EV-9E 60 -> 56 (the
+scoping removes 11 findings before the guard, the guard 4 more), 0 added, 28
+silent roots identical; i1-f07 21 -> 14 (EV-9F) and 9 -> 5 (EV-9E). Planted C1
+stays 11/11 with one side effect; C2 5/12 and C7 0/6 are unchanged. A known
+limit: a mixed-project family whose pages carry a clean short project name but
+no printed project number is handled by the name fallback only; the 32-character
+rule keeps composite title-block lines from splitting real sets. Counts:
+`snapshots/ev11/results_9e_scope.json`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

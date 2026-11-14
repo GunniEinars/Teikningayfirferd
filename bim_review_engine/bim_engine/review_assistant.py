@@ -33,7 +33,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.3.20"
+ASSISTANT_VERSION = "1.3.21"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"

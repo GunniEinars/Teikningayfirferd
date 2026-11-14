@@ -1,0 +1,45 @@
+{
+  "scope": "EV-9E project/discipline scoping of R-E1 and R-H1; counts only",
+  "measured": "2026-11-14",
+  "versions": {
+    "R-E1": "3.3.0",
+    "R-H1": "3.2.0",
+    "RULE_SET_VERSION": "3.19.0",
+    "CONTRACT_VERSION": "1.68.0",
+    "REPORT_VERSION": "1.5.40",
+    "ASSISTANT_VERSION": "1.3.21",
+    "INDEX_RULE_VERSION": "2.9.22 unchanged"
+  },
+  "scope_rule": {
+    "project_number": "preferred; split only when at least two distinct non-empty printed project numbers exist",
+    "project_name_fallback": "used only when the numeric field does not distinguish the set and the normalized name is a short (<=32 characters) stable label",
+    "discipline": "R-H1 only; split within a project only when at least two disciplines each carry two or more identified pages",
+    "missing_evidence": "never splits; the group stays together so recall is not silently removed"
+  },
+  "tests": {
+    "ev9e": 5,
+    "file": "bim_review_engine/tests/test_ev9e_identity_scope.py"
+  },
+  "census_same_30_named_roots": {
+    "before_ev9e_ev9f_only": {"findings": 71, "after_guard": 64},
+    "after_ev9e": {"findings_before_guard": 60, "findings_after_guard": 56},
+    "removed_by_scoping_before_guard": 11,
+    "removed_by_guard_after_scoping": {"R-E1": 2, "R-H1": 2},
+    "added": 0,
+    "roots_silent_and_identical": 28,
+    "roots_silent_but_changed": 0,
+    "roots_where_guard_fires": 2,
+    "changed_root": "i1-f07 (21 -> 14 with EV-9F only; 9 -> 5 with EV-9E)"
+  },
+  "planted_recall_after_ev9e": {
+    "C1_duplicate_drawing_number": {"planted": 11, "caught_expected": 11, "missed": 0, "side_effect_findings": 1},
+    "C2_foreign_project_number": {"planted": 12, "caught_expected": 5, "missed": 7, "missed_causes": {"rule_refused_by_gate:project_no_strict_majority": 6, "rule_ran_no_signal": 1}},
+    "C7_revision_letter": {"planted": 6, "caught_expected": 0, "missed": 6, "missed_causes": {"rule_refused_by_gate:set_identity_scope": 6}},
+    "note": "C1 re-measured after EV-9E; C2/C7 measured with the EV-9F guard and unaffected by EV-9E"
+  },
+  "not_established": [
+    "native GUI",
+    "a mixed-project family with a clean short printed project name but no printed project number",
+    "behaviour on unseen owner-supplied sets"
+  ]
+}

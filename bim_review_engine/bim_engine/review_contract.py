@@ -173,7 +173,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: its `identity_low` state/limitation for the cross-sheet rules.
 #: 1.67.0 (EV-9F) carries the identity-coverage `guard_rejected_pages` count and
 #: its limitation (coverage 1.30.0); no field is removed or renamed.
-CONTRACT_VERSION = "1.67.0"
+CONTRACT_VERSION = "1.68.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

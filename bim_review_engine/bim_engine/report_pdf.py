@@ -70,7 +70,7 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: (native-only runs emit no line) and carries the EV-9A-F rule versions.
 #: 1.5.39 (EV-11A) carries the `identity_low` coverage limitation, keyed on the
 #: contract identity state, into both report kinds.
-REPORT_VERSION = "1.5.39"
+REPORT_VERSION = "1.5.40"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps

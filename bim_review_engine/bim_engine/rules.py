@@ -86,6 +86,30 @@ from .ocr_documentary_qualification import (
 )
 from .profiles import norm_identifier
 
+
+def _project_scope_accessor(ctx: RuleContext, rows: list):
+    """EV-9E: choose the project field that actually separates this set.
+
+    The printed project number is preferred. Some sets print a constant job
+    number there and the project name separately; only then is the printed
+    project name used. ``None`` means no positive evidence of more than one
+    project, so the caller must not split (and must not lose recall).
+    """
+    def _short_name(page_uid: str | None) -> str:
+        # The printed "project" slot is often a whole title-block line
+        # ("Verkhluti | street | postal code | phase | discipline | ...").
+        # It may separate unrelated projects only when it is a short, stable
+        # project label; a composite line must not split a real set.
+        value = ctx.project_name_key(page_uid)
+        return value if len(value) <= 32 else ""
+
+    for accessor in (ctx.project_key, _short_name):
+        values = {accessor(row["page_uid"]) for row in rows}
+        values.discard("")
+        if len(values) >= 2:
+            return accessor
+    return None
+
 _KNOWN_MARKER_KINDS = (MARKER_SECTION, MARKER_DETAIL, MARKER_ELEVATION, MARKER_VIEW)
 _RESOLVED = (RESOLVED_UNIQUE, RESOLVED_SELF)
 
@@ -779,7 +803,7 @@ class UnresolvedReference(Rule):
 
 class DuplicateDrawingIdentity(Rule):
     rule_id = "R-E1"
-    rule_version = "3.2.0"
+    rule_version = "3.3.0"
     category = CAT_DUPLICATE
     title_is = "Tvö blöð bera sama auðkenni teikningar"
     description_is = (
@@ -815,11 +839,26 @@ class DuplicateDrawingIdentity(Rule):
             norm = ident["normalized_identifier"]
             if norm:
                 by_id[norm].append(ident)
-        for norm in sorted(by_id):
-            rows = by_id[norm]
+        # EV-9E: the same printed number in two different projects is not a
+        # duplicate sheet. Split only when at least two distinct printed
+        # project numbers are present; missing project evidence never splits
+        # the group (that would silently lose recall).
+        scoped_by_id: dict[str, list] = {}
+        norm_by_scope: dict[str, str] = {}
+        project_by_scope: dict[str, str] = {}
+        for norm, rows in by_id.items():
+            for project, group, split in self._scoped_identifier_groups(ctx, rows):
+                scope_key = f"{norm}@{project}" if split else norm
+                scoped_by_id[scope_key] = group
+                norm_by_scope[scope_key] = norm
+                project_by_scope[scope_key] = project if split else ""
+        for scope_key in sorted(scoped_by_id):
+            rows = scoped_by_id[scope_key]
+            norm = norm_by_scope[scope_key]
+            scope_project = project_by_scope[scope_key]
             pages = sorted({r["page_uid"] for r in rows})
             if len(pages) < 2:
-                result.add_eval("identifier", norm, EVAL_CLEAN, examined=len(rows), applicable=1)
+                result.add_eval("identifier", scope_key, EVAL_CLEAN, examined=len(rows), applicable=1)
                 continue
             scopes = []
             for row in rows:
@@ -838,7 +877,7 @@ class DuplicateDrawingIdentity(Rule):
                 # individual sheet, so it is not a duplicate-sheet conflict.
                 result.add_eval(
                     "identifier",
-                    norm,
+                    scope_key,
                     EVAL_CLEAN,
                     examined=len(rows),
                     applicable=1,
@@ -854,7 +893,7 @@ class DuplicateDrawingIdentity(Rule):
             if is_submission_context:
                 result.add_eval(
                     "identifier",
-                    norm,
+                    scope_key,
                     EVAL_CANDIDATE,
                     examined=len(rows),
                     applicable=1,
@@ -871,7 +910,7 @@ class DuplicateDrawingIdentity(Rule):
                     )
                 )
                 continue
-            result.add_eval("identifier", norm, EVAL_CANDIDATE, examined=len(rows), applicable=1,
+            result.add_eval("identifier", scope_key, EVAL_CANDIDATE, examined=len(rows), applicable=1,
                             reason=f"{len(pages)} blöð bera sama auðkenni.")
             drawings = [ctx.drawing_ref("source", p, i) for i, p in enumerate(pages)]
             paths = join_is([ctx.rel_path(p) for p in pages if p])
@@ -894,13 +933,49 @@ class DuplicateDrawingIdentity(Rule):
                         "normalized_identifier": norm,
                         "pages": pages,
                         "disposition": "identifier_conflict",
+                        **(
+                            {"project_scope": scope_project}
+                            if scope_project
+                            else {}
+                        ),
                     },
-                    fingerprint_seed=("duplicate_identity", norm),
-                    group_key=stable_hash("group", self.rule_id, norm),
+                    fingerprint_seed=(
+                        ("duplicate_identity", norm, scope_project)
+                        if scope_project
+                        else ("duplicate_identity", norm)
+                    ),
+                    group_key=stable_hash(
+                        "group",
+                        self.rule_id,
+                        norm,
+                        *((scope_project,) if scope_project else ()),
+                    ),
                     drawings=drawings,
                 )
             )
         return result
+
+    def _scoped_identifier_groups(
+        self, ctx: RuleContext, rows: list
+    ) -> list[tuple[str, list, bool]]:
+        """Split one repeated printed number by its printed project number.
+
+        EV-9E: a family folder may hold unrelated projects. The same sheet-style
+        number in two different projects is not a duplicate sheet. The split is
+        made only when at least two distinct non-empty project numbers are
+        present; a page with no project number stays in the same group as the
+        others, because missing evidence must not silently remove recall.
+        """
+        accessor = _project_scope_accessor(ctx, rows)
+        if accessor is None:
+            return [("", list(rows), False)]
+        grouped: dict[str, list] = collections.defaultdict(list)
+        for row in rows:
+            grouped[accessor(row["page_uid"])].append(row)
+        return [
+            (project, grouped[project], True)
+            for project in sorted(grouped)
+        ]
 
     def _duplicate_submission_context(
         self,
@@ -1267,7 +1342,7 @@ class NumberingConsistency(Rule):
 
 class DrawingSetIdentityConvention(Rule):
     rule_id = "R-H1"
-    rule_version = "3.1.0"
+    rule_version = "3.2.0"
     category = CAT_SET
     title_is = "Ósamræmi í auðkennavenju innan safns"
     description_is = (
@@ -1282,9 +1357,83 @@ class DrawingSetIdentityConvention(Rule):
 
     def evaluate(self, ctx: RuleContext) -> RuleResult:
         result = RuleResult(self.rule_id, self.rule_version)
+        identified = [
+            ident for ident in ctx.identities if ident["full_identifier"]
+        ]
+        for ident in ctx.identities:
+            if not ident["full_identifier"]:
+                result.add_eval(
+                    "drawing",
+                    ident["page_uid"],
+                    EVAL_NOT_APPLICABLE,
+                    examined=1,
+                    reason="Ekkert auðkenni var lesið.",
+                )
+        for scope_label, identities in self._scoped_convention_groups(
+            ctx, identified
+        ):
+            self._evaluate_convention_scope(
+                ctx, result, identities, scope_label
+            )
+        return result
+
+    def _scoped_convention_groups(
+        self, ctx: RuleContext, identities: list
+    ) -> list[tuple[str, list]]:
+        """EV-9E: project then discipline scope for a set-wide convention.
+
+        A convention is a property of a project (and often of a discipline),
+        not of every PDF that happens to be in the folder. Project splitting is
+        applied only when at least two distinct printed project numbers exist.
+        Within a project, discipline splitting is applied only when at least two
+        disciplines each carry two or more identified pages; otherwise the
+        project group stays together, so missing or thin evidence does not
+        create a new false convention.
+        """
+        accessor = _project_scope_accessor(ctx, identities)
+        if accessor is not None:
+            by_project: dict[str, list] = collections.defaultdict(list)
+            for ident in identities:
+                by_project[accessor(ident["page_uid"])].append(ident)
+            base = [
+                (f"project:{project}" if project else "project:?", rows)
+                for project, rows in sorted(by_project.items())
+            ]
+        else:
+            base = [("", list(identities))]
+
+        out: list[tuple[str, list]] = []
+        for label, rows in base:
+            disciplines: dict[str, list] = collections.defaultdict(list)
+            for ident in rows:
+                disciplines[str(ident["discipline"] or "").strip()].append(ident)
+            named = [key for key in disciplines if key]
+            if len(named) >= 2 and sum(
+                1 for key in named if len(disciplines[key]) >= 2
+            ) >= 2:
+                for discipline, group in sorted(disciplines.items()):
+                    out.append(
+                        (
+                            f"{label}|discipline:{discipline}"
+                            if discipline
+                            else f"{label}|discipline:?",
+                            group,
+                        )
+                    )
+                continue
+            out.append((label, rows))
+        return out
+
+    def _evaluate_convention_scope(
+        self,
+        ctx: RuleContext,
+        result: RuleResult,
+        identities: list,
+        scope_label: str = "",
+    ) -> None:
         prefix_counts = collections.Counter()
         signature_counts = collections.Counter()
-        for ident in ctx.identities:
+        for ident in identities:
             full = ident["full_identifier"]
             if not full:
                 continue
@@ -1318,12 +1467,12 @@ class DrawingSetIdentityConvention(Rule):
             established_signatures = set(signature_counts)
         arity_counts = collections.Counter(
             len(_convention_parts(ident["full_identifier"], _identity_raw_text(ident)))
-            for ident in ctx.identities
+            for ident in identities
             if ident["full_identifier"]
         )
         dominant_arity = arity_counts.most_common(1)[0][0] if arity_counts else 0
 
-        for ident in ctx.identities:
+        for ident in identities:
             puid = ident["page_uid"]
             full = ident["full_identifier"]
             if not full:
@@ -1380,10 +1529,19 @@ class DrawingSetIdentityConvention(Rule):
                         "arity": len(parts),
                         "signature": "-".join(signature),
                         "dominant_signature": "-".join(dominant_signature),
+                        **(
+                            {"identity_scope": scope_label}
+                            if scope_label
+                            else {}
+                        ),
                     },
                     fingerprint_seed=("set_convention", puid, norm_identifier(full)),
                     group_key=stable_hash(
-                        "group", self.rule_id, dominant_prefix, dominant_signature
+                        "group",
+                        self.rule_id,
+                        dominant_prefix,
+                        dominant_signature,
+                        *((scope_label,) if scope_label else ()),
                     ),
                     drawings=[ctx.drawing_ref("source", puid, 0)],
                 )

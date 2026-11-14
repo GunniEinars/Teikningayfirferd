@@ -46,6 +46,7 @@ from .constants import (
 from .findings import RuleContext
 from .findings_store import FindingsStore
 from .index_store import IndexStore
+from .profiles import norm_identifier
 from .native_dimension_comparison import (
     CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
     CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
@@ -163,6 +164,29 @@ class DetectionController:
             page_index_by_page[row["page_uid"]] = int(row["page_index"])
 
         identity_by_page = {i["page_uid"]: i for i in identities}
+        # EV-9E: set-wide comparisons (R-E1, R-H1) are scoped by the printed
+        # project number when the set contains more than one. The project
+        # number is a separate title-block field, not the sheet number, so this
+        # evidence survives a guard-rejected sheet identity.
+        project_by_page: dict[str, str] = {}
+        project_name_by_page: dict[str, str] = {}
+        try:
+            for field_key, target in (
+                ("project_number", project_by_page),
+                ("project", project_name_by_page),
+            ):
+                for row in self.db.conn.execute(
+                    "SELECT page_uid, field_value FROM titleblock_fields "
+                    "WHERE run_id = ? AND field_key = ? "
+                    "ORDER BY page_uid, rowid",
+                    (run_id, field_key),
+                ):
+                    key = norm_identifier(str(row["field_value"] or ""))
+                    if key:
+                        target[str(row["page_uid"])] = key
+        except Exception:  # no title-block table / older fixture
+            project_by_page = {}
+            project_name_by_page = {}
         ref_by_id = {r["reference_id"]: r for r in refs}
         marker_by_id = {m["marker_id"]: m for m in markers}
 
@@ -200,6 +224,8 @@ class DetectionController:
             collection_prefixes=prefixes,
             canonical_arity=canonical_arity,
             manifest_fingerprint=run["source_root_hash"] if run else None,
+            project_by_page=project_by_page,
+            project_name_by_page=project_name_by_page,
         )
 
     # ------------------------------------------------------------------

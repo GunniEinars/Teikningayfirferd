@@ -590,7 +590,7 @@ def test_accepted_review_survives_relationship_truth_projection(tmp_path):
 def test_q7_versions_record_the_semantic_change():
     assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.22.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
-    assert CONTRACT_VERSION == "1.67.0"
+    assert CONTRACT_VERSION == "1.68.0"
 
 
 def test_comparison_identity_is_not_changed_by_observation_or_relationship_keys(
