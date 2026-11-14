@@ -1154,6 +1154,50 @@ class IndexStore:
         self.db.set_meta(key, f"{input_digest(self.db.conn, run_id)}|{count}")
         return count
 
+    def clear_identity_guard(self, run_id: str) -> int:
+        """Remove stale guard evidence while the set is not fully indexed.
+
+        The guard needs every page of a file. While an index pass leaves pages
+        pending, a decision computed on an earlier complete set may no longer
+        describe the current evidence, so it is withdrawn until the set
+        completes and :meth:`annotate_identity_guard` recomputes it. Only the
+        guard entry is removed; identifier columns are never touched. Returns
+        the number of pages whose guard entry was removed.
+        """
+        from .identity_guard import EVIDENCE_KEY
+
+        updates: list[tuple[str, int]] = []
+        cleared_pages: set[str] = set()
+        for row in self.db.conn.execute(
+            "SELECT identity_id, page_uid, evidence_json FROM drawing_identities "
+            "WHERE run_id = ? ORDER BY identity_id",
+            (run_id,),
+        ).fetchall():
+            if not row["evidence_json"] or EVIDENCE_KEY not in row["evidence_json"]:
+                continue
+            try:
+                evidence = json.loads(row["evidence_json"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(evidence, dict) or EVIDENCE_KEY not in evidence:
+                continue
+            evidence.pop(EVIDENCE_KEY, None)
+            cleared_pages.add(str(row["page_uid"]))
+            updates.append(
+                (
+                    json.dumps(evidence, ensure_ascii=False, sort_keys=True),
+                    row["identity_id"],
+                )
+            )
+        if updates:
+            with self.db.conn:
+                self.db.conn.executemany(
+                    "UPDATE drawing_identities SET evidence_json = ? "
+                    "WHERE identity_id = ?",
+                    updates,
+                )
+        return len(cleared_pages)
+
     def annotate_set_identity_scope(self, run_id: str) -> int:
         """Add read-only set-level reconciliation evidence to identities.
 

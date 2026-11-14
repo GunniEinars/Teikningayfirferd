@@ -77,6 +77,7 @@ from .constants import (
 )
 from .cross_drawing import build_cross_drawing_graph
 from .identity import page_uid as make_page_uid
+from .identity_guard import effective_identity
 from .index_store import IndexStore, stable_hash
 from .profiles import norm_identifier
 from .skill_dimension import (
@@ -2122,7 +2123,15 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
     for row in rows:
         puid = str(row["page_uid"])
         identity_row = store.get_identity_for_page(run_id, puid)
-        identity = dict(identity_row) if identity_row is not None else None
+        # EV-9F: pair pages only through an identity the guard has not rejected.
+        # A rejected number is not a printed drawing identity, so every
+        # identifier column reads blank here exactly as for a page without a
+        # number; the printed columns themselves are unchanged in the database.
+        identity = (
+            dict(effective_identity(identity_row))
+            if identity_row is not None
+            else None
+        )
         fields = fields_by_page.get(puid, {})
         # Identity ambiguity lives in the persisted identity evidence, not in the
         # ``agreement`` vocabulary: ``agreement`` is one of agree/disagree/

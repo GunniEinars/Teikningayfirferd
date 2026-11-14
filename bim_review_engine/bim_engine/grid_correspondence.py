@@ -95,6 +95,7 @@ from .grid_axes import (
     classify_page_grid_axes,
 )
 from .identity import page_uid as make_page_uid
+from .identity_guard import effective_identity
 from .native_dimension_comparison import (
     _PLACEHOLDER_COMPACT,
     _compact_token,
@@ -505,7 +506,9 @@ def _load_page_meta(db: Any, run_id: str) -> dict[str, _PageMeta]:
         "ORDER BY page_uid, identity_key, rowid",
         (run_id,),
     ):
-        identities[str(row["page_uid"])].append(dict(row))
+        # EV-9F: cross-page correspondence needs a printed identity the guard
+        # has not rejected; a rejected number reads exactly like no number.
+        identities[str(row["page_uid"])].append(dict(effective_identity(row)))
 
     fields_by_page: dict[str, dict[str, list[Mapping[str, Any]]]] = defaultdict(
         lambda: defaultdict(list)

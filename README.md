@@ -1619,6 +1619,26 @@ certify engineering correctness.
   but intentionally retains the EV-7A-adjudicated SET-A real typo (`31031` for
   `21031`); the phase's premise that all 15 earlier findings are false is
   contradicted by that record. See `docs/deepseek/reports/EV-11A.md`.
+- **EV-9F stops a repeated job or project number being used as a sheet number
+  (2026-11-14, unreleased).** Once a set is fully indexed, the frozen 1.2.2
+  guard marks a persisted native title-block number that repeats through one
+  source file or equals the page's project number, and stores only that number
+  decision as evidence; the printed identifier columns are unchanged.
+  Reference resolution, the rules, duplicate submission, drawing-set review,
+  coverage and the revision/grid/view pairing readers use the effective view,
+  where a rejected number reads as no number. Coverage says plainly when pages
+  lost their usable number. The guard can only silence a number, never add one.
+  Its sealed one-shot test was **NUMBER PASS / PROJECT FAIL**: on 58 scored
+  sealed drawing pages it silenced 8 of the engine's 10 wrong numbers with no
+  correct number lost, and project recovery is not wired. The same test shows
+  the engine's own sheet number is right on only 23 of 58 pages in unfamiliar
+  offices, so identity recall remains a limit. Findings census on copies of 30
+  named roots: 7 findings removed, 0 added, every silent root identical (the
+  dev cases had been examined as false-accusation/cross-file artefacts in
+  EV-8A, not formally adjudicated). `INDEX_RULE_VERSION` 2.9.22 re-queues existing indexes (49/49
+  proved), `COVERAGE_VERSION` 1.30.0, `CONTRACT_VERSION` 1.67.0. See
+  `docs/EV-9C-H_SEALED_PROTOCOL.md`, `ARCHITECTURE.md` 2a-7j and
+  `snapshots/ev11/results_9f_finish.json`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
   printed value contradicts its own drawn extension-line extent while every

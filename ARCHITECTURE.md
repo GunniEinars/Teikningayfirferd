@@ -728,6 +728,77 @@ The following status paragraph is historical (it describes the state before 1.2.
 
 **Status (2026-11-14):** the guard reader is dev-measured only and has never seen unseen data. Its freeze was withdrawn before any sealed page was opened: the project-role rule rejects any numeric sheet number whose digits contain the project digits, and `digit_overlap` rejects numbers containing a per-file constant; dev cannot protect against a legitimate `job-sequence` number being silenced, so EV-9C-G-G narrows both (exact shapes only; `digit_overlap` off by default). After it, the reviewer re-freezes, commits the sealed protocol and runs the one-shot sealed test (EV-9C-H); production wiring (EV-9F) follows only a pass. A file-level guard needs an index post-pass or a derive-on-read layer: `drawing_identity.build_identity` is per page.
 
+### 2a-7j. File-level sheet-number guard wired into the index (EV-9F, 2026-11-14 - production, unreleased)
+
+The sealed-tested number guard of the 1.2.2 reader now runs at the whole-set
+index hook. `bim_engine/identity_guard.py` (`IDENTITY_GUARD_VERSION` 1.0.0)
+rebuilds exactly the reader's inputs from persisted evidence (`pages.sha256`,
+`drawing_identities`, `titleblock_fields.project_number`, native `text_spans`),
+calls `titleblock_shadow.read_document(..., mode="guard", options=GuardOptions())`
+unchanged, and stores **only its number decision** as
+`evidence_json["identity_guard"]` (`rejected`, `reason` =
+`per_file_constant` | `project_number`, `version`, `reader_version`,
+`authority`). The identifier columns are never rewritten; the reader's project,
+title and revision readings are never persisted (project recovery failed its
+sealed test).
+
+```
+per-page native index (unchanged drawing_identities columns)
+  -> whole-set hook (remaining == 0, not cancelled)
+     identity_guard.annotate: rebuild file context -> guard number decision
+     -> evidence_json.identity_guard on the rejected page's identity row
+  -> effective view: IndexStore.iter_effective_identities / effective_identity
+     (a rejected number is blank and identifier_source/agreement are "none")
+  -> reconcile, detection context, bulk-review roles, duplicate submission,
+     drawing-set review and coverage read the effective view
+  -> R-D1/R-E1/R-E2/R-H1 etc. never resolve, group or label a page by it
+```
+
+Only a number the extractor took from the native title block can be rejected
+(not filename-derived, not OCR/fused); the constant rule is per source file
+(one-PDF-per-sheet deliveries are outside it) and the project-number rule is per
+page. A page whose own labelled sheet-number cell confirms the repeated value is
+kept. `analysis_coverage` 1.30.0 does not count a rejected number as an extracted
+number, reports `guard_rejected_pages` and adds one truthful limitation;
+`CONTRACT_VERSION` 1.67.0, `INDEX_RULE_VERSION` 2.9.22 (existing indexes
+re-queue; 49/49 proved). Schema v18 unchanged.
+
+Pairing and display limits: `native_dimension_comparison` (revision pairs),
+`grid_correspondence` (cross-page correspondence) and `view_references`
+(printed-identity/revision authority, view naming) also read the effective view,
+so a rejected number cannot pair or name. `project_property_consistency`
+deliberately keeps the printed identifier as its project/series grouping key:
+that check makes a project-number claim, not a sheet-number claim, and a
+per-file job constant is a legitimate file/project grouping there. Printed
+labels in the review contract, both PDFs and cross-drawing node labels still
+show the persisted value as extracted. A partial index pass (pending or failed
+pages) withdraws the guard decision until the set is complete; the complete pass
+recomputes it. The same completeness condition gates the existing set-identity
+scope annotation, so an incomplete set keeps neither whole-set projection.
+
+Documented raw-identity limits: a rejected number can still be a *filename*
+token if the source filename carries it, so reference resolution by
+`filename_identifier` is not suppressed (the guard tests only the persisted
+native title-block number). Three secondary helpers still read the persisted
+columns rather than the effective view: `ocr_documentary_evidence._identity_index`
+(OCR documentary corroboration), `level_consistency._identity_row_map` and
+`opening_property_consistency._identity_by_page` (their local level/opening
+series scopes). They are not used for the guarded sheet-number pairing and are
+left unchanged in this slice.
+
+The guard can only silence a number, never add one. Its sealed one-shot test
+(number PASS, project FAIL) removed 8 of 10 wrong engine numbers on 58 scored
+sealed drawing pages without losing a correct number, and the findings census on
+disposable copies removed 7 named-root findings (R-E1 2, R-H1 5) plus 1 sealed
+finding, adding none. The dev R-E1/R-H1 findings had been examined as
+false-accusation/cross-file artefacts in EV-8A; that was not a formal
+adjudication. The
+unchanged engine's own sheet number is still right on only 23 of those 58 pages,
+so sheet-number recall, not only the constant defect, limits cross-sheet
+reasoning on unfamiliar title blocks. Gates and the re-queue proof are recorded
+in the EV-9F entry of `CHANGELOG.md`; counts are in
+`snapshots/ev11/results_9f_finish.json`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

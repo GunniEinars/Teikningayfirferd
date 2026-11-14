@@ -1,0 +1,95 @@
+{
+  "scope": "EV-9F finish: measured gates, re-queue proof and pairing-reader census; counts only",
+  "measured": "2026-11-14",
+  "gates": {
+    "python_isolated": {
+      "runner": "bim_review_engine.tools.run_suite_isolated",
+      "files": 299,
+      "passed": 3676,
+      "skipped": 27,
+      "failed": 18,
+      "errors": 0,
+      "crashed_files": [],
+      "timed_out_files": [],
+      "nonzero_files": [
+        "tests/test_construction_review_27_raster_apparatus.py",
+        "tests/test_construction_review_29_ocr_timeout.py",
+        "tests/test_real_drawing_verkis_regression.py"
+      ],
+      "named_baseline_failures": {
+        "tests/test_construction_review_27_raster_apparatus.py": 3,
+        "tests/test_construction_review_29_ocr_timeout.py": 13,
+        "tests/test_real_drawing_verkis_regression.py": 2
+      },
+      "wall_clock_test": "tests/test_phase7_benchmark.py passed in its own process on an idle machine"
+    },
+    "desktop": {
+      "typecheck": "pass",
+      "layout": "147/147",
+      "analysis": "pass",
+      "analysis_copy": "pass",
+      "assistant_context": "pass"
+    },
+    "rust": {
+      "unit_passed": 191,
+      "unit_ignored": 1,
+      "integration_passed": 3
+    },
+    "packaging_guards": {
+      "workspace_paths": "pass",
+      "release_publish": "pass",
+      "qualification": "pass",
+      "toolchain": "pass"
+    }
+  },
+  "requeue_proof": {
+    "root": "copy of the preserved 49-page bench-wcu data root (sqlite backup); source opened read-only",
+    "before": {
+      "index_states": {"2.9.20|indexed": 49},
+      "references": {"2.9.20": 137},
+      "markers": {"2.9.20": 1},
+      "guard_annotated_pages": 0
+    },
+    "after": {
+      "index_states": {"2.9.22|indexed": 49},
+      "references": {"2.9.22": 137},
+      "markers": {"2.9.22": 1},
+      "guard_annotated_pages": 0,
+      "index_status": "completed",
+      "rule_version": "2.9.22"
+    },
+    "step_ok": true,
+    "force_flag": false
+  },
+  "pairing_census": {
+    "roots": 30,
+    "guard_rejected_pages": 21,
+    "roots_silent_and_identical": 28,
+    "roots_silent_but_changed": 0,
+    "roots_where_guard_fires": 2,
+    "findings_before": 71,
+    "findings_after": 64,
+    "removed_by_rule": {"R-E1": 2, "R-H1": 5},
+    "added_by_rule": {},
+    "converted_readers": [
+      "native_dimension_comparison",
+      "grid_correspondence",
+      "view_references"
+    ],
+    "left_raw_with_reason": {
+      "project_property_consistency": "the printed identifier is the project/series grouping key for a project-number consistency claim, not a sheet-number claim"
+    },
+    "sealed_pooled_from_committed_37_root_census": {
+      "note": "sealed roots were not re-run",
+      "findings_before": 4,
+      "findings_after": 3,
+      "removed:R-E1": 1,
+      "roots_where_guard_fires": 1,
+      "roots_silent_and_identical": 10
+    }
+  },
+  "tests": {
+    "ev9f_production_path": 16,
+    "file": "bim_review_engine/tests/test_ev9f_identity_guard.py"
+  }
+}

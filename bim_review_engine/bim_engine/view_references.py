@@ -2410,7 +2410,9 @@ def build_view_reference_graph(
         joined.append(item)
 
     views = db.get_drawing_views(run_id)
-    identities = store.iter_identities(run_id)
+    # EV-9F: a guard-rejected number is not a printed drawing identity, so it
+    # must not name a view or establish navigation/revision authority.
+    identities = store.iter_effective_identities(run_id)
     annotations = db.get_dimension_annotations(run_id)
     views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
     identity_by_page = _identity_map(identities)

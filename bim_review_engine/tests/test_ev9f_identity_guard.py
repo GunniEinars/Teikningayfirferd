@@ -15,10 +15,13 @@ from bim_engine import identity_guard
 from bim_engine.analysis_coverage import COVERAGE_VERSION, build_coverage_summary
 from bim_engine.constants import INDEX_RULE_VERSION
 from bim_engine.detection import DetectionController
+from bim_engine.grid_correspondence import _load_page_meta
 from bim_engine.index_store import IndexStore
 from bim_engine.indexing import IndexingController
+from bim_engine.native_dimension_comparison import _contexts
 from bim_engine.storage import Database
 from bim_engine.profiles import norm_identifier
+from bim_engine.view_references import build_view_reference_graph
 from tests._seed import seed_run, title_block_spans
 
 JOB = "9900417"
@@ -368,6 +371,138 @@ def test_unchanged_identities_skip_the_recomputation(make_config, monkeypatch):
         assert store.annotate_identity_guard(run_id) == 4
         controller.index_run(run_id)
         assert calls == []
+
+
+def test_rejected_number_is_not_used_for_pairing(make_config, monkeypatch):
+    cfg, db, controller, run_id, _mapping, file_uids = _constant_file(
+        make_config, "run-ev9f-pairing"
+    )
+    with db:
+        # Control: before the annotation the extraneous constant is a normal
+        # identity and the pairers see it.
+        contexts = _contexts(db, run_id)
+        meta = _load_page_meta(db, run_id)
+        for uid in file_uids:
+            assert contexts[uid].titleblock_normalized_identifier == norm_identifier(JOB)
+            assert contexts[uid].source_identifier == JOB
+            assert meta[uid].identity_ok is True
+            assert meta[uid].identifier == JOB
+
+        # A complete index pass records the guard decision.
+        controller.index_run(run_id)
+
+        contexts = _contexts(db, run_id)
+        meta = _load_page_meta(db, run_id)
+        for uid in file_uids:
+            # Revision pairing sees no printed base, exactly like a page with no
+            # sheet number; the stored columns are unchanged (asserted above in
+            # the annotation test).
+            assert contexts[uid].titleblock_normalized_identifier == ""
+            assert contexts[uid].normalized_identifier == ""
+            assert contexts[uid].source_identifier is None
+            assert contexts[uid].identity_ok is False
+            # Cross-page grid correspondence likewise has no printed identity.
+            assert meta[uid].identifier is None
+            assert meta[uid].identity_agreement == "none"
+            assert meta[uid].identity_ok is False
+
+        # The view-reference projection must not read the raw identity rows.
+        store = IndexStore(db)
+
+        def _raw_is_forbidden(*_args, **_kwargs):
+            raise AssertionError("view references read the raw identity")
+
+        monkeypatch.setattr(store, "iter_identities", _raw_is_forbidden)
+        monkeypatch.setattr(
+            store, "iter_effective_identities", lambda _run_id: []
+        )
+        projection = build_view_reference_graph(
+            db, store, run_id, include_native_subjects=False
+        )
+        assert projection.run_id == run_id
+
+
+def test_partial_index_withdraws_a_stale_guard_decision(make_config):
+    cfg, db, controller, run_id, _mapping, file_uids = _constant_file(
+        make_config, "run-ev9f-partial"
+    )
+    with db:
+        controller.index_run(run_id)
+        store = IndexStore(db)
+        assert all(
+            identity_guard.guard_reason(row)
+            for row in db.conn.execute(
+                "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
+            )
+        )
+
+        # One page is pending again; a pass that leaves it pending cannot keep
+        # the decision computed on the earlier complete set.
+        store.mark_pending(run_id, file_uids[0], "source changed")
+        controller.index_run(run_id, limit=0)
+        assert all(
+            identity_guard.guard_reason(row) is None
+            for row in db.conn.execute(
+                "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
+            )
+        )
+        events = [
+            row["kind"]
+            for row in db.conn.execute(
+                "SELECT kind FROM run_events WHERE run_id = ?", (run_id,)
+            )
+        ]
+        assert "identity_guard_withdrawn" in events
+
+        # The complete set restores it; assert the stored evidence itself, not
+        # just the returned count (a cached digest could return 4 without
+        # writing anything).
+        store.mark_indexed(run_id, file_uids[0], INDEX_RULE_VERSION, {})
+        assert store.annotate_identity_guard(run_id) == 4
+        assert all(
+            identity_guard.guard_reason(row) == "per_file_constant"
+            for row in db.conn.execute(
+                "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
+            )
+        )
+
+
+def test_failed_page_also_withdraws_a_stale_guard_decision(make_config, monkeypatch):
+    cfg, db, controller, run_id, _mapping, file_uids = _constant_file(
+        make_config, "run-ev9f-failed"
+    )
+    with db:
+        controller.index_run(run_id)
+        store = IndexStore(db)
+        assert all(
+            identity_guard.guard_reason(row)
+            for row in db.conn.execute(
+                "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
+            )
+        )
+
+        # The set is incomplete when a page fails, even though nothing is left
+        # pending; the guard must not annotate from (or keep) a partial set.
+        store.mark_pending(run_id, file_uids[0], "source changed")
+
+        def _fail(*_args, **_kwargs):
+            raise RuntimeError("synthetic page failure")
+
+        monkeypatch.setattr(controller, "index_page", _fail)
+        controller.index_run(run_id)
+        assert all(
+            identity_guard.guard_reason(row) is None
+            for row in db.conn.execute(
+                "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
+            )
+        )
+        events = [
+            row["kind"]
+            for row in db.conn.execute(
+                "SELECT kind FROM run_events WHERE run_id = ?", (run_id,)
+            )
+        ]
+        assert "identity_guard_withdrawn" in events
 
 
 def test_low_coverage_sentence_is_truthful_about_rejected_numbers(make_config):

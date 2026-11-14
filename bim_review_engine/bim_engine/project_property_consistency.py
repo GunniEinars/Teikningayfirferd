@@ -332,6 +332,12 @@ def _project_fields(db: Any, run_id: str) -> dict[str, list[Mapping[str, Any]]]:
 
 
 def _identity_rows(db: Any, run_id: str) -> dict[str, Mapping[str, Any]]:
+    # EV-9F deliberate limit: this module groups pages by the printed drawing
+    # series to compare their *project* numbers. The identifier is a project/
+    # series grouping key here, never a sheet-number claim, and a per-file job
+    # constant is a legitimate file/project grouping for that check. The raw
+    # persisted value is therefore kept; the separate sheet-identity consumers
+    # (reconcile, rules, revision/grid/view pairing) use the effective view.
     out: dict[str, Mapping[str, Any]] = {}
     try:
         rows = db.conn.execute(

@@ -1022,7 +1022,12 @@ class IndexingController:
         # Once the whole set is indexed, reconcile repeated printed drawing
         # numbers against secondary sheet codes. This is additive evidence and
         # never changes an identity.
-        if remaining == 0 and not cancelled_run:
+        set_complete = (
+            remaining == 0
+            and counts.get(INDEX_FAILED, 0) == 0
+            and not cancelled_run
+        )
+        if set_complete:
             # EV-9F: the file-level sheet-number guard needs every page of a
             # file, so it runs once the whole set is indexed. It records
             # evidence only; a failure must not weaken the index itself.
@@ -1045,6 +1050,29 @@ class IndexingController:
                     traceback_text=traceback.format_exc(limit=5),
                 )
             self.store.annotate_set_identity_scope(run_id)
+        elif remaining > 0 or counts.get(INDEX_FAILED, 0) > 0:
+            # EV-9F: an incomplete set (pending or failed pages) must not keep a
+            # guard decision that was computed on an earlier complete set.
+            # Withdraw it until every page is indexed again; the identifier
+            # columns are unchanged.
+            try:
+                cleared = self.store.clear_identity_guard(run_id)
+                if cleared:
+                    self.db.add_event(
+                        run_id,
+                        "identity_guard_withdrawn",
+                        f"{cleared} page(s) kept a sheet-number decision from an "
+                        "earlier complete set; it is withdrawn until the set is "
+                        "fully indexed",
+                    )
+            except Exception as exc:  # noqa: BLE001 - evidence only
+                self.db.add_error(
+                    run_id,
+                    STAGE_PAGE,
+                    f"identity_guard_withdrawn_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
 
         digest = None
         if do_reconcile and not cancelled_run:
