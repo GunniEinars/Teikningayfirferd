@@ -18,7 +18,20 @@
   },
   "tests": {
     "ev9e": 5,
-    "file": "bim_review_engine/tests/test_ev9e_identity_scope.py"
+    "file": "bim_review_engine/tests/test_ev9e_identity_scope.py",
+    "full_isolated_gate": {
+      "files": 300,
+      "passed": 3681,
+      "skipped": 27,
+      "failed": 18,
+      "failed_files": [
+        "tests/test_construction_review_27_raster_apparatus.py",
+        "tests/test_construction_review_29_ocr_timeout.py",
+        "tests/test_real_drawing_verkis_regression.py"
+      ],
+      "crashes": 0,
+      "wall_clock_test": "passed"
+    }
   },
   "census_same_30_named_roots": {
     "before_ev9e_ev9f_only": {"findings": 71, "after_guard": 64},

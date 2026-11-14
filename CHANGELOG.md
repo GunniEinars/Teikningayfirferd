@@ -22,7 +22,11 @@ silently removed. `RULE_SET_VERSION` 3.19.0, `CONTRACT_VERSION` 1.68.0,
 census was 71 -> 64 and EV-9E is 60 -> 56 (scoping removed 11 findings before
 the guard, the guard 4 more), 0 added, 28 silent roots identical, i1-f07
 21 -> 14 (EV-9F) and 9 -> 5 (EV-9E); planted C1 stays 11/11 with 1 side effect,
-C2 5/12 and C7 0/6 are unchanged, so the known blindness remains. Counts:
+C2 5/12 and C7 0/6 are unchanged, so the known blindness remains. Full
+isolated Python gate on the EV-9E tree: 300 files / 3,681 passed / 27 skipped /
+18 failed in exactly the three named baseline files, 0 crashes,
+`test_phase7_benchmark` passed; desktop/Rust/packaging were not re-run because
+no desktop/Rust code changed. Counts:
 `snapshots/ev11/results_9e_scope.json`. See `ARCHITECTURE.md` 2a-7k. Not
 verified: native GUI; a mixed-project family with a clean short printed project
 name but no printed project number.
