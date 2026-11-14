@@ -340,4 +340,4 @@ def test_versions_mark_the_new_layer():
     # CONSTRUCTION REVIEW-21 advances both (2.21.0 / 2.9.18) only for scale-cue
     # recognition; the leader/component rule is unchanged.
     assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
-    assert INDEX_RULE_VERSION == "2.9.20"
+    assert INDEX_RULE_VERSION == "2.9.21"

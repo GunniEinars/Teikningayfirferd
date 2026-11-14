@@ -101,7 +101,26 @@ _BODY_CODE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _BODY_NON_SHEET_RE = re.compile(
     r"(?i)^(?:S\d{2,3}|C\d{2,3}|DN\d{1,3}|EN\d{2,5}|A[0-4]|\d{1,2}:\d{1,3})$"
 )
-_BODY_DATE_RE = re.compile(r"^(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$")
+# EV-11A: a printed date or date+time stamp is not a drawing identifier. The
+# observed print stamp ``11.06.2025 17:18`` reaches the body-code pass as the
+# token ``11.06.2025 17`` (the colon ends the numeric composite), whose
+# normalized form is the fused ``11.06.202517``. Both forms, a plain date and an
+# ISO date, are rejected here. The day/month ranges keep a numeric composite
+# such as ``85.01-101`` (a real sheet code) out of the date shape.
+_DATE_OR_TIME_RE = re.compile(
+    r"(?i)^(?:"
+    r"(?:0?[1-9]|[12]\d|3[01])[.\-/](?:0?[1-9]|1[0-2])[.\-/]"
+    r"(?:\d{2}|\d{4})(?:[ T]\d{1,2}(?::\d{2}(?::\d{2})?)?)?"
+    r"|(?:0?[1-9]|[12]\d|3[01])[.\-/](?:0?[1-9]|1[0-2])[.\-/]\d{4}\d{2}"
+    r"|\d{4}-\d{2}-\d{2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?"
+    r")$"
+)
+# EV-11A: a reference to a *series* is a reference to a group of sheets, not a
+# single-sheet target. ``refer to A500 SERIES sheets`` and ``SERIES A500`` are
+# read as series mentions and are not extracted as one-sheet references.
+_SERIES_WORD_RE = re.compile(
+    r"(?i)(?:SERIES|SERIE|S[ÉE]R[ÍI]A|SERÍA|FLOKKUR)(?!\w)"
+)
 _BODY_UNIT_TAIL_RE = re.compile(
     r"(?i)^(?:mm|cm|m|kn|mpa|m2|m²|m3|m³|kg|%)\b"
 )
@@ -444,7 +463,7 @@ def _valid_body_code(raw: str) -> bool:
     value = raw.strip()
     if not value or len(value) > _BODY_CODE_MAX_LEN:
         return False
-    if _BODY_NON_SHEET_RE.match(value) or _BODY_DATE_RE.match(value):
+    if _BODY_NON_SHEET_RE.match(value) or _is_date_or_time_token(value):
         return False
     if not any(character.isalpha() for character in value):
         # A numeric composite is only a sheet code when it has a decimal/
@@ -460,6 +479,28 @@ def _valid_body_code(raw: str) -> bool:
         return True
     # Compact family: at least three digits after the letter prefix (``B201``).
     return bool(re.fullmatch(r"[A-Z]{1,3}\d{3,4}", value))
+
+
+def _is_date_or_time_token(value: str) -> bool:
+    """True for a printed date/date-time stamp, never a drawing identifier."""
+
+    return bool(_DATE_OR_TIME_RE.match(str(value or "").strip()))
+
+
+def _is_series_reference(text: str, start: int, end: int) -> bool:
+    """True when a token names a series, not one sheet.
+
+    EV-11A: the series word may immediately follow the token (``A500 SERIES``)
+    or immediately introduce it (``SERIES A500``). The test is local to the
+    same run and does not suppress a genuine sheet code elsewhere on the line.
+    """
+
+    tail = text[end:].lstrip(" \t,.:;-")
+    if _SERIES_WORD_RE.match(tail):
+        return True
+    head = text[:start].rstrip(" \t,.:;-")
+    match = _SERIES_WORD_RE.search(head)
+    return bool(match is not None and match.end() == len(head))
 
 
 def _body_code_followed_by_unit(text: str, end: int) -> bool:
@@ -522,6 +563,10 @@ def _extract_body_references(
                 if not _valid_body_code(raw):
                     continue
                 start, end = match.start("id"), match.end("id")
+                if _is_date_or_time_token(raw) or _is_series_reference(
+                    text, start, end
+                ):
+                    continue
                 cue = _body_cue_before(text, start)
                 if cue is None:
                     continue
@@ -619,6 +664,13 @@ def extract_markers_and_references(
             if in_concrete_grade(run.text, start, end):
                 # ``C30/37-25-XC3`` is a concrete specification, not a sheet
                 # reference; the exposure-class suffix is identifier-shaped.
+                continue
+            # EV-11A: a date/time stamp or a series mention is not a single
+            # drawing reference, regardless of which identifier grammar matched
+            # it.
+            if _is_date_or_time_token(value) or _is_series_reference(
+                run.text, start, end
+            ):
                 continue
             spans = run.spans_for_range(start, end)
             if not spans:

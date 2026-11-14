@@ -164,6 +164,8 @@ R-J1 digests identical. See `docs/deepseek/reports/EV-3C.md`; do not begin EV-3D
 
 **EV-9A-F (2026-11-13) is implemented in source, uncommitted and not independently reviewed.** It supersedes EV-9A's versions: `INDEX_RULE_VERSION` 2.9.20 (existing indexes re-queue; 49-page requeue proof), R-D1 3.4.0, R-E2 3.2.0, R-D2 1.2.0, DUPLICATE_DIMENSION_VERSION 1.2.0, RULE_SET_VERSION 3.17.0, COVERAGE_VERSION 1.28.0, CONTRACT_VERSION 1.65.0, PDF 1.5.38; schema v18. Reference labels are word-bounded and cue-scoped; R-I1 has an exactly-agreeing overall and a 3 % floor; R-D2 is `not_applicable` without raster pages. See `docs/deepseek/reports/EV-9A-F.md`; do not begin EV-9B automatically.
 
+**EV-11A (2026-11-14) is implemented in source, uncommitted and not independently reviewed.** `INDEX_RULE_VERSION` 2.9.21 re-queues indexes (49/49 proved); date/time stamps and series mentions are not single-sheet references; `R-D1` 3.5.0 gates `foreign_typo` on both prefixes being at least five characters and one edit apart (including one adjacent transposition) and reports `insufficient_evidence` when the run has no collection identity; `analysis_coverage` 1.29.0 exposes `identity_low` with a limitation when at least five drawing pages exist and fewer than half carry an extracted number (Results, both PDFs, assistant). `RULE_SET_VERSION` 3.18.0, `COVERAGE_VERSION` 1.29.0, `CONTRACT_VERSION` 1.66.0, PDF 1.5.39, `ASSISTANT_VERSION` 1.3.20; schema v18. The gate removes 14 of the 15 earlier `foreign_typo` findings but intentionally retains SET-A's EV-7A-adjudicated real typo (the phase's "all 15 false" premise is contradicted). See `docs/deepseek/reports/EV-11A.md`; do not begin a later slice automatically.
+
 
 ## Documentation is a release gate
 

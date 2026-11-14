@@ -1190,7 +1190,7 @@ def test_rj7_chain_member_question_uses_persisted_finding_and_coverage():
 
 def test_f19_assistant_info_declares_capability_and_exact_intent_count():
     info = ra.assistant_info()
-    assert info["version"] == "1.3.19"
+    assert info["version"] == "1.3.20"
     assert info["capabilities"]["review_assistant"] is True
     assert info["capabilities"]["model_required"] is False
     assert info["capabilities"]["english_question_variants"] is True

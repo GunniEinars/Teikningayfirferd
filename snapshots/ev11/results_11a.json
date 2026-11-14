@@ -1,0 +1,1002 @@
+{
+  "dropped_locator": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\ev11a\\dropped_locator.json",
+  "elapsed_seconds": 545.2,
+  "generated_at": "2026-11-14T01:57:46Z",
+  "groups": {
+    "blind": {
+      "after_findings": 32,
+      "before_findings": 33,
+      "completed": 8,
+      "identity_low_roots": 5,
+      "identity_not_applicable_roots": 1,
+      "identity_ok_roots": 2,
+      "roots": 8,
+      "rules": {
+        "R-D1": {
+          "after": 4,
+          "before": 5
+        },
+        "R-E1": {
+          "after": 9,
+          "before": 9
+        },
+        "R-H1": {
+          "after": 19,
+          "before": 19
+        }
+      }
+    },
+    "native": {
+      "after_findings": 35,
+      "before_findings": 35,
+      "completed": 10,
+      "identity_low_roots": 3,
+      "identity_not_applicable_roots": 1,
+      "identity_ok_roots": 6,
+      "roots": 10,
+      "rules": {
+        "R-D1": {
+          "after": 24,
+          "before": 24
+        },
+        "R-E1": {
+          "after": 9,
+          "before": 9
+        },
+        "R-H1": {
+          "after": 1,
+          "before": 1
+        },
+        "R-J6": {
+          "after": 1,
+          "before": 1
+        }
+      }
+    },
+    "open": {
+      "after_findings": 3,
+      "before_findings": 16,
+      "completed": 8,
+      "identity_low_roots": 4,
+      "identity_not_applicable_roots": 1,
+      "identity_ok_roots": 3,
+      "roots": 8,
+      "rules": {
+        "R-D1": {
+          "after": 0,
+          "before": 13
+        },
+        "R-H1": {
+          "after": 2,
+          "before": 2
+        },
+        "R-I1": {
+          "after": 1,
+          "before": 1
+        }
+      }
+    }
+  },
+  "method": "Each root was measured twice on the same extraction: a HEAD (pre-EV-11A) baseline, then an ordinary pipeline index+detect with the EV-11A source (no force flag). References and findings are read from the same disposable database before and after. Sealed families contribute pooled counts only.",
+  "named": {
+    "bench-wcu": {
+      "after_by_rule": {
+        "R-E1": 1
+      },
+      "after_total": 1,
+      "before_by_rule": {
+        "R-E1": 1
+      },
+      "before_total": 1,
+      "family": "bench-wcu",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 49,
+        "drawing_pages_with_identifier": 44,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "evaluated_clean:none": 3
+        },
+        "before": {
+          "evaluated_clean:none": 3
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 137,
+        "before": 137,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK23020107": {
+      "after_by_rule": {
+        "R-D1": 4
+      },
+      "after_total": 4,
+      "before_by_rule": {
+        "R-D1": 4
+      },
+      "before_total": 4,
+      "family": "case-USK23020107",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 39,
+        "drawing_pages_with_identifier": 15,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:missing": 4
+        },
+        "before": {
+          "candidate_detected:missing": 4
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 44,
+        "before": 44,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK23050295": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "case-USK23050295",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 2,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": false,
+        "state": "not_applicable"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK23070155": {
+      "after_by_rule": {
+        "R-E1": 8,
+        "R-J6": 1
+      },
+      "after_total": 9,
+      "before_by_rule": {
+        "R-E1": 8,
+        "R-J6": 1
+      },
+      "before_total": 9,
+      "family": "case-USK23070155",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 75,
+        "drawing_pages_with_identifier": 38,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 30,
+        "before": 30,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK23100364": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "case-USK23100364",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 45,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK24020089": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "case-USK24020089",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 31,
+        "drawing_pages_with_identifier": 16,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK24030047": {
+      "after_by_rule": {
+        "R-D1": 1
+      },
+      "after_total": 1,
+      "before_by_rule": {
+        "R-D1": 1
+      },
+      "before_total": 1,
+      "family": "case-USK24030047",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 20,
+        "drawing_pages_with_identifier": 10,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:missing": 1,
+          "evaluated_clean:none": 1
+        },
+        "before": {
+          "candidate_detected:missing": 1,
+          "evaluated_clean:none": 1
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 15,
+        "before": 15,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "case-USK24100226": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "case-USK24100226",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 76,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f01": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i1-f01",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 21,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "insufficient_evidence:identity_unavailable": 4
+        },
+        "before": {
+          "evaluated_clean:none": 4
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 62,
+        "before": 62,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f03": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i1-f03",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 0,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": false,
+        "state": "not_applicable"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f07": {
+      "after_by_rule": {
+        "R-D1": 2,
+        "R-E1": 2,
+        "R-H1": 17
+      },
+      "after_total": 21,
+      "before_by_rule": {
+        "R-D1": 3,
+        "R-E1": 2,
+        "R-H1": 17
+      },
+      "before_total": 22,
+      "family": "i1-f07",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 43,
+        "drawing_pages_with_identifier": 39,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:missing": 2,
+          "evaluated_clean:none": 10
+        },
+        "before": {
+          "candidate_detected:foreign_typo": 1,
+          "candidate_detected:missing": 2,
+          "evaluated_clean:none": 9
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 107,
+        "before": 107,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f08": {
+      "after_by_rule": {
+        "R-D1": 2,
+        "R-E1": 7
+      },
+      "after_total": 9,
+      "before_by_rule": {
+        "R-D1": 2,
+        "R-E1": 7
+      },
+      "before_total": 9,
+      "family": "i1-f08",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 68,
+        "drawing_pages_with_identifier": 61,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:missing": 2,
+          "evaluated_clean:none": 3
+        },
+        "before": {
+          "candidate_detected:missing": 2,
+          "evaluated_clean:none": 3
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 119,
+        "before": 119,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f10": {
+      "after_by_rule": {
+        "R-H1": 2
+      },
+      "after_total": 2,
+      "before_by_rule": {
+        "R-H1": 2
+      },
+      "before_total": 2,
+      "family": "i1-f10",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 5,
+        "drawing_pages_with_identifier": 2,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "evaluated_clean:none": 1
+        },
+        "before": {
+          "evaluated_clean:none": 1
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 2,
+        "before": 2,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f12": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i1-f12",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 5,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f13": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i1-f13",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 6,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i1-f16": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i1-f16",
+      "group": "blind",
+      "identity_after": {
+        "drawing_pages": 46,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 0,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f04": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {
+        "R-D1": 1
+      },
+      "before_total": 1,
+      "family": "i2-f04",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 25,
+        "drawing_pages_with_identifier": 1,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {
+          "candidate_detected:foreign_typo": 1,
+          "evaluated_clean:none": 14
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 0,
+        "before": 23,
+        "by_guard": {
+          "date": 23
+        },
+        "by_reference_type": {
+          "body_standalone": 23
+        },
+        "dropped": 23
+      },
+      "status": "completed"
+    },
+    "i2-f05": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {
+        "R-D1": 2
+      },
+      "before_total": 2,
+      "family": "i2-f05",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 18,
+        "drawing_pages_with_identifier": 1,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "evaluated_clean:none": 2
+        },
+        "before": {
+          "candidate_detected:foreign_typo": 2
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 4,
+        "before": 4,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f06": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i2-f06",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 16,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "insufficient_evidence:identity_unavailable": 1
+        },
+        "before": {
+          "evaluated_clean:none": 1
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 16,
+        "before": 16,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f07": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i2-f07",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 1,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": false,
+        "state": "not_applicable"
+      },
+      "r_d1_classes": {
+        "after": {
+          "insufficient_evidence:identity_unavailable": 1
+        },
+        "before": {
+          "evaluated_clean:none": 1
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 1,
+        "before": 1,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f10": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {},
+      "before_total": 0,
+      "family": "i2-f10",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 169,
+        "drawing_pages_with_identifier": 0,
+        "limitation_present": true,
+        "state": "identity_low"
+      },
+      "r_d1_classes": {
+        "after": {
+          "insufficient_evidence:identity_unavailable": 5
+        },
+        "before": {
+          "evaluated_clean:none": 5
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 63,
+        "before": 63,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f12": {
+      "after_by_rule": {
+        "R-H1": 2
+      },
+      "after_total": 2,
+      "before_by_rule": {
+        "R-H1": 2
+      },
+      "before_total": 2,
+      "family": "i2-f12",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 9,
+        "drawing_pages_with_identifier": 9,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {},
+        "before": {}
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 8,
+        "before": 8,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f13": {
+      "after_by_rule": {},
+      "after_total": 0,
+      "before_by_rule": {
+        "R-D1": 5
+      },
+      "before_total": 5,
+      "family": "i2-f13",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 35,
+        "drawing_pages_with_identifier": 35,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "evaluated_clean:none": 16
+        },
+        "before": {
+          "candidate_detected:foreign_typo": 5,
+          "evaluated_clean:none": 11
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 199,
+        "before": 199,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "i2-f15": {
+      "after_by_rule": {
+        "R-I1": 1
+      },
+      "after_total": 1,
+      "before_by_rule": {
+        "R-D1": 5,
+        "R-I1": 1
+      },
+      "before_total": 6,
+      "family": "i2-f15",
+      "group": "open",
+      "identity_after": {
+        "drawing_pages": 28,
+        "drawing_pages_with_identifier": 27,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "evaluated_clean:none": 4
+        },
+        "before": {
+          "candidate_detected:foreign_typo": 5,
+          "evaluated_clean:none": 4
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 14,
+        "before": 26,
+        "by_guard": {
+          "series": 12
+        },
+        "by_reference_type": {
+          "body_standalone": 12
+        },
+        "dropped": 12
+      },
+      "status": "completed"
+    },
+    "set-a": {
+      "after_by_rule": {
+        "R-D1": 18
+      },
+      "after_total": 18,
+      "before_by_rule": {
+        "R-D1": 18
+      },
+      "before_total": 18,
+      "family": "set-a",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 115,
+        "drawing_pages_with_identifier": 115,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:foreign_typo": 1,
+          "candidate_detected:malformed": 4,
+          "candidate_detected:missing": 13,
+          "evaluated_clean:none": 10
+        },
+        "before": {
+          "candidate_detected:foreign_typo": 1,
+          "candidate_detected:malformed": 4,
+          "candidate_detected:missing": 13,
+          "evaluated_clean:none": 10
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 1420,
+        "before": 1420,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    },
+    "set-b": {
+      "after_by_rule": {
+        "R-D1": 1,
+        "R-H1": 1
+      },
+      "after_total": 2,
+      "before_by_rule": {
+        "R-D1": 1,
+        "R-H1": 1
+      },
+      "before_total": 2,
+      "family": "set-b",
+      "group": "native",
+      "identity_after": {
+        "drawing_pages": 42,
+        "drawing_pages_with_identifier": 42,
+        "limitation_present": false,
+        "state": "ok"
+      },
+      "r_d1_classes": {
+        "after": {
+          "candidate_detected:missing": 1
+        },
+        "before": {
+          "candidate_detected:missing": 1
+        }
+      },
+      "reference_diff": {
+        "added": 0,
+        "after": 832,
+        "before": 832,
+        "by_guard": {},
+        "by_reference_type": {},
+        "dropped": 0
+      },
+      "status": "completed"
+    }
+  },
+  "phase": "EV-11A",
+  "privacy": "Counts, family codes, rule ids and class names only. No drawing text, identifiers, file names or page content.",
+  "requeue_proof": {
+    "after_index_states": {
+      "2.9.21": 49
+    },
+    "after_marker_versions": {
+      "2.9.21": 1
+    },
+    "after_reference_versions": {
+      "2.9.21": 137
+    },
+    "before_index_states": {
+      "2.9.20": 49
+    },
+    "before_reference_versions": {
+      "2.9.20": 137
+    },
+    "root": "preserved bench-wcu (49 pages), original ev9af root",
+    "steps": [
+      {
+        "ok": true,
+        "returncode": 0,
+        "step": "index"
+      },
+      {
+        "ok": true,
+        "returncode": 0,
+        "step": "detect"
+      }
+    ],
+    "steps_ok": true
+  },
+  "sealed_note": "The intake-1 blind families i1-f02, i1-f04, i1-f05 and i1-f06 are sealed by the EV-8A record; their counts are included only in sealed_pooled and are not shown per family.",
+  "sealed_pooled": {
+    "after_by_rule": {
+      "R-D1": 1,
+      "R-E1": 2,
+      "R-H1": 1
+    },
+    "after_total": 4,
+    "before_by_rule": {
+      "R-D1": 1,
+      "R-E1": 2,
+      "R-H1": 1
+    },
+    "before_total": 4,
+    "completed": 11,
+    "families": 11,
+    "identity_low_roots": 4,
+    "r_d1_classes": {
+      "after": {
+        "candidate_detected:missing": 1,
+        "evaluated_clean:none": 19,
+        "insufficient_evidence:identity_unavailable": 1
+      },
+      "before": {
+        "candidate_detected:missing": 1,
+        "evaluated_clean:none": 20
+      }
+    },
+    "reference_diff": {
+      "added": 0,
+      "after": 290,
+      "before": 290,
+      "by_guard": {},
+      "by_reference_type": {},
+      "dropped": 0
+    }
+  }
+}

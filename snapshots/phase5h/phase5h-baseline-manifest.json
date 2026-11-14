@@ -1,7 +1,7 @@
 {
   "type": "bim_review_engine.phase5h_baseline",
   "phase": "5H",
-  "generated_at": "2026-11-13T20:21:40.924521+00:00",
+  "generated_at": "2026-11-14T02:33:32.468129+00:00",
   "phase5g_frozen": {
     "reference": "snapshots/phase5g/phase5g-live-vision.json",
     "cases": 16,
@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "bf8a4f2331db7126bfb0363fb71586a90a9499a6aed1177b1579527ab5e032ae",
+    "bim_engine/constants.py": "27d23337f44f85c2580f43d4f88aa4184d94561ea537ece0c45da79df5a68f2b",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",

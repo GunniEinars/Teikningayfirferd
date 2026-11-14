@@ -1769,7 +1769,7 @@ export interface AnalysisCoverage {
   engineering_analysis_status?: string;
   native_dimension_comparison?: NativeComparisonCoverage;
   findings_total?: number | null;
-  identity_coverage?: Record<string, number>;
+  identity_coverage?: Record<string, number | string | null>;
   engineering_evidence?: Record<string, number>;
   ocr_engineering_evidence?: Record<string, number>;
   measurement_subject_coverage?: MeasurementSubjectCoverage;

@@ -33,7 +33,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.3.19"
+ASSISTANT_VERSION = "1.3.20"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"
@@ -1376,6 +1376,13 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
             "ocr_supported": _int(identity.get("ocr_supported_pages")),
             "conflicting": _int(identity.get("conflicting_pages")),
             "competing_titleblock": _int(identity.get("competing_titleblock_pages")),
+            # EV-11A: the cross-sheet identity-coverage state and its limitation.
+            "state": _text(identity.get("state")) or None,
+            "drawing_pages": _int(identity.get("drawing_pages")),
+            "drawing_pages_with_identifier": _int(
+                identity.get("drawing_pages_with_identifier")
+            ),
+            "limitation": _text(identity.get("limitation")) or None,
         },
         "ocr": {
             "required_pages": _int(coverage.get("ocr_required_pages")),
@@ -3218,6 +3225,10 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
             if unresolved == 1
             else f"{_n(unresolved)} síður hafa óleyst auðkenni."
         )
+    if _text(identity.get("state")) == "identity_low":
+        limitation = _text(identity.get("limitation"))
+        if limitation:
+            parts.append(limitation)
     if _int(ocr.get("required_pages")):
         ocr_required = _int(ocr.get("required_pages"))
         ocr_completed = _int(ocr.get("completed_pages"))

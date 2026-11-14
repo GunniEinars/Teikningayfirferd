@@ -1602,6 +1602,23 @@ certify engineering correctness.
   a 3 % floor, so a one-point trim stays a conflict; R-D2 is `not_applicable`
   on a run without raster pages and `could not check` only on a raster run with
   no OCR evidence. See `docs/deepseek/reports/EV-9A-F.md`.
+- **EV-11A tightens R-D1 and makes low identity coverage explicit (2026-11-14,
+  uncommitted and not independently reviewed).** `INDEX_RULE_VERSION` is
+  **2.9.21** (existing indexes re-queue). A printed date/time stamp and a series
+  mention (`A500 SERIES`, `SERIES A500`) are no longer single-sheet references.
+  `R-D1` 3.5.0 reports a possible `foreign_typo` only when both prefixes are at
+  least five characters and one edit apart, and reports `insufficient_evidence`
+  instead of a vacuous clean when there is no collection identity. The review
+  contract's `identity_coverage` block now carries `drawing_pages`,
+  `drawing_pages_with_identifier`, `pages_without_drawing_number` and the
+  cross-sheet `identity_low` state; when at least five drawing pages exist and
+  fewer than half carry a number, Results, both PDFs and the assistant state the
+  limitation plainly. `RULE_SET_VERSION` 3.18.0, `COVERAGE_VERSION` 1.29.0,
+  `CONTRACT_VERSION` 1.66.0, PDF 1.5.39, `ASSISTANT_VERSION` 1.3.20. The gate
+  removes the 13 open false `foreign_typo` findings and the 1 blind false one,
+  but intentionally retains the EV-7A-adjudicated SET-A real typo (`31031` for
+  `21031`); the phase's premise that all 15 earlier findings are false is
+  contradicted by that record. See `docs/deepseek/reports/EV-11A.md`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
   printed value contradicts its own drawn extension-line extent while every

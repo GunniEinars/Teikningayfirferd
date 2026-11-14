@@ -598,6 +598,27 @@ run with no raster pages; only a raster run with no OCR evidence is `could not
 check`, and the PDF line is keyed on the contract state. See
 `docs/deepseek/reports/EV-9A-F.md`.
 
+**EV-11A identity and reference honesty (2026-11-14, uncommitted, not
+independently reviewed).** `INDEX_RULE_VERSION` **2.9.21** re-queues existing
+indexes because a printed date/time stamp and a series mention are no longer
+extracted as single-sheet references. `R-D1` 3.5.0 requires both compared
+prefixes to be at least five characters and one edit apart (including one
+adjacent transposition) before reporting a possible `foreign_typo`, and reports
+`insufficient_evidence` instead of a vacuous clean when the run has no collection
+identity. `analysis_coverage` 1.29.0 owns the cross-sheet identity state:
+`drawing_pages`, `drawing_pages_with_identifier`, `pages_without_drawing_number`,
+and `state = identity_low` with one limitation when at least five drawing pages
+exist and fewer than half carry an extracted sheet number. "Drawing page" is the
+existing production page-role classifier on the persisted drawing title, not a
+new classifier. Results shows the limitation, both PDF kinds carry it keyed on
+the contract state, and the deterministic assistant states it.
+`RULE_SET_VERSION` 3.18.0, `COVERAGE_VERSION` 1.29.0, `CONTRACT_VERSION` 1.66.0,
+PDF 1.5.39 and `ASSISTANT_VERSION` 1.3.20; schema v18, the comparator, the
+bridge and Rust are unchanged. The phase's "all 15 earlier false" premise is
+contradicted by the EV-7A-adjudicated SET-A real typo (`31031` for `21031`),
+which the five-character gate correctly retains. See
+`docs/deepseek/reports/EV-11A.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

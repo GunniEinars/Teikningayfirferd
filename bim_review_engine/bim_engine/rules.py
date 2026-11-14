@@ -215,6 +215,42 @@ def _edit_distance_le1(a: str, b: str) -> bool:
     return True
 
 
+def _one_edit_apart(a: str, b: str) -> bool:
+    """One substitution, insertion, deletion or adjacent transposition.
+
+    EV-11A: the phase's own printed-typo example (``21031`` referenced as
+    ``21013``) is an adjacent transposition of the last two digits. That is one
+    typo operation but two Levenshtein edits, so the short-prefix gate accepts a
+    single adjacent transposition as a meaningful one-edit typo as well.
+    """
+
+    if _edit_distance_le1(a, b):
+        return True
+    if len(a) != len(b) or len(a) < 2:
+        return False
+    differences = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    return bool(
+        len(differences) == 2
+        and differences[1] == differences[0] + 1
+        and a[differences[0]] == b[differences[1]]
+        and a[differences[1]] == b[differences[0]]
+    )
+
+
+# EV-11A: an edit-distance "near miss" on a 1-3 character prefix says nothing
+# (almost any short code is within one edit of some other short code). A typo
+# comparison is meaningful only when both prefixes are long enough. The phase
+# sets the floor at four characters and asks for the minimum to be chosen from
+# the measurements: the 13 adjudicated false ``foreign_typo`` findings have
+# prefixes of 1-4 characters (``BP``, ``R``, ``11`` and the 4-character type
+# code ``A500``), while the planted real typo prefix is five (``21031`` /
+# ``21013``). Five is therefore the smallest length that separates every
+# measured false positive from the real typo; four would still admit ``A500``.
+# The stricter gate can only turn a finding into a clean external reference, so
+# it cannot create a finding.
+_MIN_TYPO_PREFIX_LEN = 5
+
+
 def _resolved(ref) -> bool:
     return ref["resolution_status"] in _RESOLVED and ref["resolved_target_page_uid"]
 
@@ -510,7 +546,7 @@ class ViewMarkerIdentity(Rule):
 
 class UnresolvedReference(Rule):
     rule_id = "R-D1"
-    rule_version = "3.4.0"
+    rule_version = "3.5.0"
     category = CAT_UNRESOLVED
     title_is = "Óleyst eða ytri tilvísun í markteikningu"
     description_is = (
@@ -585,7 +621,32 @@ class UnresolvedReference(Rule):
                 foreign = prefix not in ctx.collection_prefixes
                 canonical = len(parts) == ctx.canonical_arity
             if foreign:
-                near = [p for p in ctx.collection_prefixes if _edit_distance_le1(prefix, p)]
+                near = [
+                    p
+                    for p in ctx.collection_prefixes
+                    if len(prefix) >= _MIN_TYPO_PREFIX_LEN
+                    and len(p) >= _MIN_TYPO_PREFIX_LEN
+                    and _one_edit_apart(prefix, p)
+                ]
+                if not ctx.collection_prefixes:
+                    # EV-11A: with no extracted sheet number there is no
+                    # collection identity to compare against. Calling every
+                    # reference ``external`` would be a vacuous clean result;
+                    # the honest outcome is "could not check".
+                    result.add_eval(
+                        "identifier",
+                        scope_key,
+                        EVAL_INSUFFICIENT,
+                        examined=len(refs),
+                        applicable=0,
+                        reason=(
+                            "Ekkert staðfært teikninganúmer er í safninu; ekki er "
+                            "hægt að meta hvort tilvísunin vanti í safnið eða eigi "
+                            "sér stað utan þess."
+                        ),
+                        details={"class": "identity_unavailable"},
+                    )
+                    continue
                 if near:
                     cls, outcome = "foreign_typo", EVAL_CANDIDATE
                     reason = (

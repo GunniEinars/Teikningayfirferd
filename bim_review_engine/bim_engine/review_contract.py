@@ -169,7 +169,9 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: 1.65.0 (EV-9A-F) refines those rules: the R-D1/R-E2 reference guards are
 #: word-bounded and cue-scoped, the R-I1 nested exclusion has a floor, and R-D2
 #: is `not_applicable` on a run without raster pages.
-CONTRACT_VERSION = "1.65.0"
+#: 1.66.0 (EV-11A) exposes the identity-coverage block's drawing-page counts and
+#: its `identity_low` state/limitation for the cross-sheet rules.
+CONTRACT_VERSION = "1.66.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

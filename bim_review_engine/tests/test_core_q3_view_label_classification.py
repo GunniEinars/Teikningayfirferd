@@ -130,7 +130,7 @@ def test_versions_record_the_core_q3_rule_set():
     # label with an explicit printed cue is recognised; the view-label rule is
     # unchanged.
     assert DIMENSION_ANNOTATION_VERSION == "2.21.0"
-    assert INDEX_RULE_VERSION == "2.9.20"
+    assert INDEX_RULE_VERSION == "2.9.21"
 
 
 # ---------------------------------------------------------------------------

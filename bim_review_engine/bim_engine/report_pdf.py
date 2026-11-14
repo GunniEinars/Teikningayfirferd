@@ -68,7 +68,9 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: EV-9A rule versions; no finding, comparison or counter changes.
 #: 1.5.38 (EV-9A-F) keys that limitation on the contract `could_not_check` state
 #: (native-only runs emit no line) and carries the EV-9A-F rule versions.
-REPORT_VERSION = "1.5.38"
+#: 1.5.39 (EV-11A) carries the `identity_low` coverage limitation, keyed on the
+#: contract identity state, into both report kinds.
+REPORT_VERSION = "1.5.39"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -893,6 +895,17 @@ def _limitations(data: dict) -> list[str]:
         r_d2_unchecked = str(doc_qual.get("limitation") or "").strip()
         if r_d2_unchecked and r_d2_unchecked not in out:
             out.append(r_d2_unchecked)
+    # EV-11A: the identity-coverage honesty statement is also a truthfulness
+    # boundary, not a routine gap note. The trigger is the contract
+    # `identity_low` state; the limitation text is carried by the same coverage
+    # object. This affects both report kinds because they share this function.
+    identity_cov = (data.get("analysis_coverage") or {}).get(
+        "identity_coverage"
+    ) or {}
+    if str(identity_cov.get("state") or "") == "identity_low":
+        identity_unchecked = str(identity_cov.get("limitation") or "").strip()
+        if identity_unchecked and identity_unchecked not in out:
+            out.append(identity_unchecked)
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
         cross_view_status = str(

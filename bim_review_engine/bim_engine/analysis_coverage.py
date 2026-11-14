@@ -76,7 +76,10 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: 1.28.0 (EV-9A-F) restricts that statement to runs that actually have
 #: raster/scanned pages; a native-only run persists `not_applicable` (no scanned
 #: pages) and emits no limitation.
-COVERAGE_VERSION = "1.28.0"
+#: 1.29.0 (EV-11A) adds the identity-coverage honesty block: drawing-page and
+#: extracted-sheet-number counts, the cross-sheet `identity_low` state and its
+#: limitation. It changes no read, finding or comparison count.
+COVERAGE_VERSION = "1.29.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -110,7 +113,7 @@ class CoverageSummary:
     # read+identity coverage; ``overall_status`` additionally requires the
     # applicable engineering rule evaluation to be complete. Neither is
     # inferred from task completion alone.
-    identity_coverage: dict[str, int] = None  # type: ignore[assignment]
+    identity_coverage: dict[str, Any] = None  # type: ignore[assignment]
     overall_status: str = NOT_EVALUATED
     limitations: tuple[str, ...] = ()
     coverage_version: str = COVERAGE_VERSION
@@ -704,7 +707,7 @@ def build_coverage_summary(
         """
         SELECT page_uid, full_identifier, titleblock_identifier,
                filename_identifier, identifier_source, agreement,
-               confidence, evidence_json, created_at
+               confidence, evidence_json, drawing_title, created_at
         FROM drawing_identities WHERE run_id = ?
         """,
         (run_id,),
@@ -746,6 +749,7 @@ def build_coverage_summary(
     identity_not_applicable_pages = 0
     identity_insufficient_pages = 0
     identity_stale_pages = 0
+    identity_not_applicable_uids: set[str] = set()
     provenance = {
         "title_block_confirmed_pages": 0,
         "native_supported_pages": 0,
@@ -894,6 +898,7 @@ def build_coverage_summary(
 
         if applicability == APPLICABILITY_NOT_APPLICABLE or identity_status == IDENTITY_NOT_APPLICABLE:
             identity_not_applicable_pages += 1
+            identity_not_applicable_uids.add(page_uid)
         elif applicability == APPLICABILITY_INSUFFICIENT or identity_status == IDENTITY_INSUFFICIENT:
             identity_required_pages += 1
             identity_insufficient_pages += 1
@@ -975,6 +980,50 @@ def build_coverage_summary(
         except (TypeError, ValueError):
             if row["reasons_json"]:
                 limitations.append(str(row["reasons_json"]))
+
+    # EV-11A: identity-coverage honesty. The cross-sheet checks (R-E1 duplicate
+    # number, R-H1 convention, R-D1 unresolved reference, R-E2 conflicting
+    # target) can only say something about sheets that carry an extracted sheet
+    # number. When fewer than half of the drawing pages do, a run must not read
+    # as clean: it gets an explicit coverage limitation and the contract state
+    # ``identity_low``. "Drawing page" is the existing production page-role rule
+    # (``classify_page_role`` on the persisted drawing title); a page already
+    # classified non-applicable by the identity layer is excluded.
+    from .dimension_annotations import classify_page_role
+
+    drawing_pages = 0
+    drawing_pages_with_identifier = 0
+    for page_row in page_rows:
+        page_uid = str(page_row["page_uid"])
+        if page_uid in identity_not_applicable_uids:
+            continue
+        identity_row = identity_by_page.get(page_uid)
+        title = (
+            _row_value(identity_row, "drawing_title")
+            if identity_row is not None
+            else None
+        )
+        if classify_page_role(title) != "drawing":
+            continue
+        drawing_pages += 1
+        if identity_row is not None and str(
+            _row_value(identity_row, "full_identifier") or ""
+        ).strip():
+            drawing_pages_with_identifier += 1
+    identity_coverage_state = "not_applicable"
+    identity_coverage_limitation: str | None = None
+    identity_pages_without_number = drawing_pages - drawing_pages_with_identifier
+    if drawing_pages >= 5:
+        if drawing_pages_with_identifier * 2 < drawing_pages:
+            identity_coverage_state = "identity_low"
+            identity_coverage_limitation = (
+                f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
+                "fannst ekkert teikninganúmer, því var ekki hægt að meta afrit, "
+                "auðkennavenju og tilvísanir milli blaða."
+            )
+            limitations.append(identity_coverage_limitation)
+        else:
+            identity_coverage_state = "ok"
 
     if identity_unresolved_pages:
         limitations.append(
@@ -1852,6 +1901,14 @@ def build_coverage_summary(
             "insufficient_pages": identity_insufficient_pages,
             "stale_identity_pages": identity_stale_pages,
             "authority_counts": dict(authority_counts),
+            "drawing_pages": drawing_pages,
+            "drawing_pages_with_identifier": drawing_pages_with_identifier,
+            "pages_without_drawing_number": identity_pages_without_number,
+            # ``state`` is the contract state for the cross-sheet rules. It is
+            # ``identity_low`` only when at least five drawing pages exist and
+            # fewer than half carry an extracted sheet number.
+            "state": identity_coverage_state,
+            "limitation": identity_coverage_limitation,
             **provenance,
         },
         overall_status=overall_status,

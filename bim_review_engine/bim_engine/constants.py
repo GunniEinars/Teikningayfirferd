@@ -189,7 +189,11 @@ SCHEMA_VERSION = 18
 # reference/marker rows are built during indexing, so existing indexes are
 # re-queued and their references and anchors are rebuilt; the comparator, schema
 # and comparison admission are unchanged.
-INDEX_RULE_VERSION = "2.9.20"
+# 2.9.21 (EV-11A) is a references change: a series mention and a printed
+# date/time stamp are no longer extracted as single-sheet references. Existing
+# indexes are re-queued and their references rebuilt; schema and comparison
+# admission are unchanged.
+INDEX_RULE_VERSION = "2.9.21"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
@@ -209,7 +213,10 @@ INDEX_RULE_VERSION = "2.9.20"
 # 3.11.0 (CONSTRUCTION REVIEW-17) lets the millimetre dimension-chain and
 # duplicate-extent arithmetic checks consume CR16's exact normalised imperial
 # quantities (``explicit_imperial_value_notation``) as well as metric ones.
-RULE_SET_VERSION = "3.17.0"
+# 3.18.0 (EV-11A) changes R-D1 only: a foreign-prefix typo needs both prefixes to
+# be at least four characters and one edit apart, and R-D1 is
+# ``insufficient_evidence`` instead of clean when no collection identity exists.
+RULE_SET_VERSION = "3.18.0"
 
 # Semantic version of the generalized measurement-subject representation
 # (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence
