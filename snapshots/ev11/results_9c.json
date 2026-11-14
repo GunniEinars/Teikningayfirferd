@@ -1,0 +1,157 @@
+{
+ "phase": "EV-9C inert shadow title-block reader (dev counts only)",
+ "date": "2026-11-14",
+ "privacy": "Counts, state names, reason codes and family codes only. No drawing number, title, project number, file name or page content.",
+ "reader_version": "1.0.0",
+ "constant_rule": {
+  "min_pages": 3,
+  "min_share": 0.6
+ },
+ "dev": {
+  "pages": 91,
+  "drawing_pages": 74,
+  "non_drawing_pages": 17,
+  "families": 14,
+  "files": 32
+ },
+ "pooled": {
+  "number": {
+   "correct": 37,
+   "silent": 35,
+   "wrong": 2
+  },
+  "title": {
+   "silent": 56,
+   "wrong": 5,
+   "correct": 13
+  },
+  "revision": {
+   "silent": 17,
+   "correct": 22,
+   "ok_absent": 34,
+   "wrong": 1
+  },
+  "project": {
+   "correct": 31,
+   "ok_absent": 18,
+   "silent": 25
+  }
+ },
+ "macro_correct_rate": {
+  "number": 0.502,
+  "title": 0.121,
+  "revision": 0.315,
+  "project": 0.442
+ },
+ "per_family_number": {
+  "case-USK23020107": {
+   "correct": 7,
+   "silent": 2
+  },
+  "case-USK23070155": {
+   "silent": 5,
+   "correct": 6
+  },
+  "case-USK24020089": {
+   "silent": 11,
+   "wrong": 1
+  },
+  "case-USK24100226": {
+   "silent": 2
+  },
+  "i1-f07": {
+   "silent": 6,
+   "correct": 4,
+   "wrong": 1
+  },
+  "i1-f08": {
+   "correct": 6,
+   "silent": 3
+  },
+  "i1-f10": {
+   "correct": 5
+  },
+  "i1-f12": {
+   "correct": 3
+  },
+  "i2-f04": {
+   "silent": 2
+  },
+  "i2-f05": {
+   "silent": 3
+  },
+  "i2-f12": {
+   "correct": 4
+  },
+  "i2-f13": {
+   "correct": 2,
+   "silent": 1
+  }
+ },
+ "nondrawing": {
+  "pages": 17
+ },
+ "conversions_vs_baseline": {
+  "number": {
+   "correct->correct": 29,
+   "correct->silent": 8,
+   "silent->correct": 8,
+   "silent->silent": 12,
+   "wrong->silent": 15,
+   "wrong->wrong": 2
+  },
+  "project": {
+   "correct->correct": 11,
+   "correct->silent": 13,
+   "false_positive->ok_absent": 3,
+   "ok_absent->ok_absent": 15,
+   "silent->correct": 20,
+   "silent->silent": 11,
+   "wrong->silent": 1
+  },
+  "revision": {
+   "correct->correct": 22,
+   "correct->silent": 3,
+   "false_positive->ok_absent": 3,
+   "ok_absent->ok_absent": 31,
+   "silent->silent": 14,
+   "wrong->wrong": 1
+  },
+  "title": {
+   "correct->silent": 9,
+   "correct->wrong": 2,
+   "silent->correct": 13,
+   "silent->silent": 44,
+   "silent->wrong": 3,
+   "wrong->silent": 3
+  }
+ },
+ "reason_classes": {
+  "number": {
+   "ambiguous_candidates": 5,
+   "ambiguous_label_value": 1,
+   "labelled": 11,
+   "no_candidate": 47,
+   "ranked_structural": 15,
+   "unique_structural": 12
+  },
+  "project": {
+   "file_constant": 21,
+   "file_project": 3,
+   "labelled": 10,
+   "none": 57
+  },
+  "revision": {
+   "labelled": 24,
+   "no_revision": 59,
+   "rejected_shape": 8
+  },
+  "title": {
+   "adjacent_prose": 1,
+   "ambiguous_prose": 21,
+   "no_prose": 49,
+   "non_drawing_gate": 3,
+   "unique_prose": 17
+  }
+ }
+}

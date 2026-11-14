@@ -105,6 +105,9 @@ Unreleased staged work; native; PASSED; only; Stage 4B-2; PARTIAL; only Stage 4C
 
 ## Latest slice state (kept inline)
 
+**EV-9C (2026-11-14) is implemented in source, uncommitted, unreleased and not independently reviewed.** `bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.0.0) is an inert read-side shadow that reads sheet number, title, revision and project from persisted native spans in the visual frame, refuses purely numeric tokens as sheet numbers without a label, keeps a per-file repeated job number out of the number, and stays silent on every ambiguity; it imports no rule/bridge/scheduler/persistence code, writes nothing and changes no version. See `docs/deepseek/reports/EV-9C.md`; do not open the holdout or begin a later slice automatically.
+
+
 **PHASE 3A (2026-11-12) is implemented in source and is uncommitted, unreleased
 and not independently reviewed.** It is engine-only and derive-on-read:
 `bim_engine/review_carry.py` (`REVIEW_CARRY_VERSION` 1.0.0) projects, per current

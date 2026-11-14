@@ -1,5 +1,7 @@
 # EV-9C — Inert shadow title-block reader, built on dev labels only (NO production wiring)
 
+> **Reviewer correction (2026-11-14):** the examples in rule 2 (number split across spans, number above its label) and the revision cues in rule 7 were taken from families `i2-f06`/`i2-f07`/`i2-f10`, then holdout. Those families are now DEV and the holdout thresholds below are superseded by EV-9C-F (`phases/EV-9C-F_titleblock_shadow_fix.md`).
+
 **Why.** On the reviewer-labelled truth table (EV-9B, 103 drawing pages, extended by 25 pages from open intake-2
 sets) the unchanged engine reads the sheet number correctly on about 55 % of drawing pages, is silent on about a
 quarter and is WRONG on about 20 %: every wrong number is a value that repeats on every page of its file (a job

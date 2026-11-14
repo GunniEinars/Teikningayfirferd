@@ -619,6 +619,32 @@ contradicted by the EV-7A-adjudicated SET-A real typo (`31031` for `21031`),
 which the five-character gate correctly retains. See
 `docs/deepseek/reports/EV-11A.md`.
 
+### 2a-7e. Inert shadow title-block reader (EV-9C, 2026-11-14 - source-only)
+
+`bim_engine/titleblock_shadow.py` (`TITLEBLOCK_SHADOW_VERSION` 1.0.0) is a
+deliberately inert **read-side** measurement shadow, in the EV-3A mould. It takes
+the persisted native `text_spans` of a page plus its `pages` row, reads text in
+the visual (`/Rotate`-applied) frame through the canonical
+`extraction.PageCoordinateFrame`, reconstructs rows and cells with the existing
+`textgroups` grouping, finds a title block from recognised label cells and
+structural proximity (no corner or template assumption), and reads four fields:
+sheet number, drawing title, revision and project number. Values are admitted
+only through the `profiles` identifier grammar and label lexicon; without a
+drawing-number label, purely numeric tokens are refused as sheet numbers. A
+per-file constant guard (a value in the candidate set of at least three pages and
+at least 60 % of the file's block-bearing pages) keeps a repeated job number out
+of the sheet number and reports it as the project instead. Every ambiguity stays
+silent. A page with no sheet number and no drawing-number cell in its block is
+treated as a register, cover or specification page and emits nothing. The module
+imports nothing from the rule, bridge, scheduler or persistence layers, writes
+nothing, and is imported by no production path; the DEV wrapper
+`tools/titleblock_shadow.py` opens databases `mode=ro`, accepts only data
+directories named in the map it is given, writes one predictions TSV and prints
+counts only. `snapshots/ev11/results_9c.json` holds DEV counts only. It is not a
+frozen engine artefact, changes no version, and creates no finding, comparison,
+review, contract, report, assistant or database row. See
+`docs/deepseek/reports/EV-9C.md`.
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and
