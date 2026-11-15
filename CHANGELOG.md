@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-14B-R - REVIEW OF THE SURFACES REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
+
+Reviewer acceptance of EV-14B (non-author read-only review of the review carry-over, contract, coverage, both PDF reports, assistant and registered-file lookup; 17 passing probes, 3 strict xfail). Accepted for the batched fix phase EV-14F: non-finite persisted R-J7 values must not break the contract or the reports; the detailed report must not print the absolute source root. Re-queue trigger table accepted: opening a project does not index, starting or resuming an analysis does, and the automatic on-open recovery acts only on runs in status `running` and is unchanged since 0.9.7. EV-14C (desktop review) is released.
+
 ## EV-14A-R - REVIEW OF THE ENGINE REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
 
 Reviewer acceptance of EV-14A: F1 (R-E1 reports the same unread-project page pair once per project group) is a confirmed S2 defect queued for the batched fix phase EV-14F; F2 (R-I1 nested relation reads the sub-extent from the overall reading) is downgraded to a design question because the persisted alternatives are value-free candidate extents and the existing tests modelled on the real overall/member case use the same shape. EV-14B (review carry-over, contract, coverage, reports, assistant, file lookup and the re-queue trigger table) is released.
