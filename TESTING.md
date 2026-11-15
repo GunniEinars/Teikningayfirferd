@@ -43,6 +43,8 @@ environment-bound (the CR-29 worker and CR-27 raster files pass under `.venv-ocr
 the deterministic Verkís OCR identity-authority refusals; a new failure outside that table
 fails the gate.
 
+- **EV-13A OCR identity-authority diagnosis:** `cd bim_review_engine; ..\.venv-ocr\Scripts\python.exe tools\ocr_identity_probe.py --output-dir "%TEMP%\kilo\EV-13A\run"`; `python -m pytest tests/test_ocr_identity_probe.py -q`; neighbours `tests/test_generalization_3_identity.py tests/test_real_drawing_verkis_regression.py tests/test_ev9f_identity_guard.py`. The DEV probe reproduces the 12 failing Stage 3 cases and the strict-xfail Verkís fixture on disposable data and writes counts, booleans and closed-list classes only; see `docs/deepseek/reports/EV-13A.md` and `snapshots/ev11/results_13a.json`.
+
 | Layer | Command | Notes |
 |---|---|---|
 | Python unit + integration | `cd bim_review_engine; python -m pytest tests -q` | Offline and deterministic by default |

@@ -4,6 +4,14 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-13A-R - REVIEW OF THE DIAGNOSIS (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
+
+Reviewer acceptance of EV-13A as a diagnosis: probe re-run reproduces `results_13a.json` byte-identically (SHA-256 `82AD19E5...`). The 8-of-11-records pre-policy finding is accepted; the single unified cause (prior at 0.65 plus the title-block-role filter) is NOT: the zero-observation prior regions completed without error or timeout while the body tiles read the block, `d4ef32b` (GENERALIZATION-3F) narrowed the prior on purpose to save inference time, and whether the Stage 3 tests passed before it is unmeasured. EV-13B (read-only attribution) is queued; no policy, prior or role-filter change is authorised.
+
+## EV-13A - OCR IDENTITY AUTHORITY DIAGNOSIS (2026-11-15, UNRELEASED, NO PRODUCTION CHANGE)
+
+Read-only diagnosis of the 12 failing `tests/test_ocr_stage3_real.py` cases and the strict-xfail Verkís merged-label fixture: new DEV probe `bim_review_engine/tools/ocr_identity_probe.py` and its 10 synthetic tests, aggregate counts `snapshots/ev11/results_13a.json`, report `docs/deepseek/reports/EV-13A.md`. The probe reproduces 13 cases as 11 records; all 11 refuse an identity, but only 3 are `ambiguous` with `labelled_field`/`single_admitted_candidate`/`field_context`: 8 are `unresolved` with `not_applicable` because the OCR-only title-block evidence is empty. Structural classification B 10 / C 1; the refusal is never caused by the authority policy itself. Three upstream defects are named (fixed title-block prior plus title-block-role-only identity evidence; label-span merging in `group_text_runs`; inline label/value association in `extract_titleblock`) with no fix implemented. No policy, test, production file, version, schema or installed data changed.
+
 ## EV-12B - VERKIS PAIR AND PER-INTERPRETER GATE (2026-11-15, UNRELEASED, TEST-ONLY)
 
 Reviewer follow-up to EV-12A. `test_rotated_ocr_verkis_rows_use_mirrored_reading_frame` now asserts the policy's refusal (its fixture has no drawing-number label) and keeps its reading-frame assertions, which pass; `test_merged_ocr_verkis_label_recovers_project_metadata` is a strict expected failure because its fixture does carry the `TEIKNING` label (possible label-binding gap, undecided). Isolated-suite gates measured: system Python 301 files / 3,693 passed / 27 skipped / 18 failed (before the edit); `.venv-ocr` 3,737 passed / 37 skipped / 12 failed, all in `tests/test_ocr_stage3_real.py`. The release gate is the `.venv-ocr` run (`docs/BASELINE_TEST_FAILURES.md`). No production code changed.

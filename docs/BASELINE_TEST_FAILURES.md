@@ -188,3 +188,12 @@ refusal may be a label-binding gap; undecided; its project assertions pass). Mea
 its 16 environment-bound failures are expected, and it silently skips the real-OCR tests (10 more skips under
 the OCR interpreter), so it must never be the only gate. Diagnosis of the 13 OCR identity cases (12 + 1):
 EV-13A (read-only).
+
+## Successor note 2 (reviewer, 2026-11-15): the 12 Stage 3 failures are mostly pre-policy
+
+The previous successor note describes the 12 `test_ocr_stage3_real.py` failures as real OCR identity refused by the
+authority policy. EV-13A (`docs/deepseek/reports/EV-13A.md`) measured that this holds for only 3 of the 13 OCR cases
+(including the Verkis merged-label fixture); for the other 8 records (10 test ids) the title-block-role identity
+evidence is empty or fragmentary, the qualification is `not_applicable` and the policy is never reached. The release-gate
+rule is unchanged. The cause of the empty evidence is being attributed in EV-13B; do not change these tests to assert
+refusal.

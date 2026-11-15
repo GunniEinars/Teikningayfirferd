@@ -1,0 +1,112 @@
+{
+  "phase": "EV-13A",
+  "date": "2026-11-15",
+  "probe": "bim_review_engine/tools/ocr_identity_probe.py",
+  "probe_version": "1.0.0",
+  "identity_authority_contract_version": "1.0.0",
+  "cases_total": 11,
+  "test_ids_total": 13,
+  "fixture_source": [
+    "tests/test_ocr_stage3_real.py",
+    "tests/test_real_drawing_verkis_regression.py"
+  ],
+  "identity_refused": 11,
+  "authority_counts": {
+    "ambiguous": 3,
+    "unresolved": 8
+  },
+  "qualification_status_counts": {
+    "ambiguous": 3,
+    "not_applicable": 8
+  },
+  "cases_with_failed_checks": 3,
+  "reason_class_counts": {
+    "label_detected_not_adjacent": 1,
+    "label_not_detected": 1,
+    "other": 8,
+    "value_split_across_observations": 1
+  },
+  "classification_counts": {
+    "B": 10,
+    "C": 1
+  },
+  "cases_with_identity_runs": 6,
+  "cases_with_zero_identity_runs": 5,
+  "cases_with_titleblock_prior_region": 9,
+  "cases_with_merged_label_run": 2,
+  "cases_with_page_pair_read_in_observations": 10,
+  "cases_with_complete_printed_value_in_observations": 9,
+  "case_outcomes": [
+    {
+      "case_id": "stage3_raster_a3",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_large_a1",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_large_a0",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_long_identifier",
+      "authority": "ambiguous",
+      "reason_class": "value_split_across_observations",
+      "classification": "C"
+    },
+    {
+      "case_id": "stage3_icelandic_label",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_rotated_90",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_rotated_270",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_skewed",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_mixed_rotated",
+      "authority": "ambiguous",
+      "reason_class": "label_detected_not_adjacent",
+      "classification": "B"
+    },
+    {
+      "case_id": "stage3_deskew",
+      "authority": "unresolved",
+      "reason_class": "other",
+      "classification": "B"
+    },
+    {
+      "case_id": "verkis_merged_label",
+      "authority": "ambiguous",
+      "reason_class": "label_not_detected",
+      "classification": "B"
+    }
+  ],
+  "probe_runs": {
+    "runs": 2,
+    "results_sha256_identical": true,
+    "results_sha256": "82AD19E5023E9CAA959028A7A7C2CD205B27CA858486DFB02C4D98D86C09D36E"
+  }
+}
