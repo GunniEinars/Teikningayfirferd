@@ -26,6 +26,14 @@ labels, `limitations`/`notes`, and every other `*_is` string reachable from `des
 already present in `desktop/src/presentation_en.json` are NOT re-translated in Python; the Python side reuses the same terms
 (see 1a/3c) so the two stay consistent.
 
+## Also in scope: project-metadata draft text (found by EV-16A)
+The new-project wizard shows engine-written text in English mode that is still Icelandic: the draft field labels ("Heiti
+verkefnis", "Verknúmer", "Fagsvið / AD", ...), the local-OCR warning and the source labels of the title-block draft. They come
+from the `project-metadata` bridge command (`project_metadata*.py`, `desktop/bridge/bim_bridge.py`). Give that command a `--locale`
+flag (default `is`) exactly like `review-contract`, thread it from `commands.rs` the same way (`state.locale()`), and convert
+those strings to catalogue messages rendered per call. The date shown by the previous-decision banner ("15. November 2026") is
+formatted in the desktop (reviewer, EV-15B-5); do not touch it.
+
 ## Method
 1. Golden-capture the CURRENT Icelandic output of every function you convert for deterministic inputs that reach every
    branch; capture also the whole contract of the standard fixtures (see the EV-15B-0 end-to-end test) with
