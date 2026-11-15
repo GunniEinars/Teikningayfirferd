@@ -851,6 +851,10 @@ no printed project number is handled by the name fallback only; the 32-character
 rule keeps composite title-block lines from splitting real sets. Counts:
 `snapshots/ev11/results_9e_scope.json`.
 
+### 2a-7k2. Bilingual engine text (EV-15B-0, 2026-11-15 - production, unreleased, for 0.10.1)
+
+`bim_engine/messages/` holds the catalogue: a message is `Msg(key, params)` (params are neutral scalars or nested messages), rendered by `render(locale)` for "is" (authority) or "en". Persisted finding text keeps its `*_is` columns unchanged; the message behind each Icelandic text is stored in the additive schema v19 table `message_index`, keyed by the SHA-256 of the exact Icelandic text, flushed inside `FindingsStore.upsert_finding` and `VisualStore.upsert_visual_finding`. The review contract resolves English siblings (`*_en`) through `EnglishResolver`, which returns English only if the stored message still renders exactly the stored Icelandic text; findings without a row stay Icelandic and are counted in `english_text`. Computed-on-read text (coverage, notes, assistant, PDF) takes `locale`, carried from the persisted interface language by the Rust shell and the bridge `--locale` flag. Every `cat_*` module is imported statically by `messages/__init__.py` so any process that renders a stored message has the keys. See `docs/EV-15B_BILINGUAL_ENGINE_TEXT_DESIGN.md`.
+
 ### 2a-7l. Release fix 1/2 (EV-14F, 2026-11-15)
 
 The Python half of the EV-14A/EV-14B release-review fixes, in one change.
