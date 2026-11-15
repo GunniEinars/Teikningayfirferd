@@ -304,6 +304,14 @@
   background: var(--bg-surface-2);
 }
 
+/* The layout control carries words ("Upprunateikning" / "Tengd teikning") so the
+   second drawing is discoverable; its buttons never wrap and stay compact. */
+.finding-nav .segmented button {
+  white-space: nowrap;
+  padding: 6px 8px;
+  gap: 4px;
+}
+
 /* EV-16B-2: in a narrow centre column the back button keeps only its arrow
    (tooltip and aria-label carry the words) so the bar needs fewer rows. */
 @container finding-nav (max-width: 420px) {

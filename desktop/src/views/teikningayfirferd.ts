@@ -416,15 +416,15 @@ function renderFindingNav(navBar: HTMLElement): void {
                 "button",
                 { class: "segmented", style: { border: "none" } },
                 h("button", { class: currentMaximize() === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
-                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("maximize", 15)),
-                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("maximize", 15)),
+                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("maximize", 15), h("span", { class: "seg-label", text: t("review.detail.source") })),
+                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("maximize", 15), h("span", { class: "seg-label", text: t("review.detail.target") })),
               )
             : h(
                 "div",
                 { class: "segmented" },
                 h("button", { class: currentMaximize() === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
-                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("chevronLeft", 15)),
-                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("chevronRight", 15)),
+                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("chevronLeft", 15), h("span", { class: "seg-label", text: t("review.detail.source") })),
+                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("chevronRight", 15), h("span", { class: "seg-label", text: t("review.detail.target") })),
               ),
         )
       : null,
