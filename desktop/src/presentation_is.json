@@ -357,7 +357,8 @@
     "unknown_property": "Óþekktur eiginleiki",
     "unknown_element": "Óþekkt eining",
     "unknown_comparison_type": "Óþekkt samanburðartegund",
-    "technical": "Tæknileg skráning"
+    "technical": "Tæknileg skráning",
+    "marker_detail_prefix": "gerð"
   },
   "scale_statuses": {
     "explicit": "Skýr",

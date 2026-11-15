@@ -19,8 +19,8 @@
  *   "not confirmed" explanation and never throws.
  */
 
-import { formatDate } from "./format.ts";
-import { t, vocab } from "./i18n.ts";
+import { formatDate, formatDateIcelandic } from "./format.ts";
+import { t, tIs, vocab } from "./i18n.ts";
 import type { Finding, PreviousDecision } from "./types";
 
 /** One banner projection. `bodyParams` feeds the localized body text. */
@@ -198,9 +198,11 @@ function truncateSuffix(value: string): string {
  * appends the previous human note on a new line when one exists.
  */
 export function confirmationNote(pd: PreviousDecision): string {
-  const head = t(PREVIOUS_DECISION_NOTE_KEY, {
-    status: statusLabel(pd.status),
-    date: reviewedDate(pd),
+  // EV-15A: this text is saved as a review note, so every part of it stays
+  // Icelandic regardless of the interface language.
+  const head = tIs(PREVIOUS_DECISION_NOTE_KEY, {
+    status: tIs(`reviewStatus.${pd.status}`),
+    date: formatDateIcelandic(pd.reviewed_at),
     reviewer: reviewerLabel(pd),
   });
   const previous = plainNote(pd.note);

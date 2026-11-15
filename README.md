@@ -1144,6 +1144,16 @@ collection**, not 500 independent PDFs:
 - keep a full audit trail (observations, comparisons, skill versions, human
   review events) and export a PDF/JSON report.
 
+## Language
+
+The interface is Icelandic by default and can be switched to English in
+Stillingar → Tungumál / Settings → Language. The choice is stored in the existing
+`locale` settings field (only `is` and `en` are accepted; anything else keeps the
+stored value) and applies after the window reloads. English covers the interface
+only: analysis findings, coverage sentences, the assistant's answers, both PDF
+reports and engine/bridge messages remain Icelandic until EV-15B. The product
+name `Teikningayfirferð`, drawing identifiers and rule ids are never translated.
+
 ## Current functionality
 
 | Capability | Status | Where |

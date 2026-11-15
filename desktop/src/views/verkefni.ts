@@ -424,7 +424,7 @@ function projectDetailCard(project: Project): HTMLElement {
     ),
     project.description ? h("p", { class: "hint", text: project.description }) : null,
     run && typeof run.total_pages === "number"
-      ? h("p", { class: "hint", text: `${formatNumber(run.total_pages)} síður · ${formatNumber(run.total_files)} skrár` })
+      ? h("p", { class: "hint", text: t("projects.runSummary", { pages: formatNumber(run.total_pages), files: formatNumber(run.total_files) }) })
       : null,
     h("div", { class: "divider" }),
     actions,
@@ -910,7 +910,7 @@ function analysisCard(project: Project): HTMLElement {
       ),
       h("span", {
         text: t("analysis.ocr.unavailable", {
-          reason: ocr.reason ?? "staðbundin keyrsla fannst ekki",
+          reason: ocr.reason ?? t("analysis.ocr.reasonLocalMissing"),
         }),
       }),
       h("span", { class: "hint", text: t("analysis.ocr.limited") }),
@@ -1448,7 +1448,7 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
   let reading: StageState = "pending";
   let readingDetail = "";
   if (total > 0) {
-    readingDetail = `${formatNumber(extracted + failedPages)} / ${formatNumber(total)} síður`;
+    readingDetail = t("analysis.stage.readingPages", { done: formatNumber(extracted + failedPages), total: formatNumber(total) });
     if (extracted + failedPages >= total) reading = failedPages > 0 ? "complete" : "complete";
     else reading = active ? "running" : "pending";
   } else if (done.includes("extract") && done.includes("index")) {
@@ -1476,10 +1476,10 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
     if (vStatus === "completed" || vStatus === "completed_with_failures") {
       if (vStatus === "completed_with_failures" || uncoveredPages > 0) {
         visualState = "partial";
-        visualDetail = `${formatNumber(vTotal)} verk · ${formatNumber(uncoveredPages)} síður án fullrar yfirferðar`;
+        visualDetail = t("analysis.stage.visualPagesWithoutReview", { tasks: formatNumber(vTotal), pages: formatNumber(uncoveredPages) });
       } else {
         visualState = "complete";
-        visualDetail = `${formatNumber(vTotal)} verk`;
+        visualDetail = t("analysis.stage.visualTasks", { n: formatNumber(vTotal) });
       }
     } else if (vStatus === "running") {
       // A still-`running` visual run after the job has finished means planned
@@ -1813,9 +1813,9 @@ function fmtDuration(seconds: number): string {
   const hh = Math.floor(s / 3600);
   const mm = Math.floor((s % 3600) / 60);
   const ss = s % 60;
-  if (hh > 0) return `${hh} klst ${mm} mín`;
-  if (mm > 0) return `${mm} mín ${ss} sek`;
-  return `${ss} sek`;
+  if (hh > 0) return t("duration.hoursMinutes", { h: hh, m: mm });
+  if (mm > 0) return t("duration.minutesSeconds", { m: mm, s: ss });
+  return t("duration.seconds", { s: ss });
 }
 
 /** The engine step name → the same stage label shown in the progress card. */
@@ -2103,7 +2103,7 @@ function analysisProgressCard(): HTMLElement {
       vp.workers.max_concurrency != null
         ? stat(t("analysis.progress.workers"), `${formatNumber(vp.workers.active)} / ${formatNumber(vp.workers.max_concurrency)}`, t("analysis.progress.workersDef"))
         : null,
-      throughput != null ? stat(t("analysis.progress.throughput"), `${formatNumber(Math.round(throughput))} / mín`, t("analysis.progress.throughputDef")) : null,
+      throughput != null ? stat(t("analysis.progress.throughput"), t("analysis.progress.throughputValue", { n: formatNumber(Math.round(throughput)) }), t("analysis.progress.throughputDef")) : null,
       elapsed != null ? stat(t("analysis.progress.elapsed"), fmtDuration(elapsed), t("analysis.progress.elapsedDef")) : null,
       eta != null && eta > 0 ? stat(t("analysis.progress.eta"), `≈ ${fmtDuration(eta)}`, t("analysis.progress.etaDef")) : null,
       vp.provider.retried_tasks > 0 ? stat(t("analysis.progress.retries"), formatNumber(vp.provider.retried_tasks), t("analysis.progress.retriesDef")) : null,
@@ -3118,7 +3118,7 @@ async function relinkProject(project: Project): Promise<void> {
     toast(t("projects.verifying"), "info");
     const res = await api.relinkProject(project.id, chosen);
     const total = Number(res.total ?? 0);
-    toast(`${t("projects.relink")}: ${total} skrár staðfestar.`, "success");
+    toast(`${t("projects.relink")}: ${t("projects.relinkDone", { total })}`, "success");
     await loadProjects();
     await selectProject(project.id);
   } catch (err) {

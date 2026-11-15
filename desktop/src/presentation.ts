@@ -7,7 +7,10 @@
  * and both report kinds cannot drift apart.
  */
 
-import raw from "./presentation_is.json";
+import rawEn from "./presentation_en.json";
+import rawIs from "./presentation_is.json";
+import { t } from "./i18n.ts";
+import { getLang } from "./lang.ts";
 
 interface PatternRule {
   pattern: string;
@@ -46,10 +49,16 @@ interface PresentationData {
   reason_patterns: PatternRule[];
   dimension_clauses: Record<string, string>;
   dimension_patterns: PatternRule[];
-  fallbacks: Record<string, string>;
+  fallbacks: Record<string, string> & { marker_detail_prefix: string };
 }
 
-const P = raw as unknown as PresentationData;
+const P_IS = rawIs as unknown as PresentationData;
+const P_EN = rawEn as unknown as PresentationData;
+
+/** The presentation map of the active interface language. */
+function P(): PresentationData {
+  return getLang() === "en" ? P_EN : P_IS;
+}
 
 export type ComparisonGroup =
   | "equal"
@@ -59,7 +68,9 @@ export type ComparisonGroup =
   | "incomplete"
   | "unknown";
 
-const FALLBACK_REASON = P.fallbacks.reason;
+function fallbackReason(): string {
+  return P().fallbacks.reason;
+}
 
 function fill(template: string, values: string[]): string {
   return template
@@ -98,11 +109,11 @@ export function isLikelyEnglish(text: string): boolean {
 }
 
 export function humanReviewHeading(): string {
-  return P.human_review.heading;
+  return P().human_review.heading;
 }
 
 export function humanReviewStatement(): string {
-  return P.human_review.statement;
+  return P().human_review.statement;
 }
 
 const STATE_ALIASES: Record<string, string> = {
@@ -119,15 +130,15 @@ export function comparisonStateLabel(
   state: string | null | undefined,
   short = false,
 ): string {
-  if (!state) return P.comparison_states.unknown;
-  const map = short ? P.comparison_state_short : P.comparison_states;
+  if (!state) return P().comparison_states.unknown;
+  const map = short ? P().comparison_state_short : P().comparison_states;
   const canonical = canonicalState(state) ?? state;
-  return map[canonical] ?? `Óskilgreint: ${state}`;
+  return map[canonical] ?? t("presentation.unknownState", { state });
 }
 
 export function comparisonGroupKey(state: string | null | undefined): ComparisonGroup {
   if (!state) return "unknown";
-  const group = P.comparison_groups[canonicalState(state) ?? state];
+  const group = P().comparison_groups[canonicalState(state) ?? state];
   if (
     group === "equal" ||
     group === "different" ||
@@ -141,11 +152,11 @@ export function comparisonGroupKey(state: string | null | undefined): Comparison
 }
 
 export function comparisonGroupLabel(group: ComparisonGroup): string {
-  return P.comparison_group_labels[group] ?? P.comparison_group_labels.unknown;
+  return P().comparison_group_labels[group] ?? P().comparison_group_labels.unknown;
 }
 
 export function comparisonGroupNote(group: ComparisonGroup): string {
-  return P.comparison_group_notes[group] ?? P.comparison_group_notes.unknown;
+  return P().comparison_group_notes[group] ?? P().comparison_group_notes.unknown;
 }
 
 export function isMeasurementComparison(
@@ -164,29 +175,29 @@ export function comparisonNote(
   state: string | null | undefined,
   measurement = true,
 ): string {
-  if (state === "model_claim_unsupported") return P.comparison_notes.modelClaim;
+  if (state === "model_claim_unsupported") return P().comparison_notes.modelClaim;
   if (state === "model_verdict_conflicts_with_evidence") {
-    return P.comparison_notes.modelConflict;
+    return P().comparison_notes.modelConflict;
   }
   if (state === "conflicting_source_observations" || state === "source_conflict") {
-    return P.comparison_notes.conflictingSource;
+    return P().comparison_notes.conflictingSource;
   }
   if (state === "incomplete_or_failed" || state === "evaluation_error") {
-    return P.comparison_notes.incompleteFailed;
+    return P().comparison_notes.incompleteFailed;
   }
   const group = comparisonGroupKey(state);
   if (group === "equal") {
-    return measurement ? P.comparison_notes.equal : P.comparison_notes.equalIdentifier;
+    return measurement ? P().comparison_notes.equal : P().comparison_notes.equalIdentifier;
   }
   if (group === "different") {
     return measurement
-      ? P.comparison_notes.different
-      : P.comparison_notes.differentIdentifier;
+      ? P().comparison_notes.different
+      : P().comparison_notes.differentIdentifier;
   }
-  if (group === "notComparable") return P.comparison_notes.notComparable;
-  if (group === "unresolved") return P.comparison_notes.unresolved;
-  if (group === "incomplete") return P.comparison_notes.incomplete;
-  return P.comparison_notes.unknown;
+  if (group === "notComparable") return P().comparison_notes.notComparable;
+  if (group === "unresolved") return P().comparison_notes.unresolved;
+  if (group === "incomplete") return P().comparison_notes.incomplete;
+  return P().comparison_notes.unknown;
 }
 
 function mapped(map: Record<string, string>, value: string | null | undefined): string {
@@ -195,78 +206,78 @@ function mapped(map: Record<string, string>, value: string | null | undefined): 
 }
 
 export function scaleStatusLabel(value: string | null | undefined): string {
-  return mapped(P.scale_statuses, value);
+  return mapped(P().scale_statuses, value);
 }
 
 export function scaleAuthorityLabel(value: string | null | undefined): string {
-  return mapped(P.scale_authorities, value);
+  return mapped(P().scale_authorities, value);
 }
 
 export function identityScopeLabel(value: string | null | undefined): string {
-  return mapped(P.identity_scopes, value);
+  return mapped(P().identity_scopes, value);
 }
 
 export function orientationLabel(value: string | null | undefined): string {
-  return mapped(P.orientations, value);
+  return mapped(P().orientations, value);
 }
 
 export function associationStatusLabel(value: string | null | undefined): string {
-  return mapped(P.association_statuses, value);
+  return mapped(P().association_statuses, value);
 }
 
 export function propertyStatusLabel(value: string | null | undefined): string {
-  return mapped(P.property_statuses, value);
+  return mapped(P().property_statuses, value);
 }
 
 export function scopeKindLabel(value: string | null | undefined): string {
-  return mapped(P.scope_kinds, value);
+  return mapped(P().scope_kinds, value);
 }
 
 export function comparisonAuthorityLabel(value: string | null | undefined): string {
   if (!value) return "—";
-  return P.comparison_authorities[value] ?? value;
+  return P().comparison_authorities[value] ?? value;
 }
 
 export function comparisonOutcomeLabel(value: string | null | undefined): string {
   if (!value) return "—";
-  return P.comparison_outcomes[value] ?? value;
+  return P().comparison_outcomes[value] ?? value;
 }
 
 export function comparisonValueLabel(value: string | null | undefined): string {
   if (!value || value === "-") return "–";
   const project = /^project:(.+)$/.exec(value);
-  if (project) return `verkefnisviðmið ${project[1]}`;
-  return P.comparison_values[value] ?? value;
+  if (project) return t("presentation.projectBasis", { value: project[1] });
+  return P().comparison_values[value] ?? value;
 }
 
 export function comparisonTypeLabel(value: string | null | undefined): string {
   if (!value) return "–";
-  return P.comparison_types[value] ?? value;
+  return P().comparison_types[value] ?? value;
 }
 
 export function elementTypeLabel(value: string | null | undefined): string {
   if (!value) return "–";
-  return P.element_types[value] ?? value;
+  return P().element_types[value] ?? value;
 }
 
 export function directionLabel(value: string | null | undefined): string {
   if (!value) return "";
-  return P.directions[value] ?? value;
+  return P().directions[value] ?? value;
 }
 
 export function propertyLabel(value: string | null | undefined): string {
   if (!value) return "–";
-  return P.properties[value] ?? value;
+  return P().properties[value] ?? value;
 }
 
 export function locationStatusLabel(value: string | null | undefined): string {
   if (!value) return "–";
-  return P.locations[value] ?? value;
+  return P().locations[value] ?? value;
 }
 
 export function referenceStatusLabel(value: string | null | undefined): string {
   if (!value) return "–";
-  return P.reference_statuses[value] ?? value;
+  return P().reference_statuses[value] ?? value;
 }
 
 function mappedOrUnknown(
@@ -278,15 +289,15 @@ function mappedOrUnknown(
 }
 
 export function drawingSetAvailabilityLabel(value: string | null | undefined): string {
-  return mappedOrUnknown(P.drawing_set_availability, value);
+  return mappedOrUnknown(P().drawing_set_availability, value);
 }
 
 export function drawingSetEvidenceStateLabel(value: string | null | undefined): string {
-  return mappedOrUnknown(P.drawing_set_evidence_states, value);
+  return mappedOrUnknown(P().drawing_set_evidence_states, value);
 }
 
 export function drawingSetReviewStatusLabel(value: string | null | undefined): string {
-  return mappedOrUnknown(P.drawing_set_review_statuses, value);
+  return mappedOrUnknown(P().drawing_set_review_statuses, value);
 }
 
 /**
@@ -298,13 +309,13 @@ export function localizeReason(value: string | null | undefined): string {
   if (!value) return "—";
   const text = value.trim();
   if (!text) return "—";
-  const exact = P.reasons[text];
+  const exact = P().reasons[text];
   if (exact) return exact;
-  const patterned = applyRules(text, P.reason_patterns);
+  const patterned = applyRules(text, P().reason_patterns);
   if (patterned) return patterned;
-  if (isLikelyEnglish(text)) return FALLBACK_REASON;
+  if (isLikelyEnglish(text)) return fallbackReason();
   if (hasIcelandic(text)) return text;
-  return FALLBACK_REASON;
+  return fallbackReason();
 }
 
 /** True when the stored string still needs a labelled technical/detail view. */
@@ -312,13 +323,13 @@ export function reasonNeedsTechnicalDetail(value: string | null | undefined): bo
   if (!value) return false;
   const text = value.trim();
   if (!text) return false;
-  if (P.reasons[text]) return false;
-  if (applyRules(text, P.reason_patterns)) return false;
+  if (P().reasons[text]) return false;
+  if (applyRules(text, P().reason_patterns)) return false;
   return isLikelyEnglish(text) || !hasIcelandic(text);
 }
 
 export function technicalLabel(): string {
-  return P.fallbacks.technical;
+  return P().fallbacks.technical;
 }
 
 /**
@@ -338,12 +349,12 @@ export function localizeDimensionReason(value: string | null | undefined): strin
   if (clauses.length === 0) return null;
   const out: string[] = [];
   for (const clause of clauses) {
-    const exact = P.dimension_clauses[clause];
+    const exact = P().dimension_clauses[clause];
     if (exact) {
       out.push(exact);
       continue;
     }
-    const patterned = applyRules(clause, P.dimension_patterns);
+    const patterned = applyRules(clause, P().dimension_patterns);
     if (patterned) {
       out.push(patterned);
       continue;
@@ -367,7 +378,7 @@ export function localizeDimensionReason(value: string | null | undefined): strin
 export function localizeFindingDetail(text: string | null | undefined): string {
   if (!text) return "—";
   return text.replace(/\(gerð:\s*([A-Za-z_]+)\)/g, (_match, kind: string) => {
-    const label = P.marker_types[kind];
-    return `(gerð: ${label ?? P.marker_types.unknown})`;
+    const label = P().marker_types[kind];
+    return `(${P().fallbacks.marker_detail_prefix}: ${label ?? P().marker_types.unknown})`;
   });
 }

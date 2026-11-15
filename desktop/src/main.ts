@@ -7,7 +7,8 @@ import "./styles/pdf.css";
 
 import { api, inTauri } from "./api";
 import { clear, h, icon } from "./dom";
-import { t } from "./i18n";
+import { t } from "./i18n.ts";
+import { setLang } from "./lang.ts";
 import {
   loadProjects,
   on,
@@ -322,6 +323,12 @@ async function bootstrap(): Promise<void> {
 
   installDemoMode();
 
+  // EV-15A: read the persisted locale before the first render so the first
+  // paint is already in the chosen language. A missing, empty or invalid value
+  // is Icelandic (`normalizeLang`).
+  await refreshSettingsState();
+  setLang(state.settings?.locale);
+
   const navItems: typeof BASE_NAV = [...BASE_NAV];
   if (inTauri()) {
     try {
@@ -356,7 +363,6 @@ async function bootstrap(): Promise<void> {
   app.append(shell, toastHost);
   mountToastHost(toastHost);
 
-  await refreshSettingsState();
   initThemeWatcher();
   applyTheme(state.settings?.theme ?? "system");
 

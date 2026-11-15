@@ -1549,6 +1549,48 @@ CR20 did not add a comparison engine. It connected two existing components:
 See `CONSTRUCTION_REVIEW_20_IMPLEMENTATION_AND_TESTING.md` and
 `CONSTRUCTION_REVIEW_20_CORRESPONDENCE_AUDIT.md`.
 
+### 2l-1. Desktop interface language (EV-15A, 2026-11-15)
+
+The desktop interface has two languages: Icelandic (default) and English. The
+language is not an engine concern and no engine version, schema or report
+version changes with it.
+
+- **Storage.** The persisted preference is the existing `locale` settings field
+  (`"is"` / `"en"`), saved through `saveSettings`. Rust `save_user` validates it
+  with `valid_locale` and keeps the stored value for anything else; a missing,
+  empty or invalid value loads as `is`. There is no second storage location and
+  no `localStorage` entry.
+- **Language module.** `desktop/src/lang.ts` holds `type Lang`, `normalizeLang`
+  (only exactly `"en"` is English), `getLang`, `setLang` and `onLangChange`.
+  `setLang` also sets `document.documentElement.lang`. `main.ts` reads the
+  persisted locale before the first render, so the first paint is already in the
+  chosen language.
+- **Dictionaries.** `i18n.ts` keeps the Icelandic table (the source of truth) and
+  exports `t()` (active language, falling back to Icelandic and then the key),
+  `tIs()` (always Icelandic) and `vocab()` (active language, unmapped values
+  render the localized "unknown" label, never a raw identifier). The English
+  table is the separate `i18n_en.ts`, so source-scanning tests of `i18n.ts` stay
+  valid. `presentation.ts` selects `presentation_en.json` or the unchanged
+  `presentation_is.json` at call time; both have the same structure.
+- **What stays Icelandic.** Any text that is persisted or sent to the engine uses
+  `tIs`: the previous-decision confirmation note (including its status label and
+  date), the assistant's suggested questions and follow-up questions, and the
+  report's `generated_by`. Findings, coverage sentences, both PDF reports, the
+  assistant's answers, bridge errors and engine values stay Icelandic in this
+  release (EV-15B).
+- **Switching.** The Settings control saves the locale, flushes a pending review
+  draft through `flushPendingReviewDraft()`, applies the language and reloads the
+  window. The shell DOM is built once and has no live re-render path (and no
+  module-scope `t()` values exist), so a reload is the honest mechanism; a
+  pending review draft is persisted first.
+- **Formatting.** `format.ts` follows the active language for thousands/decimal
+  separators, month names and the date-time connector; the Icelandic output is
+  byte-identical to the pre-EV-15A behaviour. `formatDateIcelandic` is used for
+  persisted text.
+- **Not translated in this release.** `views/pilot.ts` (qualification build),
+  `views/v2dev.ts` (DEV runtime) and `demo.ts` (browser demo) are not reachable in
+  the installed release and keep their Icelandic text.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

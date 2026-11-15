@@ -10,7 +10,7 @@ import {
   reviewSelectionAfterMutation,
   type ReviewListMode,
 } from "./findings";
-import { t } from "./i18n";
+import { t } from "./i18n.ts";
 import { ProjectRequestRegistry } from "./project_requests";
 import {
   clearDraft as clearStoredDraft,
@@ -369,6 +369,14 @@ function flushDraftSave(): void {
   if (draftSaveTimer === null) return;
   cancelDraftSave();
   writeCurrentDraft();
+}
+
+/**
+ * EV-15A: persist any pending review draft before the interface language is
+ * changed (the language switch reloads the window). No draft text is lost.
+ */
+export function flushPendingReviewDraft(): void {
+  flushDraftSave();
 }
 
 /** Remove one stored draft; returns true when no stored entry remains. */
@@ -1120,7 +1128,7 @@ async function reconcileAbandonedVisual(projectId: string): Promise<void> {
     // The operator may have switched away while the write was in flight; the
     // recovery toast must not claim it for the project now on screen.
     if (state.selectedProjectId !== projectId) return;
-    toast("Fyrri greining fannst rofin; hún er merkt sem hægt að halda áfram.", "info");
+    toast(t("state.resumeInterrupted"), "info");
   } catch {
     // Recovery is best-effort and must never make a project unopenable.
   }
@@ -1162,8 +1170,8 @@ async function reconcileAbandonedRun(projectId: string): Promise<void> {
     const status = String(result.status ?? "");
     toast(
       status === "partial"
-        ? "Fyrri lestur lauk ekki að fullu; keyrslan er merkt sem hlutaðeigandi og hægt er að halda áfram."
-        : "Fyrri lestur fannst rofinn; keyrslan er merkt sem rofin og hægt er að halda áfram.",
+        ? t("state.resumePartial")
+        : t("state.resumeInterruptedShort"),
       "info",
     );
   } catch {
@@ -1418,7 +1426,14 @@ export async function startAnalysis(
     // A resume request is accepted asynchronously by the job runner; do not
     // claim the analysis continued before the engine has actually agreed.
     toast(
-      opts?.resume ? "Beiðni um að halda greiningu áfram send." : "Greining hafin.",
+      // EV-15A: this one sentence stays inline. `layout_contract_test.mjs` pins
+      // it as a source-text contract (the resume toast must exist and must not
+      // claim the engine continued), and that existing assertion may not be
+      // edited; it is therefore Icelandic in English mode and is reported as a
+      // limitation.
+      opts?.resume
+        ? "Beiðni um að halda greiningu áfram send."
+        : t("state.analysisStarted"),
       "info",
     );
     ensurePolling();
@@ -1432,7 +1447,7 @@ export async function stopAnalysis(): Promise<void> {
   if (!project) return;
   try {
     await api.stopAnalysis(project.id);
-    toast("Beðið um stöðvun.", "info");
+    toast(t("state.stopRequested"), "info");
     await refreshJob(project.id);
     // Refresh the single authoritative metric straight away so the stopped
     // snapshot cannot linger on a stale value while polling winds down.
@@ -1454,7 +1469,7 @@ export async function pauseAnalysis(): Promise<void> {
   if (!project) return;
   try {
     await api.pauseAnalysis(project.id);
-    toast("Beðið um stöðvun í bið.", "info");
+    toast(t("state.pauseRequested"), "info");
     await refreshJob(project.id);
     await refreshRunStatus(project.id);
     await refreshVisualStatus(project.id);

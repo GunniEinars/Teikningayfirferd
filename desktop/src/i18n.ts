@@ -1,12 +1,17 @@
 /**
- * Centralized Icelandic localization.
+ * Centralized localization (Icelandic source, English interface).
  *
  * Every user-facing string in the application is defined here. Components must
- * use `t()` rather than hard-coding text, so the interface is uniformly
- * Icelandic and can be audited in one place.
+ * use `t()` rather than hard-coding text, so the interface can be audited in
+ * one place. The Icelandic table is the source of truth and the fallback; the
+ * English table lives in `i18n_en.ts` (EV-15A). Text that is persisted or sent
+ * to the engine must use `tIs()` so one database never holds mixed languages.
  */
 
-const is: Record<string, string> = {
+import { en } from "./i18n_en.ts";
+import { getLang } from "./lang.ts";
+
+export const is: Record<string, string> = {
   // -- Application chrome ---------------------------------------------------
   "app.name": "Teikningayfirferð",
   "app.tagline": "Greining teikningasafna",
@@ -71,6 +76,9 @@ const is: Record<string, string> = {
   "settings.theme.dark": "Dökkt",
   "settings.language": "Tungumál",
   "settings.language.icelandic": "Íslenska",
+  "settings.language.english": "English",
+  "settings.language.notice":
+    "Enska gildir um viðmótið. Niðurstöður greiningar, skýrslur og aðstoðarmaðurinn eru áfram á íslensku.",
   "settings.integration": "Tenging við greiningarvél",
   "settings.pythonPath": "Slóð að Python-túlki",
   "settings.pythonPathHelp":
@@ -1771,6 +1779,9 @@ const is: Record<string, string> = {
   "report.pages": "Fjöldi síðna: {n}",
   "report.hint":
     "Skýrslan er byggð úr skráðum gögnum verkefnisins á þessari tölvu. Ekkert er sent utanaðkomandi og frumteikningum er ekki breytt.",
+  // -- Presentation fallbacks -----------------------------------------------
+  "presentation.unknownState": "Óskilgreint: {state}",
+  "presentation.projectBasis": "verkefnisviðmið {value}",
   "nav.pilot": "Þátttökumat",
   "pilot.title": "Þátttökumat verkfræðings",
   "pilot.subtitle": "G5 prófun: sex hlutlaus verkfræðileg verkefni og sex mælingar handvirkt/aðstoð.",
@@ -1916,18 +1927,80 @@ const is: Record<string, string> = {
   "pilot.dimensionFindings": "Athugasemdir málasamanburðar",
   "pilot.drawingSetInquiries": "Fyrirspurnir um teikningasafn",
   "pilot.independenceNote": "Þetta er þátttökumat, ekki venjuleg yfirferð athugasemda. Það breytir engum verkfræðilegum staðreyndum og er aðskilið frá samþykki/höfnun einstakra athugasemda.",
+
+  // -- Extracted runtime and formatting strings (EV-15A) --------------------
+  "projects.runSummary": "{pages} síður · {files} skrár",
+  "projects.relinkDone": "{total} skrár staðfestar.",
+  "analysis.ocr.reasonLocalMissing": "staðbundin keyrsla fannst ekki",
+  "analysis.stage.readingPages": "{done} / {total} síður",
+  "analysis.stage.visualTasks": "{n} verk",
+  "analysis.stage.visualPagesWithoutReview": "{tasks} verk · {pages} síður án fullrar yfirferðar",
+  "analysis.progress.throughputValue": "{n} / mín",
+  "duration.hoursMinutes": "{h} klst {m} mín",
+  "duration.minutesSeconds": "{m} mín {s} sek",
+  "duration.seconds": "{s} sek",
+  "results.comparison.unitBasisPrefix": "eining: {value}",
+  "results.comparison.datumBasis": "viðmið: {value}",
+  "results.dimension.scaleAgrees": "stenst",
+  "results.dimension.scaleUncertain": "óvist",
+  "report.generatedBy": "Yfirferðarmaður",
+  "review.maximizeLeft": "{action} (vinstri)",
+  "review.maximizeRight": "{action} (hægri)",
+  "assistant.examples.summary": "Hvað fannst í yfirferðinni?",
+  "assistant.examples.findingsCount": "Hversu margar athugasemdir fundust?",
+  "assistant.examples.comparisonsCount": "Hversu margir samanburðir voru gerðir?",
+  "assistant.examples.findingsPending": "Hvað er eftir að yfirfara?",
+  "assistant.examples.drawingsUnresolved": "Hvaða teikningar eru með óleyst atriði?",
+  "assistant.examples.coverageLimitations": "Hvað gat kerfið ekki yfirfarið?",
+  "assistant.examples.coverageOcr": "Var OCR notað?",
+  "assistant.examples.coverageVlm": "Var staðbundið VLM notað og bætti það einhverju við?",
+  "assistant.question.drawing": "Hvaða athugasemdir tengjast teikningu {candidate}?",
+  "assistant.question.identifier": "Hvaða athugasemdir tengjast auðkenninu {candidate}?",
+  "state.resumeInterrupted": "Fyrri greining fannst rofin; hún er merkt sem hægt að halda áfram.",
+  "state.resumePartial": "Fyrri lestur lauk ekki að fullu; keyrslan er merkt sem hlutaðeigandi og hægt er að halda áfram.",
+  "state.resumeInterruptedShort": "Fyrri lestur fannst rofinn; keyrslan er merkt sem rofin og hægt er að halda áfram.",
+  "state.analysisStarted": "Greining hafin.",
+  "state.stopRequested": "Beðið um stöðvun.",
+  "state.pauseRequested": "Beðið um stöðvun í bið.",
 };
 
 export type ParamValue = string | number;
 
-export function t(key: string, params?: Record<string, ParamValue>): string {
-  let s = is[key] ?? key;
+function fill(template: string, params?: Record<string, ParamValue>): string {
+  let s = template;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       s = s.split(`{${k}}`).join(String(v));
     }
   }
   return s;
+}
+
+/** The active dictionary table. */
+function activeTable(): Record<string, string> {
+  return getLang() === "en" ? en : is;
+}
+
+/**
+ * Look up a user-facing string in the active interface language.
+ *
+ * Falls back to the Icelandic value and then to the key, so a missing English
+ * entry can never render a blank label or a raw identifier.
+ */
+export function t(key: string, params?: Record<string, ParamValue>): string {
+  const table = activeTable();
+  return fill(table[key] ?? is[key] ?? key, params);
+}
+
+/**
+ * Look up the Icelandic string regardless of the interface language.
+ *
+ * Use this for any text that is persisted or sent to the engine (review
+ * notes, bridge arguments, assistant context, report metadata): the stored
+ * database and the engine must never receive interface-language text.
+ */
+export function tIs(key: string, params?: Record<string, ParamValue>): string {
+  return fill(is[key] ?? key, params);
 }
 
 /**
@@ -1940,8 +2013,8 @@ export function t(key: string, params?: Record<string, ParamValue>): string {
 export function vocab(prefix: string, value: string | null | undefined): string {
   if (!value) return t("common.unknown");
   const key = `${prefix}.${value}`;
-  const found = is[key];
-  return found ?? t("common.unknown");
+  return activeTable()[key] ?? is[key] ?? t("common.unknown");
 }
 
 export const SUPPORTED_LANGUAGE = "is";
+export const SUPPORTED_LANGUAGES = ["is", "en"] as const;

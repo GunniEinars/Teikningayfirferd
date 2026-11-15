@@ -3,8 +3,9 @@
 import { api, consumeLastErrorDetail, errorMessage } from "../api";
 import { clear, h, icon } from "../dom";
 import { formatBytes, formatNumber } from "../format";
-import { t } from "../i18n";
-import { emit, loadSettings, state, toast, saveSettings } from "../state";
+import { t } from "../i18n.ts";
+import { getLang, normalizeLang, setLang } from "../lang.ts";
+import { emit, flushPendingReviewDraft, loadSettings, state, toast, saveSettings } from "../state";
 import { nextRemoveState } from "../settings_remove";
 import type { RemoveEvent } from "../settings_remove";
 import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan } from "../types";
@@ -80,6 +81,42 @@ function render(drawer: HTMLElement): void {
       t(labelKey),
     );
 
+  // EV-15A: the language control. The two options are always shown in their own
+  // language ("Íslenska" / "English") and are never translated. The stored
+  // `locale` field is the only persistence; the switch applies immediately.
+  const langBtn = (value: "is" | "en", label: string) =>
+    h(
+      "button",
+      {
+        class: getLang() === value ? "active" : "",
+        attrs: {
+          type: "button",
+          lang: value,
+          "aria-pressed": getLang() === value ? "true" : "false",
+        },
+        on: {
+          click: async () => {
+            if (getLang() === value) return;
+            await saveSettings({ locale: value });
+            if (normalizeLang(state.settings?.locale) !== value) {
+              // The save failed; the error toast is already shown and the
+              // interface keeps its current language.
+              render(drawer);
+              return;
+            }
+            // EV-15A item 5: the shell and every view hold text built in the
+            // previous language, and there is no live re-render path for the
+            // shell. The window therefore reloads in the chosen language after
+            // pending review text is flushed so no draft is lost.
+            flushPendingReviewDraft();
+            setLang(value);
+            window.location.reload();
+          },
+        },
+      },
+      label,
+    );
+
   const pythonInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\python.exe", value: settings?.python_path ?? "" } }) as HTMLInputElement;
   const engineInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\bim_review_engine", value: settings?.engine_dir ?? "" } }) as HTMLInputElement;
 
@@ -115,7 +152,13 @@ function render(drawer: HTMLElement): void {
         "div",
         { class: "field", style: { marginTop: "12px" } },
         h("label", { text: t("settings.language") }),
-        h("input", { class: "input", attrs: { value: t("settings.language.icelandic"), disabled: "disabled" } }),
+        h(
+          "div",
+          { class: "segmented" },
+          langBtn("is", t("settings.language.icelandic")),
+          langBtn("en", t("settings.language.english")),
+        ),
+        h("div", { class: "help", text: t("settings.language.notice") }),
       ),
     ),
     h(
@@ -232,7 +275,7 @@ function aiStatusBlock(): HTMLElement {
   if (verifiedAt) {
     let shown = verifiedAt;
     try {
-      shown = new Date(verifiedAt).toLocaleString("is-IS");
+      shown = new Date(verifiedAt).toLocaleString(getLang() === "en" ? "en-GB" : "is-IS");
     } catch {
       /* keep raw ISO */
     }

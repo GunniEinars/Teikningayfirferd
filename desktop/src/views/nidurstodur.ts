@@ -1,7 +1,7 @@
 /** Niðurstöður — engineering analysis dashboard for the selected project. */
 
 import { clear, h, icon } from "../dom";
-import { t, vocab } from "../i18n";
+import { t, tIs, vocab } from "../i18n.ts";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
@@ -277,15 +277,17 @@ function loadAssistantInfo(): Promise<AssistantInfo> {
   return assistantInfoPromise;
 }
 
+// EV-15A: the suggested questions are sent to the local assistant, so they are
+// always Icelandic (`tIs`) even when the interface language is English.
 const ASSISTANT_EXAMPLES: Array<{ id: string; question: string }> = [
-  { id: "overview.summary", question: "Hvað fannst í yfirferðinni?" },
-  { id: "findings.count", question: "Hversu margar athugasemdir fundust?" },
-  { id: "comparisons.count", question: "Hversu margir samanburðir voru gerðir?" },
-  { id: "findings.pending", question: "Hvað er eftir að yfirfara?" },
-  { id: "drawings.unresolved", question: "Hvaða teikningar eru með óleyst atriði?" },
-  { id: "coverage.limitations", question: "Hvað gat kerfið ekki yfirfarið?" },
-  { id: "coverage.ocr", question: "Var OCR notað?" },
-  { id: "coverage.vlm", question: "Var staðbundið VLM notað og bætti það einhverju við?" },
+  { id: "overview.summary", question: tIs("assistant.examples.summary") },
+  { id: "findings.count", question: tIs("assistant.examples.findingsCount") },
+  { id: "comparisons.count", question: tIs("assistant.examples.comparisonsCount") },
+  { id: "findings.pending", question: tIs("assistant.examples.findingsPending") },
+  { id: "drawings.unresolved", question: tIs("assistant.examples.drawingsUnresolved") },
+  { id: "coverage.limitations", question: tIs("assistant.examples.coverageLimitations") },
+  { id: "coverage.ocr", question: tIs("assistant.examples.coverageOcr") },
+  { id: "coverage.vlm", question: tIs("assistant.examples.coverageVlm") },
 ];
 
 export function mountNidurstodur(container: HTMLElement): void {
@@ -1356,8 +1358,8 @@ function assistantSection(
                     const question =
                       candidateQuestions[index] ??
                       (answer.clarification?.kind === "drawing_identifier"
-                        ? `Hvaða athugasemdir tengjast teikningu ${candidate}?`
-                        : `Hvaða athugasemdir tengjast auðkenninu ${candidate}?`);
+                        ? tIs("assistant.question.drawing", { candidate })
+                        : tIs("assistant.question.identifier", { candidate }));
                     input.value = question;
                     void ask(question);
                   },
@@ -2722,8 +2724,8 @@ function comparisonBasis(item: ComparisonRecord, side: "source" | "target"): str
   const datum = item.datum?.[side] ?? anchor?.datum;
   return [
     comparisonValueLabel(basis),
-    unitBasis ? `eining: ${comparisonValueLabel(unitBasis)}` : null,
-    datum ? `viðmið: ${comparisonValueLabel(datum)}` : null,
+    unitBasis ? t("results.comparison.unitBasisPrefix", { value: comparisonValueLabel(unitBasis) }) : null,
+    datum ? t("results.comparison.datumBasis", { value: comparisonValueLabel(datum) }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -4343,7 +4345,7 @@ function dimensionEvidenceSection(
         }));
         row.appendChild(h("td", {
           text: item.declared_scale_denominator
-            ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? "stenst" : "óvíst"})`
+            ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? t("results.dimension.scaleAgrees") : t("results.dimension.scaleUncertain")})`
             : item.view_scale_status === "ambiguous"
               ? t("results.dimension.scaleAmbiguous")
               : "\u2013",
@@ -5761,7 +5763,7 @@ async function runReport(): Promise<void> {
       include_history: reportIncludeHistory,
       include_evidence: reportIncludeEvidence,
       include_approximate_evidence: true,
-      generated_by: "Yfirferðarmaður",
+      generated_by: tIs("report.generatedBy"),
       template: reportTemplate,
       report_kind: reportKind,
     };

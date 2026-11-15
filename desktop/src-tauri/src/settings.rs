@@ -217,8 +217,8 @@ impl SettingsStore {
             }
             persisted.python_path = incoming.python_path.clone();
             persisted.engine_dir = incoming.engine_dir.clone();
-            if !incoming.locale.trim().is_empty() {
-                persisted.locale = incoming.locale.trim().to_string();
+            if let Some(locale) = valid_locale(&incoming.locale) {
+                persisted.locale = locale;
             }
             // AI fields (provider, model, verification status) are intentionally
             // left untouched: they belong to the credential commands.
@@ -232,6 +232,17 @@ fn valid_theme(value: &str) -> Option<String> {
         "system" => Some("system".to_string()),
         "light" => Some("light".to_string()),
         "dark" => Some("dark".to_string()),
+        _ => None,
+    }
+}
+
+/// EV-15A: only the two interface languages are accepted. Anything else (an
+/// empty string, a stale value or a tampered request) is ignored so the
+/// persisted locale is never corrupted; a missing stored value is Icelandic.
+fn valid_locale(value: &str) -> Option<String> {
+    match value.trim() {
+        "is" => Some("is".to_string()),
+        "en" => Some("en".to_string()),
         _ => None,
     }
 }
@@ -355,6 +366,46 @@ mod tests {
             assert!(store.update(|s| s.theme = "light".to_string()).is_err());
             assert_eq!(fs::read(&path).unwrap(), body, "the file must be unchanged");
         }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // EV-15A: the interface language is "is" or "en"; anything else keeps the
+    // persisted value and never corrupts the stored document.
+    #[test]
+    fn locale_accepts_only_is_and_en() {
+        let (store, dir) = temp_store("locale");
+
+        let saved = store
+            .save_user(&UserSettings {
+                locale: "en".to_string(),
+                ..UserSettings::default()
+            })
+            .unwrap();
+        assert_eq!(saved.locale, "en", "en must be accepted");
+
+        let back = store
+            .save_user(&UserSettings {
+                locale: "  is ".to_string(),
+                ..UserSettings::default()
+            })
+            .unwrap();
+        assert_eq!(back.locale, "is", "is must be accepted after trimming");
+
+        // Invalid, empty and empty-string values must keep the persisted value.
+        for bad in ["xx", "", "  ", "EN", "english"] {
+            let after = store
+                .save_user(&UserSettings {
+                    locale: bad.to_string(),
+                    ..UserSettings::default()
+                })
+                .unwrap();
+            assert_eq!(after.locale, "is", "locale {bad:?} must be ignored");
+        }
+
+        // A legacy document written before EV-15A still loads in Icelandic.
+        fs::write(dir.join("settings.json"), br#"{"theme":"dark","locale":"is"}"#).unwrap();
+        assert_eq!(store.load().unwrap().locale, "is");
+
         let _ = fs::remove_dir_all(&dir);
     }
 }

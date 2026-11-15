@@ -1,12 +1,16 @@
 /**
- * Icelandic-aware formatting helpers.
+ * Locale-aware formatting helpers.
  *
  * Icelandic uses '.' as the thousands separator and ',' as the decimal
  * separator, and dates are commonly written "9. október 2026" or numerically
- * "09.10.2026".
+ * "09.10.2026". English (EV-15A) uses ',' and '.', with English month names and
+ * day-first numeric dates (en-GB); the Icelandic output is byte-identical to
+ * the pre-EV-15A behaviour.
  */
 
-const MONTHS = [
+import { getLang } from "./lang.ts";
+
+const MONTHS_IS = [
   "janúar",
   "febrúar",
   "mars",
@@ -21,7 +25,7 @@ const MONTHS = [
   "desember",
 ];
 
-const MONTHS_ABBR = [
+const MONTHS_ABBR_IS = [
   "jan.",
   "feb.",
   "mar.",
@@ -36,18 +40,56 @@ const MONTHS_ABBR = [
   "des.",
 ];
 
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const MONTHS_ABBR_EN = [
+  "Jan.",
+  "Feb.",
+  "Mar.",
+  "Apr.",
+  "May",
+  "Jun.",
+  "Jul.",
+  "Aug.",
+  "Sep.",
+  "Oct.",
+  "Nov.",
+  "Dec.",
+];
+
+/** Month names follow the active interface language (resolved per call). */
+function months(abbreviated = false): string[] {
+  if (getLang() === "en") return abbreviated ? MONTHS_ABBR_EN : MONTHS_EN;
+  return abbreviated ? MONTHS_ABBR_IS : MONTHS_IS;
+}
+
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "–";
   const fixed = Math.round(value);
   const negative = fixed < 0;
   const digits = Math.abs(fixed).toString();
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const separator = getLang() === "en" ? "," : ".";
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
   return negative ? `-${grouped}` : grouped;
 }
 
 export function formatDecimal(value: number, digits = 1): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "–";
-  return value.toFixed(digits).replace(".", ",");
+  const fixed = value.toFixed(digits);
+  return getLang() === "en" ? fixed : fixed.replace(".", ",");
 }
 
 /**
@@ -97,13 +139,25 @@ function parseParts(iso: string | null | undefined): Date | null {
 export function formatDate(iso: string | null | undefined): string {
   const d = parseParts(iso);
   if (!d) return "–";
-  return `${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()}. ${months()[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/**
+ * Icelandic month-name date, independent of the interface language.
+ *
+ * Used for text that is persisted (a saved review note must never contain an
+ * English month even when the interface is English).
+ */
+export function formatDateIcelandic(iso: string | null | undefined): string {
+  const d = parseParts(iso);
+  if (!d) return "–";
+  return `${d.getDate()}. ${MONTHS_IS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function formatDateShort(iso: string | null | undefined): string {
   const d = parseParts(iso);
   if (!d) return "–";
-  return `${d.getDate()}. ${MONTHS_ABBR[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()}. ${months(true)[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
@@ -111,7 +165,8 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!d) return "–";
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${d.getDate()}. ${MONTHS_ABBR[d.getMonth()]} ${d.getFullYear()} kl. ${hh}:${mm}`;
+  const at = getLang() === "en" ? "at" : "kl.";
+  return `${d.getDate()}. ${months(true)[d.getMonth()]} ${d.getFullYear()} ${at} ${hh}:${mm}`;
 }
 
 export function formatPercent(part: number, total: number): string {

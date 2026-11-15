@@ -15,7 +15,8 @@
 
 import { api, errorMessage } from "../api";
 import { clear, h, icon } from "../dom";
-import { t } from "../i18n";
+import { t } from "../i18n.ts";
+import { getLang } from "../lang.ts";
 import { on, selectedProject, state, toast } from "../state";
 import { badge, emptyState, openModal, runStatusBadge } from "../components/ui";
 import { PdfPane } from "../pdf/viewer";
@@ -472,7 +473,7 @@ function formatValue(value: unknown): string {
 function formatTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString("is-IS");
+    return new Date(iso).toLocaleString(getLang() === "en" ? "en-GB" : "is-IS");
   } catch {
     return iso;
   }
