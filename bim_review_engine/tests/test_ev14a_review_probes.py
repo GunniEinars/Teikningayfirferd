@@ -1,0 +1,680 @@
+﻿"""EV-14A â€” independent adversarial review of the engine changes since 0.9.7.
+
+Read-only review probes. Each confirmed defect is asserted in its CORRECT
+behaviour and marked ``xfail(strict=True)`` so the suite stays green and the
+marker fails loudly when the defect is fixed. The remaining probes are passing
+regressions for claims that were attacked and held.
+
+Synthetic data only. No production data, held-out family, network or provider.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+import random
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from bim_engine import identity_guard
+from bim_engine.analysis_coverage import build_coverage_summary
+from bim_engine.constants import INDEX_RULE_VERSION, SCHEMA_VERSION
+from bim_engine.detection import DetectionController
+from bim_engine.dimension_chain_member import shadow_chain_member_contradictions
+from bim_engine.duplicate_dimension import (
+    OUTCOME_CONFLICTING,
+    detect_duplicate_dimensions,
+)
+from bim_engine.findings_store import FindingsStore
+from bim_engine.index_store import IndexStore
+from bim_engine.indexing import IndexingController
+from bim_engine.rules import ALL_RULES
+from bim_engine.storage import Database
+from tests._seed import seed_run, span, title_block_spans
+from tests.test_references import SELF, _extract, _tb
+
+MM_PER_PT = 25.4 / 72.0
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+
+def _page(rel_path, number, project="P1", disc="ARK", extra=()):
+    return {
+        "rel_path": rel_path,
+        "spans": title_block_spans(number, project=project, disc=disc) + list(extra),
+    }
+
+
+def _prepare(cfg, db, pages, run_id):
+    run_id, mapping = seed_run(db, pages, run_id=run_id, source_root="C:/ev14a")
+    IndexingController(db, cfg).index_run(run_id)
+    return run_id, mapping
+
+
+def _findings(db, run_id, rule_id):
+    return [f for f in FindingsStore(db).list_findings(run_id) if f["rule_id"] == rule_id]
+
+
+def _page_group(cfg, db, pages, run_id):
+    run_id, _mapping = _prepare(cfg, db, pages, run_id)
+    return run_id
+
+
+# ---------------------------------------------------------------------------
+# F1 (S2): R-E1 reports the same wildcard page pair once per project group
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "EV-14A F1: two pages with no printed project (wildcards) are appended to "
+        "EVERY project group of their number, so the same page pair is reported "
+        "once per project (one finding per project scope) instead of once."
+    ),
+)
+def test_f1_re1_wildcard_pair_is_reported_once(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages = [
+            _page("a.pdf", "A-101", "P1"),
+            _page("b.pdf", "A-101", "P2"),
+            _page("w1.pdf", "A-101", ""),
+            _page("w2.pdf", "A-101", ""),
+        ]
+        run_id, mapping = _prepare(cfg, db, pages, "run-ev14a-f1")
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        wildcard_pair = {mapping["w1.pdf"], mapping["w2.pdf"]}
+        pair_findings = 0
+        for finding in findings:
+            comparison = json.loads(finding["comparison_json"] or "{}")
+            if wildcard_pair <= set(comparison.get("pages") or []):
+                pair_findings += 1
+        # Correct behaviour: the same wildcard page pair is one duplicate-sheet
+        # inquiry, not one per project group.
+        assert pair_findings <= 1, f"the same wildcard pair appeared in {pair_findings} findings"
+
+
+# ---------------------------------------------------------------------------
+# F2: R-I1 nested relation is inferred from the wrong annotation
+# ---------------------------------------------------------------------------
+
+
+def _duplicate_dimension_db(cfg, name, alternatives_a):
+    db = Database(cfg.db_path)
+    db.init_schema()
+    run_id, mapping = seed_run(
+        db,
+        [{"rel_path": "p.pdf", "spans": title_block_spans("A-101", project="P1")}],
+        run_id=name,
+        source_root="C:/ev14a",
+    )
+    IndexingController(db, cfg).index_run(run_id)
+    uid = next(iter(mapping.values()))
+    extent = 1000.0 / MM_PER_PT  # exactly 1000 mm at 1:1
+    association = json.dumps(
+        {"status": "associated", "footprint": [0.0, 100.0, extent, 200.0]}
+    )
+    rows = [
+        # (annotation, printed text, value, scale agreement, alternatives)
+        ("kA", "1000", 1000.0, 1, alternatives_a),
+        ("kB", "900", 900.0, 0, "[]"),
+    ]
+    with db.conn:
+        for key, text, value, agree, alternatives in rows:
+            db.conn.execute(
+                "INSERT INTO dimension_annotations "
+                "(annotation_key, run_id, page_uid, stage, status, printed_text, printed_value, "
+                "orientation, text_bbox_json, dimension_line, boundary0, boundary1, span_pt, "
+                "declared_scale_denominator, scale_agreement, termination_json, alternatives_json, "
+                "association_json, reason, evidence_json, extractor_version, created_at, "
+                "annotation_kind, printed_unit, unit_status, view_key) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    key, run_id, uid, "stage3", "supported", text, value, "H",
+                    "[0,0,10,10]", 150.0, 0.0, extent, extent, 1, agree, "{}",
+                    alternatives, association, "x", "{}", "x",
+                    "2026-01-01T00:00:00Z", "linear_dimension", "mm",
+                    "explicit_drawing_declaration", "view1",
+                ),
+            )
+    return db, run_id
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "EV-14A F2: _nested_overall_relation accepts an alternative extent from "
+        "ANY reading in the group but the one whose printed value it matches. "
+        "A member's own alternative can therefore never establish the nested "
+        "relation, while the overall's alternative can suppress a genuine "
+        "duplicate-extent conflict (two readings on one drawn extent with "
+        "different printed values)."
+    ),
+)
+def test_f2_ri1_nested_relation_needs_the_member_alternative(make_config):
+    cfg = make_config()
+    db, run_id = _duplicate_dimension_db(
+        cfg,
+        "run-ev14a-f2",
+        json.dumps(
+            [{"orientation": "H", "boundaries": [0.0, 900.0 / MM_PER_PT]}]
+        ),
+    )
+    try:
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1, (
+            "same drawn extent, printed 1000 vs 900, only the overall reading has "
+            f"a 900 mm alternative -> outcome(s) "
+            f"{[(g.outcome, [r.printed_value for r in g.readings]) for g in result.groups]}"
+        )
+    finally:
+        db.close()
+
+
+def test_ri1_same_extent_without_alternatives_is_a_conflict(make_config):
+    """Held claim: without a plausible shorter extent the group stays a conflict."""
+
+    cfg = make_config()
+    db, run_id = _duplicate_dimension_db(cfg, "run-ev14a-ri1-held", "[]")
+    try:
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        assert result.groups[0].outcome == OUTCOME_CONFLICTING
+    finally:
+        db.close()
+
+
+# ---------------------------------------------------------------------------
+# Held claim: R-E1 still reports a real duplicate inside one project
+# ---------------------------------------------------------------------------
+
+
+def test_re1_duplicate_inside_one_project_still_reported(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _page_group(
+            cfg,
+            db,
+            [
+                _page("p1a.pdf", "A-101", "P1"),
+                _page("p1b.pdf", "A-101", "P1"),
+                _page("p2a.pdf", "A-101", "P2"),
+            ],
+            "run-ev14a-re1-held",
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        assert len(findings) == 1
+        comparison = json.loads(findings[0]["comparison_json"] or "{}")
+        assert comparison.get("project_scope") == "P1"
+        assert len(comparison.get("pages") or []) == 2
+
+
+# ---------------------------------------------------------------------------
+# Held claim: rules are deterministic under shuffled input order
+# ---------------------------------------------------------------------------
+
+
+def _fingerprints(candidates):
+    return sorted(candidate.fingerprint() for candidate in candidates)
+
+
+def _evaluation_keys(result):
+    return sorted(
+        (
+            evaluation.scope_kind,
+            evaluation.scope_key,
+            evaluation.outcome,
+            int(evaluation.records_examined),
+            int(evaluation.records_applicable),
+        )
+        for evaluation in result.evaluations
+    )
+
+
+def test_rules_are_deterministic_under_shuffled_rows(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages = [
+            _page("p1.pdf", "A-101", "P1"),
+            _page("p2.pdf", "A-101", "P1"),
+            _page("p3.pdf", "A-101", "P2"),
+            _page("p4.pdf", "A-102-X", "P1"),
+            _page("p5.pdf", "A-103", "P1"),
+            _page("p6.pdf", "A-104", "P1", extra=[]),
+            _page("p7.pdf", "A-105", "P1"),
+            _page("p8.pdf", "A-106", "P2"),
+        ]
+        run_id = _page_group(cfg, db, pages, "run-ev14a-det")
+        controller = DetectionController(db, cfg)
+        context = controller._build_context(run_id, "det-ev14a")
+        shuffled = list(context.identities)
+        random.Random(7).shuffle(shuffled)
+        other = dataclasses.replace(
+            context,
+            identities=shuffled,
+            refs=list(reversed(context.refs)),
+            markers=list(reversed(context.markers)),
+            run_pages=list(reversed(context.run_pages)),
+        )
+        for rule in ALL_RULES:
+            first = rule.evaluate(context)
+            second = rule.evaluate(other)
+            assert _fingerprints(first.candidates) == _fingerprints(second.candidates), (
+                rule.rule_id
+            )
+            assert _evaluation_keys(first) == _evaluation_keys(second), rule.rule_id
+
+
+# ---------------------------------------------------------------------------
+# Held claim: every rule degrades on a pre-change row shape, never raises
+# ---------------------------------------------------------------------------
+
+
+def test_all_rules_degrade_on_legacy_rows(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages = [
+            _page("a.pdf", "A-101", "P1"),
+            _page("b.pdf", "A-101", "P1"),
+            _page("c.pdf", "A-102-X", "P1"),
+            _page("d.pdf", "A-103", "P2"),
+        ]
+        run_id = _page_group(cfg, db, pages, "run-ev14a-legacy")
+        with db.conn:
+            for row in db.conn.execute(
+                "SELECT identity_id, evidence_json FROM drawing_identities "
+                "WHERE run_id=?",
+                (run_id,),
+            ).fetchall():
+                evidence = json.loads(row["evidence_json"] or "{}")
+                evidence.pop("identity_guard", None)
+                evidence.pop("set_identity_scope", None)
+                db.conn.execute(
+                    "UPDATE drawing_identities SET evidence_json=? WHERE identity_id=?",
+                    (json.dumps(evidence), row["identity_id"]),
+                )
+            db.conn.execute(
+                "DELETE FROM titleblock_fields WHERE run_id=? "
+                "AND field_key IN ('project_number','project')",
+                (run_id,),
+            )
+        context = DetectionController(db, cfg)._build_context(run_id, "det-legacy")
+        assert context.project_by_page == {}
+        assert context.project_name_by_page == {}
+        for rule in ALL_RULES:
+            rule.evaluate(context)
+
+
+# ---------------------------------------------------------------------------
+# Held claim: R-J7 tolerates malformed termination_json (fuzz, fixed seed)
+# ---------------------------------------------------------------------------
+
+
+def test_rj7_fuzz_malformed_rows_do_not_raise(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages = [_page("p.pdf", "A-101", "P1")]
+        run_id, mapping = _prepare(cfg, db, pages, "run-ev14a-fuzz")
+        uid = next(iter(mapping.values()))
+        rng = random.Random(14)
+        weird = [None, "", "x", 0, -1, 1e308, float("nan"), float("inf"),
+                 -0.0, 1, 2, [0, 1], [1, 0], [0, 0], {"a": 1}, [], {}, "nan"]
+        for index in range(220):
+            termination = {
+                "coordinate_orientation": rng.choice(["H", "V", "", None]),
+                "boundaries": rng.choice(
+                    [[0.0, 100.0], [100.0, 0.0], [0.0], [], None, "x",
+                     [0.0, float("nan")], [-5.0, 5.0]]
+                ),
+                "ends": rng.choice(
+                    [
+                        [
+                            {"kind": "extension_line",
+                             "segment": {"x0": 0.0, "y0": 0.0, "x1": 0.0, "y1": 100.0}},
+                            {"kind": "extension_line",
+                             "segment": {"x0": 100.0, "y0": 0.0, "x1": 100.0, "y1": 100.0}},
+                        ],
+                        [{"kind": "extension_line",
+                          "segment": {"x0": rng.choice(weird), "y0": 0.0,
+                                      "x1": 0.0, "y1": 100.0}}],
+                        [{"kind": "other"}],
+                        [],
+                        None,
+                        "junk",
+                    ]
+                ),
+            }
+            evidence = {
+                "evidence_origin": rng.choice(["native", "ocr", None]),
+                "raster_apparatus": rng.choice([None, {}, True, {"x": 1}]),
+                "candidate_selection": rng.choice(
+                    [
+                        {"plausible_geometry_count": 1, "geometry_stable": True},
+                        {"plausible_geometry_count": rng.choice([0, -1, 2, "1", None]),
+                         "geometry_stable": rng.choice([True, False, "yes", None])},
+                        "junk", None, {},
+                    ]
+                ),
+                "measurement_corroboration": rng.choice(
+                    [{"status": "contradicted"}, {"status": "corroborated"}, "junk", None]
+                ),
+            }
+            with db.conn:
+                db.conn.execute(
+                    "INSERT OR REPLACE INTO dimension_annotations "
+                    "(annotation_key, run_id, page_uid, stage, status, printed_text, "
+                    "printed_value, orientation, text_bbox_json, dimension_line, boundary0, "
+                    "boundary1, span_pt, declared_scale_denominator, scale_agreement, "
+                    "termination_json, alternatives_json, reason, evidence_json, "
+                    "extractor_version, created_at, annotation_kind) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        f"k{index}", run_id, uid, "stage3",
+                        rng.choice(["supported", "ambiguous", "refused"]),
+                        rng.choice(["100", "", "1 000", "nan"]),
+                        rng.choice([100.0, -100.0, 0.0, 1e308, 25.0]),
+                        rng.choice(["H", "V", ""]),
+                        rng.choice(["[]", "[1,2,3,4]", "junk"]),
+                        rng.choice([10.0, 0.0, float("nan"), None]),
+                        rng.choice([0.0, 100.0, float("nan"), None]),
+                        rng.choice([100.0, 0.0, float("nan"), None]),
+                        rng.choice([100.0, -100.0, 0.0, float("nan")]),
+                        rng.choice([50, 0, -50, None]),
+                        rng.choice([0, 1]),
+                        json.dumps(termination),
+                        "[]",
+                        "x",
+                        json.dumps(evidence),
+                        "x",
+                        "2026-01-01T00:00:00Z",
+                        "linear_dimension",
+                    ),
+                )
+            # Any exception is the defect the fuzz looks for.
+            shadow_chain_member_contradictions(db.conn, run_id)
+
+
+# ---------------------------------------------------------------------------
+# Held claim: the title-block shadow is inert and costs one call per set
+# ---------------------------------------------------------------------------
+
+
+def test_shadow_guard_runs_once_per_complete_set(make_config, monkeypatch):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages = [
+            _page(f"p{i:02d}.pdf", f"A-{100 + i}", "P1") for i in range(50)
+        ]
+        run_id, _mapping = seed_run(db, pages, run_id="run-ev14a-inert", source_root="C:/ev14a")
+        calls = {"count": 0}
+        original = identity_guard.read_document
+
+        def counting(*args, **kwargs):
+            calls["count"] += 1
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(identity_guard, "read_document", counting)
+        IndexingController(db, cfg).index_run(run_id)
+        assert calls["count"] == 1  # one whole-set read, not one per page
+        DetectionController(db, cfg).detect(run_id)
+        build_coverage_summary(db, run_id)
+        assert calls["count"] == 1  # detection and coverage only read evidence
+
+
+def test_shadow_module_is_not_imported_by_the_package_or_rules():
+    engine_root = str(Path(__file__).resolve().parents[1])
+    code = (
+        "import sys, bim_engine;"
+        "print('pkg', 'bim_engine.titleblock_shadow' in sys.modules);"
+        "import bim_engine.rules;"
+        "print('rules', 'bim_engine.titleblock_shadow' in sys.modules);"
+        "import bim_engine.detection;"
+        "print('detection', 'bim_engine.titleblock_shadow' in sys.modules);"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONPATH": engine_root},
+    )
+    assert result.returncode == 0, result.stderr[-800:]
+    lines = result.stdout.splitlines()
+    assert "pkg False" in lines
+    assert "rules False" in lines
+    # The guard itself is imported by the detection/indexing modules; that is
+    # the only intentional use of the shadow reader.
+    assert "detection True" in lines
+
+
+# ---------------------------------------------------------------------------
+# Held claim: the guard is withdrawn on a partial set and restored on a
+# complete one, and a legitimate per-file constant is not silenced.
+# ---------------------------------------------------------------------------
+
+
+def _constant_file(cfg, db, run_id, pages_in_file=4, confirmed=True):
+    pages = [
+        {
+            "rel_path": "set.pdf",
+            "sha": "f" * 64,
+            "page_index": index,
+            "spans": title_block_spans(
+                f"Q-91{index:02d}" if not confirmed else "A-101", project="77031"
+            ),
+        }
+        for index in range(pages_in_file)
+    ]
+    run_id, mapping = seed_run(db, pages, run_id=run_id, source_root="C:/ev14a")
+    IndexingController(db, cfg).index_run(run_id)
+    file_uids = [uid for key, uid in mapping.items() if key.startswith("set.pdf")]
+    if not confirmed:
+        with db.conn:
+            for uid in file_uids:
+                db.conn.execute(
+                    "UPDATE drawing_identities SET full_identifier='9900417', "
+                    "normalized_identifier='9900417', titleblock_identifier='9900417' "
+                    "WHERE run_id=? AND page_uid=?",
+                    (run_id, uid),
+                )
+        IndexStore(db).annotate_identity_guard(run_id)
+    return run_id, file_uids
+
+
+def test_guard_withdrawn_on_partial_and_restored_on_complete(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, file_uids = _constant_file(cfg, db, "run-ev14a-partial", confirmed=False)
+        store = IndexStore(db)
+        rows = {row["page_uid"]: row for row in store.iter_identities(run_id)}
+        assert all(identity_guard.guard_reason(rows[uid]) for uid in file_uids)
+        store.mark_pending(run_id, file_uids[0], "ev14a partial pass")
+        IndexingController(db, cfg).index_run(run_id, limit=0)
+        rows = {row["page_uid"]: row for row in store.iter_identities(run_id)}
+        assert all(identity_guard.guard_reason(rows[uid]) is None for uid in file_uids)
+        # A complete set recomputes the decision from the unchanged columns.
+        store.mark_indexed(run_id, file_uids[0], INDEX_RULE_VERSION, {})
+        assert store.annotate_identity_guard(run_id) == 4
+        rows = {row["page_uid"]: row for row in store.iter_identities(run_id)}
+        assert all(identity_guard.guard_reason(rows[uid]) for uid in file_uids)
+
+
+def test_legitimate_confirmed_per_file_number_is_not_silenced(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, file_uids = _constant_file(cfg, db, "run-ev14a-legit", confirmed=True)
+        rows = {row["page_uid"]: row for row in IndexStore(db).iter_identities(run_id)}
+        assert all(rows[uid]["full_identifier"] == "A-101" for uid in file_uids)
+        assert all(identity_guard.guard_reason(rows[uid]) is None for uid in file_uids)
+
+
+# ---------------------------------------------------------------------------
+# Held claim: an old index version re-queues only the run that is indexed
+# ---------------------------------------------------------------------------
+
+
+def test_requeue_of_an_old_index_version_is_scoped_to_its_own_run(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        pages_a = [_page(f"a{i}.pdf", f"A-{100 + i}", "P1") for i in range(4)]
+        pages_b = [_page(f"b{i}.pdf", f"B-{100 + i}", "P2") for i in range(3)]
+        run_a, _ = seed_run(db, pages_a, run_id="run-ev14a-a", source_root="C:/ev14a")
+        run_b, _ = seed_run(db, pages_b, run_id="run-ev14a-b", source_root="C:/ev14a")
+        controller = IndexingController(db, cfg)
+        controller.index_run(run_a)
+        controller.index_run(run_b)
+        store = IndexStore(db)
+        assert INDEX_RULE_VERSION == "2.9.22"
+        with db.conn:
+            db.conn.execute(
+                "UPDATE index_states SET rule_version='2.9.21' WHERE run_id=?", (run_a,)
+            )
+            db.conn.execute(
+                "UPDATE index_run_meta SET rule_version='2.9.21' WHERE run_id=?", (run_a,)
+            )
+        assert len(store.pending_pages(run_a, INDEX_RULE_VERSION)) == 4
+        assert store.pending_pages(run_b, INDEX_RULE_VERSION) == []
+        before = {
+            row["page_uid"]: row["rule_version"]
+            for row in db.conn.execute(
+                "SELECT page_uid, rule_version FROM index_states WHERE run_id=?", (run_b,)
+            )
+        }
+        outcome = controller.index_run(run_a)
+        after = {
+            row["page_uid"]: row["rule_version"]
+            for row in db.conn.execute(
+                "SELECT page_uid, rule_version FROM index_states WHERE run_id=?", (run_b,)
+            )
+        }
+        assert getattr(outcome, "indexed", None) == 4
+        assert before == after
+
+
+# ---------------------------------------------------------------------------
+# Held claim: pre-migration backup lifecycle (schema stays v18)
+# ---------------------------------------------------------------------------
+
+
+def _backups(path: Path):
+    return sorted(path.parent.glob(path.name + ".pre-v*.bak"))
+
+
+def test_migration_backup_lifecycle(tmp_path):
+    assert SCHEMA_VERSION == 18
+    path = tmp_path / "db.sqlite"
+    db = Database(path)
+    db.init_schema()
+    with db.conn:
+        db.conn.execute("UPDATE meta SET value='17' WHERE key='schema_version'")
+
+    migrated = Database(path)
+    migrated.init_schema()
+    assert migrated.migration_backup_path is not None
+    assert migrated.migrated_from_version == 17
+    assert len(_backups(path)) == 1
+
+    # Opening an already-migrated database writes no second backup.
+    again = Database(path)
+    again.init_schema()
+    assert again.migration_backup_path is None
+    assert len(_backups(path)) == 1
+
+    # Rotation keeps the three newest backups of this exact file.
+    for _ in range(5):
+        migrated._create_verified_migration_backup(17)
+    assert len(_backups(path)) == 3
+
+    # A database at the current schema is not backed up.
+    current = tmp_path / "current.sqlite"
+    fresh = Database(current)
+    fresh.init_schema()
+    fresh.init_schema()
+    assert _backups(current) == []
+
+
+def test_newer_schema_is_refused_and_not_backed_up(tmp_path):
+    path = tmp_path / "newer.sqlite"
+    db = Database(path)
+    db.init_schema()
+    with db.conn:
+        db.conn.execute("UPDATE meta SET value='99' WHERE key='schema_version'")
+    db.close()
+    with pytest.raises(RuntimeError, match="newer than this engine"):
+        Database(path).init_schema()
+    assert _backups(path) == []
+
+
+def test_loser_of_the_migration_lock_applies_nothing(tmp_path):
+    path = tmp_path / "lock.sqlite"
+    db = Database(path)
+    db.init_schema()
+    with db.conn:
+        db.conn.execute("UPDATE meta SET value='17' WHERE key='schema_version'")
+    winner = Database(path)
+    winner.init_schema()
+    loser = Database(path)
+    assert loser._prepare_migration_backup(17) == (None, None)
+    loser.close()
+    conn = sqlite3.connect(path)
+    try:
+        version = conn.execute(
+            "SELECT value FROM meta WHERE key='schema_version'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert version == "18"
+
+
+# ---------------------------------------------------------------------------
+# Held claim: normal printed references survive the new suppression rules
+# ---------------------------------------------------------------------------
+
+
+def _body(text):
+    return [span(text, 60, 300, 900, 312, 9.0, block_no=3, line_no=0)]
+
+
+def test_reference_extraction_normal_forms_still_work():
+    target = "77031-TC-902-20100-3-00-001"
+    cases = {
+        "punctuation": f"sjÃ¡ teikningu ({target}).",
+        "list": (
+            "sjÃ¡ teikningar 77031-TC-902-20100-3-00-001, "
+            "77031-TC-902-20100-3-00-002 og 77031-TC-902-20100-3-00-003"
+        ),
+        "range": "sjÃ¡ teikningar 77031-TC-902-20100-3-00-001 - 77031-TC-902-20100-3-00-003",
+    }
+    for label, text in cases.items():
+        _ident, (refs, _markers) = _extract(_tb() + _body(text))
+        admitted = [r for r in refs if r.normalized_identifier.startswith("77031-TC-902-20100")]
+        assert admitted, label
+
+    for text in ("refer to A500 SERIES sheets", "SERIES A500 sheets apply"):
+        _ident, (refs, _markers) = _extract(_tb() + _body(text))
+        assert not any(r.normalized_identifier == "A500" for r in refs), text
+
+    _ident, (refs, _markers) = _extract(_tb() + _body("printed 11.06.2025 17:18"))
+    assert not any("2025" in r.normalized_identifier for r in refs)
+

@@ -4,6 +4,14 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-14A-R - REVIEW OF THE ENGINE REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
+
+Reviewer acceptance of EV-14A: F1 (R-E1 reports the same unread-project page pair once per project group) is a confirmed S2 defect queued for the batched fix phase EV-14F; F2 (R-I1 nested relation reads the sub-extent from the overall reading) is downgraded to a design question because the persisted alternatives are value-free candidate extents and the existing tests modelled on the real overall/member case use the same shape. EV-14B (review carry-over, contract, coverage, reports, assistant, file lookup and the re-queue trigger table) is released.
+
+## EV-14A - INDEPENDENT ENGINE RELEASE REVIEW (2026-11-15, UNRELEASED, NO PRODUCTION CHANGE)
+
+Read-only review by a non-author of the engine diff since the 0.9.7 build input (`943586d`): 2 defects (R-I1 nested classification built from the wrong reading's alternative extent, S1; R-E1 repeats the same unread-project page pair once per project scope, S2), 14 held-claim probes, findings and probes in `docs/deepseek/reports/EV-14A.md` and `bim_review_engine/tests/test_ev14a_review_probes.py`; no fix, no source or version change.
+
 ## EV-13B-R - REVIEW AND RELEASE DECISION (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
 
 Reviewer acceptance of EV-13B: baseline reproduced byte-identically (SHA-256 `23FB3C07...`). The scanned-title-block identity limitation predates 0.9.7 and is NOT fixed in the 0.10.0 release candidate (it would change the OCR plan signature and re-queue every index and can only be validated on fixtures); it is documented for the drafter and parked as EV-13C. EV-14A (independent engine review) is released as the first of three release-review entries.
