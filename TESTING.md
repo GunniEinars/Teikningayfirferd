@@ -38,6 +38,11 @@ correctness.
 
 ## 1. Test layers
 
+The 18 known baseline failures are classified in `docs/BASELINE_TEST_FAILURES.md`: 16 are
+environment-bound (the CR-29 worker and CR-27 raster files pass under `.venv-ocr`) and 2 are
+the deterministic Verkís OCR identity-authority refusals; a new failure outside that table
+fails the gate.
+
 | Layer | Command | Notes |
 |---|---|---|
 | Python unit + integration | `cd bim_review_engine; python -m pytest tests -q` | Offline and deterministic by default |
