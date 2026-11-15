@@ -4,7 +4,8 @@ import { api, consumeLastErrorDetail, errorMessage } from "../api";
 import { clear, h, icon } from "../dom";
 import { formatBytes, formatNumber } from "../format";
 import { t } from "../i18n.ts";
-import { getLang, normalizeLang, setLang } from "../lang.ts";
+import { getLang, setLang } from "../lang.ts";
+import { performLanguageSwitch, settingsDirty } from "../language_switch";
 import { emit, flushPendingReviewDraft, loadSettings, state, toast, saveSettings } from "../state";
 import { nextRemoveState } from "../settings_remove";
 import type { RemoveEvent } from "../settings_remove";
@@ -15,6 +16,9 @@ let overlay: HTMLElement | null = null;
 // Local AI-settings state for the drawer. `null` means "not loaded yet".
 let ai: AiSettings | null = null;
 let aiResult: ConnectionResult | null = null;
+// EV-15A-F: the current render's API-key field. It is read only to decide
+// whether the drawer has unsaved input; its value is never stored or copied.
+let apiKeyInput: HTMLInputElement | null = null;
 // PHASE 1S: inline two-step removal. `window.confirm` is not usable in Tauri,
 // so the first click only arms a confirm button. Any re-render disarms.
 let removeArmed = false;
@@ -54,6 +58,7 @@ export function closeSettings(): void {
   disarmRemove();
   overlay?.remove();
   overlay = null;
+  apiKeyInput = null;
   document.removeEventListener("keydown", onKey);
 }
 
@@ -61,6 +66,8 @@ function render(drawer: HTMLElement): void {
   // A re-render is never an armed removal: cancel any pending confirmation.
   disarmRemove();
   clear(drawer);
+  // The previous render's controls are detached; do not read a stale field.
+  apiKeyInput = null;
   const settings = state.settings;
   const diag = state.diagnostics;
 
@@ -81,9 +88,95 @@ function render(drawer: HTMLElement): void {
       t(labelKey),
     );
 
+  const pythonInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\python.exe", value: settings?.python_path ?? "" } }) as HTMLInputElement;
+  const engineInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\bim_review_engine", value: settings?.engine_dir ?? "" } }) as HTMLInputElement;
+
+  // EV-15A-F item 1: the switch reloads the window, so unsaved drawer input
+  // would be lost. The guard is an in-place notice, never a browser dialog
+  // (Tauri makes `window.confirm` async and always truthy). The API-key field
+  // is read for dirtiness only and is never stored, copied or toasted.
+  const langConflict = h("div", {
+    class: "callout warning",
+    style: { display: "none", marginTop: "8px" },
+  });
+  let pendingLang: "is" | "en" | null = null;
+
+  const hideLangConflict = (): void => {
+    pendingLang = null;
+    langConflict.style.display = "none";
+    clear(langConflict);
+  };
+
+  const drawerDirty = (): boolean =>
+    settingsDirty({
+      pythonPath: pythonInput.value,
+      engineDir: engineInput.value,
+      apiKey: apiKeyInput?.value ?? "",
+      savedPythonPath: state.settings?.python_path ?? null,
+      savedEngineDir: state.settings?.engine_dir ?? null,
+    });
+
+  // EV-15A-F item 2: the review-draft flush runs BEFORE the locale save, so a
+  // failed flush leaves nothing written and no language applied: no restore is
+  // needed and the persisted locale cannot be half-changed.
+  const applyLanguageSwitch = async (value: "is" | "en"): Promise<void> => {
+    const outcome = await performLanguageSwitch({
+      value,
+      flushPendingReviewDraft,
+      saveLocale: (locale) => saveSettings({ locale }),
+      persistedLocale: () => state.settings?.locale,
+      applyLanguage: (locale) => setLang(locale),
+      reload: () => window.location.reload(),
+    });
+    if (outcome === "draft_not_saved") {
+      hideLangConflict();
+      toast(t("settings.language.draftNotSaved"), "error");
+    } else if (outcome === "save_failed") {
+      // `saveSettings` already showed the storage error; nothing was applied.
+      render(drawer);
+    }
+  };
+
+  const showLangConflict = (value: "is" | "en"): void => {
+    pendingLang = value;
+    clear(langConflict);
+    langConflict.append(
+      icon("alert", 15),
+      h(
+        "div",
+        {},
+        h("div", { text: t("settings.language.unsavedNotice") }),
+        h(
+          "div",
+          { class: "row", style: { gap: "8px", marginTop: "8px" } },
+          h("button", {
+            class: "btn ghost sm",
+            attrs: { type: "button" },
+            text: t("settings.language.cancel"),
+            on: { click: () => hideLangConflict() },
+          }),
+          h("button", {
+            class: "btn primary sm",
+            attrs: { type: "button" },
+            text: t("settings.language.switchAnyway"),
+            on: {
+              click: () => {
+                const target = pendingLang;
+                hideLangConflict();
+                if (target) void applyLanguageSwitch(target);
+              },
+            },
+          }),
+        ),
+      ),
+    );
+    langConflict.style.display = "";
+  };
+
   // EV-15A: the language control. The two options are always shown in their own
   // language ("Íslenska" / "English") and are never translated. The stored
-  // `locale` field is the only persistence; the switch applies immediately.
+  // `locale` field is the only persistence; the switch applies immediately
+  // once the safety checks above have passed.
   const langBtn = (value: "is" | "en", label: string) =>
     h(
       "button",
@@ -95,30 +188,19 @@ function render(drawer: HTMLElement): void {
           "aria-pressed": getLang() === value ? "true" : "false",
         },
         on: {
-          click: async () => {
+          click: () => {
             if (getLang() === value) return;
-            await saveSettings({ locale: value });
-            if (normalizeLang(state.settings?.locale) !== value) {
-              // The save failed; the error toast is already shown and the
-              // interface keeps its current language.
-              render(drawer);
+            if (drawerDirty()) {
+              // The click does not switch; the operator decides in the drawer.
+              showLangConflict(value);
               return;
             }
-            // EV-15A item 5: the shell and every view hold text built in the
-            // previous language, and there is no live re-render path for the
-            // shell. The window therefore reloads in the chosen language after
-            // pending review text is flushed so no draft is lost.
-            flushPendingReviewDraft();
-            setLang(value);
-            window.location.reload();
+            void applyLanguageSwitch(value);
           },
         },
       },
       label,
     );
-
-  const pythonInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\python.exe", value: settings?.python_path ?? "" } }) as HTMLInputElement;
-  const engineInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\bim_review_engine", value: settings?.engine_dir ?? "" } }) as HTMLInputElement;
 
   drawer.appendChild(
     h(
@@ -159,6 +241,7 @@ function render(drawer: HTMLElement): void {
           langBtn("en", t("settings.language.english")),
         ),
         h("div", { class: "help", text: t("settings.language.notice") }),
+        langConflict,
       ),
     ),
     h(
@@ -327,6 +410,9 @@ function aiSection(drawer: HTMLElement): HTMLElement {
         : t("settings.ai.keyPlaceholder"),
     },
   }) as HTMLInputElement;
+  // EV-15A-F: registered for the unsaved-input guard only; its value is never
+  // read by any other code path and is cleared after a successful save.
+  apiKeyInput = keyInput;
   section.appendChild(labeledField(t("settings.ai.apiKey"), keyInput));
 
   const saveBtn = h(

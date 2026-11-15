@@ -1574,15 +1574,21 @@ version changes with it.
   `presentation_is.json` at call time; both have the same structure.
 - **What stays Icelandic.** Any text that is persisted or sent to the engine uses
   `tIs`: the previous-decision confirmation note (including its status label and
-  date), the assistant's suggested questions and follow-up questions, and the
-  report's `generated_by`. Findings, coverage sentences, both PDF reports, the
-  assistant's answers, bridge errors and engine values stay Icelandic in this
-  release (EV-15B).
-- **Switching.** The Settings control saves the locale, flushes a pending review
-  draft through `flushPendingReviewDraft()`, applies the language and reloads the
-  window. The shell DOM is built once and has no live re-render path (and no
-  module-scope `t()` values exist), so a reload is the honest mechanism; a
-  pending review draft is persisted first.
+  date), the assistant's suggested questions and follow-up questions (the text
+  that is sent; a suggestion chip's visible label follows the interface
+  language), and the report's `generated_by`. Findings, coverage sentences, both
+  PDF reports, the assistant's answers, bridge errors and engine values stay
+  Icelandic in this release (EV-15B).
+- **Switching.** The Settings control flushes a pending review draft through
+  `flushPendingReviewDraft()`, saves the locale, applies the language and reloads
+  the window. The shell DOM is built once and has no live re-render path (and no
+  module-scope `t()` values exist), so a reload is the honest mechanism; the
+  draft flush runs first, so a failed flush has saved nothing. EV-15A-F adds two
+  guards in the pure `desktop/src/language_switch.ts`: a language click on a
+  drawer with unsaved input (a changed path or a typed API key, read for
+  dirtiness only) shows an in-place notice and switches only on an explicit
+  "Skipta samt"/"Switch anyway"; and a failed draft flush or a failed locale save
+  aborts the switch, leaving the running and persisted language unchanged.
 - **Formatting.** `format.ts` follows the active language for thousands/decimal
   separators, month names and the date-time connector; the Icelandic output is
   byte-identical to the pre-EV-15A behaviour. `formatDateIcelandic` is used for

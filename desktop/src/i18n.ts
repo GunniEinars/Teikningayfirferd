@@ -79,6 +79,12 @@ export const is: Record<string, string> = {
   "settings.language.english": "English",
   "settings.language.notice":
     "Enska gildir um viðmótið. Niðurstöður greiningar, skýrslur og aðstoðarmaðurinn eru áfram á íslensku.",
+  "settings.language.unsavedNotice":
+    "Óvistaðar breytingar í stillingum myndu tapast ef tungumálinu væri skipt.",
+  "settings.language.cancel": "Hætta við",
+  "settings.language.switchAnyway": "Skipta samt",
+  "settings.language.draftNotSaved":
+    "Ekki tókst að vista drög að yfirferð, svo tungumálinu var ekki breytt.",
   "settings.integration": "Tenging við greiningarvél",
   "settings.pythonPath": "Slóð að Python-túlki",
   "settings.pythonPathHelp":
@@ -1960,6 +1966,7 @@ export const is: Record<string, string> = {
   "state.resumePartial": "Fyrri lestur lauk ekki að fullu; keyrslan er merkt sem hlutaðeigandi og hægt er að halda áfram.",
   "state.resumeInterruptedShort": "Fyrri lestur fannst rofinn; keyrslan er merkt sem rofin og hægt er að halda áfram.",
   "state.analysisStarted": "Greining hafin.",
+  "state.resumeRequested": "Beiðni um að halda greiningu áfram send.",
   "state.stopRequested": "Beðið um stöðvun.",
   "state.pauseRequested": "Beðið um stöðvun í bið.",
 };

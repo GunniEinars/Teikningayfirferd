@@ -32,6 +32,7 @@
     "test:previous-decision": "node --experimental-strip-types scripts/previous_decision_test.mjs",
     "test:settings-remove": "node --experimental-strip-types scripts/settings_remove_confirm_test.mjs",
     "test:i18n-parity": "node --experimental-strip-types scripts/i18n_parity_test.mjs && node --experimental-strip-types scripts/i18n_glossary_test.mjs",
+    "test:language-switch": "node --experimental-strip-types scripts/language_switch_safety_test.mjs",
     "test:ev14c": "node --experimental-transform-types scripts/ev14c_review_probes.mjs"
   },
   "dependencies": {

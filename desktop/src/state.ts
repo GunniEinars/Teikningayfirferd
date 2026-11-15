@@ -11,6 +11,7 @@ import {
   type ReviewListMode,
 } from "./findings";
 import { t } from "./i18n.ts";
+import { getLang } from "./lang.ts";
 import { ProjectRequestRegistry } from "./project_requests";
 import {
   clearDraft as clearStoredDraft,
@@ -313,15 +314,22 @@ function cancelDraftSave(): void {
   draftSaveKey = null;
 }
 
-/** Write the current dirty/clean draft for the selected finding immediately. */
-function writeCurrentDraft(): void {
+/**
+ * Write the current dirty/clean draft for the selected finding immediately.
+ *
+ * Returns false only when a meaningful dirty draft could not be stored (a
+ * failed write, an oversized note or an invalid revision); "nothing pending"
+ * and "clean draft" are successes. Only then may a caller that is about to
+ * reload (the language switch) abort.
+ */
+function writeCurrentDraft(): boolean {
   const storage = reviewDraftStorage();
   const project = selectedProject();
   const runId = state.contract?.run?.run_id ?? null;
   const draft = state.reviewDraft;
   const finding = currentFinding();
-  if (!storage || !project || !runId || !finding || !draft.findingKey) return;
-  if (draft.findingKey !== state.selection.findingKey) return;
+  if (!storage || !project || !runId || !finding || !draft.findingKey) return true;
+  if (draft.findingKey !== state.selection.findingKey) return true;
   const key = draftKey(project.id, runId, draft.findingKey);
   const saved = saveDraft(storage, key, {
     status: draft.status,
@@ -333,6 +341,11 @@ function writeCurrentDraft(): void {
   });
   // A new stored draft supersedes an earlier discard of the same key.
   if (saved) discardedDraftKeys.delete(key);
+  // `saveDraft` reports false both for "not meaningful" and for a failed write;
+  // only the latter is a loss a reload must not cause.
+  const meaningful =
+    draft.dirty && (draft.note.trim() !== "" || draft.status !== finding.review_status);
+  return saved || !meaningful;
 }
 
 /**
@@ -365,18 +378,24 @@ function scheduleDraftSave(): void {
 }
 
 /** Persist a pending debounced write before the finding/project changes. */
-function flushDraftSave(): void {
-  if (draftSaveTimer === null) return;
+function flushDraftSave(): boolean {
+  if (draftSaveTimer === null) return true;
   cancelDraftSave();
-  writeCurrentDraft();
+  return writeCurrentDraft();
 }
 
 /**
  * EV-15A: persist any pending review draft before the interface language is
  * changed (the language switch reloads the window). No draft text is lost.
+ *
+ * EV-15A-F: returns false when a dirty draft could not be stored, so the
+ * caller can abort the switch instead of losing the text on reload. The write
+ * is attempted even without a debounce timer: a draft whose earlier write
+ * failed has no timer left, and the reload would still lose it.
  */
-export function flushPendingReviewDraft(): void {
-  flushDraftSave();
+export function flushPendingReviewDraft(): boolean {
+  cancelDraftSave();
+  return writeCurrentDraft();
 }
 
 /** Remove one stored draft; returns true when no stored entry remains. */
@@ -1426,13 +1445,15 @@ export async function startAnalysis(
     // A resume request is accepted asynchronously by the job runner; do not
     // claim the analysis continued before the engine has actually agreed.
     toast(
-      // EV-15A: this one sentence stays inline. `layout_contract_test.mjs` pins
-      // it as a source-text contract (the resume toast must exist and must not
-      // claim the engine continued), and that existing assertion may not be
-      // edited; it is therefore Icelandic in English mode and is reported as a
-      // limitation.
+      // EV-15A-F: the Icelandic sentence below is pinned as a source-text
+      // contract by `layout_contract_test.mjs` (a resume toast must exist and
+      // must not claim the engine continued), and that existing assertion may
+      // not be edited. It therefore stays verbatim; English mode uses the
+      // translated key, which carries the same claim.
       opts?.resume
-        ? "Beiðni um að halda greiningu áfram send."
+        ? getLang() === "en"
+          ? t("state.resumeRequested")
+          : "Beiðni um að halda greiningu áfram send."
         : t("state.analysisStarted"),
       "info",
     );

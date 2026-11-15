@@ -2,6 +2,7 @@
 
 import { clear, h, icon } from "../dom";
 import { t, tIs, vocab } from "../i18n.ts";
+import { assistantChips } from "../assistant_examples";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
@@ -277,18 +278,9 @@ function loadAssistantInfo(): Promise<AssistantInfo> {
   return assistantInfoPromise;
 }
 
-// EV-15A: the suggested questions are sent to the local assistant, so they are
-// always Icelandic (`tIs`) even when the interface language is English.
-const ASSISTANT_EXAMPLES: Array<{ id: string; question: string }> = [
-  { id: "overview.summary", question: tIs("assistant.examples.summary") },
-  { id: "findings.count", question: tIs("assistant.examples.findingsCount") },
-  { id: "comparisons.count", question: tIs("assistant.examples.comparisonsCount") },
-  { id: "findings.pending", question: tIs("assistant.examples.findingsPending") },
-  { id: "drawings.unresolved", question: tIs("assistant.examples.drawingsUnresolved") },
-  { id: "coverage.limitations", question: tIs("assistant.examples.coverageLimitations") },
-  { id: "coverage.ocr", question: tIs("assistant.examples.coverageOcr") },
-  { id: "coverage.vlm", question: tIs("assistant.examples.coverageVlm") },
-];
+// EV-15A-F: suggested questions live in `assistant_examples.ts`. A chip shows
+// the interface language but always sends the Icelandic question (the local
+// assistant and its examples are Icelandic, EV-15B).
 
 export function mountNidurstodur(container: HTMLElement): void {
   container.className = "content";
@@ -1487,13 +1479,11 @@ function assistantSection(
   const renderChips = (examples: Array<{ id: string; question: string }>) => {
     clear(chips);
     const supported = new Set(examples.map((item) => item.id));
-    const curated = ASSISTANT_EXAMPLES.filter((example) => supported.has(example.id));
-    const chosen = curated.length ? curated : examples.slice(0, 8);
-    for (const example of chosen) {
+    for (const example of assistantChips(supported, examples)) {
       chips.appendChild(
         h("button", {
           class: "btn ghost sm",
-          text: example.question,
+          text: example.label,
           title: t("results.assistant.suggestionLabel"),
           on: {
             click: () => {

@@ -74,6 +74,10 @@ export const en: Record<string, string> = {
   "settings.language.icelandic": "Íslenska",
   "settings.language.english": "English",
   "settings.language.notice": "English applies to the interface. Analysis findings, reports and the assistant remain in Icelandic.",
+  "settings.language.unsavedNotice": "Unsaved changes in Settings would be lost if the language is switched.",
+  "settings.language.cancel": "Cancel",
+  "settings.language.switchAnyway": "Switch anyway",
+  "settings.language.draftNotSaved": "The review draft could not be saved, so the language was not changed.",
   "settings.integration": "Engine connection",
   "settings.pythonPath": "Python interpreter path",
   "settings.pythonPathHelp": "Leave empty if Python is on PATH. The path is only used to start the analysis engine.",
@@ -1735,6 +1739,7 @@ export const en: Record<string, string> = {
   "state.resumePartial": "A previous reading did not finish fully; the run is marked as partial and can be resumed.",
   "state.resumeInterruptedShort": "A previous reading was found interrupted; the run is marked as interrupted and can be resumed.",
   "state.analysisStarted": "Analysis started.",
+  "state.resumeRequested": "Request to continue the analysis sent.",
   "state.stopRequested": "Stop requested.",
   "state.pauseRequested": "Pause requested.",
 };
