@@ -20,6 +20,7 @@ from .constants import (
     VTASK_SKIPPED,
 )
 from .finding_provenance import merge_producer_finding, producer_key
+from .messages.store import flush_pending as flush_message_index
 from .storage import Database, utcnow
 
 
@@ -874,6 +875,8 @@ class VisualStore:
             incoming, provider=provider, skill_id=skill_id
         )
         with self.db.transaction() as cur:
+            # EV-15B: persist the messages behind the Icelandic texts rendered so far.
+            flush_message_index(cur, self.db)
             existing = cur.execute(
                 "SELECT * FROM visual_findings WHERE run_id = ? AND fingerprint = ?",
                 (run_id, fingerprint),

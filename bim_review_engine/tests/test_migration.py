@@ -665,7 +665,7 @@ def test_migration_from_v13_adds_v14_and_preserves_historical_rows(make_config):
     db = Database(cfg.db_path)
     db.init_schema()
     try:
-        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "18"
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "19"
         tables = {
             r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
@@ -718,7 +718,7 @@ def test_migration_from_v14_adds_v15_and_preserves_legacy_coverage(make_config):
     db = Database(cfg.db_path)
     db.init_schema()
     try:
-        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "18"
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "19"
         legacy = db.conn.execute(
             "SELECT page_status, identity_status FROM analysis_completeness "
             "WHERE page_uid = ?",

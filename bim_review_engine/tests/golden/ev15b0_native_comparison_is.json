@@ -1,0 +1,93 @@
+{
+ "annotation": {
+  "detail_is": "Grunnupplýsingar.",
+  "reviewer_action_is": "Grunnaðgerð.",
+  "summary_is": "Grunnsamantekt. Tengt prentuðu gerðarmerki með rúmfræðilegri nálægð við málsetningarlínuna; tengingin er vísbending og krefst yfirferðar.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli teikninga (gerðarstig, prentað gerðarmerki)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Annar eða báðir hlutar koma úr almennri málsetningarskráningu sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; tengingin er ályktun, ekki staðfest eign tengingar, og verður að vera yfirfarin af verkfræðingi."
+ },
+ "annotation_ocr": {
+  "detail_is": "Grunnupplýsingar.",
+  "reviewer_action_is": "Grunnaðgerð.",
+  "summary_is": "Grunnsamantekt. Tengt prentuðu gerðarmerki með rúmfræðilegri nálægð við málsetningarlínuna; tengingin er vísbending og krefst yfirferðar.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli teikninga (gerðarstig, prentað gerðarmerki)",
+  "uncertainty_is": "Grunnóvissa. Annar samanburðarhliðanna er tala sem staðbundið OCR las; hún var studd óháðri frumtextarúmfræði, endum málsetningarlína, mælikvarða og skýrri einingu, en OCR-lesningin sjálf er vélræn og krefst yfirferðar. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Annar eða báðir hlutar koma úr almennri málsetningarskráningu sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; tengingin er ályktun, ekki staðfest eign tengingar, og verður að vera yfirfarin af verkfræðingi."
+ },
+ "cross_view": {
+  "detail_is": "Í sjónarhorninu „Snið A-A“ á sömu teikningu var S2 breidd mæld 300.0 mm. Í sjónarhorninu „Snið B-B“ var sama skýra S-merkingin mæld 350.0 mm. Bæði sjónarhornin eru afmörkuð með lokuðum ramma, prentaðri fyrirsögn og sama skýra mælikvarða; sömu einingar og sama málsetningargrunnur gilda. Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu.",
+  "reviewer_action_is": "Opnaðu teikninguna, staðfestu að sjónarhornin tvö séu óháð og að S-merkingin vísi til sömu skilgreindu gerðar. Berðu síðan málsetninguna saman við hönnunargögn og aðrar viðeigandi teikningar.",
+  "summary_is": "Mögulegt ósamræmi í breidd fyrir S2 milli sjónarhorna „Snið A-A“ og „Snið B-B“ á sömu teikningu: 300.0 mm á móti 350.0 mm.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli sjónarhorna á sömu teikningu (gerðarstig)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Samanburðurinn er innan sömu teikningar milli tveggja sjónarhorna sem voru hvort um sig staðfest með prentuðu fyrirsögn, skýrum mælikvarða og lokuðum ramma; hann er samt sem áður aðeins vísbending um gerðarstig og staðfestir ekki hönnunarvillu."
+ },
+ "cross_view_noheading": {
+  "detail_is": "Í sjónarhorninu „k1“ á sömu teikningu var S2 breidd mæld 300.0 mm. Í sjónarhorninu „sjónarhorn 2“ var sama skýra S-merkingin mæld 350.0 mm. Bæði sjónarhornin eru afmörkuð með lokuðum ramma, prentaðri fyrirsögn og sama skýra mælikvarða; sömu einingar og sama málsetningargrunnur gilda. Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu.",
+  "reviewer_action_is": "Opnaðu teikninguna, staðfestu að sjónarhornin tvö séu óháð og að S-merkingin vísi til sömu skilgreindu gerðar. Berðu síðan málsetninguna saman við hönnunargögn og aðrar viðeigandi teikningar.",
+  "summary_is": "Mögulegt ósamræmi í breidd fyrir S2 milli sjónarhorna „k1“ og „sjónarhorn 2“ á sömu teikningu: 300.0 mm á móti 350.0 mm.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli sjónarhorna á sömu teikningu (gerðarstig)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Samanburðurinn er innan sömu teikningar milli tveggja sjónarhorna sem voru hvort um sig staðfest með prentuðu fyrirsögn, skýrum mælikvarða og lokuðum ramma; hann er samt sem áður aðeins vísbending um gerðarstig og staðfestir ekki hönnunarvillu."
+ },
+ "cross_view_ocr": {
+  "detail_is": "Í sjónarhorninu „Snið A-A“ á sömu teikningu var S2 breidd mæld 300.0 mm. Í sjónarhorninu „Snið B-B“ var sama skýra S-merkingin mæld 350.0 mm. Bæði sjónarhornin eru afmörkuð með lokuðum ramma, prentaðri fyrirsögn og sama skýra mælikvarða; sömu einingar og sama málsetningargrunnur gilda. Annar eða báðir hlutar byggja á staðbundinni OCR-greiningu sem hefur verið studd af óháðum native rúmfræðigögnum; OCR-confidence eitt sér veitir ekki aðgang. Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu.",
+  "reviewer_action_is": "Opnaðu teikninguna, staðfestu að sjónarhornin tvö séu óháð og að S-merkingin vísi til sömu skilgreindu gerðar. Berðu síðan málsetninguna saman við hönnunargögn og aðrar viðeigandi teikningar.",
+  "summary_is": "Mögulegt ósamræmi í breidd fyrir S2 milli sjónarhorna „Snið A-A“ og „Snið B-B“ á sömu teikningu: 300.0 mm á móti 350.0 mm.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli sjónarhorna á sömu teikningu (gerðarstig, OCR-studningur)",
+  "uncertainty_is": "Grunnóvissa. Annar samanburðarhliðanna er tala sem staðbundið OCR las; hún var studd óháðri frumtextarúmfræði, endum málsetningarlína, mælikvarða og skýrri einingu, en OCR-lesningin sjálf er vélræn og krefst yfirferðar. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Samanburðurinn er innan sömu teikningar milli tveggja sjónarhorna sem voru hvort um sig staðfest með prentuðu fyrirsögn, skýrum mælikvarða og lokuðum ramma; hann er samt sem áður aðeins vísbending um gerðarstig og staðfestir ekki hönnunarvillu."
+ },
+ "default": {
+  "detail_is": "Grunnupplýsingar.",
+  "reviewer_action_is": "Grunnaðgerð.",
+  "summary_is": "Grunnsamantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli teikninga (gerðarstig)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð."
+ },
+ "default_noprop": {
+  "detail_is": "Grunnupplýsingar.",
+  "reviewer_action_is": "Grunnaðgerð.",
+  "summary_is": "Grunnsamantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð."
+ },
+ "duplicate": {
+  "detail_is": "Hvað fannst: málsetning (breidd) við rúmfræðilega staðsetningu E7 er 300.0 mm í annarri innsendingunni og 350.0 mm í hinni. Munur að stærð: 25 mm.\nHvaða skjöl eiga í hlut: óþekkt skrá (blaðsíða óþekkt) og óþekkt skrá (blaðsíða óþekkt). Bæði eru frá sama verkefni, bera sama prentaða teikningaheiti og sama mælikvarða, en hafa ólíka innsendingardagsetningu og ólíka upprunaskrá. Annað eða bæði skjölin bera ekki auðkenni prentaðs teikninganúmers; þessi samsvörun er því skráð sem tvítekin innsending, ekki sem staðfest teikninganúmer.\nBlaðbyggingarlíking: 0.9123 (viðmið 0.85).\nSamsvörunin byggir á native verkfræðigögnum: sama verkefni, sama teikningaheiti, sami mælikvarði, ólíkar innsendingar og nákvæmlega sama málsetningarlína og sama afmörkun á báðum blaðsíðum. Prentaða tölugildið var ekki notað til að velja parið; það er aðeins borið saman eftir að samsvörunin er staðfest.\nÞetta er gerðarstigssamanburður á tveimur innsendingum sama teikningshluta, ekki staðfesting á einstakri byggingareiningu. Þetta er ekki staðfest hönnunarvilla og segir ekki til um hvor innsendingin er rétt.",
+  "reviewer_action_is": "Opnaðu báðar innsendingarnar, staðfestu að um sama teikningshluta sé að ræða og ákvarðaðu hvor innsendingin er gild eða hvort málsetningin á að vera sú sama. Ekki líta á muninn sem staðfesta hönnunarvillu fyrr en hann hefur verið yfirfarinn.",
+  "summary_is": "Mögulegur munur milli tvítekinna innsendinga sömu teikningar: sama málsetningin við sama rúmfræðilega stað er 300.0 mm í óþekkt skrá (blaðsíða óþekkt) en 350.0 mm í óþekkt skrá (blaðsíða óþekkt). Þetta er ekki staðfest hönnunarvilla.",
+  "title_is": "Mögulegur munur milli tvítekinna innsendinga (breidd) — gerðarstig",
+  "uncertainty_is": "Samsvörunin er vélræn niðurstaða úr native teikningagögnum tveggja ólíkra upprunaskráa. Hún staðfestir ekki hönnunarvillu, segir ekki til um hvort innsendingin er nýrri eða rétt og krefst mannlegrar verkfræðilegrar yfirferðar."
+ },
+ "duplicate_nojaccard": {
+  "detail_is": "Hvað fannst: málsetning (breidd) við rúmfræðilega staðsetningu E7 er 300.0 mm í annarri innsendingunni og 350.0 mm í hinni. Munur að stærð er ekki reiknaður í þessari niðurstöðu.\nHvaða skjöl eiga í hlut: óþekkt skrá (blaðsíða óþekkt) og óþekkt skrá (blaðsíða óþekkt). Bæði eru frá sama verkefni, bera sama prentaða teikningaheiti og sama mælikvarða, en hafa ólíka innsendingardagsetningu og ólíka upprunaskrá. Annað eða bæði skjölin bera ekki auðkenni prentaðs teikninganúmers; þessi samsvörun er því skráð sem tvítekin innsending, ekki sem staðfest teikninganúmer.\nBlaðbyggingarlíking er ekki skráð.\nSamsvörunin byggir á native verkfræðigögnum: sama verkefni, sama teikningaheiti, sami mælikvarði, ólíkar innsendingar og nákvæmlega sama málsetningarlína og sama afmörkun á báðum blaðsíðum. Prentaða tölugildið var ekki notað til að velja parið; það er aðeins borið saman eftir að samsvörunin er staðfest.\nÞetta er gerðarstigssamanburður á tveimur innsendingum sama teikningshluta, ekki staðfesting á einstakri byggingareiningu. Þetta er ekki staðfest hönnunarvilla og segir ekki til um hvor innsendingin er rétt.",
+  "reviewer_action_is": "Opnaðu báðar innsendingarnar, staðfestu að um sama teikningshluta sé að ræða og ákvarðaðu hvor innsendingin er gild eða hvort málsetningin á að vera sú sama. Ekki líta á muninn sem staðfesta hönnunarvillu fyrr en hann hefur verið yfirfarinn.",
+  "summary_is": "Mögulegur munur milli tvítekinna innsendinga sömu teikningar: sama málsetningin við sama rúmfræðilega stað er 300.0 mm í óþekkt skrá (blaðsíða óþekkt) en 350.0 mm í óþekkt skrá (blaðsíða óþekkt). Þetta er ekki staðfest hönnunarvilla.",
+  "title_is": "Mögulegur munur milli tvítekinna innsendinga (breidd) — gerðarstig",
+  "uncertainty_is": "Samsvörunin er vélræn niðurstaða úr native teikningagögnum tveggja ólíkra upprunaskráa. Hún staðfestir ekki hönnunarvillu, segir ekki til um hvort innsendingin er nýrri eða rétt og krefst mannlegrar verkfræðilegrar yfirferðar."
+ },
+ "ocr": {
+  "detail_is": "Grunnupplýsingar.",
+  "reviewer_action_is": "Grunnaðgerð.",
+  "summary_is": "Grunnsamantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu (breidd) milli teikninga (gerðarstig, OCR-studningur)",
+  "uncertainty_is": "Grunnóvissa. Annar samanburðarhliðanna er tala sem staðbundið OCR las; hún var studd óháðri frumtextarúmfræði, endum málsetningarlína, mælikvarða og skýrri einingu, en OCR-lesningin sjálf er vélræn og krefst yfirferðar. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð."
+ },
+ "revision": {
+  "detail_is": "Hvað fannst: málsetning S2 (breidd) er 300 mm í útgáfu A en 300 mm í útgáfu B.\nMunur að stærð: 50 mm. Formerkið er reikningslegt og segir ekki til um röð útgáfa.\nGrunnteikning: S-101. Báðar hliðar bera sama prentaða teikningarnúmer; útgáfuauðkennin eru skýr og aðgreind.\nHvar upplýsingarnar eru staðsettar: útgáfa A, blaðsíða 4, staðsetning 12.3, 56.8 pt, keðja abcdefghijkl; útgáfa B, blaðsíða 5.\nRöð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að önnur útgáfan sé nýrri né að breytingin sé leiðrétting.\nHeimild: deterministic samanburður á frumtexta og skráðri S-keðju beggja útgáfa; bæði gildin eru native og engin gervigreindar- eða OCR-lesning er notuð í þessari niðurstöðu.\nÞetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu. Breyting milli útgáfa getur verið viljandi hönnunarbreyting eða óviljandi misræmi; þetta er ekki hönnunarvilla.",
+  "reviewer_action_is": "Opnaðu báðar útgáfurnar, staðfestu að S-merkingin vísi til sömu skilgreindu gerðar og berðu málsetninguna saman við breytingaskrá, hönnunargögn og aðrar viðeigandi teikningar. Ákvarðaðu hvort breytingin er viljandi hönnunarbreyting eða óviljandi misræmi.",
+  "summary_is": "Breyting á málsetningu milli teikningaútgáfa: S2 (breidd) er 300 mm í útgáfu A en 300 mm í útgáfu B af sama grunnteikningi (S-101). Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+  "title_is": "Breyting á málsetningu milli teikningaútgáfa (breidd) — gerðarstig",
+  "uncertainty_is": "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn niðurstaða úr native málsetningargögnum; hún staðfestir ekki hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og krefst mannlegrar verkfræðilegrar yfirferðar."
+ },
+ "revision_nodelta": {
+  "detail_is": "Hvað fannst: málsetning S2 (breidd) er 300 mm í útgáfu A en 300 mm í útgáfu B.\nMunur að stærð er ekki reiknaður í þessari niðurstöðu.\nGrunnteikning: S-101. Báðar hliðar bera sama prentaða teikningarnúmer; útgáfuauðkennin eru skýr og aðgreind.\nHvar upplýsingarnar eru staðsettar: útgáfa A, blaðsíða 4, staðsetning 12.3, 56.8 pt, keðja abcdefghijkl; útgáfa B, blaðsíða 5.\nRöð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að önnur útgáfan sé nýrri né að breytingin sé leiðrétting.\nHeimild: deterministic samanburður á frumtexta og skráðri S-keðju beggja útgáfa; bæði gildin eru native og engin gervigreindar- eða OCR-lesning er notuð í þessari niðurstöðu.\nÞetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu. Breyting milli útgáfa getur verið viljandi hönnunarbreyting eða óviljandi misræmi; þetta er ekki hönnunarvilla.",
+  "reviewer_action_is": "Opnaðu báðar útgáfurnar, staðfestu að S-merkingin vísi til sömu skilgreindu gerðar og berðu málsetninguna saman við breytingaskrá, hönnunargögn og aðrar viðeigandi teikningar. Ákvarðaðu hvort breytingin er viljandi hönnunarbreyting eða óviljandi misræmi.",
+  "summary_is": "Breyting á málsetningu milli teikningaútgáfa: S2 (breidd) er 300 mm í útgáfu A en 300 mm í útgáfu B af sama grunnteikningi (S-101). Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+  "title_is": "Breyting á málsetningu milli teikningaútgáfa (breidd) — gerðarstig",
+  "uncertainty_is": "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn niðurstaða úr native málsetningargögnum; hún staðfestir ekki hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og krefst mannlegrar verkfræðilegrar yfirferðar."
+ },
+ "revision_noprop": {
+  "detail_is": "Hvað fannst: málsetning S2 (málsetning) er 300 mm í útgáfu A en 300 mm í útgáfu B.\nMunur að stærð: 50 mm. Formerkið er reikningslegt og segir ekki til um röð útgáfa.\nGrunnteikning: S-101. Báðar hliðar bera sama prentaða teikningarnúmer; útgáfuauðkennin eru skýr og aðgreind.\nHvar upplýsingarnar eru staðsettar: útgáfa A, blaðsíða 4, staðsetning 12.3, 56.8 pt, keðja abcdefghijkl; útgáfa B, blaðsíða 5.\nRöð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að önnur útgáfan sé nýrri né að breytingin sé leiðrétting.\nHeimild: deterministic samanburður á frumtexta og skráðri S-keðju beggja útgáfa; bæði gildin eru native og engin gervigreindar- eða OCR-lesning er notuð í þessari niðurstöðu.\nÞetta er gerðarstigssamanburður, ekki staðfesting á einstakri steypu eða súlu. Breyting milli útgáfa getur verið viljandi hönnunarbreyting eða óviljandi misræmi; þetta er ekki hönnunarvilla.",
+  "reviewer_action_is": "Opnaðu báðar útgáfurnar, staðfestu að S-merkingin vísi til sömu skilgreindu gerðar og berðu málsetninguna saman við breytingaskrá, hönnunargögn og aðrar viðeigandi teikningar. Ákvarðaðu hvort breytingin er viljandi hönnunarbreyting eða óviljandi misræmi.",
+  "summary_is": "Breyting á málsetningu milli teikningaútgáfa: S2 (málsetning) er 300 mm í útgáfu A en 300 mm í útgáfu B af sama grunnteikningi (S-101). Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+  "title_is": "Breyting á málsetningu milli teikningaútgáfa — gerðarstig",
+  "uncertainty_is": "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn niðurstaða úr native málsetningargögnum; hún staðfestir ekki hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og krefst mannlegrar verkfræðilegrar yfirferðar."
+ }
+}

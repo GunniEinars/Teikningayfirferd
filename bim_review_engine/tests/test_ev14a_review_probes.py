@@ -839,7 +839,7 @@ def _backups(path: Path):
 
 
 def test_migration_backup_lifecycle(tmp_path):
-    assert SCHEMA_VERSION == 18
+    assert SCHEMA_VERSION == 19
     path = tmp_path / "db.sqlite"
     db = Database(path)
     db.init_schema()
@@ -901,7 +901,7 @@ def test_loser_of_the_migration_lock_applies_nothing(tmp_path):
         ).fetchone()[0]
     finally:
         conn.close()
-    assert version == "18"
+    assert version == "19"
 
 
 # ---------------------------------------------------------------------------

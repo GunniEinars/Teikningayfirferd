@@ -88,6 +88,8 @@ from .native_dimension_comparison import (
 )
 from .orchestration import ADVISORY_QUESTION_ORIGINS
 from .review_carry import plan_previous_decisions
+from .messages import CATALOG_VERSION as MESSAGE_CATALOG_VERSION
+from .messages import EnglishResolver
 from .storage import Database
 from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
@@ -173,7 +175,11 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: its `identity_low` state/limitation for the cross-sheet rules.
 #: 1.67.0 (EV-9F) carries the identity-coverage `guard_rejected_pages` count and
 #: its limitation (coverage 1.30.0); no field is removed or renamed.
-CONTRACT_VERSION = "1.68.1"
+#: 1.69.0 (EV-15B) adds `title_en`/`summary_en`/`detail_en`/`uncertainty_en` next to each
+#: finding's `*_is` text (None when the finding was analysed before English messages existed
+#: or no message is stored) and the top-level `english_text` coverage block. `*_is` fields are
+#: unchanged and remain the authority.
+CONTRACT_VERSION = "1.69.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -411,6 +417,46 @@ def _chain_member_projection(f: Mapping[str, Any]) -> dict[str, Any] | None:
         "physical_instance_identity": comparison.get(
             "physical_instance_identity"
         ),
+    }
+
+
+_ENGLISH_TEXT_FIELDS = ("title", "summary", "detail", "uncertainty")
+
+
+def _attach_english_text(db: Database, findings: list[dict]) -> dict:
+    """Add English renderings next to the stored Icelandic finding texts (EV-15B).
+
+    The English text is resolved from the message stored for the exact Icelandic text;
+    a finding without a stored message keeps `*_en` as None and is counted in the
+    coverage block so the interface can say so truthfully.
+    """
+
+    resolver = EnglishResolver(db.conn)
+    resolver.prefetch(
+        finding.get(f"{name}_is")
+        for finding in findings
+        for name in _ENGLISH_TEXT_FIELDS
+    )
+    complete = partial = 0
+    for finding in findings:
+        present = translated = 0
+        for name in _ENGLISH_TEXT_FIELDS:
+            english = resolver.english(finding.get(f"{name}_is"))
+            finding[f"{name}_en"] = english
+            if finding.get(f"{name}_is"):
+                present += 1
+                translated += 1 if english else 0
+        if present and translated == present:
+            complete += 1
+        elif translated:
+            partial += 1
+    total = len(findings)
+    return {
+        "catalog_version": MESSAGE_CATALOG_VERSION,
+        "findings": total,
+        "english_complete": complete,
+        "english_partial": partial,
+        "icelandic_only": total - complete - partial,
     }
 
 
@@ -4478,6 +4524,7 @@ def build_review_contract(
         current_v2_signatures=current_v2_signatures,
     )
     findings = phase3 + visual
+    english_text = _attach_english_text(db, findings)
     source_stale_findings = _apply_source_freshness_stale(findings, source_freshness)
     source_verification_limited_findings = _apply_source_verification_limit(
         findings, source_freshness
@@ -5422,6 +5469,7 @@ def build_review_contract(
             ),
         },
         "findings": findings,
+        "english_text": english_text,
         # PHASE 3A read-only previous-decision projection. Candidates remain
         # `unreviewed`; this section is informational and never a decision.
         "review_carry": carry_plan.contract(),

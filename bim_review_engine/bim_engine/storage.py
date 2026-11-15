@@ -1603,6 +1603,23 @@ def _iter_sql_statements(script: str) -> Iterator[str]:
         yield tail
 
 
+# Schema v19 — EV-15B bilingual engine text.
+#
+# Purely additive. `message_index` maps the SHA-256 of an exact Icelandic text
+# (as stored in findings/visual_findings `*_is` columns) to the message document
+# (catalogue key + params) that rendered it. Keying by the text means an English
+# rendering can never be attached to different Icelandic text. Rows are
+# append-only; historical findings simply have no row and stay Icelandic.
+_SCHEMA_V19_SQL = """
+CREATE TABLE IF NOT EXISTS message_index (
+    text_sha256     TEXT PRIMARY KEY,
+    msg_json        TEXT NOT NULL,
+    catalog_version TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+"""
+
+
 class BackupError(RuntimeError):
     """A verified pre-migration backup could not be created.
 
@@ -1719,9 +1736,18 @@ class Database:
         try:
             yield cur
             self.conn.commit()
+            self._message_rows_in_flight = []
         except Exception:
             failed = True
             self.conn.rollback()
+            # EV-15B: message rows written inside this rolled-back transaction were drained from
+            # the process buffer; put them back so a retry persists them.
+            in_flight = getattr(self, "_message_rows_in_flight", None)
+            if in_flight:
+                from .messages.core import requeue_pending
+
+                requeue_pending(in_flight)
+            self._message_rows_in_flight = []
             raise
         finally:
             cur.close()
@@ -1755,6 +1781,7 @@ class Database:
                 + _SCHEMA_V16_SQL
                 + _SCHEMA_V17_SQL
                 + _SCHEMA_V18_SQL
+                + _SCHEMA_V19_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1937,6 +1964,10 @@ class Database:
             # runs keep no occurrence rows and are projected through the explicit
             # legacy fallback; no prior table or row is rewritten.
             parts.append(_SCHEMA_V18_SQL)
+        if from_version < 19:
+            # v19 adds the message_index table only (EV-15B). Historical
+            # findings have no row and stay Icelandic; no row is rewritten.
+            parts.append(_SCHEMA_V19_SQL)
         self._apply_ddl(
             "".join(parts) + self._version_stamp_sql(),
             backup_from_version=from_version,

@@ -79,6 +79,9 @@ from .cross_drawing import build_cross_drawing_graph
 from .identity import page_uid as make_page_uid
 from .identity_guard import effective_identity
 from .index_store import IndexStore, stable_hash
+from .messages import Msg, join, known
+from .messages import cat_native_comparison as NC
+from .messages import glossary as GL
 from .profiles import norm_identifier
 from .skill_dimension import (
     DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
@@ -3120,24 +3123,32 @@ def _comparison_subject_phrase(observation: DimensionObservation | None) -> str:
     return "explicitly marked element/property/direction"
 
 
-def _submission_label(side: Mapping[str, Any]) -> str:
-    """A truthful human label for one duplicate-submission side.
+def _submission_label_msg(side: Mapping[str, Any]) -> Msg:
+    """A truthful human label for one duplicate-submission side (message form).
 
     No printed drawing number is invented. The source file name, page and
     printed submission date are the facts the reviewer can verify.
     """
 
     rel_path = str(side.get("rel_path") or "")
-    file_name = re.split(r"[\\/]", rel_path)[-1] if rel_path else "óþekkt skrá"
+    file_name = (
+        re.split(r"[\\/]", rel_path)[-1] if rel_path else GL.UNKNOWN_FILE()
+    )
     page_index = side.get("page_index")
     page = (
-        f"blaðsíða {int(page_index) + 1}"
+        GL.PAGE_N(n=int(page_index) + 1)
         if isinstance(page_index, int)
-        else "blaðsíða óþekkt"
+        else GL.PAGE_UNKNOWN()
     )
     date = str(side.get("submission_date") or "").strip()
-    date_text = f", innsending {date}" if date else ""
-    return f"{file_name} ({page}{date_text})"
+    date_text = NC.DS_LABEL_DATE(date=date) if date else ""
+    return NC.DS_LABEL(file_name=file_name, page=page, date_text=date_text)
+
+
+def _submission_label(side: Mapping[str, Any]) -> str:
+    """Icelandic text of :func:`_submission_label_msg` (unchanged public behaviour)."""
+
+    return _submission_label_msg(side).render("is")
 
 
 def _comparison_type_for(observation: DimensionObservation | None) -> str | None:
@@ -4031,54 +4042,38 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "target_raw_value": (record.get("target") or {}).get("raw_value"),
         }
     )
-    uncertainty = (
-        f"{candidate.uncertainty_is} "
-        + (
-            "Annar samanburðarhliðanna er tala sem staðbundið OCR las; hún "
-            "var studd óháðri frumtextarúmfræði, endum málsetningarlína, "
-            "mælikvarða og skýrri einingu, en OCR-lesningin sjálf er vélræn og "
-            "krefst yfirferðar. "
-            if ocr_assisted
-            else ""
-        )
-        + "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; "
-        "hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf "
-        "verkfræðilega yfirferð."
-    ).strip()
+    uncertainty_parts: list[Any] = []
+    if str(candidate.uncertainty_is or "").strip():
+        uncertainty_parts += [known(candidate.uncertainty_is), " "]
+    if ocr_assisted:
+        uncertainty_parts += [NC.UNC_OCR(), " "]
+    uncertainty_parts.append(NC.UNC_TAIL())
+    uncertainty_msg = join(*uncertainty_parts)
     if annotation_scope:
-        uncertainty = (
-            f"{uncertainty} Annar eða báðir hlutar koma úr almennri "
-            "málsetningarskráningu sem var tengd prentuðu gerðarmerki með "
-            "rúmfræði málsetningarlínunnar; tengingin er ályktun, ekki staðfest "
-            "eign tengingar, og verður að vera yfirfarin af verkfræðingi."
-        )
+        uncertainty_msg = join(uncertainty_msg, " ", NC.UNC_ANNOTATION())
     if cross_view_scope:
-        uncertainty = (
-            f"{uncertainty} Samanburðurinn er innan sömu teikningar milli "
-            "tveggja sjónarhorna sem voru hvort um sig staðfest með prentuðu "
-            "fyrirsögn, skýrum mælikvarða og lokuðum ramma; hann er samt sem "
-            "áður aðeins vísbending um gerðarstig og staðfestir ekki hönnunarvillu."
-        )
-    property_label = {
-        "cross_section_width": "breidd",
-        "cross_section_depth": "dýpt",
-        "cross_section_area": "flatarmál",
-        "member_transverse_extent": "þverbreidd við prentað prófílsmerki",
-        "marked_element_extent": "málsett lengd við prentað merki",
-        "layout_corresponding_extent": "málsetning á sama rúmfræðilega stað",
-    }.get(str(record.get("property_name") or ""), "")
+        uncertainty_msg = join(uncertainty_msg, " ", NC.UNC_CROSS_VIEW())
+    label_factory = GL.PROPERTY_LABELS.get(str(record.get("property_name") or ""))
+    property_label = label_factory() if label_factory else None
+    label_nom = property_label or GL.DIMENSION_NOM()
+    label_dat = property_label or GL.DIMENSION_DAT()
     title_prefix = (
-        f"Mögulegt ósamræmi í málsetningu ({property_label})"
+        NC.TITLE_PREFIX_PROP(label=property_label)
         if property_label
-        else "Mögulegt ósamræmi í málsetningu"
+        else NC.TITLE_PREFIX()
     )
+
+    def _element_label() -> Any:
+        identifier = record.get("element_identifier")
+        return str(identifier) if identifier else GL.SPECIFIED_TYPE()
+
     if cross_revision_scope:
         source_side = dict(revision_pair.get("source") or {})
         target_side = dict(revision_pair.get("target") or {})
         source_revision = str(source_side.get("revision") or "—")
         target_revision = str(target_side.get("revision") or "—")
         base_identifier = str(revision_pair.get("base_identifier") or "—")
-        element = str(record.get("element_identifier") or "tilgreind gerð")
+        element = _element_label()
         unit = str(source_side.get("unit") or target_side.get("unit") or "mm")
 
         def _revision_reading(side: Mapping[str, Any]) -> str:
@@ -4090,31 +4085,31 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 else f"{value if value is not None else '—'} {side_unit}"
             )
 
-        def _revision_location(side: Mapping[str, Any]) -> str:
+        def _revision_location(side: Mapping[str, Any]) -> Msg:
             page_index = side.get("page_index")
-            page_label = (
-                f"blaðsíða {int(page_index) + 1}"
+            parts: list[Any] = [
+                GL.PAGE_N(n=int(page_index) + 1)
                 if isinstance(page_index, int)
-                else "blaðsíða óþekkt"
-            )
-            coordinates = ""
+                else GL.PAGE_UNKNOWN()
+            ]
             if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
-                coordinates = (
-                    f", staðsetning {float(side['pdf_x']):.1f}, "
-                    f"{float(side['pdf_y']):.1f} pt"
+                parts.append(
+                    NC.REV_LOC_COORDS(
+                        x=float(side["pdf_x"]), y=float(side["pdf_y"])
+                    )
                 )
             chain = str(side.get("chain_key") or "")
-            chain_text = f", keðja {chain[:12]}" if chain else ""
-            return page_label + coordinates + chain_text
+            if chain:
+                parts.append(NC.REV_LOC_CHAIN(chain=chain[:12]))
+            return join(*parts)
 
         source_reading = _revision_reading(source_side)
         target_reading = _revision_reading(target_side)
         delta_value = revision_pair.get("delta")
-        delta_text = (
-            f"Munur að stærð: {abs(float(delta_value)):g} {unit}. Formerkið er "
-            "reikningslegt og segir ekki til um röð útgáfa."
+        delta_msg = (
+            NC.REV_DELTA(delta=abs(float(delta_value)), unit=unit)
             if isinstance(delta_value, (int, float))
-            else "Munur að stærð er ekki reiknaður í þessari niðurstöðu."
+            else NC.DELTA_NOT_COMPUTED()
         )
         comparison.update(
             {
@@ -4140,45 +4135,36 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 "advisory_authority": "advisory_type_level_revision_change",
             }
         )
-        summary_is = (
-            f"Breyting á málsetningu milli teikningaútgáfa: "
-            f"{element} ({property_label or 'málsetning'}) er "
-            f"{source_reading} í útgáfu {source_revision} en "
-            f"{target_reading} í útgáfu {target_revision} af sama "
-            f"grunnteikningi ({base_identifier}). Þetta er breyting milli "
-            "útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar."
+        summary_msg = NC.REV_SUMMARY(
+            element=element,
+            label=label_nom,
+            source_reading=source_reading,
+            source_revision=source_revision,
+            target_reading=target_reading,
+            target_revision=target_revision,
+            base=base_identifier,
         )
-        detail_is = (
-            f"Hvað fannst: málsetning {element} "
-            f"({property_label or 'málsetning'}) er {source_reading} í útgáfu "
-            f"{source_revision} en {target_reading} í útgáfu {target_revision}.\n"
-            f"{delta_text}\n"
-            f"Grunnteikning: {base_identifier}. Báðar hliðar bera sama prentaða "
-            "teikningarnúmer; útgáfuauðkennin eru skýr og aðgreind.\n"
-            f"Hvar upplýsingarnar eru staðsettar: útgáfa {source_revision}, "
-            f"{_revision_location(source_side)}; útgáfa {target_revision}, "
-            f"{_revision_location(target_side)}.\n"
-            "Röð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að "
-            "önnur útgáfan sé nýrri né að breytingin sé leiðrétting.\n"
-            "Heimild: deterministic samanburður á frumtexta og skráðri "
-            "S-keðju beggja útgáfa; bæði gildin eru native og engin "
-            "gervigreindar- eða OCR-lesning er notuð í þessari niðurstöðu.\n"
-            "Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri "
-            "steypu eða súlu. Breyting milli útgáfa getur verið viljandi "
-            "hönnunarbreyting eða óviljandi misræmi; þetta er ekki hönnunarvilla."
-        )
-        reviewer_action_is = (
-            "Opnaðu báðar útgáfurnar, staðfestu að S-merkingin vísi til sömu "
-            "skilgreindu gerðar og berðu málsetninguna saman við breytingaskrá, "
-            "hönnunargögn og aðrar viðeigandi teikningar. Ákvarðaðu hvort "
-            "breytingin er viljandi hönnunarbreyting eða óviljandi misræmi."
-        )
-        revision_uncertainty = (
-            "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn "
-            "niðurstaða úr native málsetningargögnum; hún staðfestir ekki "
-            "hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. "
-            "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og "
-            "krefst mannlegrar verkfræðilegrar yfirferðar."
+        detail_msg = join(
+            NC.REV_FOUND(
+                element=element,
+                label=label_nom,
+                source_reading=source_reading,
+                source_revision=source_revision,
+                target_reading=target_reading,
+                target_revision=target_revision,
+            ),
+            delta_msg,
+            NC.REV_BASE(base=base_identifier),
+            NC.REV_WHERE(
+                source_revision=source_revision,
+                source_location=_revision_location(source_side),
+                target_revision=target_revision,
+                target_location=_revision_location(target_side),
+            ),
+            NC.REV_ORDER(),
+            NC.REV_SOURCE(),
+            join(NC.TAIL_TYPE_LEVEL(), " ", NC.REV_NOTE()),
+            sep="\n",
         )
         return replace(
             candidate,
@@ -4187,15 +4173,15 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             severity=SEV_INQUIRY,
             confidence=CONF_REVISION_CHANGE,
             title_is=(
-                f"Breyting á málsetningu milli teikningaútgáfa"
-                + (f" ({property_label})" if property_label else "")
-                + " — gerðarstig"
-            ),
-            summary_is=summary_is,
-            detail_is=detail_is,
-            reviewer_action_is=reviewer_action_is,
+                NC.REV_TITLE_PROP(label=property_label)
+                if property_label
+                else NC.REV_TITLE()
+            ).icelandic(),
+            summary_is=summary_msg.icelandic(),
+            detail_is=detail_msg.icelandic(),
+            reviewer_action_is=NC.REV_ACTION().icelandic(),
             comparison=comparison,
-            uncertainty_is=revision_uncertainty,
+            uncertainty_is=NC.REV_UNCERTAINTY().icelandic(),
             fingerprint=stable_hash(
                 "vfind-revision-change",
                 candidate.fingerprint,
@@ -4213,63 +4199,50 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     if cross_view_scope:
         source_view = dict(cross_view.get("source_view") or {})
         target_view = dict(cross_view.get("target_view") or {})
-        source_heading = str(
-            source_view.get("view_heading")
-            or source_view.get("view_key")
-            or "sjónarhorn 1"
-        )
-        target_heading = str(
-            target_view.get("view_heading")
-            or target_view.get("view_key")
-            or "sjónarhorn 2"
-        )
-        element = str(record.get("element_identifier") or "tilgreind gerð")
+        source_raw = source_view.get("view_heading") or source_view.get("view_key")
+        target_raw = target_view.get("view_heading") or target_view.get("view_key")
+        source_heading = str(source_raw) if source_raw else GL.VIEW_1()
+        target_heading = str(target_raw) if target_raw else GL.VIEW_2()
+        element = _element_label()
         source_value = (record.get("source") or {}).get("value")
         target_value = (record.get("target") or {}).get("value")
         unit = (record.get("source") or {}).get("unit") or "mm"
-        summary_is = (
-            f"Mögulegt ósamræmi í {property_label or 'málsetningu'} fyrir "
-            f"{element} milli sjónarhorna „{source_heading}“ og "
-            f"„{target_heading}“ á sömu teikningu: {source_value} {unit} á "
-            f"móti {target_value} {unit}."
+        summary_msg = NC.CV_SUMMARY(
+            label=label_dat,
+            element=element,
+            source_heading=source_heading,
+            target_heading=target_heading,
+            source_value=source_value,
+            target_value=target_value,
+            unit=unit,
         )
-        detail_is = (
-            f"Í sjónarhorninu „{source_heading}“ á sömu teikningu var "
-            f"{element} {property_label or 'málsetning'} mæld {source_value} "
-            f"{unit}. Í sjónarhorninu „{target_heading}“ var sama skýra "
-            f"S-merkingin mæld {target_value} {unit}. Bæði sjónarhornin eru "
-            "afmörkuð með lokuðum ramma, prentaðri fyrirsögn og sama skýra "
-            "mælikvarða; sömu einingar og sama málsetningargrunnur gilda. "
-            + (
-                "Annar eða báðir hlutar byggja á staðbundinni OCR-greiningu sem "
-                "hefur verið studd af óháðum native rúmfræðigögnum; OCR-confidence "
-                "eitt sér veitir ekki aðgang. "
-                if ocr_assisted
-                else ""
-            )
-            + "Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri "
-            "steypu eða súlu."
-        )
-        reviewer_action_is = (
-            "Opnaðu teikninguna, staðfestu að sjónarhornin tvö séu óháð og að "
-            "S-merkingin vísi til sömu skilgreindu gerðar. Berðu síðan "
-            "málsetninguna saman við hönnunargögn og aðrar viðeigandi teikningar."
-        )
+        detail_parts: list[Any] = [
+            NC.CV_DETAIL(
+                source_heading=source_heading,
+                target_heading=target_heading,
+                element=element,
+                label=label_nom,
+                source_value=source_value,
+                target_value=target_value,
+                unit=unit,
+            ),
+            " ",
+        ]
+        if ocr_assisted:
+            detail_parts += [NC.OCR_CROSS_VIEW(), " "]
+        detail_parts.append(NC.TAIL_TYPE_LEVEL())
         return replace(
             candidate,
             title_is=(
-                f"{title_prefix} milli sjónarhorna á sömu teikningu "
-                + (
-                    "(gerðarstig, OCR-studningur)"
-                    if ocr_assisted
-                    else "(gerðarstig)"
-                )
-            ),
-            summary_is=summary_is,
-            detail_is=detail_is,
-            reviewer_action_is=reviewer_action_is,
+                NC.CV_TITLE_OCR(prefix=title_prefix)
+                if ocr_assisted
+                else NC.CV_TITLE(prefix=title_prefix)
+            ).icelandic(),
+            summary_is=summary_msg.icelandic(),
+            detail_is=join(*detail_parts).icelandic(),
+            reviewer_action_is=NC.CV_ACTION().icelandic(),
             comparison=comparison,
-            uncertainty_is=uncertainty,
+            uncertainty_is=uncertainty_msg.icelandic(),
         )
     if duplicate_submission_scope:
         submission_source = dict(duplicate_submission.get("source") or {})
@@ -4278,72 +4251,54 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         source_value = (record.get("source") or {}).get("value")
         target_value = (record.get("target") or {}).get("value")
         unit = (record.get("source") or {}).get("unit") or "mm"
-        source_label = _submission_label(submission_source)
-        target_label = _submission_label(submission_target)
+        source_label = _submission_label_msg(submission_source)
+        target_label = _submission_label_msg(submission_target)
         delta_value = duplicate_submission.get("delta")
-        delta_text = (
-            f"Munur að stærð: {abs(float(delta_value)):g} {unit}."
+        delta_msg = (
+            NC.DS_DELTA(delta=abs(float(delta_value)), unit=unit)
             if isinstance(delta_value, (int, float))
-            else "Munur að stærð er ekki reiknaður í þessari niðurstöðu."
+            else NC.DELTA_NOT_COMPUTED()
         )
         jaccard = identity.get("page_structure_jaccard")
-        jaccard_text = (
-            f"Blaðbyggingarlíking: {float(jaccard):.4f} "
-            f"(viðmið {float(identity.get('structural_floor') or 0.0):.2f})."
+        jaccard_msg = (
+            NC.DS_JACCARD(
+                jaccard=float(jaccard),
+                floor=float(identity.get("structural_floor") or 0.0),
+            )
             if isinstance(jaccard, (int, float))
-            else "Blaðbyggingarlíking er ekki skráð."
+            else NC.DS_JACCARD_MISSING()
         )
-        summary_is = (
-            f"Mögulegur munur milli tvítekinna innsendinga sömu teikningar: "
-            f"sama málsetningin við sama rúmfræðilega stað er {source_value} "
-            f"{unit} í {source_label} en {target_value} {unit} í "
-            f"{target_label}. Þetta er ekki staðfest hönnunarvilla."
+        summary_msg = NC.DS_SUMMARY(
+            source_value=source_value,
+            unit=unit,
+            source_label=source_label,
+            target_value=target_value,
+            target_label=target_label,
         )
-        detail_is = (
-            f"Hvað fannst: málsetning ({property_label or 'málsetning'}) við "
-            f"rúmfræðilega staðsetningu {duplicate_submission.get('element_identifier') or ''} "
-            f"er {source_value} {unit} í annarri innsendingunni og "
-            f"{target_value} {unit} í hinni. {delta_text}\n"
-            f"Hvaða skjöl eiga í hlut: {source_label} og {target_label}. "
-            "Bæði eru frá sama verkefni, bera sama prentaða teikningaheiti og "
-            "sama mælikvarða, en hafa ólíka innsendingardagsetningu og ólíka "
-            "upprunaskrá. Annað eða bæði skjölin bera ekki auðkenni prentaðs "
-            "teikninganúmers; þessi samsvörun er því skráð sem tvítekin "
-            "innsending, ekki sem staðfest teikninganúmer.\n"
-            f"{jaccard_text}\n"
-            "Samsvörunin byggir á native verkfræðigögnum: sama verkefni, sama "
-            "teikningaheiti, sami mælikvarði, ólíkar innsendingar og nákvæmlega "
-            "sama málsetningarlína og sama afmörkun á báðum blaðsíðum. Prentaða "
-            "tölugildið var ekki notað til að velja parið; það er aðeins borið "
-            "saman eftir að samsvörunin er staðfest.\n"
-            "Þetta er gerðarstigssamanburður á tveimur innsendingum sama "
-            "teikningshluta, ekki staðfesting á einstakri byggingareiningu. "
-            "Þetta er ekki staðfest hönnunarvilla og segir ekki til um hvor "
-            "innsendingin er rétt."
-        )
-        reviewer_action_is = (
-            "Opnaðu báðar innsendingarnar, staðfestu að um sama teikningshluta "
-            "sé að ræða og ákvarðaðu hvor innsendingin er gild eða hvort "
-            "málsetningin á að vera sú sama. Ekki líta á muninn sem staðfesta "
-            "hönnunarvillu fyrr en hann hefur verið yfirfarinn."
+        detail_msg = join(
+            NC.DS_FOUND(
+                label=label_nom,
+                element=duplicate_submission.get("element_identifier") or "",
+                source_value=source_value,
+                unit=unit,
+                target_value=target_value,
+                delta_text=delta_msg,
+            ),
+            NC.DS_DOCUMENTS(source_label=source_label, target_label=target_label),
+            jaccard_msg,
+            NC.DS_BASIS(),
+            NC.DS_SCOPE(),
+            sep="\n",
         )
         return replace(
             candidate,
-            title_is=(
-                f"Mögulegur munur milli tvítekinna innsendinga "
-                f"({property_label or 'málsetning'}) — gerðarstig"
-            ),
-            summary_is=summary_is,
-            detail_is=detail_is,
-            reviewer_action_is=reviewer_action_is,
+            title_is=NC.DS_TITLE(label=label_nom).icelandic(),
+            summary_is=summary_msg.icelandic(),
+            detail_is=detail_msg.icelandic(),
+            reviewer_action_is=NC.DS_ACTION().icelandic(),
             severity=SEV_INQUIRY,
             comparison=comparison,
-            uncertainty_is=(
-                "Samsvörunin er vélræn niðurstaða úr native teikningagögnum "
-                "tveggja ólíkra upprunaskráa. Hún staðfestir ekki hönnunarvillu, "
-                "segir ekki til um hvort innsendingin er nýrri eða rétt og "
-                "krefst mannlegrar verkfræðilegrar yfirferðar."
-            ),
+            uncertainty_is=NC.DS_UNCERTAINTY().icelandic(),
             fingerprint=stable_hash(
                 "vfind-duplicate-submission",
                 candidate.fingerprint,
@@ -4362,22 +4317,21 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     return replace(
         candidate,
         title_is=(
-            f"{title_prefix} milli teikninga (gerðarstig, "
-            "prentað gerðarmerki)"
+            NC.TITLE_BETWEEN_DRAWINGS_MARK(prefix=title_prefix)
             if annotation_scope
-            else f"{title_prefix} milli teikninga (gerðarstig, OCR-studningur)"
+            else NC.TITLE_BETWEEN_DRAWINGS_OCR(prefix=title_prefix)
             if ocr_assisted
-            else f"{title_prefix} milli teikninga (gerðarstig)"
-        ),
+            else NC.TITLE_BETWEEN_DRAWINGS(prefix=title_prefix)
+        ).icelandic(),
         summary_is=(
-            f"{candidate.summary_is} Tengt prentuðu gerðarmerki með "
-            "rúmfræðilegri nálægð við málsetningarlínuna; tengingin er "
-            "vísbending og krefst yfirferðar."
+            join(
+                known(candidate.summary_is), " ", NC.SUMMARY_ANNOTATION_TAIL()
+            ).icelandic()
             if annotation_scope
             else candidate.summary_is
         ),
         comparison=comparison,
-        uncertainty_is=uncertainty,
+        uncertainty_is=uncertainty_msg.icelandic(),
     )
 
 

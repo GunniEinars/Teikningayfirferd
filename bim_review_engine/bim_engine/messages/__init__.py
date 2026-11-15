@@ -1,0 +1,34 @@
+"""Bilingual message catalogue (EV-15B). See ``core`` and docs/EV-15B_BILINGUAL_ENGINE_TEXT_DESIGN.md.
+
+Every catalogue module is imported STATICALLY below, so that (a) any process that renders a
+stored message (the review-contract, report and assistant commands run as separate processes)
+has every key registered, and (b) the frozen engine bundle contains the modules. Adding a
+``cat_*.py`` file without listing it here fails ``tests/test_ev15b0_catalogue_integrity.py``.
+"""
+from .core import (  # noqa: F401
+    CATALOG_VERSION,
+    DEFAULT_LOCALE,
+    LOCALES,
+    MessageError,
+    Msg,
+    MsgFactory,
+    define,
+    from_json,
+    join,
+    known,
+    registry_keys,
+    remember,
+    template_pair,
+    text_sha256,
+    untranslated,
+)
+from .store import EnglishResolver, flush_pending, lookup  # noqa: F401
+
+# -- catalogue modules (register their keys on import) -------------------------
+from . import glossary  # noqa: F401,E402
+from . import cat_native_comparison  # noqa: F401,E402
+
+CATALOGUE_MODULES = (
+    "glossary",
+    "cat_native_comparison",
+)

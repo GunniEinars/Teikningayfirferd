@@ -32,12 +32,22 @@ Why store key + params and not the English string:
 - the Icelandic text column stays exactly what it was, so fingerprints, review carry and every consumer of `*_is` are
   unaffected.
 
-Persistence (decision, needs the owner's veto window): additive schema v19 side table
-`finding_messages(finding_id, field, key, params_json)` with `UNIQUE(finding_id, field)`. Created with `CREATE TABLE IF NOT
-EXISTS`; no existing row is touched or reinterpreted; v18 databases upgrade by adding the empty table. Rejected
-alternative: a reserved key inside `comparison_json` (consumed by `review_carry` and about 15 modules; any new key risks
-digest and carry drift). Findings written before 0.10.1 have no rows and render Icelandic in English mode with one honest
-notice ("analysed before English text existed; re-run the review to get English").
+Persistence (owner approved 2026-11-15; AS BUILT in EV-15B-0): additive schema v19 table
+`message_index(text_sha256 PRIMARY KEY, msg_json, catalog_version, created_at)`. The key is the SHA-256 of the exact
+Icelandic text stored in a `*_is` column; the value is the message document (`{"k": key, "p": params}`) that rendered
+it. This replaced the first idea (a per-finding side table) because it cannot attach English to different Icelandic
+text whatever merged, replaced or re-produced the stored finding (the visual-finding store merges several producers and
+picks a canonical text by evidence quality). `Msg.icelandic()` records text -> message in a process buffer; the buffer
+is written, append-only, inside the transaction of every finding upsert (`FindingsStore.upsert_finding`,
+`VisualStore` upsert). Created with `CREATE TABLE IF NOT EXISTS`; no existing row is touched; v18 databases upgrade
+(with the existing verified pre-migration backup) by adding the empty table. Rejected alternative: a reserved key inside
+`comparison_json` (consumed by `review_carry` and about 15 modules). Findings written before 0.10.1 have no row and
+render Icelandic in English mode; the contract says so (`english_text.icelandic_only`).
+
+Consequences to remember: 0.10.0 cannot open a v19 database ("newer than this engine supports"), so the data of a
+project opened by 0.10.1 is not readable by 0.10.0 (the pre-migration backup is the way back). Text that reaches a
+producer as a plain Icelandic string from an unconverted module is embedded as a flagged `untranslated` literal
+(`known()`), so English output may contain Icelandic fragments until that module is converted; the census reports the count.
 
 Review carry stays intact: no `RULE_SET_VERSION` bump merely because messages were added. EV-15B-0 must prove with a test
 that a decision recorded on a 0.10.0-style finding still produces a `candidate` after re-analysis (carry requires equal

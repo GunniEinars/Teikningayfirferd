@@ -81,7 +81,12 @@ ENGINE_VERSION = "0.4.0"
 #      `run_pages` evidence). Identical content at different paths keeps a
 #      distinct occurrence row while reusing the same page evidence; no prior
 #      table, column or row is altered, dropped or reinterpreted.
-SCHEMA_VERSION = 18
+# v19 (EV-15B bilingual engine text): additive `message_index` table mapping the
+#      SHA-256 of an Icelandic finding/visual-finding text to the language-
+#      independent message (catalogue key + params) that rendered it, so the
+#      same stored finding can be shown in English. No prior table, column or
+#      row is altered; historical findings have no row and render Icelandic.
+SCHEMA_VERSION = 19
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version

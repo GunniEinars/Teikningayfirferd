@@ -28,6 +28,7 @@ from .constants import (
     REVIEW_UNREVIEWED,
 )
 from .findings import FindingCandidate, Rule, RuleEvaluation
+from .messages.store import flush_pending as flush_message_index
 from .storage import Database, utcnow
 
 
@@ -258,6 +259,9 @@ class FindingsStore:
         ).fetchone()
 
         with self.db.transaction() as cur:
+            # EV-15B: persist the messages behind the Icelandic texts rendered so far
+            # (append-only, keyed by the exact text; never alters a finding row).
+            flush_message_index(cur, self.db)
             if existing is None:
                 cur.execute(
                     """

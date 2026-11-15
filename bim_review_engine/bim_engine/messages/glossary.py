@@ -1,0 +1,48 @@
+"""Shared vocabulary (EV-15B). Add a term here before using the word in a template.
+
+Reuses the product glossary of ``desktop/src/presentation_en.json`` where a
+term is shared with the interface (for example "possible inconsistency",
+"requires review"). A term is a message with no placeholders.
+"""
+from __future__ import annotations
+
+from .core import define
+
+# Dimension property labels (printed-mark comparison vocabulary)
+PROP_WIDTH = define("gl.prop.width", is_="breidd", en="width")
+PROP_DEPTH = define("gl.prop.depth", is_="dýpt", en="depth")
+PROP_AREA = define("gl.prop.area", is_="flatarmál", en="area")
+PROP_TRANSVERSE = define(
+    "gl.prop.transverse_extent",
+    is_="þverbreidd við prentað prófílsmerki",
+    en="transverse extent at the printed profile mark",
+)
+PROP_MARKED_EXTENT = define(
+    "gl.prop.marked_extent",
+    is_="málsett lengd við prentað merki",
+    en="dimensioned length at the printed mark",
+)
+PROP_LAYOUT_EXTENT = define(
+    "gl.prop.layout_extent",
+    is_="málsetning á sama rúmfræðilega stað",
+    en="dimension at the same geometric location",
+)
+
+# Generic nouns
+DIMENSION_NOM = define("gl.dimension.nom", is_="málsetning", en="dimension")
+DIMENSION_DAT = define("gl.dimension.dat", is_="málsetningu", en="dimension")
+SPECIFIED_TYPE = define("gl.specified_type", is_="tilgreind gerð", en="the specified type")
+VIEW_1 = define("gl.view1", is_="sjónarhorn 1", en="view 1")
+VIEW_2 = define("gl.view2", is_="sjónarhorn 2", en="view 2")
+UNKNOWN_FILE = define("gl.unknown_file", is_="óþekkt skrá", en="unknown file")
+PAGE_UNKNOWN = define("gl.page_unknown", is_="blaðsíða óþekkt", en="page unknown")
+PAGE_N = define("gl.page_n", is_="blaðsíða {n}", en="page {n}")
+
+PROPERTY_LABELS = {
+    "cross_section_width": PROP_WIDTH,
+    "cross_section_depth": PROP_DEPTH,
+    "cross_section_area": PROP_AREA,
+    "member_transverse_extent": PROP_TRANSVERSE,
+    "marked_element_extent": PROP_MARKED_EXTENT,
+    "layout_corresponding_extent": PROP_LAYOUT_EXTENT,
+}

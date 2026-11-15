@@ -303,7 +303,7 @@ def test_review_contract_version_is_additive_minor_bump():
     # relationship evidence (CORE-Q7). 1.33.0 is the CORE-Q12/R2 correspondence
     # projection. 1.34.0 adds the GENERALIZATION-4A duplicate-submission
     # comparison/refusal/identity projection. Shape remains additive.
-    assert REVIEW_CONTRACT_VERSION == "1.68.1"
+    assert REVIEW_CONTRACT_VERSION == "1.69.0"
 
 
 

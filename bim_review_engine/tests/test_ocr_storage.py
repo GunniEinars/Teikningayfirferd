@@ -138,7 +138,7 @@ def test_fresh_database_has_v15_tables(make_config):
     cfg = make_config()
     with Database(cfg.db_path) as db:
         db.init_schema()
-        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "18"
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "19"
         tables = {
             row[0]
             for row in db.conn.execute(
