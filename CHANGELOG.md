@@ -4,9 +4,15 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-14C-R - REVIEW OF THE DESKTOP REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
+
+Reviewer acceptance of EV-14C (non-author read-only review of the desktop surfaces; 25 held probes, 5 expected-defect probes for 4 S2 findings: status-less previous-decision prefill, discarded draft restored when storage removal fails, project-switch recovery race (pre-existing since 0.9.7), key removal without a distinct confirming control). The fixes are split into EV-14F (Python engine side: R-E1 two-unread rule, non-finite R-J7 values, folder name only in the detailed report, source-lookup hardening, version bump) and EV-14G (desktop). EV-14F is released.
+
 ## EV-14B-R - REVIEW OF THE SURFACES REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
 
 Reviewer acceptance of EV-14B (non-author read-only review of the review carry-over, contract, coverage, both PDF reports, assistant and registered-file lookup; 17 passing probes, 3 strict xfail). Accepted for the batched fix phase EV-14F: non-finite persisted R-J7 values must not break the contract or the reports; the detailed report must not print the absolute source root. Re-queue trigger table accepted: opening a project does not index, starting or resuming an analysis does, and the automatic on-open recovery acts only on runs in status `running` and is unchanged since 0.9.7. EV-14C (desktop review) is released.
+
+**EV-14C (2026-11-15, UNRELEASED, NO PRODUCTION CHANGE):** independent non-author desktop release review since `943586d` (previous-decision confirmation, draft store, project open/switch, contract field parity, i18n, settings removal, evidence viewer, start/resume/cloud, Results states); 4 S2 findings (null-status prefill, draft discard restored on failed storage remove, cross-project late-selection recovery, double-click key removal), 25 held probes, no fix, no version or schema change; `docs/deepseek/reports/EV-14C.md`.
 
 ## EV-14A-R - REVIEW OF THE ENGINE REVIEW (2026-11-15, UNRELEASED, DOCUMENTATION ONLY)
 
