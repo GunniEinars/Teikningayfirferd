@@ -53,6 +53,7 @@ from .constants import (
     VCAT_REVISION_CHANGE,
 )
 from . import presentation_is
+from .messages import normalize_locale
 from .native_dimension_comparison import (
     CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN,
     CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
@@ -256,6 +257,8 @@ class ReportOptions:
     report_kind: str = REPORT_KIND_DETAILED
     #: Optional explicit title override. Empty means the kind's standard title.
     report_title: str | None = None
+    #: Report language, ``"is"`` (default and authority) or ``"en"`` (EV-15B).
+    locale: str = "is"
 
     _SCOPE_DEFAULTS = {
         "confirmed": {"confirmed": True, "investigation": False,
@@ -303,6 +306,7 @@ class ReportOptions:
             "template": normalize_template(self.template),
             "report_kind": normalize_report_kind(self.report_kind),
             "report_title": self.report_title,
+            "locale": normalize_locale(self.locale),
         }
 
 

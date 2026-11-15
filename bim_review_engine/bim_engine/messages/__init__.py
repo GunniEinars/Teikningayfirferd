@@ -16,6 +16,7 @@ from .core import (  # noqa: F401
     from_json,
     join,
     known,
+    normalize_locale,
     registry_keys,
     remember,
     template_pair,

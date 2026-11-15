@@ -89,7 +89,7 @@ from .native_dimension_comparison import (
 from .orchestration import ADVISORY_QUESTION_ORIGINS
 from .review_carry import plan_previous_decisions
 from .messages import CATALOG_VERSION as MESSAGE_CATALOG_VERSION
-from .messages import EnglishResolver
+from .messages import EnglishResolver, normalize_locale
 from .storage import Database
 from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
@@ -4343,9 +4343,15 @@ def _apply_source_verification_limit(
 
 
 def build_review_contract(
-    db: Database, run_id: str, visual_run_id: str | None = None
+    db: Database, run_id: str, visual_run_id: str | None = None, *, locale: str = "is"
 ) -> dict:
-    """The complete, versioned Drawing Review workspace data contract."""
+    """The complete, versioned Drawing Review workspace data contract.
+
+    ``locale`` (``"is"`` default, ``"en"``) selects the language of texts that are computed on
+    demand (coverage sentences, notes, labels) as EV-15B converts them; stored finding text is
+    always delivered in Icelandic (`*_is`) with English siblings (`*_en`) when a message exists.
+    """
+    locale = normalize_locale(locale)
     run = db.get_run(run_id)
     if run is None:
         raise KeyError(f"run not found: {run_id}")
@@ -5469,6 +5475,7 @@ def build_review_contract(
             ),
         },
         "findings": findings,
+        "locale": locale,
         "english_text": english_text,
         # PHASE 3A read-only previous-decision projection. Candidates remain
         # `unreviewed`; this section is informational and never a decision.

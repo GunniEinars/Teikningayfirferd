@@ -156,6 +156,17 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// EV-15B: the persisted interface language (`"is"` default, `"en"`), passed to the engine so
+    /// the contract, the assistant and the PDF reports are produced in the same language. A
+    /// missing, unreadable or invalid value is Icelandic.
+    pub fn locale(&self) -> String {
+        self.settings
+            .load()
+            .ok()
+            .and_then(|settings| crate::settings::valid_locale(&settings.locale))
+            .unwrap_or_else(|| "is".to_string())
+    }
+
     pub fn bridge(&self) -> AppResult<Bridge> {
         let settings = self.settings.load()?;
         Ok(Bridge::new(
@@ -1891,12 +1902,15 @@ pub fn reveal_folder(path: String) -> AppResult<()> {
 #[tauri::command]
 pub fn read_review_contract(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
     let project = state.project(&project_id)?;
+    let locale = state.locale();
     state.bridge()?.call(&[
         "review-contract",
         "--data-dir",
         &project.engine_data_dir,
         "--run-id",
         &project.run_id,
+        "--locale",
+        &locale,
     ])
 }
 
@@ -1926,6 +1940,7 @@ pub async fn ask_review(
 ) -> AppResult<Value> {
     let project = state.project(&project_id)?;
     let bridge = state.bridge()?;
+    let locale = state.locale();
     let data_dir = project.engine_data_dir.clone();
     let run_id = project.run_id.clone();
     let project_id = project.id.clone();
@@ -1972,6 +1987,8 @@ pub async fn ask_review(
             question,
             "--project-id".to_string(),
             project_id,
+            "--locale".to_string(),
+            locale,
         ];
         if let Some(context_json) = context_json {
             args.push("--context-json".to_string());
@@ -3707,6 +3724,8 @@ pub async fn generate_review_report(
         project.run_id.clone(),
         "--out".to_string(),
         out.display().to_string(),
+        "--locale".to_string(),
+        state.locale(),
     ];
     let scope = match options.scope.as_deref().unwrap_or("confirmed") {
         "reviewed" => "reviewed",

@@ -631,7 +631,10 @@ def cmd_review_contract(args: argparse.Namespace) -> int:
         from bim_engine.review_contract import build_review_contract
 
         contract = build_review_contract(
-            db, args.run_id, getattr(args, "visual_run_id", None)
+            db,
+            args.run_id,
+            getattr(args, "visual_run_id", None),
+            locale=getattr(args, "locale", "is"),
         )
         return _ok(contract)
     except KeyError as exc:
@@ -666,12 +669,14 @@ def cmd_review_assistant(args: argparse.Namespace) -> int:
             if not isinstance(context, dict):
                 return _fail("samhengisgagn verður að vera hlutur", 2)
 
-        contract = build_review_contract(db, args.run_id)
+        locale = getattr(args, "locale", "is")
+        contract = build_review_contract(db, args.run_id, locale=locale)
         answer = answer_question(
             contract,
             args.question,
             project_id=getattr(args, "project_id", None),
             context=context,
+            locale=locale,
         )
         return _ok(answer)
     except KeyError as exc:
@@ -1366,6 +1371,7 @@ def cmd_review_report(args: argparse.Namespace) -> int:
             template=getattr(args, "template", None) or "default",
             report_kind=getattr(args, "report_kind", None) or "detailed",
             report_title=getattr(args, "report_title", None),
+            locale=getattr(args, "locale", "is"),
         )
         try:
             result = build_review_report_pdf(
@@ -3998,6 +4004,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rc.add_argument("--data-dir", dest="data_dir", required=True)
     p_rc.add_argument("--run-id", dest="run_id", required=True)
     p_rc.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_rc.add_argument("--locale", default="is", choices=["is", "en"])
     p_rc.set_defaults(func=cmd_review_contract)
 
     p_ra = sub.add_parser(
@@ -4006,6 +4013,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ra.add_argument("--data-dir", dest="data_dir", required=True)
     p_ra.add_argument("--run-id", dest="run_id", required=True)
     p_ra.add_argument("--question", required=True)
+    p_ra.add_argument("--locale", default="is", choices=["is", "en"])
     p_ra.add_argument("--project-id", dest="project_id", default=None)
     p_ra.add_argument(
         "--context-json",
@@ -4116,6 +4124,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Reporting experience: concise management overview or detailed review.",
     )
     p_rr.add_argument("--report-title", dest="report_title", default=None)
+    p_rr.add_argument("--locale", default="is", choices=["is", "en"])
     p_rr.add_argument("--project-root", dest="project_root", default=None)
     p_rr.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_rr.set_defaults(func=cmd_review_report)

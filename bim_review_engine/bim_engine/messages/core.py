@@ -227,6 +227,12 @@ def known(text: str) -> Msg:
     return found if found is not None else untranslated(text)
 
 
+def normalize_locale(value: object) -> str:
+    """``"is"`` or ``"en"``; anything else (missing, stale, tampered) is Icelandic."""
+    text = str(value or "").strip().lower()
+    return text if text in LOCALES else DEFAULT_LOCALE
+
+
 def text_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 

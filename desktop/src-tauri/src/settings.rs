@@ -239,7 +239,7 @@ fn valid_theme(value: &str) -> Option<String> {
 /// EV-15A: only the two interface languages are accepted. Anything else (an
 /// empty string, a stale value or a tampered request) is ignored so the
 /// persisted locale is never corrupted; a missing stored value is Icelandic.
-fn valid_locale(value: &str) -> Option<String> {
+pub(crate) fn valid_locale(value: &str) -> Option<String> {
     match value.trim() {
         "is" => Some("is".to_string()),
         "en" => Some("en".to_string()),

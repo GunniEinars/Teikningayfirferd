@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
+from .messages import normalize_locale
 from .presentation_is import (
     comparison_group_key,
     comparison_group_label,
@@ -3799,8 +3800,11 @@ def answer_question(
     *,
     project_id: str | None = None,
     context: Mapping[str, Any] | None = None,
+    locale: str = "is",
 ) -> dict[str, Any]:
     """Answer one question from the authoritative review contract.
+
+    ``locale`` ("is" default, "en") selects the answer language as EV-15B converts the assistant.
 
     ``contract`` must be the exact :func:`build_review_contract` projection for
     the selected project/run. ``context`` is an optional, validated reference to
@@ -3823,6 +3827,7 @@ def answer_question(
     payload: dict[str, Any] = {
         "contract": ASSISTANT_CONTRACT,
         "version": ASSISTANT_VERSION,
+        "locale": normalize_locale(locale),
         "question": _text(question),
         "intent": intent,
         "supported": bool(interpretation.get("supported")),
