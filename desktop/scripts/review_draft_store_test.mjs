@@ -232,4 +232,20 @@ const base = {
   assert.equal(storage.length, 0);
 }
 
+// 12. EV-14G F2: a failed removal is reported, so the caller can keep the
+// knowledge that the discarded entry is still stored (and must not be reloaded).
+{
+  const refusing = new FakeStorage([[KEY, JSON.stringify({ version: 1, status: "accepted", note: "x", baseRevision: 3, savedAt: NOW })]]);
+  refusing.removeItem = () => {
+    throw new Error("denied");
+  };
+  assert.equal(clearDraft(refusing, KEY), false, "a failed removal is reported");
+  assert.notEqual(refusing.getItem(KEY), null, "the stored copy is still there");
+
+  const ok = new FakeStorage([[KEY, "x"]]);
+  assert.equal(clearDraft(ok, KEY), true, "a successful removal is reported");
+  assert.equal(ok.getItem(KEY), null);
+  assert.equal(clearDraft(ok, "user:key"), true, "a non-prefixed key needs no removal");
+}
+
 console.log("review draft store contract: PASS");

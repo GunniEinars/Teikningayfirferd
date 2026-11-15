@@ -71,11 +71,17 @@ function hasPrefix(key: string): boolean {
   return key.startsWith(REVIEW_DRAFT_PREFIX);
 }
 
-function remove(storage: DraftStorage, key: string): void {
+/**
+ * Remove one entry. Returns true only when the removal actually happened, so a
+ * caller can keep the knowledge that the stored copy is still there (EV-14G F2).
+ */
+function remove(storage: DraftStorage, key: string): boolean {
   try {
     storage.removeItem(key);
+    return true;
   } catch {
     /* storage full/denied: the caller still must not throw */
+    return false;
   }
 }
 
@@ -194,9 +200,13 @@ export function loadDraft(
   return loadDraftDetailed(storage, key, opts).draft;
 }
 
-export function clearDraft(storage: DraftStorage, key: string): void {
-  if (!hasPrefix(key)) return;
-  remove(storage, key);
+/**
+ * Remove one stored draft. Returns true when no stored entry remains for the
+ * key (a removal that throws is reported as false, never surfaced as an error).
+ */
+export function clearDraft(storage: DraftStorage, key: string): boolean {
+  if (!hasPrefix(key)) return true;
+  return remove(storage, key);
 }
 
 /**

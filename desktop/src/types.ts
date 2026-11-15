@@ -1073,7 +1073,11 @@ export interface Evidence {
  * an unknown value is treated as the generic explanation, never a crash.
  */
 export interface PreviousDecision {
-  status: string;
+  /**
+   * EV-14G: the engine emits `null` for a carry entry with no prior decision
+   * value (a `chain_gap` entry). A missing/invalid status is never prefilled.
+   */
+  status: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   /** Previous human note, already capped by the engine (~500 chars). */
@@ -1119,7 +1123,8 @@ export interface ChainMemberEvidence {
     geometric_mm?: number | null;
     anchor_source?: string | null;
     text_bbox?: number[] | null;
-    extension_line_boxes?: number[][];
+    /** EV-14G: a persisted non-finite box is dropped by the engine. */
+    extension_line_boxes?: number[][] | null;
     plausible_geometry_count?: number | null;
     geometry_stable?: boolean | null;
   };

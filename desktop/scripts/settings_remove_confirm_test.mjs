@@ -49,6 +49,19 @@ for (const event of ["cancel", "timeout", "rerender"]) {
   );
 }
 
+// 7b. EV-14G F4: a repeated remove click (a double-click on the arming control)
+// never deletes, however many times it is repeated.
+{
+  let lifecycle = initialRemoveState;
+  const decisions = [];
+  for (const event of ["click-remove", "click-remove"]) {
+    lifecycle = nextRemoveState(lifecycle, event);
+    decisions.push(lifecycle.shouldDelete);
+  }
+  assert.deepEqual(decisions, [false, false], "click-remove twice must not delete");
+  assert.equal(lifecycle.armed, true, "the second remove click keeps the arming");
+}
+
 // 8. The production settings component must never call window.confirm/alert.
 const settingsSource = readFileSync(
   join(here, "..", "src", "components", "settings.ts"),
@@ -58,5 +71,20 @@ assert.ok(
   !/window\.(confirm|alert)\s*\(/.test(settingsSource),
   "settings.ts must not use window.confirm or window.alert",
 );
+// 9. EV-14G F4: the arming control is never the confirming control.
+{
+  const start = settingsSource.indexOf("const removeBtn = h(");
+  const end = settingsSource.indexOf("const cancelRemoveBtn");
+  assert.ok(start >= 0 && end > start, "the arming control is found");
+  const arming = settingsSource.slice(start, end);
+  assert.ok(
+    !/removeDecision\(removeArmed, "click-confirm"\)/.test(arming),
+    "the arming button never handles the confirm event",
+  );
+  assert.ok(
+    settingsSource.includes("const confirmRemoveBtn = h("),
+    "a separate confirming control exists",
+  );
+}
 
 console.log("settings remove-confirm contract: PASS");

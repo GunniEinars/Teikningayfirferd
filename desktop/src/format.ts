@@ -50,6 +50,31 @@ export function formatDecimal(value: number, digits = 1): string {
   return value.toFixed(digits).replace(".", ",");
 }
 
+/**
+ * EV-14G: the unknown-value marker for a millimetre reading.
+ *
+ * The engine reports a non-finite persisted value as `null` (EV-14F), so the
+ * review surface must show "—" instead of a number and must never throw.
+ */
+export const MM_UNKNOWN = "—";
+
+/** Whole-millimetre presentation text, matching the R-J7 rule message. */
+export function formatMm(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return MM_UNKNOWN;
+  }
+  const nearest = Math.floor(value + 0.5);
+  return Math.abs(value - nearest) <= 0.5
+    ? formatNumber(nearest)
+    : value.toFixed(1);
+}
+
+/** A millimetre reading with its unit, or only the unknown marker for null. */
+export function formatMmWithUnit(value: number | null | undefined): string {
+  const text = formatMm(value);
+  return text === MM_UNKNOWN ? text : `${text} mm`;
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return "–";
   const units = ["B", "kB", "MB", "GB", "TB"];

@@ -3,7 +3,14 @@
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
 import { localizeFindingDetail, referenceStatusLabel } from "../presentation";
-import { fileNameOf, formatDateTime, formatNumber, stripPdfExtension } from "../format";
+import {
+  fileNameOf,
+  formatDateTime,
+  formatMm,
+  formatMmWithUnit,
+  formatNumber,
+  stripPdfExtension,
+} from "../format";
 import {
   applyBulkReview,
   chooseReviewStatus,
@@ -46,7 +53,11 @@ import {
   type ReviewListMode,
 } from "../findings";
 import { splitBulkEligibility } from "../review_multiselect";
-import { confirmationNote, previousDecisionView } from "../previous_decision";
+import {
+  confirmationNote,
+  hasKnownReviewStatus,
+  previousDecisionView,
+} from "../previous_decision";
 import {
   PaneEvidenceGuard,
   type PaneEvidenceContext,
@@ -988,15 +999,6 @@ function sideRelPath(side: EvidenceSide | undefined): string | null {
   return side?.pdf.rel_path ?? null;
 }
 
-/** EV-3D: presentation-only whole-millimetre text, matching the rule message. */
-function formatMm(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "–";
-  const nearest = Math.floor(value + 0.5);
-  return Math.abs(value - nearest) <= 0.5
-    ? formatNumber(nearest)
-    : value.toFixed(1);
-}
-
 /**
  * The persisted extension-line boxes of the contradicted member, shown with the
  * existing evidence overlay. Only boxes recorded by R-J7 are used; nothing is
@@ -1306,7 +1308,7 @@ function chainMemberDetailSection(
           ? `${member.printed_text} mm`
           : formatMm(member.printed_mm),
       ),
-      kv(t("review.chainMember.memberDrawn"), `${formatMm(member.geometric_mm)} mm`),
+      kv(t("review.chainMember.memberDrawn"), formatMmWithUnit(member.geometric_mm)),
       kv(
         t("review.chainMember.overallPrinted"),
         overall.printed_text
@@ -1315,7 +1317,7 @@ function chainMemberDetailSection(
       ),
       kv(
         t("review.chainMember.geometricSum"),
-        `${formatMm(overall.geometric_sum_mm)} mm`,
+        formatMmWithUnit(overall.geometric_sum_mm),
       ),
     ),
     h("div", { class: "hint", text: t("review.chainMember.note") }),
@@ -1402,8 +1404,10 @@ function previousDecisionBanner(finding: Finding): HTMLElement | null {
   if (!view) return null;
 
   const pd = view.previous;
-  const confirmable =
-    view.kind === "candidate" && (pd.status === "accepted" || pd.status === "deferred");
+  // EV-14G F1: the status is nullable; a confirmable banner always has one.
+  const confirmStatus =
+    pd.status === "accepted" || pd.status === "deferred" ? pd.status : null;
+  const confirmable = view.kind === "candidate" && confirmStatus !== null;
   const actions = h("div", { class: "row wrap", style: { gap: "8px", marginTop: "8px" } });
 
   if (confirmable) {
@@ -1416,6 +1420,9 @@ function previousDecisionBanner(finding: Finding): HTMLElement | null {
         on: {
           click: async () => {
             if (state.reviewDraft.saving) return;
+            // A confirmable banner always carries a status; the guard narrows
+            // the nullable engine value for the draft setter.
+            if (pd.status === null) return;
             // Fill status + provenance note through the existing draft setters.
             // Setting the note first ensures the following status emit performs
             // the single re-render that shows the completed draft.
@@ -1432,7 +1439,10 @@ function previousDecisionBanner(finding: Finding): HTMLElement | null {
     actions.appendChild(confirmBtn);
   }
 
-  if (view.kind === "needs") {
+  // EV-14G F1: a status-less or unknown-status entry has nothing to prefill, so
+  // no prefill control is rendered at all (the reason text still is).
+  if (view.kind === "needs" && hasKnownReviewStatus(pd.status)) {
+    const prefillStatus = pd.status;
     const prefillBtn = h(
       "button",
       {
@@ -1444,7 +1454,7 @@ function previousDecisionBanner(finding: Finding): HTMLElement | null {
             if (state.reviewDraft.dirty || state.reviewDraft.saving) return;
             // Draft only: the Phase 1B-R/1D guards still apply until Save.
             setReviewNote(confirmationNote(pd));
-            chooseReviewStatus(pd.status);
+            chooseReviewStatus(prefillStatus);
           },
         },
       },

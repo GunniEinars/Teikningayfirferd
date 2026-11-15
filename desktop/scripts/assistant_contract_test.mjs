@@ -55,7 +55,7 @@ assert.ok(
 
 // Engine contract: every required WP6B question family is present.
 const intentIds = [...engine.matchAll(/"id": "([^"]+)"/g)].map((match) => match[1]);
-assert.equal(intentIds.length, 17, "supported intent count");
+assert.equal(intentIds.length, 18, "supported intent count");
 for (const id of [
   "overview.summary",
   "findings.count",
@@ -74,12 +74,13 @@ for (const id of [
   "coverage.vlm",
   "findings.by_id",
   "findings.list",
+  "findings.chain_member",
 ]) {
   assert.ok(intentIds.includes(id), `missing intent ${id}`);
 }
 assert.ok(engine.includes("capabilities"), "engine capability contract");
 assert.ok(engine.includes('"review_assistant": True'), "review-assistant capability");
-assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.14\""), "assistant version");
+assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.21\""), "assistant version");
 assert.ok(
   engine.includes('"english_question_variants": True'),
   "English question variants capability",

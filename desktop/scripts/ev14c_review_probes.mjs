@@ -21,8 +21,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   PREVIOUS_DECISION_GENERIC_REASON_KEY,
   confirmationNote,
+  hasKnownReviewStatus,
   previousDecisionView,
 } from "../src/previous_decision.ts";
+import { formatMm, formatMmWithUnit } from "../src/format.ts";
 import {
   defaultReviewListMode,
   hasPendingPreviousDecision,
@@ -295,13 +297,10 @@ const uniqueKeys = (text) => [
 // Probe runner
 // ---------------------------------------------------------------------------
 
-const EXPECTED_DEFECTS = new Set([
-  "previous_decision_does_not_offer_prefill_without_a_status",
-  "previous_decision_status_type_accepts_the_engine_null",
-  "discard_draft_is_not_undone_by_a_failed_storage_remove",
-  "late_project_selection_does_not_recover_the_previous_project",
-  "settings_confirmation_is_a_distinct_control",
-]);
+// EV-14G fixed the five defects this harness proved. The list stays supported
+// (an empty set is valid) so a future review can declare a new expected defect
+// without changing the runner; no probe was deleted.
+const EXPECTED_DEFECTS = new Set([]);
 
 const outcomes = [];
 async function probe(name, fn) {
@@ -393,6 +392,24 @@ await probe("previous_decision_does_not_offer_prefill_without_a_status", () => {
   );
   assert.equal(view.kind, "needs");
   assert.equal(view.canPrefill, false, "nothing can be prefilled without a status");
+  assert.equal(view.canConfirm, false, "nothing can be confirmed without a status");
+  assert.equal(
+    view.reasonKey,
+    "review.previous.reason.chain_gap",
+    "the banner still explains why it needs confirmation",
+  );
+  assert.equal(hasKnownReviewStatus(null), false);
+  assert.equal(hasKnownReviewStatus(""), false);
+  assert.equal(hasKnownReviewStatus("future_status"), false);
+  assert.equal(hasKnownReviewStatus("accepted"), true);
+  assert.equal(hasKnownReviewStatus("rejected"), true);
+  // The prefill control is not rendered at all for a status-less entry.
+  const review = source("desktop/src/views/teikningayfirferd.ts");
+  const prefill = between(review, 'if (view.kind === "needs"', "return h(");
+  assert.ok(
+    prefill.includes("hasKnownReviewStatus(pd.status)"),
+    "a status-less entry renders no prefill button",
+  );
 });
 
 await probe("previous_decision_status_type_accepts_the_engine_null", () => {
@@ -745,6 +762,28 @@ await probe("a_null_contract_response_degrades_to_an_explicit_error", async () =
   assert.equal(state.state.contract, null);
   assert.equal(typeof state.state.contractError, "string");
   assert.ok(state.state.contractError.length > 0, "an explicit error is recorded");
+  // EV-14G O3: the client-side TypeError never reaches the operator.
+  assert.equal(state.state.contractError, t("error.contractShape"));
+  assert.ok(
+    !/Cannot read|undefined|null \(reading/.test(state.state.contractError),
+    "no raw English JavaScript shape error",
+  );
+});
+
+await probe("a_localized_bridge_error_still_reaches_the_operator", async () => {
+  // The fixed sentence must not replace a real, localized shell message.
+  resetApp();
+  installWindow();
+  makeApi({
+    readReviewContract: async () => {
+      apiLog.push(["readReviewContract", "A"]);
+      // The shell serialises `{message, detail}`; this one is localized.
+      throw { message: "Greiningargögn fundust ekki.", detail: "trace" };
+    },
+  });
+  await state.selectProject("A");
+  assert.equal(state.state.contract, null);
+  assert.equal(state.state.contractError, "Greiningargögn fundust ekki.");
 });
 
 await probe("a_contract_missing_the_new_fields_does_not_throw", async () => {
@@ -1159,6 +1198,89 @@ await probe("chain_member_extent_boxes_stay_on_the_member_page", () => {
     "the UI uses only the persisted R-J7 boxes",
   );
   assert.ok(ui.includes("if (!source || !source.pdf.rel_path || boxes.length === 0) return [];"));
+});
+
+// ---------------------------------------------------------------------------
+// 8. EV-14G additions: nullable R-J7 values and the resume disclosure
+// ---------------------------------------------------------------------------
+
+await probe("chain_member_null_values_render_as_unknown", () => {
+  // EV-14F replaces a non-finite persisted R-J7 number with null; the surface
+  // must show the unknown marker instead of a number or a thrown exception.
+  const chainMember = {
+    rule_id: "R-J7",
+    member: {
+      printed_text: null,
+      printed_mm: null,
+      geometric_mm: null,
+      extension_line_boxes: null,
+    },
+    overall: {
+      printed_text: null,
+      printed_mm: null,
+      geometric_sum_mm: null,
+    },
+  };
+  for (const value of [
+    chainMember.member.printed_mm,
+    chainMember.member.geometric_mm,
+    chainMember.overall.printed_mm,
+    chainMember.overall.geometric_sum_mm,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    undefined,
+  ]) {
+    assert.equal(formatMm(value), "—", "an unknown millimetre value renders as —");
+    assert.equal(formatMmWithUnit(value), "—", "no unit is appended to the marker");
+  }
+  assert.equal(formatMm(1300), "1.300", "a real value keeps its Icelandic grouping");
+  assert.equal(formatMmWithUnit(1299.6), "1.300 mm", "a real value keeps its unit");
+
+  const types = source("desktop/src/types.ts");
+  const block = between(types, "export interface ChainMemberEvidence {", "\nexport interface Finding {");
+  assert.ok(block.length > 0, "the chain-member interface is found");
+  assert.match(block, /geometric_mm\?: number \| null;/, "the drawn length may be null");
+  assert.match(block, /geometric_sum_mm\?: number \| null;/, "the geometric sum may be null");
+  assert.match(block, /extension_line_boxes\?: number\[\]\[\] \| null;/, "boxes may be null");
+
+  const review = source("desktop/src/views/teikningayfirferd.ts");
+  const section = between(
+    review,
+    "function chainMemberDetailSection(",
+    "// The human-review decisions offered",
+  );
+  assert.ok(section.length > 0, "the R-J7 detail section is found");
+  assert.ok(
+    section.includes("formatMmWithUnit(member.geometric_mm)") &&
+      section.includes("formatMmWithUnit(overall.geometric_sum_mm)"),
+    "the detail renders millimetres through the null-safe unit helper",
+  );
+  assert.ok(
+    !/\$\{formatMm\([^)]*\)\} mm/.test(section),
+    "an unknown value is never printed as '— mm'",
+  );
+});
+
+await probe("resume_notice_discloses_reindexing", () => {
+  const projectView = source("desktop/src/views/verkefni.ts");
+  const notice = between(
+    projectView,
+    'resumeStatus === "resume_available"',
+    "if (run && run.status",
+  );
+  assert.ok(notice.length > 0, "the resume notice path is found");
+  assert.ok(
+    notice.includes("analysis.resumeReindex"),
+    "resuming tells the reviewer that indexing re-runs",
+  );
+  assert.equal(
+    t("analysis.resumeReindex"),
+    "Þegar greiningu er haldið áfram er auðkenni og skipulag teikninga lesið aftur.",
+  );
+  assert.ok(
+    t("analysis.resume").includes("Halda greiningu áfram"),
+    "the button label is unchanged",
+  );
 });
 
 // ---------------------------------------------------------------------------

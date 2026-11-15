@@ -2173,7 +2173,20 @@ function analysisProgressCard(): HTMLElement {
       ),
     );
   } else if (resumeStatus === "resume_available") {
-    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.resumeAvailable") })));
+    // EV-14G O4: resuming re-runs the index step, so the notice says so.
+    body.appendChild(
+      h(
+        "div",
+        { class: "callout warning" },
+        icon("alert", 16),
+        h(
+          "div",
+          {},
+          h("span", { text: t("analysis.resumeAvailable") }),
+          h("div", { class: "hint", text: t("analysis.resumeReindex") }),
+        ),
+      ),
+    );
   }
   if (run && run.status && run.status !== "completed" && !active) {
     body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.coverageNotComplete") })));

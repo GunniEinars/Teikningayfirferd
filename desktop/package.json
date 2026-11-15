@@ -30,7 +30,8 @@
     "test:missing-drawings": "node --experimental-strip-types scripts/missing_drawings_test.mjs",
     "test:review-draft": "node --experimental-strip-types scripts/review_draft_store_test.mjs",
     "test:previous-decision": "node --experimental-strip-types scripts/previous_decision_test.mjs",
-    "test:settings-remove": "node --experimental-strip-types scripts/settings_remove_confirm_test.mjs"
+    "test:settings-remove": "node --experimental-strip-types scripts/settings_remove_confirm_test.mjs",
+    "test:ev14c": "node --experimental-transform-types scripts/ev14c_review_probes.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",

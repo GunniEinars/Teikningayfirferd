@@ -67,6 +67,28 @@ export function reasonText(reason: string | null | undefined): string {
   return t(reasonKey(reason));
 }
 
+/**
+ * EV-14G F1: the engine's closed review-status vocabulary.
+ *
+ * A carry entry can arrive with `status: null` (a `chain_gap` entry has no prior
+ * decision value), and a malformed contract can carry an empty or unknown
+ * value. Prefill is offered only for a known status: "Nota sem drög" with no
+ * status would copy nothing and would save the confirmation note against an
+ * unchanged `unreviewed` decision.
+ */
+export const KNOWN_REVIEW_STATUSES: readonly string[] = Object.freeze([
+  "unreviewed",
+  "open",
+  "accepted",
+  "rejected",
+  "resolved",
+  "deferred",
+]);
+
+export function hasKnownReviewStatus(status: string | null | undefined): status is string {
+  return typeof status === "string" && KNOWN_REVIEW_STATUSES.includes(status);
+}
+
 function statusLabel(status: string | null | undefined): string {
   return vocab("reviewStatus", status);
 }
@@ -80,7 +102,7 @@ function reviewedDate(pd: PreviousDecision): string {
   return formatDate(pd.reviewed_at);
 }
 
-function isConfirmableStatus(status: string): boolean {
+function isConfirmableStatus(status: string | null | undefined): boolean {
   return status === "accepted" || status === "deferred";
 }
 
@@ -111,7 +133,9 @@ export function previousDecisionView(
       date: reviewedDate(pd),
       reviewer: reviewerLabel(pd),
     },
-    canPrefill: !draftDirty,
+    // EV-14G F1: a status-less or unknown-status entry keeps the banner and its
+    // reason text but can never prefill a draft.
+    canPrefill: !draftDirty && hasKnownReviewStatus(pd.status),
   };
 
   if (pd.classification === "candidate" && isConfirmableStatus(pd.status)) {

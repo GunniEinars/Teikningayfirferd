@@ -14,6 +14,7 @@ import {
   CONFIRMATION_NOTE_SUFFIX_MAX,
   PREVIOUS_DECISION_GENERIC_REASON_KEY,
   confirmationNote,
+  hasKnownReviewStatus,
   previousDecisionView,
   reasonKey,
 } from "../src/previous_decision.ts";
@@ -147,6 +148,48 @@ assert.equal(needs.kind, "needs");
 assert.equal(needs.canConfirm, false);
 assert.equal(needs.canPrefill, true);
 assert.equal(needs.titleKey, "review.previous.needs.title");
+
+// --- EV-14G F1: a missing/invalid status never offers a prefill -------------
+// The engine emits `status: null` for a chain-gap carry entry. Prefilling it
+// would copy nothing while saving the confirmation note against `unreviewed`.
+for (const status of [null, ""]) {
+  const bare = previousDecisionView(
+    finding({
+      previous_decision: pd({
+        status,
+        reviewed_by: null,
+        reviewed_at: null,
+        classification: "needs_confirmation",
+        reason: "chain_gap",
+      }),
+    }),
+    false,
+  );
+  assert.equal(bare.kind, "needs", `status ${JSON.stringify(status)} keeps the banner`);
+  assert.equal(bare.canConfirm, false);
+  assert.equal(bare.canPrefill, false, "no status means nothing to prefill");
+  assert.equal(
+    bare.reasonKey,
+    "review.previous.reason.chain_gap",
+    "the reason text is still shown",
+  );
+}
+
+// A known status keeps the prefill exactly as before, including rejected.
+for (const status of ["accepted", "deferred", "rejected", "resolved", "unreviewed", "open"]) {
+  const known = previousDecisionView(
+    finding({
+      previous_decision: pd({ status, classification: "needs_confirmation" }),
+    }),
+    false,
+  );
+  assert.equal(known.canPrefill, true, `status ${status} still offers a prefill`);
+}
+
+assert.equal(hasKnownReviewStatus(null), false);
+assert.equal(hasKnownReviewStatus(""), false);
+assert.equal(hasKnownReviewStatus("a_future_status"), false);
+assert.equal(hasKnownReviewStatus("rejected"), true);
 assert.equal(needs.reasonKey, "review.previous.reason.evidence_changed");
 
 const needsDirty = previousDecisionView(

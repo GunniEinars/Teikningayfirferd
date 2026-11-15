@@ -354,44 +354,35 @@ function aiSection(drawer: HTMLElement): HTMLElement {
     t("settings.ai.replace"),
   );
 
+  // EV-14G F4: the first click only arms. The destructive step is a separate
+  // control: the arming button is hidden while armed and the confirm control
+  // stays disabled for 600 ms after arming, so a double-click on the same screen
+  // position can never reach it.
+  const REMOVE_CONFIRM_GUARD_MS = 600;
+  let removeConfirmReadyAt = 0;
+  let removeConfirmTimer: ReturnType<typeof setTimeout> | null = null;
+
   const removeBtn = h(
     "button",
     {
       class: "btn ghost",
       on: {
-        click: async (event: Event) => {
-          if (!removeArmed) {
-            // The first click never deletes. Keep the drawer open and render
-            // the confirmation in place; the overlay's click handler would
-            // otherwise close the drawer on this bubbled click.
-            event.stopPropagation();
-            removeDecision(removeArmed, "click-remove");
-            syncRemoveUi();
-            if (removeTimer !== null) clearTimeout(removeTimer);
-            removeTimer = setTimeout(() => {
-              removeTimer = null;
-              removeDecision(removeArmed, "timeout");
-              syncRemoveUi();
-            }, 8000);
-            return;
-          }
-          const shouldDelete = removeDecision(removeArmed, "click-confirm");
-          if (removeTimer !== null) {
-            clearTimeout(removeTimer);
+        click: (event: Event) => {
+          // Never destructive: the confirming control is a different element.
+          if (removeArmed) return;
+          // Keep the drawer open and render the confirmation in place; the
+          // overlay's click handler would otherwise close it on this bubbled
+          // click.
+          event.stopPropagation();
+          removeDecision(removeArmed, "click-remove");
+          removeConfirmReadyAt = Date.now() + REMOVE_CONFIRM_GUARD_MS;
+          syncRemoveUi();
+          if (removeTimer !== null) clearTimeout(removeTimer);
+          removeTimer = setTimeout(() => {
             removeTimer = null;
-          }
-          if (!shouldDelete) return;
-          removeBtn.setAttribute("disabled", "disabled");
-          try {
-            ai = await api.deleteAiKey();
-            aiResult = null;
-            toast(t("settings.ai.removed"), "success");
-            emit("ai");
-            render(drawer);
-          } catch (e) {
-            toast(errorMessage(e), "error");
+            removeDecision(removeArmed, "timeout");
             syncRemoveUi();
-          }
+          }, 8000);
         },
       },
     },
@@ -415,6 +406,41 @@ function aiSection(drawer: HTMLElement): HTMLElement {
     },
     t("settings.ai.removeCancel"),
   );
+
+  const confirmRemoveBtn = h(
+    "button",
+    {
+      class: "btn danger",
+      style: { display: "none" },
+      on: {
+        click: async (event: Event) => {
+          event.stopPropagation();
+          // Ignore a click that lands during the arming guard window.
+          if (!removeArmed || Date.now() < removeConfirmReadyAt) return;
+          if (removeTimer !== null) {
+            clearTimeout(removeTimer);
+            removeTimer = null;
+          }
+          const shouldDelete = removeDecision(removeArmed, "click-confirm");
+          if (!shouldDelete) return;
+          confirmRemoveBtn.setAttribute("disabled", "disabled");
+          try {
+            ai = await api.deleteAiKey();
+            aiResult = null;
+            toast(t("settings.ai.removed"), "success");
+            emit("ai");
+            render(drawer);
+          } catch (e) {
+            toast(errorMessage(e), "error");
+            syncRemoveUi();
+          }
+        },
+      },
+    },
+    icon("trash", 15),
+    t("settings.ai.removeConfirmButton"),
+  );
+
   const removeHint = h("div", {
     class: "help",
     style: { display: "none", alignSelf: "center" },
@@ -424,18 +450,38 @@ function aiSection(drawer: HTMLElement): HTMLElement {
   const syncRemoveUi = (): void => {
     const canRemove = !!ai?.has_stored_key;
     if (removeArmed) {
-      removeBtn.className = "btn danger";
+      // The arming control leaves the layout so a second click cannot land on it.
+      removeBtn.style.display = "none";
+      removeBtn.className = "btn ghost";
       clear(removeBtn);
-      removeBtn.append(icon("trash", 15), t("settings.ai.removeConfirmButton"));
-      removeBtn.removeAttribute("disabled");
+      removeBtn.append(icon("trash", 15), t("settings.ai.remove"));
+      removeBtn.setAttribute("disabled", "disabled");
+      const ready = Date.now() >= removeConfirmReadyAt;
+      confirmRemoveBtn.style.display = "";
+      if (ready) confirmRemoveBtn.removeAttribute("disabled");
+      else confirmRemoveBtn.setAttribute("disabled", "disabled");
       cancelRemoveBtn.style.display = "";
       removeHint.style.display = "";
+      if (!ready) {
+        if (removeConfirmTimer !== null) clearTimeout(removeConfirmTimer);
+        removeConfirmTimer = setTimeout(() => {
+          removeConfirmTimer = null;
+          syncRemoveUi();
+        }, Math.max(1, removeConfirmReadyAt - Date.now()));
+      }
     } else {
+      if (removeConfirmTimer !== null) {
+        clearTimeout(removeConfirmTimer);
+        removeConfirmTimer = null;
+      }
+      removeBtn.style.display = "";
       removeBtn.className = "btn ghost";
       clear(removeBtn);
       removeBtn.append(icon("trash", 15), t("settings.ai.remove"));
       if (canRemove) removeBtn.removeAttribute("disabled");
       else removeBtn.setAttribute("disabled", "disabled");
+      confirmRemoveBtn.style.display = "none";
+      confirmRemoveBtn.setAttribute("disabled", "disabled");
       cancelRemoveBtn.style.display = "none";
       removeHint.style.display = "none";
     }
@@ -460,6 +506,7 @@ function aiSection(drawer: HTMLElement): HTMLElement {
       testBtn,
       replaceBtn,
       removeBtn,
+      confirmRemoveBtn,
       cancelRemoveBtn,
       removeHint,
     ),

@@ -294,6 +294,17 @@ function reviewDraftStorage(): DraftStorage | null {
 let draftSaveTimer: number | null = null;
 let draftSaveKey: string | null = null;
 
+/**
+ * EV-14G F2: storage keys the reviewer explicitly discarded in this process.
+ *
+ * WebView2 `localStorage.removeItem` can fail (denied origin, quota). A failed
+ * removal would otherwise let `resetReviewDraft` reload the entry the reviewer
+ * just discarded. The marker is cleared when a newer draft for the same key is
+ * saved (or when a decision save succeeds), and the stale stored entry expires
+ * by the existing 14-day TTL.
+ */
+const discardedDraftKeys = new Set<string>();
+
 function cancelDraftSave(): void {
   if (draftSaveTimer !== null) {
     window.clearTimeout(draftSaveTimer);
@@ -311,7 +322,8 @@ function writeCurrentDraft(): void {
   const finding = currentFinding();
   if (!storage || !project || !runId || !finding || !draft.findingKey) return;
   if (draft.findingKey !== state.selection.findingKey) return;
-  saveDraft(storage, draftKey(project.id, runId, draft.findingKey), {
+  const key = draftKey(project.id, runId, draft.findingKey);
+  const saved = saveDraft(storage, key, {
     status: draft.status,
     note: draft.note,
     baseRevision: draft.baseRevision,
@@ -319,6 +331,8 @@ function writeCurrentDraft(): void {
     savedStatus: finding.review_status,
     dirty: draft.dirty,
   });
+  // A new stored draft supersedes an earlier discard of the same key.
+  if (saved) discardedDraftKeys.delete(key);
 }
 
 /**
@@ -357,10 +371,15 @@ function flushDraftSave(): void {
   writeCurrentDraft();
 }
 
-function clearStoredDraftFor(projectId: string, runId: string | null, key: string): void {
+/** Remove one stored draft; returns true when no stored entry remains. */
+function clearStoredDraftFor(
+  projectId: string,
+  runId: string | null,
+  key: string,
+): boolean {
   const storage = reviewDraftStorage();
-  if (!storage || !runId) return;
-  clearStoredDraft(storage, draftKey(projectId, runId, key));
+  if (!storage || !runId) return true;
+  return clearStoredDraft(storage, draftKey(projectId, runId, key));
 }
 
 let draftsSwept = false;
@@ -395,7 +414,11 @@ export function resetReviewDraft(kind: string, id: number): void {
   const projectId = state.selectedProjectId;
   const runId = state.contract?.run?.run_id ?? null;
   if (!storage || !projectId || !runId) return;
-  const loaded = loadDraftDetailed(storage, draftKey(projectId, runId, key), {
+  const storageKey = draftKey(projectId, runId, key);
+  // The reviewer discarded this draft and the stored copy could not be removed
+  // (EV-14G F2): never reload it in this session.
+  if (discardedDraftKeys.has(storageKey)) return;
+  const loaded = loadDraftDetailed(storage, storageKey, {
     currentRevision,
     nowMs: Date.now(),
   });
@@ -473,12 +496,21 @@ export function discardReviewDraft(): void {
   if (!finding) return;
   cancelDraftSave();
   const project = selectedProject();
-  if (project) {
-    clearStoredDraftFor(
+  const runId = state.contract?.run?.run_id ?? null;
+  if (project && runId) {
+    const storedKey = draftKey(
       project.id,
-      state.contract?.run?.run_id ?? null,
+      runId,
       findingKey(finding.kind, finding.finding_id),
     );
+    const removed = clearStoredDraftFor(
+      project.id,
+      runId,
+      findingKey(finding.kind, finding.finding_id),
+    );
+    // A failed storage removal (denied origin/quota) must not resurrect the
+    // discarded draft through resetReviewDraft (EV-14G F2).
+    if (!removed) discardedDraftKeys.add(storedKey);
   }
   resetReviewDraft(finding.kind, finding.finding_id);
   emit("reviewDraft");
@@ -797,9 +829,13 @@ export async function saveReview(): Promise<boolean> {
       scheduleDraftSave();
     } else {
       // The persisted decision is authoritative; an older draft must not
-      // reappear after a successful save.
+      // reappear after a successful save. A successful save also ends any
+      // earlier discard marker for this finding (EV-14G F2).
       cancelDraftSave();
       clearStoredDraftFor(project.id, savedRunId, savedKey);
+      if (savedRunId) {
+        discardedDraftKeys.delete(draftKey(project.id, savedRunId, savedKey));
+      }
     }
     toast(t("review.saved"), "success");
     emit("reviewDraft", "contract", "selection");
@@ -999,6 +1035,10 @@ export async function selectProject(projectId: string): Promise<void> {
       emit("project");
     }
   }
+  // A rapid A -> B switch must not let this older continuation act on B: every
+  // await below (default view, recovery writes, toasts) belongs to a project
+  // the operator has already left (EV-14G F3).
+  if (state.selectedProjectId !== projectId) return;
   // Choose the starting review view exactly once per project selection, after
   // the project's contract has loaded. Stale/historical findings are not
   // current reviewable work, so they never make an empty undecided queue look
@@ -1043,7 +1083,17 @@ export async function selectProject(projectId: string): Promise<void> {
  * job check (or reported without blocking the project).
  */
 async function reconcileAbandonedVisual(projectId: string): Promise<void> {
-  const status = state.visualStatus;
+  // EV-14G F3: never read the shared `state.visualStatus`. After a rapid project
+  // switch it may belong to another project, so the status of *this* project is
+  // fetched through its own request.
+  if (state.selectedProjectId !== projectId) return;
+  let status: VisualStatus;
+  try {
+    status = await api.visualStatus(projectId);
+  } catch {
+    return;
+  }
+  if (state.selectedProjectId !== projectId) return;
   if (!status || String(status.status ?? "") !== "running") return;
   const running = Number((status.task_states ?? {}).running ?? 0);
   if (running <= 0) return;
@@ -1058,12 +1108,18 @@ async function reconcileAbandonedVisual(projectId: string): Promise<void> {
     state.contract?.analysis_mode?.mode === "v2_engineering"
       ? "v2_engineering"
       : "v1";
+  // Re-check immediately before the bridge write: a project switch during the
+  // read above must not recover another project's run.
+  if (state.selectedProjectId !== projectId) return;
   try {
     await api.recoverInterrupted(projectId, mode, "interrupted");
     await Promise.all([
       refreshVisualStatus(projectId),
       refreshRunStatus(projectId),
     ]);
+    // The operator may have switched away while the write was in flight; the
+    // recovery toast must not claim it for the project now on screen.
+    if (state.selectedProjectId !== projectId) return;
     toast("Fyrri greining fannst rofin; hún er merkt sem hægt að halda áfram.", "info");
   } catch {
     // Recovery is best-effort and must never make a project unopenable.
@@ -1079,17 +1135,30 @@ async function reconcileAbandonedVisual(projectId: string): Promise<void> {
  * never to `completed`.
  */
 async function reconcileAbandonedRun(projectId: string): Promise<void> {
+  // EV-14G F3: same rule as the visual path — the run status is fetched for
+  // this project, never read from the shared projection of another selection.
+  if (state.selectedProjectId !== projectId) return;
   if (jobIsActive()) return;
-  const run = state.runStatus;
+  let run: RunStatus;
+  try {
+    run = await api.runStatus(projectId);
+  } catch {
+    return;
+  }
+  if (state.selectedProjectId !== projectId) return;
   if (!run || String(run.status ?? "") !== "running") return;
   try {
     const result = await api.reconcileInterruptedRun(projectId);
+    // A switch during the write keeps the durable recovery, but the follow-up
+    // reads and the toast belong to a project that is no longer selected.
+    if (state.selectedProjectId !== projectId) return;
     if (result?.changed !== true) return;
     await Promise.all([
       refreshRunStatus(projectId),
       refreshVisualStatus(projectId),
       loadContract(projectId),
     ]);
+    if (state.selectedProjectId !== projectId) return;
     const status = String(result.status ?? "");
     toast(
       status === "partial"
@@ -1110,6 +1179,21 @@ function jobIsActive(): boolean {
 
 export function selectedProject(): Project | null {
   return state.projects.find((p) => p.id === state.selectedProjectId) ?? null;
+}
+
+/**
+ * EV-14G O3: true when a failure came from the shell, which serialises its
+ * user-facing message in Icelandic (a string or `{message, detail}`). A JS
+ * `Error` (a shape/parse failure inside the WebView) is not localized.
+ */
+function isLocalizedBridgeError(err: unknown): boolean {
+  if (typeof err === "string") return err.trim() !== "";
+  if (err instanceof Error) return false;
+  return (
+    !!err &&
+    typeof err === "object" &&
+    typeof (err as { message?: unknown }).message === "string"
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1199,7 +1283,16 @@ export async function loadContract(projectId?: string): Promise<void> {
     // newer project's contract or show its error.
     if (!ticket.isCurrent()) return;
     state.contract = null;
-    state.contractError = errorMessage(err);
+    // EV-14G O3: a shape failure (null/empty contract, a missing `run`) is a
+    // client-side TypeError with an English message. Only a failure the shell
+    // serialised itself is already localized; anything else becomes the fixed
+    // Icelandic sentence, and the raw text stays in the console.
+    if (isLocalizedBridgeError(err)) {
+      state.contractError = errorMessage(err);
+    } else {
+      console.error("review contract load failed", err);
+      state.contractError = t("error.contractShape");
+    }
   } finally {
     // Only the newest request owns the loading flag; an older request finishing
     // later must not end the spinner for a newer load.

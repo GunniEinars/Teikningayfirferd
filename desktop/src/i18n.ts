@@ -348,6 +348,8 @@ const is: Record<string, string> = {
   "analysis.noFabricated": "Engin gögn eru sýnd nema þau séu staðfest í greiningargrunni.",
   "analysis.lastCheckpoint": "Síðasti áfangastaður",
   "analysis.resumeAvailable": "Hægt er að halda greiningu áfram",
+  "analysis.resumeReindex":
+    "Þegar greiningu er haldið áfram er auðkenni og skipulag teikninga lesið aftur.",
 
   // -- Results page ---------------------------------------------------------
   "results.title": "Niðurstöður",
@@ -1409,6 +1411,7 @@ const is: Record<string, string> = {
     "Python-túlkur fannst ekki. Athugaðu Stillingar eða settu BIM_PYTHON umhverfisbreytu.",
   "error.engineMissing": "Greiningarvélin (bim_review_engine) fannst ekki.",
   "error.contractLoad": "Gat ekki hlaðið greiningargögnum",
+  "error.contractShape": "Svar frá vélinni var ekki á réttu sniði.",
   "error.pdfLoad": "Gat ekki opnað PDF-teikningu",
   "error.pathRejected": "Slóð var hafnað af öryggisástæðum",
   "error.fileChanged": "Skrá hefur breyst síðan hún var skráð",
