@@ -45,6 +45,14 @@
   "is_sha256": "b72d9025761b4cd36cef895dd2f84709d2dc974d02a59c499751acbe62f879be",
   "placeholders": []
  },
+ "gl.basis.fabrication": {
+  "is_sha256": "39b824d05e7133161a709b2dffbcd748536a380067a43d3a764ffa3e578e0a01",
+  "placeholders": []
+ },
+ "gl.basis.hole": {
+  "is_sha256": "a484f30f56aec2a727604e5218971b40f7ed973a8df746877f088b7cce53cc72",
+  "placeholders": []
+ },
  "gl.dimension.dat": {
   "is_sha256": "1bcab69042b5f64a3e31e98411cedea2770b968b89bb4cc0d12d36f42678c5f8",
   "placeholders": []
@@ -74,16 +82,32 @@
   "is_sha256": "63eec8d4fd061f288a87c5767f1e804cc2d84368886fb49f5f79225621dfdd73",
   "placeholders": []
  },
+ "gl.prop.concrete_cover": {
+  "is_sha256": "e533ab5e5a0f60f6e9a66bd5df45b0a0da97025944e8b8a93df12adb25a603ac",
+  "placeholders": []
+ },
  "gl.prop.depth": {
   "is_sha256": "103fdb2fb3d013bf91245277b4b0ba43648c86c762ec248a8d25880f58bc6114",
+  "placeholders": []
+ },
+ "gl.prop.height": {
+  "is_sha256": "5186c9463ace813774f9d467ccaf1dbd84ad13dedd7548135859c4819f83ced5",
   "placeholders": []
  },
  "gl.prop.layout_extent": {
   "is_sha256": "c652781234d3a96a6e592576516810f28c4b8ab3069cb06f2681d34c58da187e",
   "placeholders": []
  },
+ "gl.prop.level_elevation": {
+  "is_sha256": "4f4c7bae53c36d56746fb336161c4a105ae1152fcd983c76181c905dc6c5d81e",
+  "placeholders": []
+ },
  "gl.prop.marked_extent": {
   "is_sha256": "3cd2d2234909a06572affee643c38796363057fe8c718e86b9e80f799dae84e6",
+  "placeholders": []
+ },
+ "gl.prop.marked_transverse_extent": {
+  "is_sha256": "c62d5f4c91998cc91bb761ed353f69834860f136f9761cdae1ecef0586a20559",
   "placeholders": []
  },
  "gl.prop.transverse_extent": {
@@ -92,6 +116,10 @@
  },
  "gl.prop.width": {
   "is_sha256": "e648ddf84747edb68a5ed18ea2c110a5c9a3548c7593542894516a034fc15d32",
+  "placeholders": []
+ },
+ "gl.property.generic": {
+  "is_sha256": "416644226ad120c976305097ebe55fe9d86ccdb4aa468abbfb31e263ea23a13e",
   "placeholders": []
  },
  "gl.specified_type": {
@@ -426,6 +454,198 @@
   "is_sha256": "ceeb15037a0c42e2b93f2259d022122faa039b994e5121eecb400f7198a93930",
   "placeholders": []
  },
+ "op.action": {
+  "is_sha256": "0f007bf814f36a75bd19b6f276dd7e88f7cd224223d6fd6145ef2fa9ec89c890",
+  "placeholders": []
+ },
+ "op.detail": {
+  "is_sha256": "8b8ff8903c4d6959cb8caca570507470e129094fa6f1d6cfdb9d656ded862224",
+  "placeholders": [
+   "basis",
+   "delta",
+   "mark",
+   "source_error",
+   "source_rel",
+   "source_scale",
+   "source_value",
+   "target_error",
+   "target_rel",
+   "target_scale",
+   "target_value"
+  ]
+ },
+ "op.summary": {
+  "is_sha256": "a669dba0dffde86fb8343a75ba403973d3359ea8a805d11d908716f12ed591dc",
+  "placeholders": [
+   "basis",
+   "mark",
+   "property",
+   "source_drawing",
+   "source_value",
+   "target_drawing",
+   "target_value"
+  ]
+ },
+ "op.title": {
+  "is_sha256": "09f4a49880977b019f541ad5d2655360322487e6552e300758265d4af73b0008",
+  "placeholders": []
+ },
+ "op.uncertainty": {
+  "is_sha256": "ac85c04214f327f2577dfb5cb8ab8d5c296c5b7f0dec45e2202d6073c0e2505a",
+  "placeholders": []
+ },
+ "pp.action": {
+  "is_sha256": "c3ba1a60bc5178be23f312dd93fecaccb4080e6f4747fd41950dad4ed343ae88",
+  "placeholders": [
+   "element"
+  ]
+ },
+ "pp.drawings": {
+  "is_sha256": "dc812337f7379c8f661a27e3e5da14c93e7bbad999109d40261956ae830ea588",
+  "placeholders": [
+   "drawings"
+  ]
+ },
+ "pp.evidence": {
+  "is_sha256": "9aedc9bf5504b38e5baa0a4f6ba1c6112644bed5d302443b7d520de1ede32ce1",
+  "placeholders": []
+ },
+ "pp.found": {
+  "is_sha256": "9974553f74cf1000260f6b3adf83b58b066066576a892aa22f4e142e31d6d6a0",
+  "placeholders": [
+   "delta",
+   "element",
+   "property",
+   "source_drawing",
+   "source_value",
+   "target_drawing",
+   "target_value"
+  ]
+ },
+ "pp.identity.action": {
+  "is_sha256": "2a7c7b20ba651ac54a15215d555d9a24d8cfb2dce6bfeb240fcb0ce71e89fc72",
+  "placeholders": [
+   "drawing"
+  ]
+ },
+ "pp.identity.drawings": {
+  "is_sha256": "459dd5949fa6fea618156ec10d0dbb0bc572a8952324bd45ffd1fb050d08f333",
+  "placeholders": [
+   "dominant_drawing",
+   "drawing"
+  ]
+ },
+ "pp.identity.evidence": {
+  "is_sha256": "990ff23fb7361408226edc6a3a47d04cff9b341c3fa82457cb4f1865f9dd946c",
+  "placeholders": []
+ },
+ "pp.identity.found": {
+  "is_sha256": "832c9d3128a4df4fa7d1594dc1bc27b8ae41a818a0a41b9f1272667d8a909b00",
+  "placeholders": [
+   "dominant_pages",
+   "dominant_project",
+   "drawing",
+   "project_number",
+   "series_pages"
+  ]
+ },
+ "pp.identity.summary": {
+  "is_sha256": "7fa789e589287916e6506a6f7c087216f4038f0d7f97f858d83fb3a62228b732",
+  "placeholders": [
+   "dominant_pages",
+   "dominant_project",
+   "drawing",
+   "project_number",
+   "series",
+   "series_pages"
+  ]
+ },
+ "pp.identity.title": {
+  "is_sha256": "2137fd011211dd688c8fb30e54624cb652ad94b3988311579ee4b1a47f24eda6",
+  "placeholders": []
+ },
+ "pp.identity.uncertainty": {
+  "is_sha256": "e2e8a98869d8a2eca686b6969f11210dcf1107d04ca0c1b4f09341b1bcd075fc",
+  "placeholders": []
+ },
+ "pp.identity.where": {
+  "is_sha256": "28f2cc649359310b54c164404a7481dd8f1c12de2e18c7fb9586b082d2b7c6c5",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "pp.same_page.action": {
+  "is_sha256": "0e8e5a3e7b76c0cadca9bdc2a748552169d8cf87ef2d54f2218bec128ae03daf",
+  "placeholders": [
+   "element"
+  ]
+ },
+ "pp.same_page.drawing": {
+  "is_sha256": "8a84d7d90636f63360c3146b339a323ca6615e3e7510e2153433eba478e9ea2f",
+  "placeholders": [
+   "drawing"
+  ]
+ },
+ "pp.same_page.evidence": {
+  "is_sha256": "4f0c89c722b4b6ba7b8be6fa650c3266eee5be46b3fb16ed45908107251289b9",
+  "placeholders": []
+ },
+ "pp.same_page.found": {
+  "is_sha256": "5999560ca470e1ad0491d256a7048ca316eac4e6a7f6685d52b26de228dd5ccb",
+  "placeholders": [
+   "element",
+   "property",
+   "values"
+  ]
+ },
+ "pp.same_page.summary": {
+  "is_sha256": "b1f6bd3cbd73977c799dbfed9ecfe74768e260b41db93755ce9f08c8b1309c8f",
+  "placeholders": [
+   "drawing",
+   "element",
+   "property",
+   "values"
+  ]
+ },
+ "pp.same_page.title": {
+  "is_sha256": "f998055c3d3b115e0e2b57f3f3e7b3c24ff3a6f6239418504dde046a6227fae8",
+  "placeholders": []
+ },
+ "pp.same_page.uncertainty": {
+  "is_sha256": "4137c2cac023b19e602d6cd35420916ba63a0930a3bdca237c7c3184e02f9a61",
+  "placeholders": []
+ },
+ "pp.summary": {
+  "is_sha256": "a55b779468b8fbaa6b24cfd6aa4f2bf1068720f32e75316a60f986cdeb74b07f",
+  "placeholders": [
+   "element",
+   "property",
+   "source_drawing",
+   "source_value",
+   "target_drawing",
+   "target_value"
+  ]
+ },
+ "pp.title": {
+  "is_sha256": "ae2fd0a3eecb921c3377e8649d66da3115daa21f526c55eeff4f0545a59dee2d",
+  "placeholders": []
+ },
+ "pp.uncertainty": {
+  "is_sha256": "8f426563eb8a0182d3c6b0ad6d41c9714970cfb29dbaf85b83abd2fbbc1c5723",
+  "placeholders": []
+ },
+ "pp.where.source": {
+  "is_sha256": "20ad04d09066a0a52a47912daef378cc1af7a3dc1f1e048f2eecdcd0986a6ae1",
+  "placeholders": [
+   "source_evidence"
+  ]
+ },
+ "pp.where.target": {
+  "is_sha256": "583851a776c724742659dced2cfe6f5c1ea25a402d42999eeec38e26af4ae64f",
+  "placeholders": [
+   "target_evidence"
+  ]
+ },
  "r.a1.action": {
   "is_sha256": "265ad5bc08b4fc44375d5d5b788a6ac821946c25fd5d4a139283e2d25a32757c",
   "placeholders": []
@@ -748,6 +968,115 @@
  },
  "r.h1.title": {
   "is_sha256": "ec70a01900316609fb66311cbdd3f4faaa26913fd0a842857b7cd3a37f23fdd4",
+  "placeholders": []
+ },
+ "sk.action.measured": {
+  "is_sha256": "3d099cc97b8c7ff66e32975962376108ebc8c330285e2b830e7fe98f655dc620",
+  "placeholders": []
+ },
+ "sk.action.specification": {
+  "is_sha256": "36d1331e85d884f4a8278734c70f014e0d08828651df77bdf44393939ceaf566",
+  "placeholders": []
+ },
+ "sk.action.suffix.annotation": {
+  "is_sha256": "1e46f11d6419cdda8bd10cfbdae3b8132c54479efb44575eaeab8661acf5acde",
+  "placeholders": []
+ },
+ "sk.action.suffix.model": {
+  "is_sha256": "f94da76082c8ec5705e6c09e5d0e0f15b2a3941c1fdd43ebb3f1a56287a8dbcc",
+  "placeholders": []
+ },
+ "sk.action.suffix.ocr": {
+  "is_sha256": "8d9a0a69385f9494351d20cbc8ef938c8c23c28754442fb6c6dfcbc28f240620",
+  "placeholders": []
+ },
+ "sk.detail.drawings": {
+  "is_sha256": "dc812337f7379c8f661a27e3e5da14c93e7bbad999109d40261956ae830ea588",
+  "placeholders": [
+   "drawings"
+  ]
+ },
+ "sk.detail.location": {
+  "is_sha256": "09d12aa06a738a309b4b51114e8fd3d9f0091ca3ad6e55f06de43b3f0c3f885f",
+  "placeholders": [
+   "source_evidence",
+   "target_evidence"
+  ]
+ },
+ "sk.detail.measured": {
+  "is_sha256": "77469601f5eb0bfd0d271947306b94922b1cee0fbcd75d0b9a62b5cba524fb5d",
+  "placeholders": [
+   "delta",
+   "direction",
+   "drawing",
+   "element",
+   "other",
+   "property",
+   "source_value",
+   "target_value"
+  ]
+ },
+ "sk.detail.specification": {
+  "is_sha256": "d8d392ed31d3e6ab74bc5b79481199e1a6f4cfe9eec94a44cf712251cf0f5c4d",
+  "placeholders": [
+   "delta",
+   "drawing",
+   "element",
+   "other",
+   "property",
+   "source_value",
+   "target_value"
+  ]
+ },
+ "sk.evidence.annotation": {
+  "is_sha256": "8bd615897a504b0493cef2774c32ce63e920e8434c2118c1cf33703ecdf83329",
+  "placeholders": []
+ },
+ "sk.evidence.model": {
+  "is_sha256": "06fc73a66bd99d45454a2136bd592b03fb5c8142ed9c42000e7165497e0ded17",
+  "placeholders": []
+ },
+ "sk.evidence.native": {
+  "is_sha256": "f65a48528f5d392666ae3d5c3d2cbecbee78dd175c9935c1b095c83ecaec043f",
+  "placeholders": []
+ },
+ "sk.evidence.ocr": {
+  "is_sha256": "483e7ba944a6c32814b840d5d6171a748a2d76912182517765eb86e7741783de",
+  "placeholders": []
+ },
+ "sk.summary": {
+  "is_sha256": "6e9a2975be3e975bbb2d66b3b805cc22db30722a622403ec590ba14d08e9c421",
+  "placeholders": [
+   "drawing",
+   "element",
+   "other",
+   "property",
+   "source_value",
+   "target_value"
+  ]
+ },
+ "sk.title": {
+  "is_sha256": "53b271f98b1fd4abf501b4919cb69aa41b172e85c0aa7c37f3c3720fab26444e",
+  "placeholders": []
+ },
+ "sk.uncertainty.annotation": {
+  "is_sha256": "c65b3f6dbea58031b3a7a6075c4f48d5c8b64d832d19d48d36068a0c1e0e10e9",
+  "placeholders": []
+ },
+ "sk.uncertainty.model": {
+  "is_sha256": "0bbeb36d49268f21443104bc0bc62e07b07e2b74809303baf8de600384e48f66",
+  "placeholders": []
+ },
+ "sk.uncertainty.native": {
+  "is_sha256": "67090595e230d0b6c9df9c219a313da76c8f4e5b70cbb157dc5d9e481d51b8dc",
+  "placeholders": []
+ },
+ "sk.uncertainty.ocr": {
+  "is_sha256": "0510614aca1c1fd49cbe21138383d4a22ade823477abbf69dabcb9c0413a5db5",
+  "placeholders": []
+ },
+ "sk.uncertainty.tail": {
+  "is_sha256": "f40b4f3f415746b2d207a03f268264ed84b6a676ce70019bb4c3d49734ec63d6",
   "placeholders": []
  }
 }

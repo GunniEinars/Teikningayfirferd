@@ -47,6 +47,9 @@ from .constants import (
     VCONF_HIGH,
 )
 from .index_store import stable_hash
+from .messages import cat_project_property as PP
+from .messages import glossary as GL
+from .messages import join
 from .profiles import norm_identifier, normalize_for_matching
 from .skill_dimension import (
     DimensionObservation,
@@ -79,9 +82,9 @@ REFUSAL_PAGE_VALUE_CONFLICT = "page_value_conflict"
 REFUSAL_INCOMPATIBLE_UNIT = "incompatible_unit_or_datum"
 REFUSAL_UNPAIRED_SUBJECT = "unpaired_subject"
 
-_PROPERTY_LABEL_IS = {
-    PROPERTY_LEVEL: "hæðarkóti",
-    PROPERTY_CONCRETE_COVER: "steypuhula",
+_PROPERTY_LABELS = {
+    PROPERTY_LEVEL: GL.PROP_LEVEL_ELEVATION,
+    PROPERTY_CONCRETE_COVER: GL.PROP_CONCRETE_COVER,
 }
 
 #: Only a native title-block/label field is allowed to establish project
@@ -914,8 +917,12 @@ def project_property_engineering_gap(record: Mapping[str, Any] | None) -> str | 
 # ---------------------------------------------------------------------------
 
 
-def _property_label(property_name: str) -> str:
-    return _PROPERTY_LABEL_IS.get(property_name, property_name or "eiginleiki")
+def _property_label(property_name: str):
+    """The printed property label as a message (or the raw name when unmapped)."""
+    factory = _PROPERTY_LABELS.get(property_name)
+    if factory is not None:
+        return factory()
+    return property_name or GL.PROPERTY_GENERIC()
 
 
 def build_property_conflict_candidate(
@@ -941,31 +948,38 @@ def build_property_conflict_candidate(
     delta_text = f"{conflict.delta:g} mm" if conflict.delta is not None else "—"
     target_uid = target.page_uid if target else None
     target_identifier = _text(target.source_identifier) if target else None
-    summary = (
-        f"Mögulegt ósamræmi í skýrðum eiginleika ({label}): „{element}“ er "
-        f"{_text(source.raw_value)} á {source_drawing} en "
-        f"{_text(target.raw_value) if target else '—'} á {target_drawing}."
+    source_value = _text(source.raw_value)
+    target_value = _text(target.raw_value) if target else "—"
+    summary = PP.PP_SUMMARY(
+        property=label,
+        element=element,
+        source_value=source_value,
+        source_drawing=source_drawing,
+        target_value=target_value,
+        target_drawing=target_drawing,
     )
-    detail = (
-        f"Hvað fannst: skýrt prentað eiginleikamerki „{element}“ ({label}) er "
-        f"lesið sem {_text(source.raw_value)} á {source_drawing} og "
-        f"{_text(target.raw_value) if target else '—'} á {target_drawing}. "
-        f"Munur: {delta_text}.\n"
-        f"Hvaða teikningar eiga í hlut: {source_drawing} og {target_drawing}.\n"
-        f"Hvar upplýsingarnar eru staðsettar: ({source.evidence_text}"
-        + (f"; {target.evidence_text}" if target else "")
-        + ").\n"
-        "Heimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama "
-        "skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að "
-        "athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama "
-        "byggingarhluta og hvort annað gildið sé rétt."
+    where_parts = [PP.PP_WHERE_SOURCE(source_evidence=source.evidence_text)]
+    if target:
+        where_parts.append(PP.PP_WHERE_TARGET(target_evidence=target.evidence_text))
+    where_parts.append(").")
+    detail = join(
+        PP.PP_FOUND(
+            element=element,
+            property=label,
+            source_value=source_value,
+            source_drawing=source_drawing,
+            target_value=target_value,
+            target_drawing=target_drawing,
+            delta=delta_text,
+        ),
+        PP.PP_DRAWINGS(
+            drawings=GL.LIST_AND(head=source_drawing, last=target_drawing)
+        ),
+        join(*where_parts),
+        PP.PP_EVIDENCE(),
+        sep="\n",
     )
-    uncertainty = (
-        "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki "
-        "staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða "
-        "mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera "
-        "þau sömu."
-    )
+    uncertainty = PP.PP_UNCERTAINTY()
     comparison = {
         "kind": "project_property_comparison",
         "provenance_class": "deterministic_native_advisory",
@@ -1029,14 +1043,11 @@ def build_property_conflict_candidate(
         canonical_category=VCAT_PROPERTY_CONFLICT,
         severity=SEV_INQUIRY,
         confidence=VCONF_HIGH,
-        title_is="Mismunandi gildi fyrir sama skýrta eiginleika",
-        summary_is=summary,
-        detail_is=detail,
-        reviewer_action_is=(
-            f"Opnaðu báðar teikningarnar, staðfestu að „{element}“ sé sami "
-            "eiginleiki og ákvarðaðu rétt gildi."
-        ),
-        uncertainty_is=uncertainty,
+        title_is=PP.PP_TITLE().icelandic(),
+        summary_is=summary.icelandic(),
+        detail_is=detail.icelandic(),
+        reviewer_action_is=PP.PP_ACTION(element=element).icelandic(),
+        uncertainty_is=uncertainty.icelandic(),
         source_identifier=_text(source.source_identifier) or None,
         source_page_uid=source.page_uid,
         target_identifiers=[target_identifier] if target_identifier else [],
@@ -1107,28 +1118,20 @@ def build_same_page_property_candidate(
         canonical_category=VCAT_PROPERTY_CONFLICT,
         severity=SEV_INQUIRY,
         confidence=VCONF_HIGH,
-        title_is="Sama skýrta eiginleikamerkið er prentað með ólíkum gildum",
-        summary_is=(
-            f"Á {drawing} er „{element}“ ({label}) prentað með {values} á sama "
-            "blaði."
-        ),
-        detail_is=(
-            f"Hvað fannst: skýrt prentað eiginleikamerki „{element}“ ({label}) "
-            f"kemur fyrir með fleiri en eitt gildi á sama blaði: {values}.\n"
-            f"Hvaða teikning á í hlut: {drawing}.\n"
-            "Heimild: gildin eru lesin úr prentuðum frumtexta. Þetta er tillaga "
-            "að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við "
-            "sama byggingarhluta og hvaða gildi á við."
-        ),
-        reviewer_action_is=(
-            "Opnaðu teikninguna, staðfestu hvaða gildi á við „"
-            f"{element}“ og hvort hitt gildið sé úrelt eða ranglega merkt."
-        ),
-        uncertainty_is=(
-            "Bæði gildin eru prentuð á sömu teikningu; ekki er hægt að ákvarða "
-            "hvort þau eiga við mismunandi byggingarhluta eða hvort annað sé "
-            "úrelt án yfirferðar."
-        ),
+        title_is=PP.PP_SAME_PAGE_TITLE().icelandic(),
+        summary_is=PP.PP_SAME_PAGE_SUMMARY(
+            drawing=drawing, element=element, property=label, values=values
+        ).icelandic(),
+        detail_is=join(
+            PP.PP_SAME_PAGE_FOUND(
+                element=element, property=label, values=values
+            ),
+            PP.PP_SAME_PAGE_DRAWING(drawing=drawing),
+            PP.PP_SAME_PAGE_EVIDENCE(),
+            sep="\n",
+        ).icelandic(),
+        reviewer_action_is=PP.PP_SAME_PAGE_ACTION(element=element).icelandic(),
+        uncertainty_is=PP.PP_SAME_PAGE_UNCERTAINTY().icelandic(),
         source_identifier=_text(source_identifier) or (reading.source_identifier if reading else None),
         source_page_uid=conflict.page_uid,
         target_identifiers=[],
@@ -1208,36 +1211,32 @@ def build_project_identity_candidate(
         canonical_category=VCAT_PROJECT_IDENTITY,
         severity=SEV_INQUIRY,
         confidence=VCONF_HIGH,
-        title_is="Prentað verkefnisnúmer er frábrugðið öðrum teikningum í sama safni",
-        summary_is=(
-            f"„{page_drawing}“ ber verkefnisnúmerið {page.project_number} en "
-            f"meirihluti teikninga í sömu teikningaröð ({conflict.series_key}) "
-            f"ber {conflict.dominant_project} ({conflict.dominant_pages} af "
-            f"{conflict.series_pages} blaða)."
-        ),
-        detail_is=(
-            f"Hvað fannst: prentað verkefnisnúmer á „{page_drawing}“ er "
-            f"{page.project_number}, en {conflict.dominant_pages} af "
-            f"{conflict.series_pages} blaða í sömu röð bera "
-            f"{conflict.dominant_project}.\n"
-            f"Hvaða teikningar eiga í hlut: {page_drawing} og "
-            f"dæmigerð teikning í röðinni, {dominant_drawing}.\n"
-            f"Hvar upplýsingarnar eru staðsettar: í prentuðu titilblokki "
-            f"(„{_text(page_field.get('label_text'))}“ á báðum blöðum).\n"
-            "Heimild: verkefnisnúmerið er lesið úr prentuðum titilblokk; þetta "
-            "er skjalleg athugun, ekki staðfest villa. Blaðið gæti verið "
-            "endurnýtt úr öðru verkefni eða númerið gæti verið rangt."
-        ),
-        reviewer_action_is=(
-            f"Opnaðu „{page_drawing}“ og berðu verkefnisnúmer þess saman við "
-            "aðrar teikningar sömu raðar; staðfestu hvort blaðið tilheyri "
-            "verkefninu eða hvort númerið sé rangt."
-        ),
-        uncertainty_is=(
-            "Annað verkefnisnúmer er prentuð staðreynd, en það er ekki sjálfkrafa "
-            "villa: blaðið getur verið meðvituð endurnotkun eða hluti af öðru "
-            "undirverkefni. Staðfesta þarf hvort það eigi heima í safninu."
-        ),
+        title_is=PP.PP_IDENTITY_TITLE().icelandic(),
+        summary_is=PP.PP_IDENTITY_SUMMARY(
+            drawing=page_drawing,
+            project_number=page.project_number,
+            series=conflict.series_key,
+            dominant_project=conflict.dominant_project,
+            dominant_pages=conflict.dominant_pages,
+            series_pages=conflict.series_pages,
+        ).icelandic(),
+        detail_is=join(
+            PP.PP_IDENTITY_FOUND(
+                drawing=page_drawing,
+                project_number=page.project_number,
+                dominant_pages=conflict.dominant_pages,
+                series_pages=conflict.series_pages,
+                dominant_project=conflict.dominant_project,
+            ),
+            PP.PP_IDENTITY_DRAWINGS(
+                drawing=page_drawing, dominant_drawing=dominant_drawing
+            ),
+            PP.PP_IDENTITY_WHERE(label=_text(page_field.get("label_text"))),
+            PP.PP_IDENTITY_EVIDENCE(),
+            sep="\n",
+        ).icelandic(),
+        reviewer_action_is=PP.PP_IDENTITY_ACTION(drawing=page_drawing).icelandic(),
+        uncertainty_is=PP.PP_IDENTITY_UNCERTAINTY().icelandic(),
         source_identifier=page.source_identifier,
         source_page_uid=page.page_uid,
         target_identifiers=[dominant.source_identifier] if dominant.source_identifier else [],

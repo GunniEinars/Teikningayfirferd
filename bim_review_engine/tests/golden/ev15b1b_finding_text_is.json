@@ -1,0 +1,184 @@
+{
+ "op_height_fabrication": {
+  "detail_is": "Sama prentaða tegundarmerkið (D1) er tengt tveimur sjálfstæðum opnunarferningum með frumtexta, raunverulegri teikningsgeometríu og skýrri mælikvarða. Annars vegar smíðamál 900 mm á north.pdf (1:50, mælikvarðaskekkja 1.20%) og hins vegar 2100 mm á south.pdf (1:50, mælikvarðaskekkja 1.20%). Munur: 1200 mm. Sambandið byggir á prentuðu tegundarmerki og rúmfræði opnunarferningsins, ekki á því að prentuðu gildin séu jöfn. Þetta er vélræn ábending um ósamræmi í sama mæligrunni; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor mælingin er rétt, að um eina líkamlega opnun sé að ræða eða að tegundin sé staðfest í byggingunni.",
+  "reviewer_action_is": "Berðu saman opnunarferningana, málsetningartölurnar og mælikvarðana á báðum blöðum og staðfestu hvort sama tegundarmerki eigi við sama mæligrunn og sömu stærð.",
+  "summary_is": "Tegund D1 (hæð) er 900 mm á A-11 en 2100 mm á A-12; báðar mælingar eru smíðamál.",
+  "title_is": "Hurða- eða gluggategund ber ekki sama eiginleika í tveimur sýnum",
+  "uncertainty_is": "Sama tegund getur verið notuð við ólíkar aðstæður; málsetningarmunur er rannsóknaratriði, ekki staðfest villa. Smíðamál og gatmál eru ekki borin saman."
+ },
+ "op_height_hole": {
+  "detail_is": "Sama prentaða tegundarmerkið (D1) er tengt tveimur sjálfstæðum opnunarferningum með frumtexta, raunverulegri teikningsgeometríu og skýrri mælikvarða. Annars vegar gatmál 900 mm á north.pdf (1:50, mælikvarðaskekkja 1.20%) og hins vegar 2110 mm á south.pdf (1:50, mælikvarðaskekkja 1.20%). Munur: 1210 mm. Sambandið byggir á prentuðu tegundarmerki og rúmfræði opnunarferningsins, ekki á því að prentuðu gildin séu jöfn. Þetta er vélræn ábending um ósamræmi í sama mæligrunni; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor mælingin er rétt, að um eina líkamlega opnun sé að ræða eða að tegundin sé staðfest í byggingunni.",
+  "reviewer_action_is": "Berðu saman opnunarferningana, málsetningartölurnar og mælikvarðana á báðum blöðum og staðfestu hvort sama tegundarmerki eigi við sama mæligrunn og sömu stærð.",
+  "summary_is": "Tegund D1 (hæð) er 900 mm á A-11 en 2110 mm á A-12; báðar mælingar eru gatmál.",
+  "title_is": "Hurða- eða gluggategund ber ekki sama eiginleika í tveimur sýnum",
+  "uncertainty_is": "Sama tegund getur verið notuð við ólíkar aðstæður; málsetningarmunur er rannsóknaratriði, ekki staðfest villa. Smíðamál og gatmál eru ekki borin saman."
+ },
+ "op_width_fabrication": {
+  "detail_is": "Sama prentaða tegundarmerkið (D1) er tengt tveimur sjálfstæðum opnunarferningum með frumtexta, raunverulegri teikningsgeometríu og skýrri mælikvarða. Annars vegar smíðamál 900 mm á north.pdf (1:50, mælikvarðaskekkja 1.20%) og hins vegar 1000 mm á south.pdf (1:50, mælikvarðaskekkja 1.20%). Munur: 100 mm. Sambandið byggir á prentuðu tegundarmerki og rúmfræði opnunarferningsins, ekki á því að prentuðu gildin séu jöfn. Þetta er vélræn ábending um ósamræmi í sama mæligrunni; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor mælingin er rétt, að um eina líkamlega opnun sé að ræða eða að tegundin sé staðfest í byggingunni.",
+  "reviewer_action_is": "Berðu saman opnunarferningana, málsetningartölurnar og mælikvarðana á báðum blöðum og staðfestu hvort sama tegundarmerki eigi við sama mæligrunn og sömu stærð.",
+  "summary_is": "Tegund D1 (breidd) er 900 mm á A-11 en 1000 mm á A-12; báðar mælingar eru smíðamál.",
+  "title_is": "Hurða- eða gluggategund ber ekki sama eiginleika í tveimur sýnum",
+  "uncertainty_is": "Sama tegund getur verið notuð við ólíkar aðstæður; málsetningarmunur er rannsóknaratriði, ekki staðfest villa. Smíðamál og gatmál eru ekki borin saman."
+ },
+ "op_width_hole": {
+  "detail_is": "Sama prentaða tegundarmerkið (D1) er tengt tveimur sjálfstæðum opnunarferningum með frumtexta, raunverulegri teikningsgeometríu og skýrri mælikvarða. Annars vegar gatmál 900 mm á north.pdf (1:50, mælikvarðaskekkja 1.20%) og hins vegar 910 mm á south.pdf (1:50, mælikvarðaskekkja 1.20%). Munur: 10 mm. Sambandið byggir á prentuðu tegundarmerki og rúmfræði opnunarferningsins, ekki á því að prentuðu gildin séu jöfn. Þetta er vélræn ábending um ósamræmi í sama mæligrunni; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor mælingin er rétt, að um eina líkamlega opnun sé að ræða eða að tegundin sé staðfest í byggingunni.",
+  "reviewer_action_is": "Berðu saman opnunarferningana, málsetningartölurnar og mælikvarðana á báðum blöðum og staðfestu hvort sama tegundarmerki eigi við sama mæligrunn og sömu stærð.",
+  "summary_is": "Tegund D1 (breidd) er 900 mm á A-11 en 910 mm á A-12; báðar mælingar eru gatmál.",
+  "title_is": "Hurða- eða gluggategund ber ekki sama eiginleika í tveimur sýnum",
+  "uncertainty_is": "Sama tegund getur verið notuð við ólíkar aðstæður; málsetningarmunur er rannsóknaratriði, ekki staðfest villa. Smíðamál og gatmál eru ekki borin saman."
+ },
+ "pp_cover": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „Veggur“ (steypuhula) er lesið sem +41,000 á C50.001 og +41,100 á C50.002. Munur: 100 mm.\nHvaða teikningar eiga í hlut: C50.001 og C50.002.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „Veggur“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (steypuhula): „Veggur“ er +41,000 á C50.001 en +41,100 á C50.002.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "pp_empty_element": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „“ (hæðarkóti) er lesið sem +41,000 á C50.001 og +41,100 á C50.002. Munur: 100 mm.\nHvaða teikningar eiga í hlut: C50.001 og C50.002.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (hæðarkóti): „“ er +41,000 á C50.001 en +41,100 á C50.002.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "pp_identity": {
+  "detail_is": "Hvað fannst: prentað verkefnisnúmer á „C50.001“ er 17184, en 11 af 12 blaða í sömu röð bera 17184.\nHvaða teikningar eiga í hlut: C50.001 og dæmigerð teikning í röðinni, C50.002.\nHvar upplýsingarnar eru staðsettar: í prentuðu titilblokki („Verkefni“ á báðum blöðum).\nHeimild: verkefnisnúmerið er lesið úr prentuðum titilblokk; þetta er skjalleg athugun, ekki staðfest villa. Blaðið gæti verið endurnýtt úr öðru verkefni eða númerið gæti verið rangt.",
+  "reviewer_action_is": "Opnaðu „C50.001“ og berðu verkefnisnúmer þess saman við aðrar teikningar sömu raðar; staðfestu hvort blaðið tilheyri verkefninu eða hvort númerið sé rangt.",
+  "summary_is": "„C50.001“ ber verkefnisnúmerið 17184 en meirihluti teikninga í sömu teikningaröð (17184-C50) ber 17184 (11 af 12 blaða).",
+  "title_is": "Prentað verkefnisnúmer er frábrugðið öðrum teikningum í sama safni",
+  "uncertainty_is": "Annað verkefnisnúmer er prentuð staðreynd, en það er ekki sjálfkrafa villa: blaðið getur verið meðvituð endurnotkun eða hluti af öðru undirverkefni. Staðfesta þarf hvort það eigi heima í safninu."
+ },
+ "pp_level": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „TS50“ (hæðarkóti) er lesið sem +41,000 á C50.001 og +41,100 á C50.002. Munur: 100 mm.\nHvaða teikningar eiga í hlut: C50.001 og C50.002.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „TS50“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (hæðarkóti): „TS50“ er +41,000 á C50.001 en +41,100 á C50.002.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "pp_no_delta": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „TS50“ (hæðarkóti) er lesið sem +41,000 á C50.001 og +41,100 á C50.002. Munur: —.\nHvaða teikningar eiga í hlut: C50.001 og C50.002.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „TS50“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (hæðarkóti): „TS50“ er +41,000 á C50.001 en +41,100 á C50.002.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "pp_no_target": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „TS50“ (hæðarkóti) er lesið sem +41,000 á C50.001 og — á page-a. Munur: —.\nHvaða teikningar eiga í hlut: C50.001 og page-a.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „TS50“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (hæðarkóti): „TS50“ er +41,000 á C50.001 en — á page-a.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "pp_same_page": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „TS50“ (steypuhula) kemur fyrir með fleiri en eitt gildi á sama blaði: 40 mm, 45 mm.\nHvaða teikning á í hlut: C50.001.\nHeimild: gildin eru lesin úr prentuðum frumtexta. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvaða gildi á við.",
+  "reviewer_action_is": "Opnaðu teikninguna, staðfestu hvaða gildi á við „TS50“ og hvort hitt gildið sé úrelt eða ranglega merkt.",
+  "summary_is": "Á C50.001 er „TS50“ (steypuhula) prentað með 40 mm, 45 mm á sama blaði.",
+  "title_is": "Sama skýrta eiginleikamerkið er prentað með ólíkum gildum",
+  "uncertainty_is": "Bæði gildin eru prentuð á sömu teikningu; ekki er hægt að ákvarða hvort þau eiga við mismunandi byggingarhluta eða hvort annað sé úrelt án yfirferðar."
+ },
+ "pp_unknown_property": {
+  "detail_is": "Hvað fannst: skýrt prentað eiginleikamerki „E1“ (custom_property) er lesið sem +41,000 á C50.001 og +41,100 á C50.002. Munur: 100 mm.\nHvaða teikningar eiga í hlut: C50.001 og C50.002.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: bæði gildin eru lesin úr prentuðum frumtexta og bera sama skýrta eiginleikamerkið innan sama verkefnis. Þetta er tillaga að athugun, ekki staðfest villa; staðfesta þarf hvort merkið eigi við sama byggingarhluta og hvort annað gildið sé rétt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu að „E1“ sé sami eiginleiki og ákvarðaðu rétt gildi.",
+  "summary_is": "Mögulegt ósamræmi í skýrðum eiginleika (custom_property): „E1“ er +41,000 á C50.001 en +41,100 á C50.002.",
+  "title_is": "Mismunandi gildi fyrir sama skýrta eiginleika",
+  "uncertainty_is": "Merkið er sjálfstætt auðkenni eiginleikans, en munur á tölum er ekki staðfesting á villu. Gildin gætu átt við mismunandi byggingarhluta eða mismunandi útgáfu; verkfræðingur þarf að staðfesta hvort þau eigi að vera þau sömu."
+ },
+ "sk_annotation": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar. Tengingin er ályktuð og aðeins vísbending; staðfesta þarf hvort merkið eigi við sama byggingarhluta.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu. Staðfestu að prentaða gerðarmerkið við málsetningarlínuna eigi við sama byggingarhlutaflokk og að málsetningin sé eiginleiki hans.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; tengingin er ályktuð og krefst yfirferðar. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_area": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_area) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (flatarmál): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_depth": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_depth) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (dýpt): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_fractional_delta": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20.5 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_marked": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (marked_element_extent) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_model": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: annar hvor gildisins er lesinn sjónrænt úr staðbundnu útskoti (AI-studdir lesning; ekki óháð staðfest frumtextalesning). Staðfesta þarf lesninguna sjónrænt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu. Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot).",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Önnur hlið samanburðarins er sjónræn lesning líkans úr staðbundnu útskoti (AI-studdir möguleiki, ekki staðfest staðreynd) og hún krefst sjónrænnar staðfestingar áður en hún telst staðfest. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_native": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_ocr": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: annar hvor talnanna var lesinn með staðbundnu OCR og studdur óháðri frumtextarúmfræði, endum málsetningarlína og mælikvarða; þetta er samt aðeins vísbending sem krefst yfirferðar, ekki staðfest frumtextalesning.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu. Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu og rúmfræði hennar.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Önnur hlið samanburðarins er tala sem staðbundið OCR las úr hnitbundinni mynd og óháð frumtextarúmfræði, endar málsetningarlína og mælikvarði studdu; OCR-lesning er samt vélræn og krefst yfirferðar. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_specification": {
+  "detail_is": "Hvað fannst: skilgreiningin „K1“ (cross_section_width) er 300 mm á A-1 en 320 mm á A-2. Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu hvort skilgreiningin eigi við sama byggingarhlutaflokk og ákvarðaðu hvort gildin eigi að vera þau sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_specification_model": {
+  "detail_is": "Hvað fannst: skilgreiningin „K1“ (cross_section_width) er 300 mm á A-1 en 320 mm á A-2. Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: annar hvor gildisins er lesinn sjónrænt úr staðbundnu útskoti (AI-studdir lesning; ekki óháð staðfest frumtextalesning). Staðfesta þarf lesninguna sjónrænt.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu hvort skilgreiningin eigi við sama byggingarhlutaflokk og ákvarðaðu hvort gildin eigi að vera þau sömu. Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot).",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Önnur hlið samanburðarins er sjónræn lesning líkans úr staðbundnu útskoti (AI-studdir möguleiki, ekki staðfest staðreynd) og hún krefst sjónrænnar staðfestingar áður en hún telst staðfest. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_specification_ocr": {
+  "detail_is": "Hvað fannst: skilgreiningin „K1“ (cross_section_width) er 300 mm á A-1 en 320 mm á A-2. Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: annar hvor talnanna var lesinn með staðbundnu OCR og studdur óháðri frumtextarúmfræði, endum málsetningarlína og mælikvarða; þetta er samt aðeins vísbending sem krefst yfirferðar, ekki staðfest frumtextalesning.",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu hvort skilgreiningin eigi við sama byggingarhlutaflokk og ákvarðaðu hvort gildin eigi að vera þau sömu. Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu og rúmfræði hennar.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Önnur hlið samanburðarins er tala sem staðbundið OCR las úr hnitbundinni mynd og óháð frumtextarúmfræði, endar málsetningarlína og mælikvarði studdu; OCR-lesning er samt vélræn og krefst yfirferðar. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_transverse": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (member_transverse_extent) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (málsett þverbreidd við prentað prófílsmerki): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_unknown_element": {
+  "detail_is": "Hvað fannst: stærðin „óþekkt“ (cross_section_width) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): óþekkt er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ },
+ "sk_unknown_property": {
+  "detail_is": "Hvað fannst: stærðin „K1“ (custom_property) mælist 300 mm á A-1 en 320 mm á A-2 (horizontal). Munur: 20 mm.\nHvaða teikningar eiga í hlut: A-1 og A-2.\nHvar upplýsingarnar eru staðsettar: (synthetic source span at 100.0, 200.0; synthetic source span at 100.0, 200.0).\nHeimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).",
+  "reviewer_action_is": "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu.",
+  "summary_is": "Mögulegt ósamræmi í málsetningu (custom_property): K1 er 300 mm á A-1 en 320 mm á A-2.",
+  "title_is": "Sjónrænt: mögulega misvísandi málsetning milli teikninga",
+  "uncertainty_is": "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+ }
+}

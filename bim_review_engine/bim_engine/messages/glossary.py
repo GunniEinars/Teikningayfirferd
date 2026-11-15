@@ -27,6 +27,28 @@ PROP_LAYOUT_EXTENT = define(
     is_="málsetning á sama rúmfræðilega stað",
     en="dimension at the same geometric location",
 )
+# ``skill_dimension`` labels a transverse profile dimension with the word
+# "málsett" (dimensioned); this is a distinct label from the one above.
+PROP_MARKED_TRANSVERSE = define(
+    "gl.prop.marked_transverse_extent",
+    is_="málsett þverbreidd við prentað prófílsmerki",
+    en="dimensioned transverse extent at the printed profile mark",
+)
+PROP_HEIGHT = define("gl.prop.height", is_="hæð", en="height")
+# Properties compared by the project-scoped and opening consistency passes.
+PROP_LEVEL_ELEVATION = define(
+    "gl.prop.level_elevation", is_="hæðarkóti", en="level elevation"
+)
+PROP_CONCRETE_COVER = define(
+    "gl.prop.concrete_cover", is_="steypuhula", en="concrete cover"
+)
+PROPERTY_GENERIC = define("gl.property.generic", is_="eiginleiki", en="property")
+
+# Measurement bases of an opening (a fabrication size vs the rough hole size).
+BASIS_FABRICATION = define(
+    "gl.basis.fabrication", is_="smíðamál", en="fabrication dimension"
+)
+BASIS_HOLE = define("gl.basis.hole", is_="gatmál", en="hole dimension")
 
 # Generic nouns
 DIMENSION_NOM = define("gl.dimension.nom", is_="málsetning", en="dimension")

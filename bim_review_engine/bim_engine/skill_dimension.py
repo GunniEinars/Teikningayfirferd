@@ -70,6 +70,9 @@ from .constants import (
     VTASK_OBSERVATION_EXTRACT,
 )
 from .index_store import stable_hash
+from .messages import cat_skill_dimension as SK
+from .messages import glossary as GL
+from .messages import join
 from .profiles import norm_identifier
 from .skills import SkillContext
 from .tagged_dimensions import (
@@ -2729,7 +2732,7 @@ def build_dimension_candidate(
     if dedupe_index is None:
         dedupe_index = {"source": {}, "target": {}}
     s, t = conflict.source, conflict.target
-    element = conflict.element_identifier or "óþekkt"
+    element = conflict.element_identifier or GL.UNKNOWN()
     subject = norm_identifier(conflict.element_identifier or "") or norm_identifier(conflict.property_name)
     fingerprint = stable_hash(
         "vfind",
@@ -2770,118 +2773,96 @@ def build_dimension_candidate(
         s.basis == DIM_BASIS_NATIVE_SPECIFICATION
         or t.basis == DIM_BASIS_NATIVE_SPECIFICATION
     )
-    property_label = {
-        "cross_section_width": "breidd",
-        "cross_section_depth": "dýpt",
-        "cross_section_area": "flatarmál",
-        "marked_element_extent": "málsett lengd við prentað merki",
-        "member_transverse_extent": "málsett þverbreidd við prentað prófílsmerki",
-    }.get(conflict.property_name, conflict.property_name)
-    summary = (
-        f"Mögulegt ósamræmi í málsetningu ({property_label}): {element} er "
-        f"{s.raw_value} á {drawing} en {t.raw_value} á {other}."
+    label_factory = {
+        "cross_section_width": GL.PROP_WIDTH,
+        "cross_section_depth": GL.PROP_DEPTH,
+        "cross_section_area": GL.PROP_AREA,
+        "marked_element_extent": GL.PROP_MARKED_EXTENT,
+        "member_transverse_extent": GL.PROP_MARKED_TRANSVERSE,
+    }.get(conflict.property_name)
+    property_label = label_factory() if label_factory else conflict.property_name
+    summary = SK.SK_SUMMARY(
+        property=property_label,
+        element=element,
+        source_value=s.raw_value,
+        drawing=drawing,
+        target_value=t.raw_value,
+        other=other,
     )
     evidence_line = (
-        "Heimild: annar hvor gildisins er lesinn sjónrænt úr staðbundnu útskoti "
-        "(AI-studdir lesning; ekki óháð staðfest frumtextalesning). "
-        "Staðfesta þarf lesninguna sjónrænt."
+        SK.SK_EVIDENCE_MODEL()
         if model_involved
         else (
-            "Heimild: annar hvor talnanna var lesinn með staðbundnu OCR og "
-            "studdur óháðri frumtextarúmfræði, endum málsetningarlína og "
-            "mælikvarða; þetta er samt aðeins vísbending sem krefst yfirferðar, "
-            "ekki staðfest frumtextalesning."
+            SK.SK_EVIDENCE_OCR()
             if ocr_involved
             else (
-                "Heimild: annar eða báðir hlutar eru almenn málsetningarskráning "
-                "sem var tengd prentuðu gerðarmerki með rúmfræði "
-                "málsetningarlínunnar. Tengingin er ályktuð og aðeins vísbending; "
-                "staðfesta þarf hvort merkið eigi við sama byggingarhluta."
+                SK.SK_EVIDENCE_ANNOTATION()
                 if annotation_involved
-                else (
-                    "Heimild: deterministic samanburður á frumtexta teikninganna "
-                    "(enga túlkun þarf til að lesa tölurnar)."
-                )
+                else SK.SK_EVIDENCE_NATIVE()
             )
         )
     )
     if specification:
-        detail = (
-            f"Hvað fannst: skilgreiningin „{element}“ "
-            f"({conflict.property_name}) er {s.raw_value} á {drawing} en "
-            f"{t.raw_value} á {other}. Munur: {conflict.delta:g} mm.\n"
-            f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
-            f"Hvar upplýsingarnar eru staðsettar: "
-            f"({s.evidence_text}; {t.evidence_text}).\n"
-            f"{evidence_line}"
-        )
-        reviewer_action = (
-            "Opnaðu báðar teikningarnar, staðfestu hvort skilgreiningin eigi við "
-            "sama byggingarhlutaflokk og ákvarðaðu hvort gildin eigi að vera þau sömu."
-            + (
-                " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
-                if model_involved
-                else (
-                    " Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu "
-                    "og rúmfræði hennar."
-                    if ocr_involved
-                    else ""
-                )
-            )
+        detail = join(
+            SK.SK_DETAIL_SPECIFICATION(
+                element=element,
+                property=conflict.property_name,
+                source_value=s.raw_value,
+                drawing=drawing,
+                target_value=t.raw_value,
+                other=other,
+                delta=conflict.delta,
+            ),
+            SK.SK_DETAIL_DRAWINGS(drawings=GL.LIST_AND(head=drawing, last=other)),
+            SK.SK_DETAIL_LOCATION(
+                source_evidence=s.evidence_text, target_evidence=t.evidence_text
+            ),
+            evidence_line,
+            sep="\n",
         )
     else:
-        detail = (
-            f"Hvað fannst: stærðin „{element}“ ({conflict.property_name}) mælist "
-            f"{s.raw_value} á {drawing} en {t.raw_value} á {other} "
-            f"({conflict.direction}). Munur: {conflict.delta:g} mm.\n"
-            f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
-            f"Hvar upplýsingarnar eru staðsettar: "
-            f"({s.evidence_text}; {t.evidence_text}).\n"
-            f"{evidence_line}"
+        detail = join(
+            SK.SK_DETAIL_MEASURED(
+                element=element,
+                property=conflict.property_name,
+                source_value=s.raw_value,
+                drawing=drawing,
+                target_value=t.raw_value,
+                other=other,
+                direction=conflict.direction,
+                delta=conflict.delta,
+            ),
+            SK.SK_DETAIL_DRAWINGS(drawings=GL.LIST_AND(head=drawing, last=other)),
+            SK.SK_DETAIL_LOCATION(
+                source_evidence=s.evidence_text, target_evidence=t.evidence_text
+            ),
+            evidence_line,
+            sep="\n",
         )
-        reviewer_action = (
-            "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama "
-            "byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu."
-            + (
-                " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
-                if model_involved
-                else (
-                    " Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu "
-                    "og rúmfræði hennar."
-                    if ocr_involved
-                    else (
-                        " Staðfestu að prentaða gerðarmerkið við málsetningarlínuna "
-                        "eigi við sama byggingarhlutaflokk og að málsetningin sé "
-                        "eiginleiki hans."
-                        if annotation_involved
-                        else ""
-                    )
-                )
-            )
-        )
-    uncertainty_is = (
+    action_parts = [SK.SK_ACTION_SPECIFICATION() if specification else SK.SK_ACTION_MEASURED()]
+    if model_involved:
+        action_parts.append(SK.SK_SUFFIX_MODEL())
+    elif ocr_involved:
+        action_parts.append(SK.SK_SUFFIX_OCR())
+    elif annotation_involved and not specification:
+        action_parts.append(SK.SK_SUFFIX_ANNOTATION())
+    reviewer_action = join(*action_parts)
+    uncertainty_is = join(
         (
-            "Önnur hlið samanburðarins er sjónræn lesning líkans úr staðbundnu "
-            "útskoti (AI-studdir möguleiki, ekki staðfest staðreynd) og hún krefst "
-            "sjónrænnar staðfestingar áður en hún telst staðfest. "
+            SK.SK_UNCERTAINTY_MODEL()
             if model_involved
             else (
-                "Önnur hlið samanburðarins er tala sem staðbundið OCR las úr "
-                "hnitbundinni mynd og óháð frumtextarúmfræði, endar málsetningarlína "
-                "og mælikvarði studdu; OCR-lesning er samt vélræn og krefst "
-                "yfirferðar. "
+                SK.SK_UNCERTAINTY_OCR()
                 if ocr_involved
                 else (
-                    "Annar eða báðir hlutar eru almenn málsetningarskráning sem var "
-                    "tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; "
-                    "tengingin er ályktuð og krefst yfirferðar. "
+                    SK.SK_UNCERTAINTY_ANNOTATION()
                     if annotation_involved
-                    else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+                    else SK.SK_UNCERTAINTY_NATIVE()
                 )
             )
-        )
-        + "Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið "
-        "er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
+        ),
+        SK.SK_UNCERTAINTY_TAIL(),
+        sep=" ",
     )
     comparison = {
         "skill_id": SKILL_DIMENSION_CONSISTENCY,
@@ -2932,11 +2913,11 @@ def build_dimension_candidate(
         canonical_category=VCAT_DIMENSION_CONFLICT,
         severity=SEV_INQUIRY,
         confidence=CONF_POSSIBLE,
-        title_is="Sjónrænt: mögulega misvísandi málsetning milli teikninga",
-        summary_is=summary,
-        detail_is=detail,
-        reviewer_action_is=reviewer_action,
-        uncertainty_is=uncertainty_is,
+        title_is=SK.SK_TITLE().icelandic(),
+        summary_is=summary.icelandic(),
+        detail_is=detail.icelandic(),
+        reviewer_action_is=reviewer_action.icelandic(),
+        uncertainty_is=uncertainty_is.icelandic(),
         source_identifier=source_identifier,
         source_page_uid=s.page_uid,
         target_identifiers=targets,

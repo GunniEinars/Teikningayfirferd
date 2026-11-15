@@ -54,6 +54,8 @@ from .constants import (
 )
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, make_candidate
 from .index_store import stable_hash
+from .messages import cat_opening_property as OP
+from .messages import glossary as GL
 from .profiles import norm_identifier
 from .skill_dimension import (
     DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
@@ -1776,10 +1778,20 @@ class OpeningPropertyConsistency(Rule):
         target_rel = ctx.rel_path(target.page_uid)
         source_id = ctx.drawing_id(source.page_uid)
         target_id = ctx.drawing_id(target.page_uid)
-        property_label = "breidd" if source.property_kind == PROPERTY_WIDTH else "hæð"
-        basis_label = (
-            "smíðamál" if source.basis == FABRICATION_BASIS else "gatmál"
+        property_label = (
+            GL.PROP_WIDTH()
+            if source.property_kind == PROPERTY_WIDTH
+            else GL.PROP_HEIGHT()
         )
+        basis_label = (
+            GL.BASIS_FABRICATION()
+            if source.basis == FABRICATION_BASIS
+            else GL.BASIS_HOLE()
+        )
+        # The evidence-note text is a persisted locator label (converted on read in
+        # EV-15B-2), so it keeps the Icelandic word; only finding text is converted.
+        note_property_label = property_label.render("is")
+        note_basis_label = basis_label.render("is")
         evidence: list[EvidenceRef] = [
             EvidenceRef(
                 side="source",
@@ -1793,8 +1805,8 @@ class OpeningPropertyConsistency(Rule):
                 x1=source.rectangle[2],
                 y1=source.rectangle[3],
                 note=(
-                    f"{source.mark} {property_label} {source.raw_value} mm, "
-                    f"{basis_label}, 1:{source.scale_denominator}, "
+                    f"{source.mark} {note_property_label} {source.raw_value} mm, "
+                    f"{note_basis_label}, 1:{source.scale_denominator}, "
                     f"skekkja {source.scale_error * 100:.2f}%"
                 ),
                 ordinal=0,
@@ -1825,8 +1837,8 @@ class OpeningPropertyConsistency(Rule):
                 x1=target.rectangle[2],
                 y1=target.rectangle[3],
                 note=(
-                    f"{target.mark} {property_label} {target.raw_value} mm, "
-                    f"{basis_label}, 1:{target.scale_denominator}, "
+                    f"{target.mark} {note_property_label} {target.raw_value} mm, "
+                    f"{note_basis_label}, 1:{target.scale_denominator}, "
                     f"skekkja {target.scale_error * 100:.2f}%"
                 ),
                 ordinal=2,
@@ -1846,47 +1858,37 @@ class OpeningPropertyConsistency(Rule):
                 ordinal=3,
             ),
         ]
-        summary = (
-            f"Tegund {source.mark} ({property_label}) er {source.raw_value} mm "
-            f"á {source_id or source_rel or source.page_uid} en "
-            f"{target.raw_value} mm á "
-            f"{target_id or target_rel or target.page_uid}; báðar mælingar eru "
-            f"{basis_label}."
+        summary = OP.OP_SUMMARY(
+            mark=source.mark,
+            property=property_label,
+            source_value=source.raw_value,
+            source_drawing=source_id or source_rel or source.page_uid,
+            target_value=target.raw_value,
+            target_drawing=target_id or target_rel or target.page_uid,
+            basis=basis_label,
         )
-        detail = (
-            f"Sama prentaða tegundarmerkið ({source.mark}) er tengt tveimur "
-            f"sjálfstæðum opnunarferningum með frumtexta, raunverulegri "
-            f"teikningsgeometríu og skýrri mælikvarða. Annars vegar "
-            f"{basis_label} {source.raw_value} mm á "
-            f"{source_rel or source.page_uid} (1:{source.scale_denominator}, "
-            f"mælikvarðaskekkja {source.scale_error * 100:.2f}%) og hins vegar "
-            f"{target.raw_value} mm á {target_rel or target.page_uid} "
-            f"(1:{target.scale_denominator}, mælikvarðaskekkja "
-            f"{target.scale_error * 100:.2f}%). Munur: {item.delta:g} mm. "
-            "Sambandið byggir á prentuðu tegundarmerki og rúmfræði "
-            "opnunarferningsins, ekki á því að prentuðu gildin séu jöfn. "
-            "Þetta er vélræn ábending um ósamræmi í sama mæligrunni; ekki er "
-            "fullyrt að um hönnunarvillu sé að ræða, hvor mælingin er rétt, "
-            "að um eina líkamlega opnun sé að ræða eða að tegundin sé "
-            "staðfest í byggingunni."
+        detail = OP.OP_DETAIL(
+            mark=source.mark,
+            basis=basis_label,
+            source_value=source.raw_value,
+            source_rel=source_rel or source.page_uid,
+            source_scale=source.scale_denominator,
+            source_error=source.scale_error * 100,
+            target_value=target.raw_value,
+            target_rel=target_rel or target.page_uid,
+            target_scale=target.scale_denominator,
+            target_error=target.scale_error * 100,
+            delta=item.delta,
         )
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
-            summary_is=summary,
-            detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman opnunarferningana, málsetningartölurnar og "
-                "mælikvarðana á báðum blöðum og staðfestu hvort sama "
-                "tegundarmerki eigi við sama mæligrunn og sömu stærð."
-            ),
-            uncertainty_is=(
-                "Sama tegund getur verið notuð við ólíkar aðstæður; "
-                "málsetningarmunur er rannsóknaratriði, ekki staðfest villa. "
-                "Smíðamál og gatmál eru ekki borin saman."
-            ),
+            title_is=OP.OP_TITLE().icelandic(),
+            summary_is=summary.icelandic(),
+            detail_is=detail.icelandic(),
+            reviewer_action_is=OP.OP_ACTION().icelandic(),
+            uncertainty_is=OP.OP_UNCERTAINTY().icelandic(),
             source_identifier=source_id,
             target_identifiers=[source.mark, target_id or target.heading],
             comparison={
