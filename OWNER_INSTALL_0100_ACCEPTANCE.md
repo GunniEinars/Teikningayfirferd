@@ -1,7 +1,7 @@
 # Release 0.10.0 — build, install and installed acceptance (2026-11-15)
 
 Installed production: **0.10.0** (installed 2026-11-15 over 0.9.7, silent per-user `/S`, non-elevated). Unsigned.
-USB delivery: **NOT COMPLETE** (no removable drive was present; staged in `dist\usb\Teikningayfirferd-0.10.0\`, to be copied and SHA-256 verified).
+USB delivery: **COMPLETE (2026-11-15)**. Copied to `D:\Teikningayfirferð\` on a removable 15.7 GB drive (installer, `SHA256.txt`, `LESTU_MIG.txt`); the copied installer's SHA-256 `5C55B8B64128C1420ED7298D2072917B902ED17725E27AB05865960C733F6A4D` equals the built installer, and all three files are byte-identical to the staged folder `dist\usb\Teikningayfirferd-0.10.0\`. The drive had no earlier 0.9.7 copy folder, so nothing was overwritten; its existing `Forritun` folder was not touched. Whether this is the drafter's drive is the owner's to confirm.
 
 ## Build
 * Source: tag `v0.10.0` = commit `e6957274dbf778386e5b60bfafed6e2d88ffc02c`, clean tree, release channel, offline WebView2, release OCR.
