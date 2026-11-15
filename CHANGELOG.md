@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.10.0 BUILD SCRIPT PIN (2026-11-15, UNRELEASED)
+
+The first 0.10.0 release build stopped before producing any artifact: `build_release.ps1` pinned the staged engine's assistant intent count at 17, but the engine has had 18 intents since the R-J7 chain-member intent (the same stale pin as in `assistant_contract_test.mjs`, fixed earlier). The pin is now 18. No artifact or manifest was written by the failed attempt; the version files were restored.
+
 ## 0.10.0 UPGRADE PROOF ON A COPY OF THE LIVE DATA (2026-11-15, UNRELEASED)
 
 `UPGRADE_PROOF_0.10.0.md`: the 0.10.0 source opened all 16 projects, Results and Drawing Review on a copy of the 0.9.7 data root; no content change in any of 18 databases (logical digest of every table identical, integrity ok), live root strictly unchanged. Fresh analysis, 0.9.7 read-back and resumable-run notice NOT RUN with reasons. A first walk used the registry's absolute paths and therefore touched the live databases read-only (only `-shm` mtimes changed); recorded in the document.

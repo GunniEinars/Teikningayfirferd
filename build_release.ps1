@@ -701,8 +701,8 @@ try {
         Fail "staged engine assistant context version '$($assistantProbe.data.context.version)' != 1.0.0"
     }
     $assistantIntents = @($assistantProbe.data.intents).Count
-    if ($assistantIntents -ne 17) {
-        Fail "staged engine assistant intent count $assistantIntents != 17"
+    if ($assistantIntents -ne 18) {
+        Fail "staged engine assistant intent count $assistantIntents != 18"
     }
     Write-Host ("Grounded review assistant capability: {0} intents, version {1}, context {2}" -f $assistantIntents, $assistantProbe.data.version, $assistantProbe.data.context.version)
 
