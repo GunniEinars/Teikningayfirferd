@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.10.0 UPGRADE PROOF ON A COPY OF THE LIVE DATA (2026-11-15, UNRELEASED)
+
+`UPGRADE_PROOF_0.10.0.md`: the 0.10.0 source opened all 16 projects, Results and Drawing Review on a copy of the 0.9.7 data root; no content change in any of 18 databases (logical digest of every table identical, integrity ok), live root strictly unchanged. Fresh analysis, 0.9.7 read-back and resumable-run notice NOT RUN with reasons. A first walk used the registry's absolute paths and therefore touched the live databases read-only (only `-shm` mtimes changed); recorded in the document.
+
 ## 0.10.0 FREEZE GATES (2026-11-15, UNRELEASED)
 
 Full gates at the frozen commit pass against the recorded baseline (details in `docs/BASELINE_TEST_FAILURES.md` successor note 4). `desktop/scripts/layout_browser_check.mjs`: the review-interaction check no longer expects the retired confirm dialog; it asserts that a dirty draft refuses selection, then discards and switches (test-only change).

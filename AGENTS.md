@@ -15,6 +15,8 @@ documentation and review rules in this file still apply.
 
 **Successor note 2 (2026-11-14, later the same day, owner decision):** the DeepSeek queue loop is RESTORED because a Fable session is too expensive to run. The reviewer (Claude with its advisor) writes phase files and sets READY/ACCEPTED/NEEDS_FIX; a DeepSeek session executes the first READY entry and stops. The note above is historical: the Fable-direct period is closed (its entries are marked `DONE (Fable, direct)` in the queue). The safety, evidence and documentation rules below are unchanged.
 
+**Successor note 3 (2026-11-15, release 0.10.0 in preparation, reviewer):** the slices EV-14A through EV-15A-N, EV-14F/G, EV-15A/F were each reviewed by the reviewer with the advisor before acceptance (the "not independently reviewed" wording in older slice paragraphs is superseded for them; independence from the coder is the reviewer, not a separate human). The interface now has an Icelandic (default) / English toggle in Settings (interface only; engine findings, coverage sentences, assistant answers and both PDFs stay Icelandic until the parked EV-15B). Freeze gates (`docs/BASELINE_TEST_FAILURES.md` successor note 4) and the upgrade proof on a copy of the live data (`UPGRADE_PROOF_0.10.0.md`) are recorded. **0.10.0 is NOT built or installed at the time of this note**: installed production remains 0.9.7. Never mark 0.10.0 INSTALLED or a USB copy COMPLETE until it is true and SHA-256 verified. The registry (`projects.json`) stores absolute database paths: never point an app at a copy of the data root without repointing the copy's registry, or it opens the live databases.
+
 ## Authoritative documentation (update these, don't duplicate them)
 
 | Topic | File |
