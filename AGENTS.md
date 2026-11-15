@@ -197,6 +197,8 @@ R-J1 digests identical. See `docs/deepseek/reports/EV-3C.md`; do not begin EV-3D
 
 **EV-15B-0 / EV-15B-2-0 (2026-11-15, implemented, committed locally, unreleased; for 0.10.1).** Bilingual engine text mechanism: `bim_engine/messages/`, additive schema v19 `message_index`, contract 1.69.0 `*_en` fields + `locale`, `locale` through contract/assistant/report options and the bridge `--locale` flag; pattern conversion of `native_dimension_comparison._enrich_candidate`. A project opened by 0.10.1 is migrated to v19 and is no longer readable by 0.10.0. English engine text for rules, coverage, assistant and PDFs follows in EV-15B-1a..5 (queue); until then English mode shows Icelandic for unconverted text. Installed production remains 0.10.0.
 
+**EV-15B-1a (2026-11-15, implemented, uncommitted, unreleased; for 0.10.1).** The persisted finding text of `rules.py`, `level_consistency.py` and `duplicate_dimension.py` now comes from `bim_engine/messages/cat_rules.py`, `cat_level_consistency.py` and `cat_duplicate_dimension.py` (70 keys plus `gl.unknown` and the language-aware `gl.list.and`); Icelandic is byte-identical (census 409 findings / 283 distinct, 0 differences across 30 focused files; 15 pre-conversion branch goldens) and every one of the five finding fields has English. No rule logic, fingerprint, schema, rule-version, `RULE_SET_VERSION`, `INDEX_RULE_VERSION` or `CONTRACT_VERSION` change; two EV-15B-0 English-coverage counts moved 2 -> 3 because R-E1 now renders English. 36 new tests. See `docs/deepseek/reports/EV-15B-1a.md`.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

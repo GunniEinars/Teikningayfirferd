@@ -50,8 +50,11 @@ from .constants import (
     EVAL_NOT_APPLICABLE,
     SEV_INQUIRY,
 )
-from .findings import EvidenceRef, Rule, RuleContext, RuleResult, join_is, make_candidate
+from .findings import EvidenceRef, Rule, RuleContext, RuleResult, make_candidate
 from .index_store import stable_hash
+from .messages import cat_duplicate_dimension as DD
+from .messages import glossary as GL
+from .messages import join
 
 DUPLICATE_DIMENSION_VERSION = "1.2.0"
 DUPLICATE_DIMENSION_RULE_ID = "R-I1"
@@ -708,8 +711,8 @@ def detect_duplicate_dimensions(
     )
 
 
-def _value_phrase(values: Sequence[float]) -> str:
-    return join_is([f"{v:g} mm" for v in sorted(values)])
+def _value_phrase(values: Sequence[float]) -> Any:
+    return GL.list_and([f"{v:g} mm" for v in sorted(values)])
 
 
 class DuplicateDimensionConsistency(Rule):
@@ -888,46 +891,40 @@ class DuplicateDimensionConsistency(Rule):
         footprint_text = ", ".join(f"{v:.1f}" for v in group.footprint)
         consistent = [r for r in group.readings if r.scale_agreement]
         consistent_values = sorted({f"{r.printed_value:g} mm" for r in consistent})
-        consistency_text = (
-            f"Gildið/gildin sem stenst skráðan mælikvarða: {join_is(consistent_values)}. "
+        consistency_msg = (
+            DD.DD_CONSISTENT(values=GL.list_and(consistent_values))
             if consistent_values
-            else "Ekkert þeirra stenst skráðan mælikvarða sjálfstætt. "
+            else DD.DD_NONE_CONSISTENT()
         )
-        title = self.title_is
-        summary = (
-            f"Á teikningunni {drawing_identifier or rel_path or page_uid} er sama "
-            f"mælda bilið ({group.orientation}) víddarmerkt með {len(values)} "
-            f"ólíkum gildum: {_value_phrase(values)}."
+        value_list = _value_phrase(values)
+        summary = DD.DD_SUMMARY(
+            drawing=drawing_identifier or rel_path or page_uid,
+            orientation=group.orientation,
+            values=len(values),
+            value_list=value_list,
         )
-        detail = (
-            f"Blað {rel_path or page_uid} (auðkenni {drawing_identifier or 'óþekkt'}) "
-            f"ber {len(group.readings)} studdar víddarmerkingar yfir sama lokaða "
-            f"rúmfræðilega viðfang í sömu sýn, sömu stefnu og sama skráða "
-            f"mælikvarða (1:{group.scale_denominator}). Viðfang: [{footprint_text}] "
-            f"(PDF-punktar). Prentuð gildi: {_value_phrase(values)}. "
-            f"{consistency_text}"
-            "Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; hvort "
-            "gildið er rétt eða hvort merkingarnar eiga við ólíka eiginleika "
-            "krefst yfirferðar verkfræðings. Ekki er fullyrt að um hönnunarvillu "
-            "sé að ræða."
+        detail = join(
+            DD.DD_DETAIL(
+                page=rel_path or page_uid,
+                drawing=drawing_identifier or GL.UNKNOWN(),
+                readings=len(group.readings),
+                scale=group.scale_denominator,
+                footprint=footprint_text,
+                value_list=value_list,
+            ),
+            consistency_msg,
+            DD.DD_TAIL(),
+            sep=" ",
         )
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=title,
-            summary_is=summary,
-            detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman víddarmerkingarnar á blaðinu og staðfestu hvort sama "
-                "lengd er málsett tvisvar með misvísandi gildi og hvor merkingin "
-                "eigi við."
-            ),
-            uncertainty_is=(
-                "Sama rúmfræðilega bil getur í undantekningartilvikum tengjast "
-                "tveimur ólíkum eiginleikum; því er niðurstaðan ábending, ekki "
-                "staðfest villa."
-            ),
+            title_is=DD.DD_TITLE().icelandic(),
+            summary_is=summary.icelandic(),
+            detail_is=detail.icelandic(),
+            reviewer_action_is=DD.DD_ACTION().icelandic(),
+            uncertainty_is=DD.DD_UNCERTAINTY().icelandic(),
             source_identifier=drawing_identifier,
             target_identifiers=[f"{v:g}" for v in values],
             comparison={

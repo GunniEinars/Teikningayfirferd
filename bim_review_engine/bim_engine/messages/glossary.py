@@ -6,7 +6,7 @@ term is shared with the interface (for example "possible inconsistency",
 """
 from __future__ import annotations
 
-from .core import define
+from .core import Msg, define
 
 # Dimension property labels (printed-mark comparison vocabulary)
 PROP_WIDTH = define("gl.prop.width", is_="breidd", en="width")
@@ -37,6 +37,23 @@ VIEW_2 = define("gl.view2", is_="sjónarhorn 2", en="view 2")
 UNKNOWN_FILE = define("gl.unknown_file", is_="óþekkt skrá", en="unknown file")
 PAGE_UNKNOWN = define("gl.page_unknown", is_="blaðsíða óþekkt", en="page unknown")
 PAGE_N = define("gl.page_n", is_="blaðsíða {n}", en="page {n}")
+# A missing printed identifier or scope (the Icelandic word "óþekkt" / "unknown")
+UNKNOWN = define("gl.unknown", is_="óþekkt", en="unknown")
+
+# Language-aware list conjunction: ``list_and([...])`` gives "a, b og c" in
+# Icelandic and "a, b and c" in English (the former ``findings.join_is``).
+LIST_AND = define("gl.list.and", is_="{head} og {last}", en="{head} and {last}")
+
+
+def list_and(items) -> "str | Msg":
+    """Join identifiers/values like ``join_is`` but in the rendered language."""
+    values = [str(item) for item in items if item]
+    if not values:
+        return ""
+    if len(values) == 1:
+        return values[0]
+    return LIST_AND(head=", ".join(values[:-1]), last=values[-1])
+
 
 PROPERTY_LABELS = {
     "cross_section_width": PROP_WIDTH,

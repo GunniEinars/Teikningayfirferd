@@ -58,7 +58,8 @@ def test_contract_english_resolves_in_a_fresh_process_against_a_database_written
     )
     assert done.returncode == 0, done.stderr[-800:]
     coverage = json.loads(done.stdout.strip().splitlines()[-1])
-    assert coverage["english_complete"] == 2, coverage
+    # EV-15B-1a: the run's R-E1 finding is converted too, so all three findings resolve.
+    assert coverage["english_complete"] == 3, coverage
 
 
 def test_rolled_back_transaction_requeues_its_messages(tmp_path):

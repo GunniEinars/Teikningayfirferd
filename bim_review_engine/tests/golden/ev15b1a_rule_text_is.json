@@ -1,0 +1,107 @@
+{
+ "ra1": {
+  "detail_is": "Á blaðinu 77031-TC-902-20000-1-00-A99.pdf (auðkenni 77031-TC-902-20000-1-00-A41) les skráarnafn auðkennið „77031-TC-902-20000-1-00-A99“ og titilblokkarreitur „Nr. teikningar“ auðkennið „77031-TC-902-20000-1-00-A41“. Tvær óháðar auðkennslindir stangast á; hvorug er sjálfkrafa látin ráða.",
+  "reviewer_action_is": "Berðu saman skráarnafn og reitinn „Nr. teikningar“ í titilblokk og staðfestu hvort auðkennið á að vera.",
+  "summary_is": "Auðkenni teikningar 77031-TC-902-20000-1-00-A41 er ósamræmi: skráarnafn segir „77031-TC-902-20000-1-00-A99“ en titilblokkur segir „77031-TC-902-20000-1-00-A41“.",
+  "title_is": "Ósamræmi í auðkenni teikningar (skráarnafn á móti titilblokkar)",
+  "uncertainty_is": "Staðfesting krefst mannlegrar yfirferðar."
+ },
+ "rb1": {
+  "detail_is": "Á blaðinu src.pdf er merki „1“ (gerð: section) notað fyrir eftirfarandi markteikningar: 77031-TC-902-20000-3-ZZ-001 og 77031-TC-902-20000-3-ZZ-002. Staðsetningar merkja á blaðinu: (980, 540), (300, 800) (PDF-punktar, upphaf efst til vinstri). Merki með sama númeri ætti að vísa á eina og sömu teikningu innan sama samhengis.",
+  "reviewer_action_is": "Opnaðu blaðið, finndu merkin og berðu saman hvaða snið/séð hvert merki vísar á. Athugaðu hvort endurnúmera þurfi merkin.",
+  "summary_is": "Á teikningunni 77031-TC-902-20000-1-00-A41 vísar merki „1“ á 2 mismunandi markteikningar.",
+  "title_is": "Sama merki vísar á fleiri en eina markteikningu",
+  "uncertainty_is": null
+ },
+ "rd1_foreign_typo": {
+  "detail_is": "Forliður „21013“ líkist verkefnanúmeri safnsins „21031“ en passar ekki; hugsanleg prentvilla eða tilvísun í annað verk. Tilvísunin kemur fyrir einu sinni í safninu, á eftirfarandi blaði/blöðum: src.pdf. Túlkun er ekki staðfest; hvorki er fullyrt að teikningunni sé ábótavant né að um raunverulega villu sé að ræða.",
+  "reviewer_action_is": "Athugaðu hvort teikningin er í öðru verkhönnunarsafni eða öðrum faggreinapakka, eða hvort auðkennið er rangt/stytt í heimildateikningunni.",
+  "summary_is": "Auðkennið „21013-TC-902-20000-1-00-A41“ ber verkefnanúmer sem passar ekki við safnið.",
+  "title_is": "Tilvísun með verkefnanúmeri sem passar ekki (hugsanleg prentvilla)",
+  "uncertainty_is": "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt á sér utan afhenta safnsins."
+ },
+ "rd1_malformed": {
+  "detail_is": "Auðkennið hefur 6 hluta en væntanlegt er 7; líklega stytt eða ógilt. Tilvísunin kemur fyrir einu sinni í safninu, á eftirfarandi blaði/blöðum: src.pdf. Túlkun er ekki staðfest; hvorki er fullyrt að teikningunni sé ábótavant né að um raunverulega villu sé að ræða.",
+  "reviewer_action_is": "Athugaðu hvort teikningin er í öðru verkhönnunarsafni eða öðrum faggreinapakka, eða hvort auðkennið er rangt/stytt í heimildateikningunni.",
+  "summary_is": "Auðkennið „77031-TC-902-20100-3-001“ er stytt/ógilt og er ekki hægt að leysa með öruggum hætti.",
+  "title_is": "Stytt eða ógilt auðkenni í tilvísun",
+  "uncertainty_is": "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt á sér utan afhenta safnsins."
+ },
+ "rd1_missing_single": {
+  "detail_is": "Auðkennið passar við verkefnið en engin slík teikning er í safninu. Tilvísunin kemur fyrir einu sinni í safninu, á eftirfarandi blaði/blöðum: src.pdf. Afhent teikningasafn er hluti af stærra verkefni; teikning sem vantar í afhendingu er ekki sjálfkrafa röng tilvísun og ekki hönnunarvilla. Hún er skráð sem skjalleg lokaupplýsing svo hana sé ekki hægt að gleyma.",
+  "reviewer_action_is": "Staðfestu hvort teikningin er í öðrum hluta verkefnisins eða öðrum faggreinapakka. Ekki breyta tilvísuninni nema auðkennið sé sannanlega rangt.",
+  "summary_is": "Tilvísun „77031-TC-902-20200-3-10-001“ passar við verkefnið en teikningin er ekki í afhenta teikningasafninu. Þetta er skjalleg lokaupplýsing, ekki staðfest hönnunarvilla.",
+  "title_is": "Tilvísun í teikningu sem er ekki í afhentu safninu",
+  "uncertainty_is": "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt á sér utan afhenta safnsins."
+ },
+ "rd1_missing_two": {
+  "detail_is": "Auðkennið passar við verkefnið en engin slík teikning er í safninu. Tilvísunin kemur fyrir 2 sinnum í safninu, á eftirfarandi blaði/blöðum: s1.pdf og s2.pdf. Afhent teikningasafn er hluti af stærra verkefni; teikning sem vantar í afhendingu er ekki sjálfkrafa röng tilvísun og ekki hönnunarvilla. Hún er skráð sem skjalleg lokaupplýsing svo hana sé ekki hægt að gleyma.",
+  "reviewer_action_is": "Staðfestu hvort teikningin er í öðrum hluta verkefnisins eða öðrum faggreinapakka. Ekki breyta tilvísuninni nema auðkennið sé sannanlega rangt.",
+  "summary_is": "Tilvísun „77031-TC-902-20200-3-10-001“ passar við verkefnið en teikningin er ekki í afhenta teikningasafninu. Þetta er skjalleg lokaupplýsing, ekki staðfest hönnunarvilla.",
+  "title_is": "Tilvísun í teikningu sem er ekki í afhentu safninu",
+  "uncertainty_is": "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt á sér utan afhenta safnsins."
+ },
+ "re1_normal": {
+  "detail_is": "Eftirfarandi blöð bera öll staðfærða auðkennið „77031-TC-902-20100-3-00-001“: b.pdf og a.pdf. Ef um er að ræða endurtekin blöð er það réttmætt, en bæði margin séu skoðuð.",
+  "reviewer_action_is": "Staðfestu hvort um endurtekningu eða auðkennisárekstur er að ræða.",
+  "summary_is": "2 blöð bera auðkennið „77031-TC-902-20100-3-00-001“.",
+  "title_is": "Tvö blöð bera sama auðkenni teikningar",
+  "uncertainty_is": null
+ },
+ "re1_submission": {
+  "detail_is": "Eftirfarandi blöð bera auðkennið „77031-TC-902-20000-1-00-A41“: a41.pdf og compiled.pdf. Þau koma úr 2 aðskildum upprunaskrám með sama prentaða titil/mælikvarða. Þetta er skjalseining vegna endurtekinnar framsetningar, ekki sjálfstætt verkfræðilegt atvik og ekki staðfest auðkennisárekstur.",
+  "reviewer_action_is": "Staðfestu að um samantekt og/eða endurtekin einstök blöð úr sama afhendingarsafni sé að ræða. Ef útgáfa eða titill er í raun ólíkur skal atvikið meðhöndlað sem venjulegan auðkennisárekstur.",
+  "summary_is": "Auðkennið „77031-TC-902-20000-1-00-A41“ kemur fyrir á 2 blöðum sem líklega tilheyra sömu afhendingu (samantekt og/eða einstök blöð).",
+  "title_is": "Sama auðkenni í endurtekinni framsetningu sama skjals",
+  "uncertainty_is": "Flokkunin byggir á sama auðkenni, aðskildum upprunaskrám og samræmdum prentuðum titil/mælikvarða/útgáfu; hún útilokar enga skrá og breytir engri niðurstöðu."
+ },
+ "re1_unknown_project": {
+  "detail_is": "Eftirfarandi blöð bera öll staðfærða auðkennið „77031-TC-902-20100-3-00-001“: p1.pdf og u.pdf. Ef um er að ræða endurtekin blöð er það réttmætt, en bæði margin séu skoðuð. Á 1 blöðum var verkefni ekki lesið; þau gætu tilheyrt öðru verkefni.",
+  "reviewer_action_is": "Staðfestu hvort um endurtekningu eða auðkennisárekstur er að ræða.",
+  "summary_is": "2 blöð bera auðkennið „77031-TC-902-20100-3-00-001“.",
+  "title_is": "Tvö blöð bera sama auðkenni teikningar",
+  "uncertainty_is": null
+ },
+ "re2": {
+  "detail_is": "Á blaðinu src.pdf leysist tilvísunin „77031-TC-902-20100-3-00-001“ í 2 nákvæm markteikningsblöð: 77031-TC-902-20100-3-00-001 og 77031-TC-902-20100-3-00-001. Auðkennið er því ekki einkvæmt.",
+  "reviewer_action_is": "Staðfestu hvaða blað er rétta markteikningin.",
+  "summary_is": "Tilvísun „77031-TC-902-20100-3-00-001“ passar nákvæmlega við 2 blöð.",
+  "title_is": "Tilvísun leysist í fleiri en eina nákvæma markteikningu",
+  "uncertainty_is": null
+ },
+ "rf1": {
+  "detail_is": "Grindarteikningin 77031-TC-902-20000-1-00-A41 vísar með sniðmerki „5“ á ásýndina 77031-TC-902-20000-3-ZZ-001. Sú ásýnd ber hins vegar sama sniðmerki „5“ og vísar til 77031-TC-902-20000-1-00-B53 en ekki til baka á 77031-TC-902-20000-1-00-A41. Athuga þarf hvort merkið á grindarteikningunni eða ásýndinni er rétt.",
+  "reviewer_action_is": "Berðu saman sniðmerkið á báðum teikningum og staðfestu hvort gagnkvæm merking er rétt.",
+  "summary_is": "Sniðmerki „5“ á 77031-TC-902-20000-1-00-A41 vísar á 77031-TC-902-20000-3-ZZ-001, en ásýndin vísar sama merki til 77031-TC-902-20000-1-00-B53.",
+  "title_is": "Gagnkvæmt sniðmerki vísar á aðra teikningu",
+  "uncertainty_is": "Skortur á gagnkvæmu merki er ekki eitt sér sönnun um villu."
+ },
+ "rh1_prefix": {
+  "detail_is": "Blaðið x.pdf ber auðkennið 99999-TC-902-20000-1-00-A41, sem passar ekki við ríkjandi verkefnaforskeyti safnsins (77031), þótt uppbyggingin sé sú sama og meirihlutans.",
+  "reviewer_action_is": "Staðfestu hvort auðkennið á blaðinu er rétt.",
+  "summary_is": "Auðkenni teikningar 99999-TC-902-20000-1-00-A41 fylgir ekki verkefna-/sniðvenju safnsins.",
+  "title_is": "Ósamræmi í auðkennavenju innan safns",
+  "uncertainty_is": null
+ },
+ "rh1_structure": {
+  "detail_is": "Blaðið e.pdf ber auðkennið 77031-TC-902-20000-1-00-A41, sem hefur aðra uppbyggingu (7 hlutar: n-x-n-n-n-n-a) en meirihluti safnsins (2 hlutir: a-n).",
+  "reviewer_action_is": "Staðfestu hvort auðkennið á blaðinu er rétt.",
+  "summary_is": "Auðkenni teikningar 77031-TC-902-20000-1-00-A41 fylgir ekki verkefna-/sniðvenju safnsins.",
+  "title_is": "Ósamræmi í auðkennavenju innan safns",
+  "uncertainty_is": null
+ },
+ "ri1": {
+  "detail_is": "Blað conflict.pdf (auðkenni AE1-CONFLICT-01) ber 2 studdar víddarmerkingar yfir sama lokaða rúmfræðilega viðfang í sömu sýn, sömu stefnu og sama skráða mælikvarða (1:50). Viðfang: [200.0, 255.0, 313.4, 292.0] (PDF-punktar). Prentuð gildi: 2000 mm og 2100 mm. Gildið/gildin sem stenst skráðan mælikvarða: 2000 mm. Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; hvort gildið er rétt eða hvort merkingarnar eiga við ólíka eiginleika krefst yfirferðar verkfræðings. Ekki er fullyrt að um hönnunarvillu sé að ræða.",
+  "reviewer_action_is": "Berðu saman víddarmerkingarnar á blaðinu og staðfestu hvort sama lengd er málsett tvisvar með misvísandi gildi og hvor merkingin eigi við.",
+  "summary_is": "Á teikningunni AE1-CONFLICT-01 er sama mælda bilið (H) víddarmerkt með 2 ólíkum gildum: 2000 mm og 2100 mm.",
+  "title_is": "Sama mælda bil er víddarmerkt með ólíkum gildum",
+  "uncertainty_is": "Sama rúmfræðilega bil getur í undantekningartilvikum tengjast tveimur ólíkum eiginleikum; því er niðurstaðan ábending, ekki staðfest villa."
+ },
+ "rj6": {
+  "detail_is": "Báðar teikningar bera sama staðfesta verkefnisnúmer (23022) og tilheyra sama teikningasafni/seríu (scope 13). Þær bera 4 aðskilda GK-gólfkóta. Hæðirnar eru paraðar eftir hækkandi röð innan settsins, ekki eftir nákvæmu tölugildi; þetta er töluleg röðunartenging, ekki sjálfstætt auðkennd hæð. Eftirfarandi hæðir samræmast innan 5 mm vikmarks og staðfesta röðunina: röð 1: 34.050 m = 34.050 m, röð 2: 35.250 m = 35.250 m, röð 4: 44.250 m = 44.250 m. Aðeins ein hæð í settinu víkur frá. Þetta er vélræn ábending um ósamræmi milli teikninga; ekki er fullyrt hvor hæðin er rétt, að um hönnunarvillu sé að ræða, að um útgáfuröð sé að ræða eða að um sama líkamlega ástand sé að ræða.",
+  "reviewer_action_is": "Berðu saman GK-hæðarkótana á báðum teikningunum og staðfestu hvort hæðin, röðin eða teikningin er rétt.",
+  "summary_is": "Á teikningunni 13-09 er GK-hæðarkóti í röð 3 af 4 skráður 40.270 m, en á teikningunni 13-07 er hæðin í sömu röð 40.250 m. Munurinn er -20 mm.",
+  "title_is": "GK-hæðarkóti í samsvarandi röð innan hæðarsetts er ólíkur á tveimur teikningum",
+  "uncertainty_is": "Hæðir eru paraðar eftir röð innan settsins, ekki eftir nákvæmu tölugildi; röðunin er töluleg tenging, ekki sjálfstætt auðkennd hæð. Ef teikning sýnir aðra undirmengi hæða getur röðun ekki staðist og þá er ekki borið saman. Mismunur er rannsóknaratriði, ekki staðfest villa."
+ }
+}

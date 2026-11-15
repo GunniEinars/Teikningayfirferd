@@ -28,8 +28,14 @@ from .store import EnglishResolver, flush_pending, lookup  # noqa: F401
 # -- catalogue modules (register their keys on import) -------------------------
 from . import glossary  # noqa: F401,E402
 from . import cat_native_comparison  # noqa: F401,E402
+from . import cat_rules  # noqa: F401,E402
+from . import cat_level_consistency  # noqa: F401,E402
+from . import cat_duplicate_dimension  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
     "cat_native_comparison",
+    "cat_rules",
+    "cat_level_consistency",
+    "cat_duplicate_dimension",
 )

@@ -58,6 +58,9 @@ from .constants import (
 )
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, make_candidate
 from .index_store import stable_hash
+from .messages import cat_level_consistency as LC
+from .messages import glossary as GL
+from .messages import join
 from .profiles import norm_identifier
 
 LEVEL_CONSISTENCY_VERSION = "1.1.0"
@@ -1198,52 +1201,42 @@ class LevelElevationConsistency(Rule):
         ]
         source_label = source_id or source_rel or source_page
         target_label = target_id or target_rel or target_page
-        summary = (
-            f"Á teikningunni {source_label} er GK-hæðarkóti í röð {item.rank + 1} "
-            f"af {item.level_count} skráður {item.source_mm / 1000.0:.3f} m, en "
-            f"á teikningunni {target_label} er hæðin í sömu röð "
-            f"{item.target_mm / 1000.0:.3f} m. Munurinn er "
-            f"{item.difference_mm:+.0f} mm."
-        )
-        detail = (
-            f"Báðar teikningar bera sama staðfesta verkefnisnúmer "
-            f"({item.source.project_number or 'óþekkt'}) og tilheyra sama "
-            f"teikningasafni/seríu (scope {item.source.series_key or 'óþekkt'}). "
-            f"Þær bera {item.level_count} aðskilda GK-gólfkóta. Hæðirnar eru "
-            "paraðar eftir hækkandi röð innan settsins, ekki eftir nákvæmu "
-            "tölugildi; þetta er töluleg röðunartenging, ekki sjálfstætt "
-            "auðkennd hæð. Eftirfarandi hæðir samræmast innan "
-            f"{LEVEL_AGREEMENT_TOLERANCE_MM:.0f} mm vikmarks og staðfesta "
-            "röðunina: "
-            + ", ".join(
-                f"röð {rank + 1}: "
-                f"{item.source.markers[rank].value_mm / 1000.0:.3f} m = "
-                f"{item.target.markers[rank].value_mm / 1000.0:.3f} m"
+        rank_pairs = join(
+            *[
+                LC.LC_RANK_PAIR(
+                    rank=rank + 1,
+                    source_m=item.source.markers[rank].value_mm / 1000.0,
+                    target_m=item.target.markers[rank].value_mm / 1000.0,
+                )
                 for rank in item.agreeing_ranks
-            )
-            + ". Aðeins ein hæð í settinu víkur frá. Þetta er vélræn ábending "
-            "um ósamræmi milli teikninga; ekki er fullyrt hvor hæðin er rétt, að "
-            "um hönnunarvillu sé að ræða, að um útgáfuröð sé að ræða eða að um "
-            "sama líkamlega ástand sé að ræða."
+            ],
+            sep=", ",
+        )
+        summary = LC.LC_SUMMARY(
+            source=source_label,
+            rank=item.rank + 1,
+            levels=item.level_count,
+            source_m=item.source_mm / 1000.0,
+            target=target_label,
+            target_m=item.target_mm / 1000.0,
+            difference=item.difference_mm,
+        )
+        detail = LC.LC_DETAIL(
+            project=item.source.project_number or GL.UNKNOWN(),
+            series=item.source.series_key or GL.UNKNOWN(),
+            levels=item.level_count,
+            tolerance=LEVEL_AGREEMENT_TOLERANCE_MM,
+            ranks=rank_pairs,
         )
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
-            summary_is=summary,
-            detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman GK-hæðarkótana á báðum teikningunum og staðfestu "
-                "hvort hæðin, röðin eða teikningin er rétt."
-            ),
-            uncertainty_is=(
-                "Hæðir eru paraðar eftir röð innan settsins, ekki eftir nákvæmu "
-                "tölugildi; röðunin er töluleg tenging, ekki sjálfstætt auðkennd "
-                "hæð. Ef teikning sýnir aðra undirmengi hæða getur röðun ekki "
-                "staðist og þá er ekki borið saman. Mismunur er rannsóknaratriði, "
-                "ekki staðfest villa."
-            ),
+            title_is=LC.LC_TITLE().icelandic(),
+            summary_is=summary.icelandic(),
+            detail_is=detail.icelandic(),
+            reviewer_action_is=LC.LC_ACTION().icelandic(),
+            uncertainty_is=LC.LC_UNCERTAINTY().icelandic(),
             source_identifier=source_id,
             target_identifiers=[
                 target_id or target_label,

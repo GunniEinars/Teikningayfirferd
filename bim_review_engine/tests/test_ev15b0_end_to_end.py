@@ -36,8 +36,10 @@ def test_contract_carries_english_next_to_unchanged_icelandic(tmp_path):
         assert not any(ch in finding["detail_en"] for ch in "þðæ")
     coverage = contract["english_text"]
     assert coverage["findings"] == len(contract["findings"])
-    assert coverage["english_complete"] == 2
-    assert coverage["icelandic_only"] == coverage["findings"] - 2
+    # Two revision findings (EV-15B-0) and the synthetic run's R-E1 finding (converted in
+    # EV-15B-1a) all carry English; nothing is left Icelandic-only in this run.
+    assert coverage["english_complete"] == 3
+    assert coverage["icelandic_only"] == coverage["findings"] - 3
 
 
 def test_message_index_rows_exist_only_for_texts_actually_persisted(tmp_path):

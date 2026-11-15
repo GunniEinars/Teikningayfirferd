@@ -69,7 +69,6 @@ from .findings import (
     Rule,
     RuleContext,
     RuleResult,
-    join_is,
     make_candidate,
 )
 from .dimension_chain import DimensionChainClosure
@@ -80,6 +79,9 @@ from .opening_schedule import OpeningScheduleCoverage
 from .opening_property_consistency import OpeningPropertyConsistency
 from .level_consistency import LevelElevationConsistency
 from .index_store import stable_hash
+from .messages import cat_rules as RL
+from .messages import glossary as GL
+from .messages import join
 from .ocr_documentary_qualification import (
     build_ocr_documentary_qualification,
     run_has_raster_pages,
@@ -372,22 +374,20 @@ class IdentitySourceDisagreement(Rule):
                     self,
                     confidence=CONF_VERIFIED,
                     severity=SEV_WARNING,
-                    title_is=self.title_is,
-                    summary_is=(
-                        f"Auðkenni teikningar {ctx.drawing_id(puid) or puid} er ósamræmi: "
-                        f"skráarnafn segir „{fn}“ en titilblokkur segir „{tb}“."
-                    ),
-                    detail_is=(
-                        f"Á blaðinu {ctx.rel_path(puid)} (auðkenni {ctx.drawing_id(puid)}) "
-                        f"les skráarnafn auðkennið „{fn}“ og titilblokkarreitur "
-                        f"„Nr. teikningar“ auðkennið „{tb}“. Tvær óháðar auðkennslindir "
-                        f"stangast á; hvorug er sjálfkrafa látin ráða."
-                    ),
-                    reviewer_action_is=(
-                        "Berðu saman skráarnafn og reitinn „Nr. teikningar“ í titilblokk "
-                        "og staðfestu hvort auðkennið á að vera."
-                    ),
-                    uncertainty_is="Staðfesting krefst mannlegrar yfirferðar.",
+                    title_is=RL.A1_TITLE().icelandic(),
+                    summary_is=RL.A1_SUMMARY(
+                        drawing=ctx.drawing_id(puid) or puid,
+                        filename=fn,
+                        titleblock=tb,
+                    ).icelandic(),
+                    detail_is=RL.A1_DETAIL(
+                        path=ctx.rel_path(puid),
+                        drawing=ctx.drawing_id(puid),
+                        filename=fn,
+                        titleblock=tb,
+                    ).icelandic(),
+                    reviewer_action_is=RL.A1_ACTION().icelandic(),
+                    uncertainty_is=RL.A1_UNCERTAINTY().icelandic(),
                     source_identifier=ctx.drawing_id(puid),
                     target_identifiers=[tb, fn],
                     comparison={"filename_identifier": fn, "titleblock_identifier": tb},
@@ -499,21 +499,20 @@ class MarkerTargetConflict(Rule):
                     self,
                     confidence=confidence,
                     severity=severity,
-                    title_is=self.title_is,
-                    summary_is=(
-                        f"Á teikningunni {ctx.drawing_id(page_uid) or page_uid} vísar "
-                        f"merki „{label}“ á {len(targets)} mismunandi markteikningar."
-                    ),
-                    detail_is=(
-                        f"Á blaðinu {ctx.rel_path(page_uid)} er merki „{label}“ (gerð: {kind}) "
-                        f"notað fyrir eftirfarandi markteikningar: {join_is(targets)}. "
-                        f"Staðsetningar merkja á blaðinu: {locs} (PDF-punktar, upphaf efst til vinstri). "
-                        f"Merki með sama númeri ætti að vísa á eina og sömu teikningu innan sama samhengis."
-                    ),
-                    reviewer_action_is=(
-                        "Opnaðu blaðið, finndu merkin og berðu saman hvaða snið/séð hvert "
-                        "merki vísar á. Athugaðu hvort endurnúmera þurfi merkin."
-                    ),
+                    title_is=RL.B1_TITLE().icelandic(),
+                    summary_is=RL.B1_SUMMARY(
+                        drawing=ctx.drawing_id(page_uid) or page_uid,
+                        label=label,
+                        targets=len(targets),
+                    ).icelandic(),
+                    detail_is=RL.B1_DETAIL(
+                        path=ctx.rel_path(page_uid),
+                        label=label,
+                        kind=kind,
+                        targets=GL.list_and(targets),
+                        locations=locs,
+                    ).icelandic(),
+                    reviewer_action_is=RL.B1_ACTION().icelandic(),
                     uncertainty_is=uncertainty,
                     source_identifier=ctx.drawing_id(page_uid),
                     target_identifiers=targets,
@@ -673,25 +672,27 @@ class UnresolvedReference(Rule):
                     continue
                 if near:
                     cls, outcome = "foreign_typo", EVAL_CANDIDATE
-                    reason = (
-                        f"Forliður „{prefix}“ líkist verkefnanúmeri safnsins „{near[0]}“ "
-                        f"en passar ekki; hugsanleg prentvilla eða tilvísun í annað verk."
+                    reason_msg = RL.D1_REASON_FOREIGN_TYPO(
+                        prefix=prefix, near=near[0]
                     )
+                    reason = reason_msg.render("is")
                 else:
                     cls, outcome = "external", EVAL_CLEAN
+                    reason_msg = None
                     reason = (
                         f"Forliður „{prefix}“ passar ekki við verkefni safnsins; "
                         f"túlkað sem ytri/annars verkefnis tilvísun."
                     )
             elif not canonical:
                 cls, outcome = "malformed", EVAL_CANDIDATE
-                reason = (
-                    f"Auðkennið hefur {len(parts)} hluta en væntanlegt er "
-                    f"{ctx.canonical_arity}; líklega stytt eða ógilt."
+                reason_msg = RL.D1_REASON_MALFORMED(
+                    parts=len(parts), arity=ctx.canonical_arity
                 )
+                reason = reason_msg.render("is")
             else:
                 cls, outcome = "missing", EVAL_CANDIDATE
-                reason = "Auðkennið passar við verkefnið en engin slík teikning er í safninu."
+                reason_msg = RL.D1_REASON_MISSING()
+                reason = reason_msg.render("is")
 
             if outcome == EVAL_CLEAN:
                 result.add_eval("identifier", scope_key, EVAL_CLEAN, examined=len(refs),
@@ -700,10 +701,10 @@ class UnresolvedReference(Rule):
 
             result.add_eval("identifier", scope_key, outcome, examined=len(refs), applicable=1,
                             reason=reason, details={"class": cls})
-            result.candidates.append(self._candidate_for(ctx, cls, ident, refs, reason))
+            result.candidates.append(self._candidate_for(ctx, cls, ident, refs, reason_msg))
         return result
 
-    def _candidate_for(self, ctx, cls: str, ident: str, refs: list, reason: str) -> FindingCandidate:
+    def _candidate_for(self, ctx, cls: str, ident: str, refs: list, reason) -> FindingCandidate:
         # CR31 finding precision.  A target that is simply absent from the
         # *supplied subset* is document-completeness information, not an
         # engineering defect.  A malformed identifier or a foreign-project typo is
@@ -714,19 +715,15 @@ class UnresolvedReference(Rule):
             if cls == "missing"
             else "reference_quality"
         )
-        title = {
-            "missing": "Tilvísun í teikningu sem er ekki í afhentu safninu",
-            "malformed": "Stytt eða ógilt auðkenni í tilvísun",
-            "foreign_typo": "Tilvísun með verkefnanúmeri sem passar ekki (hugsanleg prentvilla)",
+        title_factory = {
+            "missing": RL.D1_TITLE_MISSING,
+            "malformed": RL.D1_TITLE_MALFORMED,
+            "foreign_typo": RL.D1_TITLE_FOREIGN_TYPO,
         }[cls]
-        summary = {
-            "missing": (
-                f"Tilvísun „{ident}“ passar við verkefnið en teikningin er ekki í "
-                "afhenta teikningasafninu. Þetta er skjalleg lokaupplýsing, ekki "
-                "staðfest hönnunarvilla."
-            ),
-            "malformed": f"Auðkennið „{ident}“ er stytt/ógilt og er ekki hægt að leysa með öruggum hætti.",
-            "foreign_typo": f"Auðkennið „{ident}“ ber verkefnanúmer sem passar ekki við safnið.",
+        summary_factory = {
+            "missing": RL.D1_SUMMARY_MISSING,
+            "malformed": RL.D1_SUMMARY_MALFORMED,
+            "foreign_typo": RL.D1_SUMMARY_FOREIGN_TYPO,
         }[cls]
         pages = []
         for r in refs:
@@ -743,43 +740,29 @@ class UnresolvedReference(Rule):
             if r["page_uid"] not in seen:
                 seen.add(r["page_uid"])
                 drawings.append(ctx.drawing_ref("source", r["page_uid"], len(drawings)))
-        count_word = "einu sinni" if len(refs) == 1 else f"{len(refs)} sinnum"
-        page_list = join_is(sorted(set(p for p in pages if p)))
+        count_msg = (
+            RL.D1_COUNT_ONCE() if len(refs) == 1 else RL.D1_COUNT_N(n=len(refs))
+        )
+        page_list = GL.list_and(sorted(set(p for p in pages if p)))
         if disposition == "document_completeness":
-            detail = (
-                f"{reason} Tilvísunin kemur fyrir {count_word} í safninu, á "
-                f"eftirfarandi blaði/blöðum: {page_list}. Afhent teikningasafn er "
-                "hluti af stærra verkefni; teikning sem vantar í afhendingu er ekki "
-                "sjálfkrafa röng tilvísun og ekki hönnunarvilla. Hún er skráð sem "
-                "skjalleg lokaupplýsing svo hana sé ekki hægt að gleyma."
+            detail_msg = RL.D1_DETAIL_COMPLETENESS(
+                reason=reason, count=count_msg, pages=page_list
             )
-            reviewer_action = (
-                "Staðfestu hvort teikningin er í öðrum hluta verkefnisins eða "
-                "öðrum faggreinapakka. Ekki breyta tilvísuninni nema auðkennið sé "
-                "sannanlega rangt."
-            )
+            reviewer_action = RL.D1_ACTION_COMPLETENESS()
         else:
-            detail = (
-                f"{reason} Tilvísunin kemur fyrir {count_word} í safninu, á eftirfarandi "
-                f"blaði/blöðum: {page_list}. Túlkun er ekki staðfest; hvorki er fullyrt að "
-                f"teikningunni sé ábótavant né að um raunverulega villu sé að ræða."
+            detail_msg = RL.D1_DETAIL_QUALITY(
+                reason=reason, count=count_msg, pages=page_list
             )
-            reviewer_action = (
-                "Athugaðu hvort teikningin er í öðru verkhönnunarsafni eða öðrum "
-                "faggreinapakka, eða hvort auðkennið er rangt/stytt í heimildateikningunni."
-            )
+            reviewer_action = RL.D1_ACTION_QUALITY()
         return make_candidate(
             self,
             confidence=CONF_POSSIBLE,
             severity=SEV_INQUIRY,
-            title_is=title,
-            summary_is=summary,
-            detail_is=detail,
-            reviewer_action_is=reviewer_action,
-            uncertainty_is=(
-                "Vantandi markteikning er ekki sjálfkrafa villa; tilvísun getur átt rétt "
-                "á sér utan afhenta safnsins."
-            ),
+            title_is=title_factory().icelandic(),
+            summary_is=summary_factory(identifier=ident).icelandic(),
+            detail_is=detail_msg.icelandic(),
+            reviewer_action_is=reviewer_action.icelandic(),
+            uncertainty_is=RL.D1_UNCERTAINTY().icelandic(),
             source_identifier=None,
             target_identifiers=[ident],
             comparison={
@@ -918,26 +901,28 @@ class DuplicateDrawingIdentity(Rule):
             result.add_eval("identifier", scope_key, EVAL_CANDIDATE, examined=len(rows), applicable=1,
                             reason=f"{len(pages)} blöð bera sama auðkenni.")
             drawings = [ctx.drawing_ref("source", p, i) for i, p in enumerate(pages)]
-            paths = join_is([ctx.rel_path(p) for p in pages if p])
+            paths = GL.list_and([ctx.rel_path(p) for p in pages if p])
             result.candidates.append(
                 make_candidate(
                     self,
                     confidence=CONF_VERIFIED,
                     severity=SEV_WARNING,
-                    title_is=self.title_is,
-                    summary_is=f"{len(pages)} blöð bera auðkennið „{norm}“.",
+                    title_is=RL.E1_TITLE_DUPLICATE().icelandic(),
+                    summary_is=RL.E1_SUMMARY_DUPLICATE(
+                        sheets=len(pages), identifier=norm
+                    ).icelandic(),
                     detail_is=(
-                        f"Eftirfarandi blöð bera öll staðfærða auðkennið „{norm}“: {paths}. "
-                        f"Ef um er að ræða endurtekin blöð er það réttmætt, en bæði "
-                        f"margin séu skoðuð."
-                        + (
-                            f" Á {n_unknown} blöðum var verkefni ekki lesið; þau gætu "
-                            f"tilheyrt öðru verkefni."
-                            if n_unknown
-                            else ""
-                        )
+                        join(
+                            RL.E1_DETAIL_DUPLICATE(identifier=norm, pages=paths),
+                            " ",
+                            RL.E1_DETAIL_UNKNOWN_PROJECTS(n=n_unknown),
+                        ).icelandic()
+                        if n_unknown
+                        else RL.E1_DETAIL_DUPLICATE(
+                            identifier=norm, pages=paths
+                        ).icelandic()
                     ),
-                    reviewer_action_is="Staðfestu hvort um endurtekningu eða auðkennisárekstur er að ræða.",
+                    reviewer_action_is=RL.E1_ACTION_DUPLICATE().icelandic(),
                     source_identifier=norm,
                     target_identifiers=[norm],
                     comparison={
@@ -1083,38 +1068,40 @@ class DuplicateDrawingIdentity(Rule):
         self, ctx: RuleContext, norm: str, pages: list[str], context: dict
     ) -> FindingCandidate:
         drawings = [ctx.drawing_ref("source", p, i) for i, p in enumerate(pages)]
-        paths = join_is([ctx.rel_path(p) for p in pages if p])
+        paths = GL.list_and([ctx.rel_path(p) for p in pages if p])
         return make_candidate(
             self,
             confidence=CONF_POSSIBLE,
             severity=SEV_INQUIRY,
-            title_is="Sama auðkenni í endurtekinni framsetningu sama skjals",
-            summary_is=(
-                f"Auðkennið „{norm}“ kemur fyrir á {len(pages)} blöðum sem líklega "
-                "tilheyra sömu afhendingu (samantekt og/eða einstök blöð)."
-            ),
+            title_is=RL.E1_TITLE_SUBMISSION().icelandic(),
+            summary_is=RL.E1_SUMMARY_SUBMISSION(
+                identifier=norm, sheets=len(pages)
+            ).icelandic(),
             detail_is=(
-                f"Eftirfarandi blöð bera auðkennið „{norm}“: {paths}. Þau koma úr "
-                f"{context.get('source_document_count')} aðskildum upprunaskrám með "
-                "sama prentaða titil/mælikvarða"
-                + (
-                    f" og sömu útgáfu ({context.get('revision')})"
-                    if context.get("same_printed_revision")
-                    else ""
-                )
-                + ". Þetta er skjalseining vegna endurtekinnar framsetningar, ekki "
-                "sjálfstætt verkfræðilegt atvik og ekki staðfest auðkennisárekstur."
+                join(
+                    RL.E1_DETAIL_SUBMISSION(
+                        identifier=norm,
+                        pages=paths,
+                        documents=context.get("source_document_count"),
+                    ),
+                    " ",
+                    RL.E1_DETAIL_SUBMISSION_REVISION(
+                        revision=context.get("revision")
+                    ),
+                    RL.E1_DETAIL_SUBMISSION_TAIL(),
+                ).icelandic()
+                if context.get("same_printed_revision")
+                else join(
+                    RL.E1_DETAIL_SUBMISSION(
+                        identifier=norm,
+                        pages=paths,
+                        documents=context.get("source_document_count"),
+                    ),
+                    RL.E1_DETAIL_SUBMISSION_TAIL(),
+                ).icelandic()
             ),
-            reviewer_action_is=(
-                "Staðfestu að um samantekt og/eða endurtekin einstök blöð úr sama "
-                "afhendingarsafni sé að ræða. Ef útgáfa eða titill er í raun ólíkur "
-                "skal atvikið meðhöndlað sem venjulegan auðkennisárekstur."
-            ),
-            uncertainty_is=(
-                "Flokkunin byggir á sama auðkenni, aðskildum upprunaskrám og "
-                "samræmdum prentuðum titil/mælikvarða/útgáfu; hún útilokar enga "
-                "skrá og breytir engri niðurstöðu."
-            ),
+            reviewer_action_is=RL.E1_ACTION_SUBMISSION().icelandic(),
+            uncertainty_is=RL.E1_UNCERTAINTY_SUBMISSION().icelandic(),
             source_identifier=norm,
             target_identifiers=[norm],
             comparison={
@@ -1162,18 +1149,18 @@ class ConflictingTargetIdentification(Rule):
                     self,
                     confidence=CONF_STRONG,
                     severity=SEV_WARNING,
-                    title_is=self.title_is,
-                    summary_is=(
-                        f"Tilvísun „{ref['normalized_identifier']}“ passar nákvæmlega við "
-                        f"{len(targets)} blöð."
-                    ),
-                    detail_is=(
-                        f"Á blaðinu {ctx.rel_path(ref['page_uid'])} leysist tilvísunin "
-                        f"„{ref['normalized_identifier']}“ í {len(targets)} nákvæm "
-                        f"markteikningsblöð: {join_is([ctx.drawing_id(t) or t for t in targets])}. "
-                        f"Auðkennið er því ekki einkvæmt."
-                    ),
-                    reviewer_action_is="Staðfestu hvaða blað er rétta markteikningin.",
+                    title_is=RL.E2_TITLE().icelandic(),
+                    summary_is=RL.E2_SUMMARY(
+                        identifier=ref["normalized_identifier"],
+                        sheets=len(targets),
+                    ).icelandic(),
+                    detail_is=RL.E2_DETAIL(
+                        path=ctx.rel_path(ref["page_uid"]),
+                        identifier=ref["normalized_identifier"],
+                        sheets=len(targets),
+                        targets=GL.list_and([ctx.drawing_id(t) or t for t in targets]),
+                    ).icelandic(),
+                    reviewer_action_is=RL.E2_ACTION().icelandic(),
                     source_identifier=ctx.drawing_id(ref["page_uid"]),
                     target_identifiers=[ref["normalized_identifier"]],
                     comparison={"identifier": ref["normalized_identifier"], "exact_targets": targets},
@@ -1288,22 +1275,21 @@ class ReciprocalMarkerMismatch(Rule):
                     self,
                     confidence=CONF_POSSIBLE,
                     severity=SEV_INQUIRY,
-                    title_is=self.title_is,
-                    summary_is=(
-                        f"Sniðmerki „{label}“ á {ctx.drawing_id(A) or A} vísar á "
-                        f"{ctx.drawing_id(Z) or Z}, en ásýndin vísar sama merki til "
-                        f"{join_is([ctx.drawing_id(x) or x for x in different])}."
-                    ),
-                    detail_is=(
-                        f"Grindarteikningin {ctx.drawing_id(A) or A} vísar með sniðmerki "
-                        f"„{label}“ á ásýndina {ctx.drawing_id(Z) or Z}. Sú ásýnd ber hins "
-                        f"vegar sama sniðmerki „{label}“ og vísar til "
-                        f"{join_is([ctx.drawing_id(x) or x for x in different])} en ekki til "
-                        f"baka á {ctx.drawing_id(A) or A}. Athuga þarf hvort merkið á "
-                        f"grindarteikningunni eða ásýndinni er rétt."
-                    ),
-                    reviewer_action_is="Berðu saman sniðmerkið á báðum teikningum og staðfestu hvort gagnkvæm merking er rétt.",
-                    uncertainty_is="Skortur á gagnkvæmu merki er ekki eitt sér sönnun um villu.",
+                    title_is=RL.F1_TITLE().icelandic(),
+                    summary_is=RL.F1_SUMMARY(
+                        label=label,
+                        source=ctx.drawing_id(A) or A,
+                        target=ctx.drawing_id(Z) or Z,
+                        back=GL.list_and([ctx.drawing_id(x) or x for x in different]),
+                    ).icelandic(),
+                    detail_is=RL.F1_DETAIL(
+                        source=ctx.drawing_id(A) or A,
+                        target=ctx.drawing_id(Z) or Z,
+                        label=label,
+                        back=GL.list_and([ctx.drawing_id(x) or x for x in different]),
+                    ).icelandic(),
+                    reviewer_action_is=RL.F1_ACTION().icelandic(),
+                    uncertainty_is=RL.F1_UNCERTAINTY().icelandic(),
                     source_identifier=ctx.drawing_id(A),
                     target_identifiers=[ctx.drawing_id(Z) or Z]
                     + [ctx.drawing_id(x) or x for x in different],
@@ -1524,29 +1510,29 @@ class DrawingSetIdentityConvention(Rule):
             result.add_eval("drawing", puid, EVAL_CANDIDATE, examined=1, applicable=1,
                             reason="Auðkennið fylgir ekki meirihluta safnsins.")
             if not structure_ok:
-                detail = (
-                    f"Blaðið {ctx.rel_path(puid)} ber auðkennið {full}, sem hefur aðra "
-                    f"uppbyggingu ({len(parts)} hlutar: {'-'.join(signature)}) en "
-                    f"meirihluti safnsins ({len(dominant_signature)} hlutir: "
-                    f"{'-'.join(dominant_signature)})."
+                detail_msg = RL.H1_DETAIL_STRUCTURE(
+                    path=ctx.rel_path(puid),
+                    identifier=full,
+                    parts=len(parts),
+                    signature="-".join(signature),
+                    dominant_parts=len(dominant_signature),
+                    dominant_signature="-".join(dominant_signature),
                 )
             else:
-                detail = (
-                    f"Blaðið {ctx.rel_path(puid)} ber auðkennið {full}, sem passar ekki "
-                    f"við ríkjandi verkefnaforskeyti safnsins ({dominant_prefix}), þótt "
-                    f"uppbyggingin sé sú sama og meirihlutans."
+                detail_msg = RL.H1_DETAIL_PREFIX(
+                    path=ctx.rel_path(puid),
+                    identifier=full,
+                    prefix=dominant_prefix,
                 )
             result.candidates.append(
                 make_candidate(
                     self,
                     confidence=CONF_POSSIBLE,
                     severity=SEV_INQUIRY,
-                    title_is=self.title_is,
-                    summary_is=(
-                        f"Auðkenni teikningar {full} fylgir ekki verkefna-/sniðvenju safnsins."
-                    ),
-                    detail_is=detail,
-                    reviewer_action_is="Staðfestu hvort auðkennið á blaðinu er rétt.",
+                    title_is=RL.H1_TITLE().icelandic(),
+                    summary_is=RL.H1_SUMMARY(identifier=full).icelandic(),
+                    detail_is=detail_msg.icelandic(),
+                    reviewer_action_is=RL.H1_ACTION().icelandic(),
                     source_identifier=full,
                     target_identifiers=[full],
                     comparison={
@@ -1743,7 +1729,7 @@ class OcrDocumentaryReferenceConfirmation(Rule):
             )
         authority = str(entry.get("target_identity_authority") or "unknown")
         source_pages = list(entry.get("source_page_uids") or ())
-        source_list = join_is(sorted(set(ctx.rel_path(p) or p for p in source_pages)))
+        source_list = GL.list_and(sorted(set(ctx.rel_path(p) or p for p in source_pages)))
         target_name = ctx.rel_path(target_page) or target_page
         observation_count = int(entry.get("observation_count") or 0)
 
@@ -1798,31 +1784,20 @@ class OcrDocumentaryReferenceConfirmation(Rule):
             self,
             confidence=CONF_POSSIBLE,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
-            summary_is=(
-                f"OCR-athuganir á {len(source_pages)} skönnuðum blaðsíðum vísa í "
-                f"prentaða tilvísun „{code}“; markteikningin er í safninu "
-                f"({target_name})."
-            ),
-            detail_is=(
-                f"Tilvísunin „{code}“ fannst {observation_count} sinnum með "
-                f"skýrri tilvísunarorðsmerkingu á {len(source_pages)} ólíkum "
-                f"blaðsíðum: {source_list}. Hún passar við eina innflutta "
-                f"teikningu ({target_name}), en auðkenni markteikningarinnar er "
-                f"{authority}-heimild, ekki native-heimild. Þetta er beiðni um "
-                f"yfirferð á prentuðu tilvísuninni; hvorki er fullyrt að hún sé "
-                f"röng né að um vantar teikningu sé að ræða."
-            ),
-            reviewer_action_is=(
-                "Opnaðu blaðsíðurnar, berðu saman prentaða tilvísunina við "
-                "markteikninguna og staðfestu hvort hún er rétt túlkuð. Ef "
-                "tilvísunin er ekki rétt er hún ekki notuð sem samskiptagagn."
-            ),
-            uncertainty_is=(
-                "OCR-texti er ekki sjálfstæð vottuð heimild; auðkenni "
-                "markteikningarinnar getur einnig verið OCR-stutt. Þetta er "
-                "yfirferðarbeiðni, ekki staðfest villa eða vantar teikning."
-            ),
+            title_is=RL.D2_TITLE().icelandic(),
+            summary_is=RL.D2_SUMMARY(
+                pages=len(source_pages), code=code, target=target_name
+            ).icelandic(),
+            detail_is=RL.D2_DETAIL(
+                code=code,
+                observations=observation_count,
+                pages=len(source_pages),
+                source_list=source_list,
+                target=target_name,
+                authority=authority,
+            ).icelandic(),
+            reviewer_action_is=RL.D2_ACTION().icelandic(),
+            uncertainty_is=RL.D2_UNCERTAINTY().icelandic(),
             source_identifier=None,
             target_identifiers=[target_identity or normalized],
             comparison={
