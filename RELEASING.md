@@ -91,7 +91,7 @@ are in `OWNER_INSTALL_097_ACCEPTANCE.md`, `snapshots/owner_install_097/`,
   release; live DeepSeek **not** authorized in this milestone). Later controlled
   pilot releases 0.8.x–0.9.x are recorded in `CHANGELOG.md`; 0.9.3 was the
   accepted bulk-review pilot and **0.9.4** (2026-11-05) is the report-performance
-  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.9.7** (2026-11-12,
+  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.10.0** (2026-11-15) is the current installed production build (see `OWNER_INSTALL_0100_ACCEPTANCE.md`); **0.9.7** (2026-11-12,
   installed 2026-11-12) is the installed production build; **0.9.6** is the
   previous installed release retained for rollback. 0.9.5 (2026-11-06) is the
   retained review-visibility production release.
