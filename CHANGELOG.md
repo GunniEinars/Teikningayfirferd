@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-12B - VERKIS PAIR AND PER-INTERPRETER GATE (2026-11-15, UNRELEASED, TEST-ONLY)
+
+Reviewer follow-up to EV-12A. `test_rotated_ocr_verkis_rows_use_mirrored_reading_frame` now asserts the policy's refusal (its fixture has no drawing-number label) and keeps its reading-frame assertions, which pass; `test_merged_ocr_verkis_label_recovers_project_metadata` is a strict expected failure because its fixture does carry the `TEIKNING` label (possible label-binding gap, undecided). Isolated-suite gates measured: system Python 301 files / 3,693 passed / 27 skipped / 18 failed (before the edit); `.venv-ocr` 3,737 passed / 37 skipped / 12 failed, all in `tests/test_ocr_stage3_real.py`. The release gate is the `.venv-ocr` run (`docs/BASELINE_TEST_FAILURES.md`). No production code changed.
+
 ## EV-12A - BASELINE TEST FAILURE CLASSIFICATION (2026-11-15, UNRELEASED, NO CODE CHANGE)
 
 `docs/BASELINE_TEST_FAILURES.md` classifies the 18 known failures at HEAD `e103740`: 16 are environment-bound (the 13 `tests/test_construction_review_29_ocr_timeout.py` worker tests and the 3 `tests/test_construction_review_27_raster_apparatus.py` tests pass under `.venv-ocr`; the causes are `numpy` missing in the isolated worker child of the Store interpreter and `cv2` missing from the system interpreter) and 2 are stale Verkís OCR identity assertions (deterministic `ambiguous` refusal on `labelled_field`, `single_admitted_candidate` and `field_context`). No test or production file changed.

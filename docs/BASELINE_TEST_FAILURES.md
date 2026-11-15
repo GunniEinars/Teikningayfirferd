@@ -167,3 +167,24 @@ Any change to the table requires a new reviewer-approved phase.
 - No file under `%LOCALAPPDATA%\Teikningayfirferd`, no held-out or sealed family, no network or
   provider, and no installer was used. All three test files are synthetic or in-repo; no real
   drawing file was opened by EV-12A.
+
+## Successor note (reviewer, 2026-11-15): the gate is defined per interpreter
+
+The tables above are the 2026-11-15 EV-12A measurement under the system Python and remain as evidence. After the
+reviewer's follow-up the Verkis pair changed: `test_rotated_ocr_verkis_rows_use_mirrored_reading_frame` was
+rewritten to assert the policy's refusal (its fixture has no drawing-number label cell) and now passes with its
+previously masked reading-frame assertions; `test_merged_ocr_verkis_label_recovers_project_metadata` is a
+`strict` expected failure (its fixture does contain the profile's `TEIKNING` label on the value's row, so the
+refusal may be a label-binding gap; undecided; its project assertions pass). Measured isolated-suite gates
+(`tools/run_suite_isolated.py`, one fresh process per file, 301 files):
+
+| Interpreter | passed | skipped | failed | where the failures are |
+|---|---|---|---|---|
+| system Python (before the Verkis edit) | 3,693 | 27 | 18 | CR-29 13, CR-27 3, Verkis 2 (environment-bound 16 + 2) |
+| `.venv-ocr` (after the Verkis edit) | 3,737 | 37 | 12 | `tests/test_ocr_stage3_real.py` 12 (real OCR identity refused by the authority policy; the same family as the CR29-R3 record of "known Stage 3 / Verkis OCR identity limitations") |
+
+**Release-gate rule.** Run the isolated suite under `.venv-ocr`; the only acceptable failures are the 12
+`test_ocr_stage3_real.py` ones and the single strict expected failure. The system-Python run is a smoke run:
+its 16 environment-bound failures are expected, and it silently skips the real-OCR tests (10 more skips under
+the OCR interpreter), so it must never be the only gate. Diagnosis of the 13 OCR identity cases (12 + 1):
+EV-13A (read-only).
