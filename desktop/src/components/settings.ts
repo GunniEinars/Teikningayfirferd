@@ -5,7 +5,7 @@ import { clear, h, icon } from "../dom";
 import { formatBytes, formatNumber } from "../format";
 import { t } from "../i18n.ts";
 import { getLang, setLang } from "../lang.ts";
-import { performLanguageSwitch, settingsDirty } from "../language_switch";
+import { performLanguageSwitch, settingsDirty, stopBubbledDrawerClose } from "../language_switch";
 import { emit, flushPendingReviewDraft, loadSettings, state, toast, saveSettings } from "../state";
 import { nextRemoveState } from "../settings_remove";
 import type { RemoveEvent } from "../settings_remove";
@@ -42,7 +42,13 @@ export function openSettings(): void {
   if (overlay) return;
   ai = null;
   aiResult = null;
-  overlay = h("div", { class: "drawer-overlay", on: { click: () => closeSettings() } });
+  // EV-15A-N-R: only a click on the dimmed backdrop itself closes the drawer. Until
+  // now (0.9.7 included) every click that bubbled from a control inside the drawer,
+  // an input field included, also reached this handler and closed it.
+  overlay = h("div", {
+    class: "drawer-overlay",
+    on: { click: (event) => { if (event.target === overlay) closeSettings(); } },
+  });
   document.body.appendChild(overlay);
   const drawer = h("div", { class: "drawer" });
   overlay.appendChild(drawer);
@@ -153,14 +159,20 @@ function render(drawer: HTMLElement): void {
             class: "btn ghost sm",
             attrs: { type: "button" },
             text: t("settings.language.cancel"),
-            on: { click: () => hideLangConflict() },
+            on: {
+              click: (event) => {
+                stopBubbledDrawerClose(event);
+                hideLangConflict();
+              },
+            },
           }),
           h("button", {
             class: "btn primary sm",
             attrs: { type: "button" },
             text: t("settings.language.switchAnyway"),
             on: {
-              click: () => {
+              click: (event) => {
+                stopBubbledDrawerClose(event);
                 const target = pendingLang;
                 hideLangConflict();
                 if (target) void applyLanguageSwitch(target);
@@ -188,7 +200,8 @@ function render(drawer: HTMLElement): void {
           "aria-pressed": getLang() === value ? "true" : "false",
         },
         on: {
-          click: () => {
+          click: (event) => {
+            stopBubbledDrawerClose(event);
             if (getLang() === value) return;
             if (drawerDirty()) {
               // The click does not switch; the operator decides in the drawer.

@@ -202,7 +202,7 @@ function projectList(): HTMLElement {
   return h(
     "div",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", { text: `Verkefnalisti (${state.projects.length})` })),
+    h("div", { class: "card-head" }, h("h2", { text: t("projects.listTitle", { count: String(state.projects.length) }) })),
     list,
   );
 }

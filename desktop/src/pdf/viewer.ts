@@ -151,7 +151,7 @@ export class PdfPane {
   private destroyed = false;
 
   constructor(private opts: PdfPaneOptions) {
-    this.titleEl = h("div", { class: "pane-title" }, icon(opts.role === "source" ? "file" : "link", 15), h("span", { text: opts.title }));
+    this.titleEl = h("div", { class: "pane-title", attrs: { title: opts.title } }, icon(opts.role === "source" ? "file" : "link", 15), h("span", { text: opts.title }));
     this.subEl = h("div", { class: "pane-sub" });
 
     this.pageInput = h("input", {

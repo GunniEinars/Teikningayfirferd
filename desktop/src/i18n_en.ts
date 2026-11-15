@@ -1002,8 +1002,9 @@ export const en: Record<string, string> = {
   // -- Drawing review page --------------------------------------------------
   "review.title": "Drawing review",
   "review.subtitle": "Examination of possible inconsistencies in drawings",
-  "review.left": "Left — Source drawing",
-  "review.right": "Right — Related drawing",
+  "projects.listTitle": "Project list ({count})",
+  "review.left": "Source drawing",
+  "review.right": "Related drawing",
   "review.detail.targetState": "Reference status",
   "review.evidence.context": "Context only — not confirmed evidence",
   "review.evidence.marker": "Marker",

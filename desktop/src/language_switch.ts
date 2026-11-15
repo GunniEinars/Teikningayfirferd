@@ -64,6 +64,19 @@ export interface LanguageSwitchInput {
 export type LanguageSwitchOutcome = "switched" | "draft_not_saved" | "save_failed";
 
 /**
+ * EV-15A-N: keep the Settings drawer open for a language-control click.
+ *
+ * The Settings drawer is mounted inside an overlay whose click handler closes
+ * the drawer, so a click that bubbles from a control inside it removes the
+ * drawer (and with it the in-place "unsaved settings" notice). The language
+ * choice and the notice's own buttons must stop that one click; nothing else
+ * about the bubble is changed.
+ */
+export function stopBubbledDrawerClose(event: { stopPropagation(): void }): void {
+  event.stopPropagation();
+}
+
+/**
  * Run the switch in the only order that cannot leave a half-applied language:
  * the draft flush happens first, so a failed flush has saved nothing; the
  * language is applied only after the persisted value proves the save happened.

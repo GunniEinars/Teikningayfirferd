@@ -1131,6 +1131,7 @@ export const is: Record<string, string> = {
   // -- Drawing review page --------------------------------------------------
   "review.title": "Teikningayfirferð",
   "review.subtitle": "Skoðun mögulegra misræma á teikningum",
+  "projects.listTitle": "Verkefnalisti ({count})",
   "review.left": "Vinstri — Upprunateikning",
   "review.right": "Hægri — Tengd teikning",
   "review.detail.targetState": "Staða tilvísunar",

@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { en } from "../src/i18n_en.ts";
 import { is } from "../src/i18n.ts";
 import { getLang, setLang } from "../src/lang.ts";
-import { performLanguageSwitch, settingsDirty } from "../src/language_switch.ts";
+import { performLanguageSwitch, settingsDirty, stopBubbledDrawerClose } from "../src/language_switch.ts";
 import { ASSISTANT_EXAMPLE_DEFINITIONS, assistantChips } from "../src/assistant_examples.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -220,5 +220,48 @@ assert.deepEqual(
   [{ id: "custom.intent", label: "Spurning frá vélinni?", question: "Spurning frá vélinni?" }],
   "an unsupported curated set falls back to the engine's own examples unchanged",
 );
+
+// ---------------------------------------------------------------------------
+// 5. EV-15A-N: the language controls keep the Settings drawer open
+// ---------------------------------------------------------------------------
+// The drawer lives inside an overlay whose click closes it. A click that
+// bubbles from the language choice (or from the in-place notice's buttons)
+// therefore removed the drawer before the user could read the notice, so all
+// three handlers stop that one click.
+const stop = { stopped: false, stopPropagation() { this.stopped = true; } };
+stopBubbledDrawerClose(stop);
+assert.equal(stop.stopped, true, "the drawer-close guard stops exactly the bubbled click");
+
+const settingsSource = readFileSync(join(here, "..", "src", "components", "settings.ts"), "utf8");
+assert.equal(
+  (settingsSource.match(/stopBubbledDrawerClose\(event\)/g) || []).length,
+  3,
+  "the language choice and both notice buttons keep the drawer open",
+);
+const langHandler = /const langBtn = \(value: "is" \| "en", label: string\) =>[\s\S]{0,900}?stopBubbledDrawerClose\(event\)/;
+assert.match(settingsSource, langHandler, "the language choice is guarded before the dirty check");
+
+// ---------------------------------------------------------------------------
+// 6. EV-15A-N review corrections: no hard-coded list title, short pane titles
+// ---------------------------------------------------------------------------
+const verkefniSource = readFileSync(join(here, "..", "src", "views", "verkefni.ts"), "utf8");
+assert.ok(!/Verkefnalisti/.test(verkefniSource), "the project list title comes from the dictionary");
+assert.equal(is["projects.listTitle"], "Verkefnalisti ({count})", "the Icelandic title is unchanged");
+assert.ok(en["projects.listTitle"].includes("{count}"), "the English title keeps the count placeholder");
+// The review pane titles live in a ~120 px toolbar column; the English text clipped at 151/164 px.
+for (const key of ["review.left", "review.right"]) {
+  assert.ok(en[key].length <= 16, `English ${key} must fit the narrow pane toolbar`);
+}
+
+// The drawer's overlay closes only for a click on the backdrop itself (EV-15A-N-R);
+// before, a click on any control inside the drawer bubbled to it and closed the drawer.
+assert.match(
+  settingsSource,
+  /class: "drawer-overlay",\s*on: \{ click: \(event\) => \{ if \(event\.target === overlay\) closeSettings\(\); \} \}/,
+  "the overlay closes only when the backdrop itself is clicked",
+);
+// Both review pane titles carry a tooltip with the full text (the toolbar column clips them in both languages).
+const viewerSource = readFileSync(join(here, "..", "src", "pdf", "viewer.ts"), "utf8");
+assert.match(viewerSource, /class: "pane-title", attrs: \{ title: opts\.title \}/, "the pane title has a full-text tooltip");
 
 console.log("language switch safety: PASS");
