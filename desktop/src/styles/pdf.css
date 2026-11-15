@@ -74,6 +74,32 @@
   font-size: 12.5px;
 }
 
+/* EV-16B-2: a narrow pane keeps the toolbar to as few rows as the controls
+   allow: tighter gaps and padding, 26 px square buttons, and no zoom
+   percentage (the zoom buttons keep their tooltips). Wide panes are unchanged. */
+@container drawing-pane (max-width: 360px) {
+  .pdf-toolbar {
+    gap: 2px 4px;
+    padding: 5px 6px;
+  }
+  .pdf-toolbar .btn.icon-only {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0;
+  }
+  .pdf-toolbar .pdf-zoom-value {
+    display: none;
+  }
+  .pdf-toolbar .pane-title {
+    max-width: 100%;
+  }
+  .pdf-toolbar .pdf-page-input {
+    width: 40px;
+    padding: 3px 4px;
+  }
+}
+
 .pdf-canvas-wrap {
   flex: 1;
   min-height: 0;
@@ -266,6 +292,8 @@
 }
 
 .finding-nav {
+  container-type: inline-size;
+  container-name: finding-nav;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -274,6 +302,14 @@
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-surface-2);
+}
+
+/* EV-16B-2: in a narrow centre column the back button keeps only its arrow
+   (tooltip and aria-label carry the words) so the bar needs fewer rows. */
+@container finding-nav (max-width: 420px) {
+  .finding-nav .back-label {
+    display: none;
+  }
 }
 
 .finding-nav .progress-text {

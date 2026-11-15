@@ -321,6 +321,9 @@
 }
 
 .drawing-pane {
+  /* EV-16B-2: the viewer toolbar compacts by the PANE's own width, not the window's. */
+  container-type: inline-size;
+  container-name: drawing-pane;
   display: flex;
   flex-direction: column;
   min-width: 0;

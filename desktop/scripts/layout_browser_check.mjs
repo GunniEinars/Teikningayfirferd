@@ -741,7 +741,7 @@ const REVIEW_INTERACTION_CHECK = () => {
 // counter stays on one line, pane titles fit or show an ellipsis with a
 // tooltip, the maximise controls never leave both viewers hidden, and the page
 // has no horizontal overflow.
-const REVIEW_LAYOUT_CHECK = () => {
+const REVIEW_LAYOUT_CHECK = async () => {
   const nav = (name) => {
     const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
     b.click();
@@ -751,6 +751,9 @@ const REVIEW_LAYOUT_CHECK = () => {
   nav("Teikningayfirferð");
   const content = active();
   if (!content.querySelector(".details-scroll")) content.querySelector(".list-item")?.click();
+  // The width-adaptive default is applied by a ResizeObserver, so let two
+  // frames pass before reading the untouched layout.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const panes = () =>
     [...document.querySelectorAll(".drawing-pane")].filter(
       (p) => getComputedStyle(p).display !== "none" && p.getBoundingClientRect().width > 0,
@@ -762,6 +765,34 @@ const REVIEW_LAYOUT_CHECK = () => {
     const buttons = seg ? [...seg.querySelectorAll("button")] : [];
     buttons[index]?.click();
   };
+  // EV-16B-2: BEFORE any click the workspace must show one drawing when the
+  // centre column is narrower than 640 px and two otherwise, and the viewer
+  // toolbar must not need more than three rows in a visible pane.
+  const centerWidth = Math.round(content.querySelector(".review-col:nth-child(2)")?.getBoundingClientRect().width ?? 0);
+  const defaultPanes = panes();
+  const toolbarRows = [...document.querySelectorAll(".drawing-pane")]
+    .filter((p) => getComputedStyle(p).display !== "none" && p.getBoundingClientRect().width > 0)
+    .map((p) => {
+      const bar = p.querySelector(".pdf-toolbar");
+      if (!bar) return 0;
+      // Cluster the visible children by vertical centre (tolerance 8 px): items
+      // of one row share a centre even when their heights differ.
+      const centres = [...bar.children]
+        .filter((c) => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().height > 0)
+        .map((c) => {
+          const r = c.getBoundingClientRect();
+          return r.top + r.height / 2;
+        })
+        .sort((a, b) => a - b);
+      let rows = 0;
+      let last = -1e9;
+      for (const c of centres) {
+        if (c - last > 8) rows++;
+        last = c;
+      }
+      return rows;
+    });
+  const expectedDefault = centerWidth < 640 ? 1 : 2;
   maximize(0);
   const initialPanes = panes();
   maximize(1);
@@ -791,6 +822,8 @@ const REVIEW_LAYOUT_CHECK = () => {
   const pageOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
   return {
     ok:
+      defaultPanes === expectedDefault &&
+      toolbarRows.every((r) => r > 0 && r <= (centerWidth < 640 ? 3 : 4)) &&
       initialPanes === 2 &&
       afterLeft === 1 &&
       afterRight === 1 &&
@@ -802,6 +835,9 @@ const REVIEW_LAYOUT_CHECK = () => {
       titles.every((t) => t.hasTitle && (t.fits || t.ellipsis)) &&
       !pageOverflow,
     panes: { initialPanes, afterLeft, afterRight, afterRestore },
+    centerWidth,
+    defaultPanes,
+    toolbarRows,
     counter: {
       text: counter?.textContent ?? null,
       lines: counterLines,
@@ -1032,7 +1068,7 @@ async function main() {
         );
       } else {
         console.log(
-          `  PASS  ${w}x${h} review layout (panes ${reviewState.panes.initialPanes}/` +
+          `  PASS  ${w}x${h} review layout (centre ${reviewState.centerWidth}px default panes ${reviewState.defaultPanes} toolbar rows ${reviewState.toolbarRows.join("/")}; panes ${reviewState.panes.initialPanes}/` +
             `${reviewState.panes.afterLeft}/${reviewState.panes.afterRight}/${reviewState.panes.afterRestore}, ` +
             `counter ${reviewState.counter.text} lines=${reviewState.counter.lines} height=${reviewState.counter.height}, ` +
             `titles ${reviewState.titles.map((t) => (t.fits ? "fit" : t.ellipsis ? "ellipsis" : "clipped")).join("/")})`,

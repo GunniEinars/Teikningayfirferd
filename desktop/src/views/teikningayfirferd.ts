@@ -53,7 +53,7 @@ import {
   type ReviewListMode,
 } from "../findings";
 import { splitBulkEligibility } from "../review_multiselect";
-import { splitVisibility } from "../split_layout";
+import { effectiveMaximize, splitVisibility } from "../split_layout";
 import {
   confirmationNote,
   hasKnownReviewStatus,
@@ -79,6 +79,14 @@ import {
   let targetPane: PdfPane | null = null;
   const paneEvidenceGuard = new PaneEvidenceGuard();
   let splitRatio = 0.5;
+
+// EV-16B-2: width-adaptive default layout (one drawing when the centre column is narrow).
+let layoutChosen = false;
+let autoNarrowWidth = 0;
+
+function currentMaximize(): "none" | "left" | "right" {
+  return effectiveMaximize(layoutChosen, state.selection.maximize, autoNarrowWidth);
+}
 
 // Live references used by the lightweight (focus-preserving) review listeners.
 let historyHost: HTMLElement | null = null;
@@ -110,6 +118,9 @@ function renderHistorySection(): void {
 }
 
 export function mountTeikningayfirferd(container: HTMLElement): void {
+  // EV-16B-2: an explicit layout choice stops the width-adaptive default.
+  layoutChosen = state.selection.maximize !== "none";
+  autoNarrowWidth = 0;
   container.className = "content";
   container.style.overflow = "hidden";
   container.style.paddingTop = "12px";
@@ -222,7 +233,7 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   });
 
   function applySplit(): void {
-    const max = state.selection.maximize;
+    const max = currentMaximize();
     // Every branch sets display, flex and the splitter explicitly. A branch
     // must restore the pane the previous branch hid: hiding only one pane per
     // branch left both viewers blank after "maximise right" followed
@@ -241,6 +252,18 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   }
 
   const renderNav = () => renderFindingNav(navBar);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      const before = currentMaximize();
+      autoNarrowWidth = Math.round(centerCol.clientWidth);
+      if (currentMaximize() !== before) {
+        applySplit();
+        renderNav();
+        sourcePane?.refit();
+        targetPane?.refit();
+      }
+    }).observe(centerCol);
+  }
   const renderList = () => {
     listModeSelect.value = state.reviewListMode;
     updateReviewMultiToggle(multiToggle);
@@ -362,9 +385,9 @@ function renderFindingNav(navBar: HTMLElement): void {
     navBar,
     h(
       "button",
-      { class: "btn ghost sm", on: { click: () => setView("nidurstodur") } },
+      { class: "btn ghost sm", title: t("review.backToResults"), attrs: { "aria-label": t("review.backToResults") }, on: { click: () => setView("nidurstodur") } },
       icon("chevronLeft", 15),
-      t("review.backToResults"),
+      h("span", { class: "back-label", text: t("review.backToResults") }),
     ),
     h("div", { class: "spacer" }),
     current && index >= 0 ? h("span", { class: "progress-text", text: `${formatNumber(index + 1)} ${t("common.of")} ${formatNumber(findings.length)}` }) : null,
@@ -392,16 +415,16 @@ function renderFindingNav(navBar: HTMLElement): void {
             ? h(
                 "button",
                 { class: "segmented", style: { border: "none" } },
-                h("button", { class: state.selection.maximize === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
-                h("button", { class: state.selection.maximize === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("maximize", 15)),
-                h("button", { class: state.selection.maximize === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("maximize", 15)),
+                h("button", { class: currentMaximize() === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
+                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("maximize", 15)),
+                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("maximize", 15)),
               )
             : h(
                 "div",
                 { class: "segmented" },
-                h("button", { class: state.selection.maximize === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
-                h("button", { class: state.selection.maximize === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("chevronLeft", 15)),
-                h("button", { class: state.selection.maximize === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("chevronRight", 15)),
+                h("button", { class: currentMaximize() === "none" ? "active" : "", title: t("review.sideBySide"), on: { click: () => setMaximize("none") } }, icon("restore", 15)),
+                h("button", { class: currentMaximize() === "left" ? "active" : "", title: t("review.maximizeLeft", { action: t("review.maximize") }), on: { click: () => setMaximize("left") } }, icon("chevronLeft", 15)),
+                h("button", { class: currentMaximize() === "right" ? "active" : "", title: t("review.maximizeRight", { action: t("review.maximize") }), on: { click: () => setMaximize("right") } }, icon("chevronRight", 15)),
               ),
         )
       : null,
@@ -409,6 +432,7 @@ function renderFindingNav(navBar: HTMLElement): void {
 }
 
 function setMaximize(mode: "none" | "left" | "right"): void {
+  layoutChosen = true;
   state.selection = { ...state.selection, maximize: mode };
   emit("selection");
 }
