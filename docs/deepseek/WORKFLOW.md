@@ -57,9 +57,14 @@ for. Noticed problems outside scope go in the report under "Observations", not i
   (confirmation-first). No schema migration without an explicit owner decision in the queue.
 - Weak candidate links as findings are NOT approved (owner decision D1 is postponed). A weak
   link may only ever be a question to the reviewer, and only in a phase that says so.
-- UI text is Icelandic. Code, comments, reports and phase files are English.
-- The installed app (0.9.7), `%LOCALAPPDATA%\Teikningayfirferd`, MAIN/PILOT data and the USB
-  installer are never touched.
+- The product is bilingual (owner decision 2026-11-15): Icelandic is the default and the authority; English is a
+  presentation of the same facts and must never be stronger, weaker or more certain than the Icelandic sentence it
+  renders. Icelandic strings stay in `desktop/src/i18n.ts`, English in `desktop/src/i18n_en.ts` (every key), engine text
+  through the message catalogue once EV-15B-0 is accepted (see `docs/EV-15B_BILINGUAL_ENGINE_TEXT_DESIGN.md`).
+  Persisted or transmitted text stays Icelandic unless a phase says otherwise. Code, comments, reports and phase files
+  are English.
+- The installed app (0.10.0), `%LOCALAPPDATA%\Teikningayfirferd`, MAIN/PILOT data and the USB
+  installer are never touched. Release 0.10.0 is immutable; fixes ship as a new version built by the reviewer.
 
 ## 4. Hard rules
 
@@ -78,8 +83,8 @@ for. Noticed problems outside scope go in the report under "Observations", not i
 4. **No network, no provider calls, no OCR** unless the phase explicitly allows it. No
    installers, no `build_release.ps1` (except `-ValidateOnly` if the phase says so), no install,
    no push, no tag, no publish.
-5. **Git.** The working tree is dirty with the owner's work: never reset, checkout, stash,
-   clean or delete. Never commit or push unless the queue entry says `commit: authorized`.
+5. **Git.** Never reset, checkout, stash, clean or delete (the tree may hold the reviewer's or the owner's
+   uncommitted work). Never commit or push unless the queue entry says `commit: authorized`.
    Stage nothing. Do not edit `dist/`, historical `*_ACCEPTANCE.md`/`PHASE*.md`, or `snapshots/`
    evidence that already exists.
 6. **Scope.** No refactor of working code, no new dependency, smallest change that meets the
@@ -95,7 +100,8 @@ for. Noticed problems outside scope go in the report under "Observations", not i
    in the phase's report/acceptance file, plus ONE line each in `CHANGELOG.md` and `TESTING.md`.
    Add at most 3 lines to `AGENTS.md` (under "Latest slice state"; the reviewer archives older ones). Do not rewrite history; add successor notes.
 9. **UI.** Never use `window.confirm`/`alert`/`prompt` (Tauri makes them async and always
-   truthy). Use in-DOM confirmation. Keep Icelandic strings in `desktop/src/i18n.ts`.
+   truthy). Use in-DOM confirmation. Keep Icelandic strings in `desktop/src/i18n.ts` and the English counterpart of every key in
+   `desktop/src/i18n_en.ts` (the parity test fails otherwise).
 
 ## 5. Working with big files and a dirty tree
 
