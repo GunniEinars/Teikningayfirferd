@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.10.0 FREEZE GATES (2026-11-15, UNRELEASED)
+
+Full gates at the frozen commit pass against the recorded baseline (details in `docs/BASELINE_TEST_FAILURES.md` successor note 4). `desktop/scripts/layout_browser_check.mjs`: the review-interaction check no longer expects the retired confirm dialog; it asserts that a dirty draft refuses selection, then discards and switches (test-only change).
+
 ## EV-15A-N-R - REVIEW OF THE NATIVE DEV ACCEPTANCE AND REVIEWER CORRECTIONS (2026-11-15, UNRELEASED)
 
 Accepted with recorded limits. Reviewer corrections after the native run: the Settings overlay closes only for a click on the backdrop itself (it closed on every bubbled click since 0.9.7), the project-list title is the key `projects.listTitle` (Icelandic value unchanged, 1,688 keys), the review pane titles have a full-text tooltip and shorter English text (they clipped in both languages), with regression assertions in `desktop/scripts/language_switch_safety_test.mjs`. These corrections are verified by the 18 desktop gates and a built-in-browser check, not natively; cases 16 and 17 were NOT RUN; case 14 is in-session only. No engine, Rust, schema or version change.

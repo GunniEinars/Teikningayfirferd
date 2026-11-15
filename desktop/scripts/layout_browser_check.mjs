@@ -674,8 +674,19 @@ const REVIEW_INTERACTION_CHECK = () => {
   let navTop = null;
   const items = [...content.querySelectorAll(".list-item")];
   if (items.length > 1) {
-    window.confirm = () => true;
     const other = items.find((i) => !i.classList.contains("active")) ?? items[1];
+    // A dirty draft is never discarded silently: selecting another finding is
+    // refused until the reviewer discards the draft explicitly (state.ts
+    // `selectFinding`; there is no confirm dialog). Check the refusal first,
+    // then discard through the visible control and switch.
+    const keyBefore = content.dataset.findingKey;
+    other.click();
+    const refused = content.dataset.findingKey === keyBefore;
+    const discard = [...content.querySelectorAll("button")].find(
+      (b) => b.textContent.trim() === "Henda breytingum" && b.style.display !== "none",
+    );
+    if (!refused || !discard) return { ok: false, reason: "dirty switch was not refused or no discard control", refused, discard: !!discard };
+    discard.click();
     other.click();
     const navScroll = content.querySelector(".details-scroll");
     navTop = navScroll ? navScroll.scrollTop : -1;
