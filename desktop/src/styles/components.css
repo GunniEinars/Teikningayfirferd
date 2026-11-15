@@ -907,6 +907,19 @@ table.data tbody tr:last-child td {
   margin-top: 1px;
 }
 
+/* The previous-decision banner carries a title, two sentences, an optional
+   note and an action button. The generic callout is a flex row, which squeezed
+   the four block children into columns inside the narrow details pane. */
+.callout.previous-decision {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.callout.previous-decision p {
+  margin: 0;
+}
+
+
 /* -- Modal ---------------------------------------------------------------- */
 .overlay {
   position: fixed;
@@ -1090,6 +1103,20 @@ table.data tbody tr:last-child td {
   text-align: right;
   word-break: break-word;
 }
+
+/* Display-only paths are a single unbreakable token. Show one line with an
+   ellipsis; the full path stays in the element's `title` tooltip. */
+.kv .v.path,
+.cell-sub.path {
+  text-align: left;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
 
 .hint {
   font-size: 11.5px;

@@ -12,7 +12,7 @@ import {
 } from "../analysis_view_state";
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
-import { formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
+import { displayPath, formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
 import {
   emit,
   loadContract,
@@ -219,7 +219,7 @@ function projectCard(project: Project): HTMLElement {
       h("div", { class: "li-title", text: project.name }),
       project.kind === "imported" ? badge(t("projects.kind.imported"), "plain") : null,
     ),
-    h("div", { class: "cell-sub", text: shortenPath(project.folder, 62) }),
+    h("div", { class: "cell-sub path", text: shortenPath(project.folder, 62), title: displayPath(project.folder) }),
     h(
       "div",
       { class: "li-meta" },
@@ -408,7 +408,7 @@ function projectDetailCard(project: Project): HTMLElement {
     h(
       "div",
       { class: "kv-list" },
-      detailRow(t("projects.folder"), h("span", { class: "v mono", text: shortenPath(project.relink_root || project.folder, 46), title: project.relink_root || project.folder })),
+      detailRow(t("projects.folder"), h("span", { class: "v mono path", text: shortenPath(project.relink_root || project.folder, 46), title: displayPath(project.relink_root || project.folder) })),
       project.project_number ? detailRow(t("wizard.field.number"), project.project_number) : null,
       project.discipline ? detailRow(t("wizard.field.discipline"), project.discipline) : null,
       project.work_package ? detailRow(t("wizard.field.workPackage"), project.work_package) : null,
@@ -420,7 +420,7 @@ function projectDetailCard(project: Project): HTMLElement {
         runStatusBadge(effectiveOutcome() ?? "unknown"),
       ),
       detailRow(t("projects.registered"), formatDateTime(project.registered_at)),
-      detailRow(t("projects.dataDir"), h("span", { class: "v mono", text: shortenPath(project.engine_data_dir, 42) })),
+      detailRow(t("projects.dataDir"), h("span", { class: "v mono path", text: shortenPath(project.engine_data_dir, 42), title: displayPath(project.engine_data_dir) })),
     ),
     project.description ? h("p", { class: "hint", text: project.description }) : null,
     run && typeof run.total_pages === "number"
@@ -2931,10 +2931,9 @@ function applyDraftToValues(draft: ProjectDraft, wizard: { values: WizardValues;
   v.name = val("project") || v.name;
   v.number = val("project_number") || v.number;
   v.discipline = val("discipline") || v.discipline;
-  // drawing_type is stored as "discipline | area | type"; the first segment is
-  // the closest thing to a work package.
-  const dt = val("drawing_type");
-  if (dt) v.workPackage = dt.split("|")[0].trim();
+  // A drawing type is not a work package. Never guess one: the field stays
+  // empty unless the drafted title block has an explicit work-package field.
+  v.workPackage = val("work_package") || v.workPackage;
   v.client = val("company") || v.client;
   v.stage = val("project_stage") || v.stage;
   wizard.metadataSources = { draft: draft.fields, source_root: draft.source_root };

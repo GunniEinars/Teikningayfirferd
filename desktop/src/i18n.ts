@@ -369,6 +369,7 @@ export const is: Record<string, string> = {
   "results.title": "Niðurstöður",
   "results.subtitle": "Yfirlit yfir athugasemdir valinnar greiningar",
   "results.noProject": "Veldu verkefni á síðunni Verkefni.",
+  "results.noProjectBody": "Hér birtast athugasemdir greiningarinnar fyrir valið verkefni ásamt samanburði, þekju og skýrslugerð.",
   "results.noRun": "Engin greining er tengd þessu verkefni.",
   "results.loading": "Sæki greiningargögn…",
   "results.summary": "Yfirlit",

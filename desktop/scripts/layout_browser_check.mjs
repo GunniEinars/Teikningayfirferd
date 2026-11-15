@@ -121,15 +121,43 @@ const PAGE_AUDIT = () => {
   const audit = (label) => {
     const c = active();
     const host = document.querySelector(".view-host");
+    // Positive control: a genuinely visible control placed outside the
+    // viewport must still be counted as unreachable. This proves the
+    // visibility filter keeps real controls and the reachability probe can
+    // fail; it is never a real product control.
+    const probe = document.createElement("button");
+    probe.type = "button";
+    probe.textContent = "__ev16b1_visibility_probe__";
+    probe.style.cssText =
+      "position:fixed;left:0;width:60px;height:20px;padding:0;border:0;" +
+      "visibility:visible;opacity:1;display:block;";
+    probe.style.top = `${window.innerHeight + 240}px`;
+    c.appendChild(probe);
+    // `offsetParent !== null` is not a visibility test for descendants of a
+    // closed <details> in current Chromium/WebView2: they keep a layout rect
+    // but are not painted or focusable (EV-16A). checkVisibility is the
+    // correct test.
+    const visible = (e) =>
+      typeof e.checkVisibility === "function"
+        ? e.checkVisibility({
+            contentVisibilityAuto: true,
+            visibilityProperty: true,
+            opacityProperty: true,
+          })
+        : e.offsetParent !== null;
     const els = [...c.querySelectorAll("button, select, input, textarea, a, .list-item, tr")].filter(
-      (e) => e.offsetParent !== null,
+      visible,
     );
     let vFail = 0;
+    let probeCaught = false;
     for (const b of els) {
       b.scrollIntoView({ block: "center" });
       const r = b.getBoundingClientRect();
-      if (!(r.top >= 0 && r.bottom <= window.innerHeight)) vFail++;
+      const reachable = r.top >= 0 && r.bottom <= window.innerHeight;
+      if (b === probe) probeCaught = !reachable;
+      else if (!reachable) vFail++;
     }
+    probe.remove();
     // Reachability of the very bottom of the scroll container. Only meaningful
     // when the container is genuinely user-scrollable (not overflow:hidden).
     c.scrollTop = c.scrollHeight;
@@ -173,8 +201,9 @@ const PAGE_AUDIT = () => {
         v: document.documentElement.scrollHeight > window.innerHeight + 1,
         h: document.documentElement.scrollWidth > window.innerWidth + 1,
       },
-      interactive: els.length,
+      interactive: els.length - (els.includes(probe) ? 1 : 0),
       vFail,
+      probeCaught,
       innerScroller,
       review,
     };
@@ -707,6 +736,83 @@ const REVIEW_INTERACTION_CHECK = () => {
   };
 };
 
+// EV-16B-1: selected-finding Drawing Review state at the supported sizes.
+// Asserts the mechanical layout invariants fixed in this phase: the finding
+// counter stays on one line, pane titles fit or show an ellipsis with a
+// tooltip, the maximise controls never leave both viewers hidden, and the page
+// has no horizontal overflow.
+const REVIEW_LAYOUT_CHECK = () => {
+  const nav = (name) => {
+    const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
+    b.click();
+  };
+  const active = () =>
+    [...document.querySelectorAll(".view-host > .content")].find((c) => getComputedStyle(c).display !== "none");
+  nav("Teikningayfirferð");
+  const content = active();
+  if (!content.querySelector(".details-scroll")) content.querySelector(".list-item")?.click();
+  const panes = () =>
+    [...document.querySelectorAll(".drawing-pane")].filter(
+      (p) => getComputedStyle(p).display !== "none" && p.getBoundingClientRect().width > 0,
+    ).length;
+  const maximize = (index) => {
+    // renderFindingNav rebuilds the segmented control on every selection
+    // change, so re-query it after each click.
+    const seg = content.querySelector(".finding-nav .segmented");
+    const buttons = seg ? [...seg.querySelectorAll("button")] : [];
+    buttons[index]?.click();
+  };
+  maximize(0);
+  const initialPanes = panes();
+  maximize(1);
+  const afterLeft = panes();
+  maximize(2);
+  const afterRight = panes();
+  maximize(0);
+  const afterRestore = panes();
+
+  const counter = content.querySelector(".finding-nav .progress-text");
+  const counterRect = counter?.getBoundingClientRect() ?? null;
+  const counterStyle = counter ? getComputedStyle(counter) : null;
+  const counterLineHeight = counterStyle ? parseFloat(counterStyle.lineHeight) || 0 : 0;
+  const counterLines = counter ? counter.getClientRects().length : 0;
+
+  const titles = [...document.querySelectorAll(".pdf-toolbar .pane-title")].map((title) => {
+    const span = title.querySelector(".pane-title-text");
+    const style = span ? getComputedStyle(span) : null;
+    const fits = !!span && span.scrollWidth <= span.clientWidth + 1;
+    const ellipsis =
+      !!style &&
+      style.textOverflow === "ellipsis" &&
+      style.whiteSpace === "nowrap" &&
+      style.overflow === "hidden";
+    return { fits, ellipsis, hasTitle: !!title.getAttribute("title") };
+  });
+  const pageOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+  return {
+    ok:
+      initialPanes === 2 &&
+      afterLeft === 1 &&
+      afterRight === 1 &&
+      afterRestore === 2 &&
+      counterLines === 1 &&
+      counterRect !== null &&
+      counterRect.height <= counterLineHeight * 1.5 + 1 &&
+      titles.length > 0 &&
+      titles.every((t) => t.hasTitle && (t.fits || t.ellipsis)) &&
+      !pageOverflow,
+    panes: { initialPanes, afterLeft, afterRight, afterRestore },
+    counter: {
+      text: counter?.textContent ?? null,
+      lines: counterLines,
+      height: counterRect ? Math.round(counterRect.height) : null,
+      lineHeight: counterLineHeight,
+    },
+    titles,
+    pageOverflow,
+  };
+};
+
 // Per-page minimum rendered control counts: guards against auditing an empty or
 // still-loading page and reporting a false pass.
 const MIN_CONTROLS = { verkefni: 8, nidurstodur: 10, teikningayfirferd: 20 };
@@ -789,6 +895,7 @@ async function main() {
         }
         if (a.content.overflows && !a.content.reachedBottom) problems.push("content cannot reach bottom");
         if (a.vFail > 0) problems.push(`${a.vFail} vertically-unreachable controls`);
+        if (!a.probeCaught) problems.push("visibility probe: off-screen synthetic control was not reported (check cannot fail)");
         if (a.interactive < (MIN_CONTROLS[a.label] ?? 0)) {
           problems.push(`only ${a.interactive} controls rendered (expected >= ${MIN_CONTROLS[a.label]})`);
         }
@@ -896,6 +1003,43 @@ async function main() {
       );
     }
     await missingPage.close();
+
+    // EV-16B-1: the selected-finding review workspace at the four supported
+    // sizes the report measured. This is a separate page per size so the
+    // maximise sequence starts from a known side-by-side state.
+    const reviewSizes = [
+      [1920, 1080],
+      [1536, 864],
+      [1366, 768],
+      [1180, 720],
+    ];
+    for (const [w, h] of reviewSizes) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      const reviewErrors = [];
+      page.on("pageerror", (e) => reviewErrors.push(String(e)));
+      await page.goto(`http://127.0.0.1:${port}/?longdemo=1`, { waitUntil: "load" });
+      await page.waitForSelector(".view-host > .content", { timeout: 15000 });
+      await page.waitForFunction(
+        () => document.querySelectorAll(".view-host .list-item").length > 0,
+        { timeout: 15000 },
+      );
+      const reviewState = await page.evaluate(REVIEW_LAYOUT_CHECK);
+      if (!reviewState.ok || reviewErrors.length) {
+        failures++;
+        console.log(
+          `  FAIL  ${w}x${h} review layout: ${JSON.stringify(reviewState)}` +
+            (reviewErrors.length ? ` errors=${reviewErrors.join(" | ")}` : ""),
+        );
+      } else {
+        console.log(
+          `  PASS  ${w}x${h} review layout (panes ${reviewState.panes.initialPanes}/` +
+            `${reviewState.panes.afterLeft}/${reviewState.panes.afterRight}/${reviewState.panes.afterRestore}, ` +
+            `counter ${reviewState.counter.text} lines=${reviewState.counter.lines} height=${reviewState.counter.height}, ` +
+            `titles ${reviewState.titles.map((t) => (t.fits ? "fit" : t.ellipsis ? "ellipsis" : "clipped")).join("/")})`,
+        );
+      }
+      await page.close();
+    }
   } finally {
     await browser.close();
     await new Promise((r) => server.close(r));

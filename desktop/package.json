@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test:layout": "node scripts/layout_contract_test.mjs",
     "test:layout:browser": "node scripts/layout_browser_check.mjs",
+    "test:split-layout": "node --experimental-strip-types scripts/split_layout_test.mjs",
+    "test:format": "node --experimental-strip-types scripts/format_test.mjs",
     "test:localization": "node scripts/localization_contract_test.mjs",
     "test:analysis": "node --experimental-strip-types scripts/analysis_status_test.mjs",
     "test:analysis-view": "node --experimental-strip-types scripts/analysis_view_state_test.mjs",

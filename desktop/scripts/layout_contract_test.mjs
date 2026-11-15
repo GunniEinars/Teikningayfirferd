@@ -907,6 +907,63 @@ ok(
   /w\.heading\("Uppruni niðurstaðna"\)/.test(reportPdfSource) &&
     !/w\.heading\("Gervigreind og uppruni niðurstaðna"\)/.test(reportPdfSource),
 );
+console.log("small-text contrast contract (EV-16B-1)");
+// --text-faint is used for 11-11.5 px text on the app, surface, surface-2 and
+// inset backgrounds. WCAG AA for small text is 4.5:1. The old values were
+// 2.89:1 (light) and 3.85:1 (dark) on --bg-surface-2.
+function hexRgb(value) {
+  const m = /^#([0-9a-f]{6})$/i.exec((value ?? "").trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function relLuminance(rgb) {
+  const [r, g, b] = rgb.map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastRatio(a, b) {
+  const la = relLuminance(a);
+  const lb = relLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+for (const [name, selector] of [
+  ["light", ":root"],
+  ["dark", ':root[data-theme="dark"]'],
+]) {
+  const tokens = decls(rule(theme, selector));
+  const fg = hexRgb(tokens["--text-faint"]);
+  ok(`${name} --text-faint is a parseable hex colour`, fg !== null, tokens["--text-faint"]);
+  for (const bgToken of ["--bg-app", "--bg-surface", "--bg-surface-2", "--bg-elevated", "--bg-inset"]) {
+    const bg = hexRgb(tokens[bgToken]);
+    const ratio = fg && bg ? contrastRatio(fg, bg) : 0;
+    ok(
+      `${name} --text-faint on ${bgToken} reaches 4.5:1`,
+      ratio >= 4.5,
+      `${ratio.toFixed(2)}:1 (${tokens["--text-faint"]} on ${tokens[bgToken]})`,
+    );
+  }
+}
+
+console.log("wizard work-package contract (EV-16B-1)");
+ok(
+  "the wizard never derives a work package from the drawing type",
+  /v\.workPackage = val\("work_package"\) \|\| v\.workPackage;/.test(verkefniViewTs) &&
+    !/drawing_type[\s\S]{0,160}v\.workPackage/.test(verkefniViewTs),
+);
+
+console.log("project path display contract (EV-16B-1)");
+ok(
+  "project paths use the display helper and carry the full path in title",
+  /class: "cell-sub path"[^}]*title: displayPath\(/.test(verkefniViewTs) &&
+    /class: "v mono path"[^}]*title: displayPath\(/.test(verkefniViewTs),
+);
+ok(
+  "display paths are one line with an ellipsis (never broken inside a segment)",
+  /\.kv \.v\.path,\s*\.cell-sub\.path\s*\{[^}]*white-space: nowrap;[\s\S]{0,200}text-overflow: ellipsis;[\s\S]{0,200}word-break: normal;/.test(comp),
+);
 
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);

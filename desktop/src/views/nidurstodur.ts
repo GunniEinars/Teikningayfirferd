@@ -387,7 +387,7 @@ export function mountNidurstodur(container: HTMLElement): void {
 
     if (!project) {
       page.appendChild(
-        h("div", { class: "card" }, emptyState("results", t("results.noProject"), t("results.noProject"))),
+        h("div", { class: "card" }, emptyState("results", t("results.noProject"), t("results.noProjectBody"))),
       );
       return;
     }

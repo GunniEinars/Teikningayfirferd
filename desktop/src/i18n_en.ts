@@ -323,6 +323,7 @@ export const en: Record<string, string> = {
   "results.title": "Results",
   "results.subtitle": "Overview of findings in the selected analysis",
   "results.noProject": "Choose a project on the Projects page.",
+  "results.noProjectBody": "Here you see the selected project's analysis findings, together with comparisons, coverage and reporting options.",
   "results.noRun": "No analysis is linked to this project.",
   "results.loading": "Fetching analysis data…",
   "results.summary": "Overview",

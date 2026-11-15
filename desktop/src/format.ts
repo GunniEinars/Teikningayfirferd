@@ -174,13 +174,27 @@ export function formatPercent(part: number, total: number): string {
   return `${formatDecimal((part / total) * 100, 0)}%`;
 }
 
+/**
+ * Strip the Windows extended-length prefix for DISPLAY only. The stored and
+ * transmitted path is never changed; only what the user reads is cleaned.
+ * `\\?\UNC\server\share` -> `\\server\share`, `\\?\C:\dir` -> `C:\dir`.
+ */
+export function displayPath(path: string): string {
+  if (!path) return path;
+  if (path.startsWith("\\\\?\\UNC\\")) return `\\\\${path.slice(8)}`;
+  if (path.startsWith("\\\\?\\")) return path.slice(4);
+  return path;
+}
+
 /** Shorten a long path for display, keeping the trailing segment. */
 export function shortenPath(path: string, max = 64): string {
-  if (!path || path.length <= max) return path || "–";
-  const parts = path.split(/[\\/]/);
+  const shown = displayPath(path);
+  if (!shown) return "–";
+  if (shown.length <= max) return shown;
+  const parts = shown.split(/[\\/]/);
   const tail = parts[parts.length - 1] ?? "";
   if (tail.length >= max - 4) return `…${tail.slice(-(max - 1))}`;
-  const head = path.slice(0, max - tail.length - 4);
+  const head = shown.slice(0, max - tail.length - 4);
   return `${head}…/${tail}`;
 }
 

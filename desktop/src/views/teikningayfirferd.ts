@@ -53,6 +53,7 @@ import {
   type ReviewListMode,
 } from "../findings";
 import { splitBulkEligibility } from "../review_multiselect";
+import { splitVisibility } from "../split_layout";
 import {
   confirmationNote,
   hasKnownReviewStatus,
@@ -222,20 +223,20 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
 
   function applySplit(): void {
     const max = state.selection.maximize;
-    if (max === "left") {
-      sourceWrap.style.flex = "1 1 100%";
-      targetWrap.style.display = "none";
-      splitter.style.display = "none";
-    } else if (max === "right") {
-      targetWrap.style.flex = "1 1 100%";
-      sourceWrap.style.display = "none";
-      splitter.style.display = "none";
-    } else {
-      sourceWrap.style.display = "";
-      targetWrap.style.display = "";
-      splitter.style.display = "";
+    // Every branch sets display, flex and the splitter explicitly. A branch
+    // must restore the pane the previous branch hid: hiding only one pane per
+    // branch left both viewers blank after "maximise right" followed
+    // "maximise left" (EV-16A2).
+    const visible = splitVisibility(max);
+    sourceWrap.style.display = visible.source ? "" : "none";
+    targetWrap.style.display = visible.target ? "" : "none";
+    splitter.style.display = visible.splitter ? "" : "none";
+    if (max === "none") {
       sourceWrap.style.flex = `1 1 ${splitRatio * 100}%`;
       targetWrap.style.flex = `1 1 ${(1 - splitRatio) * 100}%`;
+    } else {
+      sourceWrap.style.flex = "1 1 100%";
+      targetWrap.style.flex = "1 1 100%";
     }
   }
 
