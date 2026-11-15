@@ -122,6 +122,11 @@ def _reject_absolute_or_traversal(rel_path: str) -> str:
     parts = [p for p in unified.split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts):
         raise UnauthorizedPathError(f"path traversal not allowed: {rel_path!r}")
+    # EV-14F: a drive-relative component ("sub/C:plan.pdf") is unsafe. Path()
+    # would drop the preceding segment and return "C:plan.pdf", which resolves
+    # against the current directory of drive C instead of the project root.
+    if any(len(part) >= 2 and part[1] == ":" for part in parts):
+        raise UnauthorizedPathError(f"drive-relative path not allowed: {rel_path!r}")
     return str(Path(*parts)) if parts else raw
 
 

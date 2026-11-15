@@ -442,7 +442,7 @@ def test_review_contract_and_detailed_report_include_the_finding(tmp_path):
             ),
             output_path=out,
         )
-        assert result.to_dict()["report_version"] == "1.5.40"
+        assert result.to_dict()["report_version"] == "1.5.41"
         doc = fitz.open(out)
         text = "\n".join(page.get_text() for page in doc)
         doc.close()

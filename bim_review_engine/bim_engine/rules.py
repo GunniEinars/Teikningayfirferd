@@ -803,7 +803,7 @@ class UnresolvedReference(Rule):
 
 class DuplicateDrawingIdentity(Rule):
     rule_id = "R-E1"
-    rule_version = "3.3.1"
+    rule_version = "3.3.2"
     category = CAT_DUPLICATE
     title_is = "Tvö blöð bera sama auðkenni teikningar"
     description_is = (
@@ -983,6 +983,13 @@ class DuplicateDrawingIdentity(Rule):
         them, so it joins EVERY project group (a wildcard) instead of forming a
         group of its own; missing evidence must not silently remove recall. The
         last tuple item is the number of such wildcard pages in the group.
+
+        EV-14F: when a number has TWO OR MORE unread-project pages the same page
+        pair would otherwise be reported once per project group (one fingerprint
+        per scope for one pair). Two or more unattributable pages cannot be
+        assigned to one project, so the whole number is reported once, unscoped,
+        and ``unknown_project_pages`` carries the unread count. Zero or one
+        unread page keeps the EV-9E-R1 behaviour above.
         """
         accessor = _project_scope_accessor(ctx, rows)
         if accessor is None:
@@ -991,6 +998,8 @@ class DuplicateDrawingIdentity(Rule):
         for row in rows:
             grouped[accessor(row["page_uid"])].append(row)
         wildcards = grouped.pop("", [])
+        if len(wildcards) >= 2:
+            return [("", list(rows), False, len(wildcards))]
         return [
             (project, grouped[project] + wildcards, True, len(wildcards))
             for project in sorted(grouped)

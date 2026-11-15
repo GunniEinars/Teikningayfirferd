@@ -197,3 +197,5 @@ authority policy. EV-13A (`docs/deepseek/reports/EV-13A.md`) measured that this 
 evidence is empty or fragmentary, the qualification is `not_applicable` and the policy is never reached. The release-gate
 rule is unchanged. The cause of the empty evidence is being attributed in EV-13B; do not change these tests to assert
 refusal.
+
+**Successor note 3 (2026-11-15, EV-14F, reviewer).** After EV-12B made the Verkís merged-label case a strict xfail, the measured isolated-suite baseline under the system Python is 16 failures (CR-27: 3, CR-29: 13) plus that one strict xfail; the 18 above counted the two Verkís tests as failures. The gate rule is unchanged: no failure outside these files and no weakened test.

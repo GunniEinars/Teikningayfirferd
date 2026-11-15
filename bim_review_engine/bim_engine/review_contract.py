@@ -173,7 +173,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: its `identity_low` state/limitation for the cross-sheet rules.
 #: 1.67.0 (EV-9F) carries the identity-coverage `guard_rejected_pages` count and
 #: its limitation (coverage 1.30.0); no field is removed or renamed.
-CONTRACT_VERSION = "1.68.0"
+CONTRACT_VERSION = "1.68.1"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -333,17 +333,24 @@ def _chain_member_projection(f: Mapping[str, Any]) -> dict[str, Any] | None:
 
     def _number(value: Any) -> float | None:
         try:
-            return float(value)
+            number = float(value)
         except (TypeError, ValueError):
             return None
+        # EV-14B F2: a non-finite persisted value must never reach the JSON
+        # bridge (NaN/Infinity are not strict JSON and the desktop parser
+        # rejects them). The field is reported as unknown instead.
+        return number if math.isfinite(number) else None
 
     def _box(value: Any) -> list[float] | None:
         if not isinstance(value, (list, tuple)) or len(value) < 4:
             return None
         try:
-            return [round(float(item), 3) for item in value[:4]]
+            numbers = [float(item) for item in value[:4]]
         except (TypeError, ValueError):
             return None
+        if not all(math.isfinite(number) for number in numbers):
+            return None
+        return [round(number, 3) for number in numbers]
 
     boxes = member.get("extension_line_boxes")
     extension_boxes = (
@@ -355,16 +362,24 @@ def _chain_member_projection(f: Mapping[str, Any]) -> dict[str, Any] | None:
         if isinstance(boxes, (list, tuple))
         else []
     )
+
+    def _finite_meta(value: Any) -> Any:
+        # Labels/metadata copied as-is, except a non-finite float (which the
+        # strict JSON bridge cannot carry).
+        if isinstance(value, float) and not math.isfinite(value):
+            return None
+        return value
+
     return {
         "rule_id": "R-J7",
         "authority": comparison.get("authority"),
         "page_uid": comparison.get("page_uid"),
         "view_key": comparison.get("view_key"),
         "orientation": comparison.get("orientation"),
-        "declared_scale_denominator": comparison.get(
-            "declared_scale_denominator"
+        "declared_scale_denominator": _finite_meta(
+            comparison.get("declared_scale_denominator")
         ),
-        "segment_count": comparison.get("segment_count"),
+        "segment_count": _finite_meta(comparison.get("segment_count")),
         "member": {
             "annotation_key": member.get("annotation_key"),
             "printed_text": member.get("printed_text"),

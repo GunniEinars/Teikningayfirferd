@@ -1650,8 +1650,10 @@ certify engineering correctness.
   planted C1 stays 11/11. Known limit: a mixed-project family with a clean
   short name but no printed project number relies on the name fallback. EV-9E-R1 (3.3.1): a page with no printed project reading is
   compared with every project group of its number instead of forming a group of
-  its own (`R-H1` unchanged). See
-  `ARCHITECTURE.md` 2a-7k and `snapshots/ev11/results_9e_scope.json`.
+  its own (`R-H1` unchanged). EV-14F (3.3.2, 2026-11-15): when one number has
+  two or more unread-project pages the number is reported once, unscoped, with
+  `unknown_project_pages`; the single-unread-page wildcard is unchanged. See
+  `ARCHITECTURE.md` 2a-7k and 2a-7l and `snapshots/ev11/results_9e_scope.json`.
 - **R-J7 chain-member contradiction is advisory and narrow.** It reports one
   reconstructed consecutive dimension chain in which exactly one member's
   printed value contradicts its own drawn extension-line extent while every

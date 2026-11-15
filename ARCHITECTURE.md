@@ -851,6 +851,48 @@ no printed project number is handled by the name fallback only; the 32-character
 rule keeps composite title-block lines from splitting real sets. Counts:
 `snapshots/ev11/results_9e_scope.json`.
 
+### 2a-7l. Release fix 1/2 (EV-14F, 2026-11-15)
+
+The Python half of the EV-14A/EV-14B release-review fixes, in one change.
+
+**R-E1 two-unread rule.** `R-E1` 3.3.2 keeps the EV-9E/EV-9E-R1 project scope
+but stops a repeated report of the same page pair: when one printed number has
+**two or more** unread-project pages, that number is not split by project. It is
+reported once, unscoped, with `comparison.unknown_project_pages` set to the
+unread count. Zero or one unread page keeps the EV-9E-R1 behaviour (a single
+unread page joins every project group). The cost, accepted because recall is the
+stated EV-9E-R1 priority and the finding is an inquiry-level warning: when two
+or more unread pages share a number, two read-project pages of that number are
+now reported in the same finding instead of one finding per project scope.
+Unsplit groups, split groups with at most one wildcard and numbers with no
+unread page keep their fingerprints byte-identically (rule version is not part
+of the fingerprint; pinned in the EV-14A probe file).
+`RULE_SET_VERSION` 3.19.2.
+
+**Non-finite R-J7 values.** The chain-member projection reports a non-finite
+persisted `comparison_json` number or box as `null`, and `_mm_display` renders
+`—`; the contract is therefore strict JSON (`allow_nan=False`) and both report
+kinds render instead of failing. Fields that can now be `null` in
+`chain_member`: `declared_scale_denominator`, `segment_count`,
+`member.printed_mm`, `member.geometric_mm`, `member.text_bbox`,
+`overall.printed_mm`, `overall.geometric_sum_mm` and `overall.text_bbox`;
+`member.extension_line_boxes` stays a list and an invalid box is dropped from it.
+`CONTRACT_VERSION` 1.68.1.
+
+**Report lines.** The detailed report prints only the source folder NAME in
+`Heimildamappa` (never a parent, drive letter or user directory; a drive root or
+UNC root prints `—`), and the final limitations section repeats every
+`analysis_coverage` limitation, so a limitation beyond the concise section's
+first five is no longer dropped. `REPORT_VERSION` 1.5.41.
+
+**Source lookup.** A drive-relative component (`sub/C:plan.pdf`) is rejected
+instead of normalising to `C:plan.pdf`, and a directory junction that resolves
+outside the registered source root is refused (containment is checked on the
+resolved path).
+
+`INDEX_RULE_VERSION` 2.9.22 and schema v18 are unchanged; no desktop file is
+touched (EV-14G is the desktop half).
+
 ### 2a-8. Foundation/footing type vs foundation-plan consistency (CONSTRUCTION REVIEW-8, 2026-11-09)
 
 CR8 adds the first non-grid, non-documentary construction-element capability and

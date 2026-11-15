@@ -27,10 +27,11 @@ Design guarantees
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from .constants import (
     CONF_INSUFFICIENT,
@@ -70,7 +71,7 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: (native-only runs emit no line) and carries the EV-9A-F rule versions.
 #: 1.5.39 (EV-11A) carries the `identity_low` coverage limitation, keyed on the
 #: contract identity state, into both report kinds.
-REPORT_VERSION = "1.5.40"
+REPORT_VERSION = "1.5.41"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -906,6 +907,15 @@ def _limitations(data: dict) -> list[str]:
         identity_unchecked = str(identity_cov.get("limitation") or "").strip()
         if identity_unchecked and identity_unchecked not in out:
             out.append(identity_unchecked)
+    # EV-14F: the concise coverage section shows only its leading items, so a
+    # coverage limitation beyond that cut (including a state-ok guard-rejection
+    # sentence) could otherwise disappear from the report entirely. Every
+    # coverage limitation the contract carries is repeated in the final
+    # limitations section, deduplicated against the promoted statements above.
+    for item in (data.get("analysis_coverage") or {}).get("limitations") or []:
+        coverage_line = str(item).strip()
+        if coverage_line and coverage_line not in out:
+            out.append(coverage_line)
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
         cross_view_status = str(
@@ -2876,7 +2886,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             shown = "; ".join(
                 str(item).strip().rstrip(".") for item in cov_limitations[:5]
             )
-            w.text(f"Takmarkanir greiningar: {shown}.", size=8.6, color=MUTED, gap=6)
+            extra = max(0, len(cov_limitations) - 5)
+            note = f" og {extra} til viðbótar" if extra else ""
+            w.text(
+                f"Takmarkanir greiningar: {shown}{note}.",
+                size=8.6, color=MUTED, gap=6,
+            )
 
     # Skýrslugerð og afmörkun
     w.heading("Skýrslugerð og afmörkun")
@@ -2908,7 +2923,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Greiningarauðkenni (keyrsla)", run.get("run_id") or "—"),
         ("Greiningarstaða", execution["execution_label"]),
         ("Vélarútgáfa", (data.get("run_detail") or {}).get("engine_version") or "—"),
-        ("Heimildamappa", project.get("origin") or "—"),
+        ("Heimildamappa", _source_folder_label(project.get("origin")) or "—"),
     ])
     analysis = data.get("analysis") or {}
     ai = data.get("ai") or {}
@@ -5309,12 +5324,36 @@ def _reading_text(side: dict) -> str:
     return f"{value:g} {unit}" if isinstance(value, (int, float)) else f"{value} {unit}"
 
 
+def _source_folder_label(value) -> str:
+    """The source folder NAME only (EV-14B F1).
+
+    A report may be shared with a client or employer, so it never prints the
+    absolute source root, a parent component, a drive letter or a user
+    directory. A path with no folder name of its own (a drive root or a UNC
+    root such as ``\\\\server\\share``) prints an em dash instead.
+    """
+
+    raw = str(value or "").strip()
+    if not raw:
+        return "—"
+    windows = PureWindowsPath(raw)
+    if windows.name:
+        return windows.name
+    if windows.drive or raw.startswith(("/", "\\")):
+        return "—"
+    return PurePosixPath(raw).name or "—"
+
+
 def _mm_display(value) -> str:
     """Whole millimetres when within 0.5 mm of one, otherwise one decimal."""
 
     try:
         number = float(value)
     except (TypeError, ValueError):
+        return "—"
+    if not math.isfinite(number):
+        # EV-14B F3: a corrupt persisted R-J7 value must degrade to a stated
+        # "unknown", never crash the whole report.
         return "—"
     nearest = int(number + 0.5) if number >= 0 else int(number - 0.5)
     if abs(number - nearest) <= 0.5:

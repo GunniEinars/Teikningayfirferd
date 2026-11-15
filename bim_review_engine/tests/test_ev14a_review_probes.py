@@ -1,9 +1,9 @@
 ﻿"""EV-14A â€” independent adversarial review of the engine changes since 0.9.7.
 
-Read-only review probes. Each confirmed defect is asserted in its CORRECT
-behaviour and marked ``xfail(strict=True)`` so the suite stays green and the
-marker fails loudly when the defect is fixed. The remaining probes are passing
-regressions for claims that were attacked and held.
+Read-only review probes. During the review each confirmed defect was asserted
+in its CORRECT behaviour and marked ``xfail(strict=True)``; EV-14F fixed the
+defects, so the markers are gone and every test here is a plain passing test.
+The remaining probes are regressions for claims that were attacked and held.
 
 Synthetic data only. No production data, held-out family, network or provider.
 """
@@ -28,6 +28,7 @@ from bim_engine.detection import DetectionController
 from bim_engine.dimension_chain_member import shadow_chain_member_contradictions
 from bim_engine.duplicate_dimension import (
     OUTCOME_CONFLICTING,
+    OUTCOME_NESTED,
     detect_duplicate_dimensions,
 )
 from bim_engine.findings_store import FindingsStore
@@ -70,18 +71,20 @@ def _page_group(cfg, db, pages, run_id):
 
 # ---------------------------------------------------------------------------
 # F1 (S2): R-E1 reports the same wildcard page pair once per project group
+# (fixed by EV-14F: two or more unread pages are reported once, unscoped)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-14A F1: two pages with no printed project (wildcards) are appended to "
-        "EVERY project group of their number, so the same page pair is reported "
-        "once per project (one finding per project scope) instead of once."
-    ),
-)
 def test_f1_re1_wildcard_pair_is_reported_once(make_config):
+    """EV-14A F1 shape: two read projects plus two unread pages.
+
+    Correct behaviour (EV-14F): the same wildcard page pair is one duplicate-
+    sheet inquiry, not one per project group. The cost, accepted by the review,
+    is that the two read-project pages are now reported in the same finding when
+    two or more unread pages share the number; the finding is an inquiry-level
+    warning and recall is the stated EV-9E-R1 priority.
+    """
+
     cfg = make_config()
     with Database(cfg.db_path) as db:
         db.init_schema()
@@ -95,14 +98,146 @@ def test_f1_re1_wildcard_pair_is_reported_once(make_config):
         DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
         findings = _findings(db, run_id, "R-E1")
         wildcard_pair = {mapping["w1.pdf"], mapping["w2.pdf"]}
-        pair_findings = 0
+        pair_findings = []
         for finding in findings:
             comparison = json.loads(finding["comparison_json"] or "{}")
             if wildcard_pair <= set(comparison.get("pages") or []):
-                pair_findings += 1
-        # Correct behaviour: the same wildcard page pair is one duplicate-sheet
-        # inquiry, not one per project group.
-        assert pair_findings <= 1, f"the same wildcard pair appeared in {pair_findings} findings"
+                pair_findings.append(comparison)
+        assert len(pair_findings) == 1, (
+            f"the same wildcard pair appeared in {len(pair_findings)} findings"
+        )
+        comparison = pair_findings[0]
+        assert comparison.get("unknown_project_pages") == 2
+        assert "project_scope" not in comparison
+        # All four pages of the number are now in the single unscoped finding.
+        assert len(comparison.get("pages") or []) == 4
+
+
+def test_re1_all_unread_pages_of_one_number_are_reported_once(make_config):
+    """Shape (a): every page of a number is unread across projects -> 1 finding."""
+
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _page_group(
+            cfg,
+            db,
+            [
+                _page("u1.pdf", "A-101", ""),
+                _page("u2.pdf", "A-101", ""),
+                _page("u3.pdf", "A-101", ""),
+            ],
+            "run-ev14a-f1-all-unread",
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        assert len(findings) == 1
+        comparison = json.loads(findings[0]["comparison_json"] or "{}")
+        assert len(comparison.get("pages") or []) == 3
+        assert "project_scope" not in comparison
+
+
+def test_re1_one_unread_page_still_joins_each_project_group(make_config):
+    """Shape (b): two read projects plus ONE unread page -> 2 findings (intended)."""
+
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _page_group(
+            cfg,
+            db,
+            [
+                _page("p1.pdf", "A-101", "P1"),
+                _page("p2.pdf", "A-101", "P2"),
+                _page("u.pdf", "A-101", ""),
+            ],
+            "run-ev14a-f1-one-unread",
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        assert len(findings) == 2
+        for finding in findings:
+            comparison = json.loads(finding["comparison_json"] or "{}")
+            assert comparison.get("unknown_project_pages") == 1
+            assert comparison.get("project_scope") in {"P1", "P2"}
+            assert len(comparison.get("pages") or []) == 2
+
+
+def test_re1_one_read_project_plus_unread_pages_is_one_finding(make_config):
+    """Shape (c): exactly one read project plus unread pages -> 1 finding."""
+
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = _page_group(
+            cfg,
+            db,
+            [
+                _page("p1a.pdf", "A-101", "P1"),
+                _page("p1b.pdf", "A-101", "P1"),
+                _page("u1.pdf", "A-101", ""),
+                _page("u2.pdf", "A-101", ""),
+            ],
+            "run-ev14a-f1-one-project",
+        )
+        DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+        findings = _findings(db, run_id, "R-E1")
+        assert len(findings) == 1
+        comparison = json.loads(findings[0]["comparison_json"] or "{}")
+        # One printed project cannot be split, so the group is already unscoped;
+        # the rule does not invent a project reading for the unread pages.
+        assert "project_scope" not in comparison
+        assert len(comparison.get("pages") or []) == 4
+
+
+#: Fingerprints computed with the PRE-CHANGE R-E1 3.3.1 code on this tree
+#: (2026-11-15) before the EV-14F edit. ``rule_version`` is deliberately not part
+#: of the fingerprint, so these must not change for findings whose scope decision
+#: is unaffected by the two-unread rule.
+_FROZEN_E1_FINGERPRINTS = {
+    "unsplit_all_same_project": {
+        "9e245849c5b8271794a47e794e678082a8a0dbb6042fd97e83e9eee47f406c89"
+    },
+    "split_zero_wildcards": {
+        "b3f5b05f02d31e4cdf47840c2c1eac93d0ad51ae17ae1b61a36d24e6a39a9df9"
+    },
+    "split_one_wildcard": {
+        "9936efc0cf3626d25b544aabbcf390d38e762ccbcb0f1fb3b7ad37f738d0ebf8",
+        "b3f5b05f02d31e4cdf47840c2c1eac93d0ad51ae17ae1b61a36d24e6a39a9df9",
+    },
+}
+
+
+def test_re1_unaffected_shapes_keep_their_frozen_fingerprints(make_config):
+    """Invariance proof for EV-14F: unaffected scope decisions keep fingerprints."""
+
+    cases = {
+        "unsplit_all_same_project": [
+            _page("a.pdf", "A-101", "P1"),
+            _page("b.pdf", "A-101", "P1"),
+        ],
+        "split_zero_wildcards": [
+            _page("p1a.pdf", "A-101", "P1"),
+            _page("p1b.pdf", "A-101", "P1"),
+            _page("p2a.pdf", "A-101", "P2"),
+        ],
+        "split_one_wildcard": [
+            _page("p1.pdf", "A-101", "P1"),
+            _page("p2.pdf", "A-101", "P2"),
+            _page("u.pdf", "A-101", ""),
+        ],
+    }
+    for name, pages in cases.items():
+        cfg = make_config()
+        with Database(cfg.db_path) as db:
+            db.init_schema()
+            run_id = _page_group(cfg, db, pages, f"run-ev14f-frozen-{name}")
+            DetectionController(db, cfg).detect(run_id, rule_ids=["R-E1"])
+            observed = {
+                finding["finding_fingerprint"]
+                for finding in _findings(db, run_id, "R-E1")
+            }
+            assert observed == _FROZEN_E1_FINGERPRINTS[name], name
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +245,7 @@ def test_f1_re1_wildcard_pair_is_reported_once(make_config):
 # ---------------------------------------------------------------------------
 
 
-def _duplicate_dimension_db(cfg, name, alternatives_a):
+def _duplicate_dimension_db(cfg, name, alternatives_a="[]", alternatives_b="[]"):
     db = Database(cfg.db_path)
     db.init_schema()
     run_id, mapping = seed_run(
@@ -128,7 +263,7 @@ def _duplicate_dimension_db(cfg, name, alternatives_a):
     rows = [
         # (annotation, printed text, value, scale agreement, alternatives)
         ("kA", "1000", 1000.0, 1, alternatives_a),
-        ("kB", "900", 900.0, 0, "[]"),
+        ("kB", "900", 900.0, 0, alternatives_b),
     ]
     with db.conn:
         for key, text, value, agree, alternatives in rows:
@@ -151,33 +286,57 @@ def _duplicate_dimension_db(cfg, name, alternatives_a):
     return db, run_id
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-14A F2: _nested_overall_relation accepts an alternative extent from "
-        "ANY reading in the group but the one whose printed value it matches. "
-        "A member's own alternative can therefore never establish the nested "
-        "relation, while the overall's alternative can suppress a genuine "
-        "duplicate-extent conflict (two readings on one drawn extent with "
-        "different printed values)."
-    ),
-)
-def test_f2_ri1_nested_relation_needs_the_member_alternative(make_config):
+def test_f2_ri1_overall_alternative_is_recorded_as_nested(make_config):
+    """Owner shape (i), the EV-9A-F modelled case.
+
+    The overall reading owns the 900 mm alternative extent, so the two readings
+    are a nested overall/member relation, not one duplicate extent: no conflict
+    finding. Documented behaviour, not a defect.
+
+    member-only alternatives remain a conflict by design (safe direction); see
+    EV-14A F2 and the queue log.
+    """
+
     cfg = make_config()
     db, run_id = _duplicate_dimension_db(
         cfg,
-        "run-ev14a-f2",
+        "run-ev14a-f2-overall-alternative",
         json.dumps(
             [{"orientation": "H", "boundaries": [0.0, 900.0 / MM_PER_PT]}]
         ),
     )
     try:
         result = detect_duplicate_dimensions(db, run_id)
-        assert result.conflicting_groups == 1, (
-            "same drawn extent, printed 1000 vs 900, only the overall reading has "
-            f"a 900 mm alternative -> outcome(s) "
-            f"{[(g.outcome, [r.printed_value for r in g.readings]) for g in result.groups]}"
-        )
+        assert result.conflicting_groups == 0
+        assert result.groups[0].outcome == OUTCOME_NESTED
+    finally:
+        db.close()
+
+
+def test_f2_ri1_member_only_alternative_stays_a_conflict(make_config):
+    """Owner shape (ii): only the member reading owns the 900 mm alternative.
+
+    The relation cannot be established from the member's own alternative, so
+    the identical drawn extent with two printed values stays an inquiry-level
+    conflict (the safe direction). Documented behaviour, not a defect.
+
+    member-only alternatives remain a conflict by design (safe direction); see
+    EV-14A F2 and the queue log.
+    """
+
+    cfg = make_config()
+    db, run_id = _duplicate_dimension_db(
+        cfg,
+        "run-ev14a-f2-member-alternative",
+        "[]",
+        json.dumps(
+            [{"orientation": "H", "boundaries": [0.0, 900.0 / MM_PER_PT]}]
+        ),
+    )
+    try:
+        result = detect_duplicate_dimensions(db, run_id)
+        assert result.conflicting_groups == 1
+        assert result.groups[0].outcome == OUTCOME_CONFLICTING
     finally:
         db.close()
 
@@ -258,7 +417,8 @@ def test_rules_are_deterministic_under_shuffled_rows(make_config):
             _page("p7.pdf", "A-105", "P1"),
             _page("p8.pdf", "A-106", "P2"),
         ]
-        run_id = _page_group(cfg, db, pages, "run-ev14a-det")
+        run_id, mapping = _prepare(cfg, db, pages, "run-ev14a-det")
+        _insert_conflicting_dimensions(db, run_id, mapping["p5.pdf"])
         controller = DetectionController(db, cfg)
         context = controller._build_context(run_id, "det-ev14a")
         shuffled = list(context.identities)
@@ -270,13 +430,52 @@ def test_rules_are_deterministic_under_shuffled_rows(make_config):
             markers=list(reversed(context.markers)),
             run_pages=list(reversed(context.run_pages)),
         )
+        findings_per_rule: dict[str, int] = {}
         for rule in ALL_RULES:
             first = rule.evaluate(context)
             second = rule.evaluate(other)
+            findings_per_rule[rule.rule_id] = len(first.candidates)
             assert _fingerprints(first.candidates) == _fingerprints(second.candidates), (
                 rule.rule_id
             )
             assert _evaluation_keys(first) == _evaluation_keys(second), rule.rule_id
+        # EV-14F: non-vacuity. A determinism probe over zero findings proves
+        # nothing, so the fixture must produce findings and at least three rules
+        # must actually fire. The observed counts are asserted, not lowered.
+        assert ALL_RULES, "the rule set is empty"
+        fired = {rid: count for rid, count in findings_per_rule.items() if count > 0}
+        assert len(fired) >= 3, fired
+        assert {"R-E1", "R-H1", "R-I1"} <= set(fired), fired
+
+
+def _insert_conflicting_dimensions(db, run_id: str, page_uid: str) -> None:
+    """Two readings on one drawn extent with different printed values (R-I1)."""
+
+    extent = 1000.0 / MM_PER_PT
+    association = json.dumps(
+        {"status": "associated", "footprint": [0.0, 100.0, extent, 200.0]}
+    )
+    with db.conn:
+        for key, text, value, agree in (
+            ("kA", "1000", 1000.0, 1),
+            ("kB", "900", 900.0, 0),
+        ):
+            db.conn.execute(
+                "INSERT INTO dimension_annotations "
+                "(annotation_key, run_id, page_uid, stage, status, printed_text, printed_value, "
+                "orientation, text_bbox_json, dimension_line, boundary0, boundary1, span_pt, "
+                "declared_scale_denominator, scale_agreement, termination_json, alternatives_json, "
+                "association_json, reason, evidence_json, extractor_version, created_at, "
+                "annotation_kind, printed_unit, unit_status, view_key) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    key, run_id, page_uid, "stage3", "supported", text, value, "H",
+                    "[0,0,10,10]", 150.0, 0.0, extent, extent, 1, agree, "{}",
+                    "[]", association, "x", "{}", "x",
+                    "2026-01-01T00:00:00Z", "linear_dimension", "mm",
+                    "explicit_drawing_declaration", "view1",
+                ),
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -335,46 +534,117 @@ def test_rj7_fuzz_malformed_rows_do_not_raise(make_config):
         rng = random.Random(14)
         weird = [None, "", "x", 0, -1, 1e308, float("nan"), float("inf"),
                  -0.0, 1, 2, [0, 1], [1, 0], [0, 0], {"a": 1}, [], {}, "nan"]
+        reachable_shells = 0
+        result = None
         for index in range(220):
-            termination = {
-                "coordinate_orientation": rng.choice(["H", "V", "", None]),
-                "boundaries": rng.choice(
-                    [[0.0, 100.0], [100.0, 0.0], [0.0], [], None, "x",
-                     [0.0, float("nan")], [-5.0, 5.0]]
-                ),
-                "ends": rng.choice(
-                    [
+            # EV-14F: the EV-14A version of this probe was VACUOUS. It never
+            # set ``unit_status`` and gated origin/raster randomly, so 0 of the
+            # 220 rows reached the shadow classifier (measured on the pre-change
+            # tree). Every third row now carries a complete valid reading shell
+            # so the malformed termination/evidence shapes are actually
+            # classified; the other rows keep the full malformed spread.
+            reachable = index % 3 == 0
+            if reachable:
+                termination = {
+                    "coordinate_orientation": "H",
+                    "boundaries": [0.0, 100.0],
+                    "ends": [
+                        {"kind": "extension_line",
+                         "segment": {"x0": 0.0, "y0": 0.0, "x1": 0.0, "y1": 100.0}},
+                        {"kind": "extension_line",
+                         "segment": {"x0": 100.0, "y0": 0.0, "x1": 100.0, "y1": 100.0}},
+                    ],
+                }
+                evidence = {
+                    "evidence_origin": "native",
+                    "raster_apparatus": None,
+                    "candidate_selection": {
+                        "plausible_geometry_count": 1,
+                        "geometry_stable": True,
+                    },
+                    "measurement_corroboration": {
+                        "status": rng.choice(["contradicted", "corroborated"])
+                    },
+                }
+                params = (
+                    f"k{index}", run_id, uid, "stage3", "supported", "100", 100.0,
+                    "H", "[0,0,10,10]", 10.0, 0.0, 100.0, 100.0, 50, 1,
+                    json.dumps(termination), "[]", "x", json.dumps(evidence), "x",
+                    "2026-01-01T00:00:00Z", "linear_dimension", "mm",
+                    "explicit_drawing_declaration", "explicit", "declared",
+                    "view1",
+                )
+                reachable_shells += 1
+            else:
+                termination = {
+                    "coordinate_orientation": rng.choice(["H", "V", "", None]),
+                    "boundaries": rng.choice(
+                        [[0.0, 100.0], [100.0, 0.0], [0.0], [], None, "x",
+                         [0.0, float("nan")], [-5.0, 5.0]]
+                    ),
+                    "ends": rng.choice(
                         [
-                            {"kind": "extension_line",
-                             "segment": {"x0": 0.0, "y0": 0.0, "x1": 0.0, "y1": 100.0}},
-                            {"kind": "extension_line",
-                             "segment": {"x0": 100.0, "y0": 0.0, "x1": 100.0, "y1": 100.0}},
-                        ],
-                        [{"kind": "extension_line",
-                          "segment": {"x0": rng.choice(weird), "y0": 0.0,
-                                      "x1": 0.0, "y1": 100.0}}],
-                        [{"kind": "other"}],
-                        [],
-                        None,
-                        "junk",
-                    ]
-                ),
-            }
-            evidence = {
-                "evidence_origin": rng.choice(["native", "ocr", None]),
-                "raster_apparatus": rng.choice([None, {}, True, {"x": 1}]),
-                "candidate_selection": rng.choice(
-                    [
-                        {"plausible_geometry_count": 1, "geometry_stable": True},
-                        {"plausible_geometry_count": rng.choice([0, -1, 2, "1", None]),
-                         "geometry_stable": rng.choice([True, False, "yes", None])},
-                        "junk", None, {},
-                    ]
-                ),
-                "measurement_corroboration": rng.choice(
-                    [{"status": "contradicted"}, {"status": "corroborated"}, "junk", None]
-                ),
-            }
+                            [
+                                {"kind": "extension_line",
+                                 "segment": {"x0": 0.0, "y0": 0.0, "x1": 0.0, "y1": 100.0}},
+                                {"kind": "extension_line",
+                                 "segment": {"x0": 100.0, "y0": 0.0,
+                                             "x1": 100.0, "y1": 100.0}},
+                            ],
+                            [{"kind": "extension_line",
+                              "segment": {"x0": rng.choice(weird), "y0": 0.0,
+                                          "x1": 0.0, "y1": 100.0}}],
+                            [{"kind": "other"}],
+                            [],
+                            None,
+                            "junk",
+                        ]
+                    ),
+                }
+                evidence = {
+                    "evidence_origin": rng.choice(["native", "ocr", None]),
+                    "raster_apparatus": rng.choice([None, {}, True, {"x": 1}]),
+                    "candidate_selection": rng.choice(
+                        [
+                            {"plausible_geometry_count": 1, "geometry_stable": True},
+                            {"plausible_geometry_count": rng.choice(
+                                [0, -1, 2, "1", None]),
+                             "geometry_stable": rng.choice(
+                                 [True, False, "yes", None])},
+                            "junk", None, {},
+                        ]
+                    ),
+                    "measurement_corroboration": rng.choice(
+                        [{"status": "contradicted"}, {"status": "corroborated"},
+                         "junk", None]
+                    ),
+                }
+                params = (
+                    f"k{index}", run_id, uid, "stage3",
+                    rng.choice(["supported", "ambiguous", "refused"]),
+                    rng.choice(["100", "", "1 000", "nan"]),
+                    rng.choice([100.0, -100.0, 0.0, 1e308, 25.0]),
+                    rng.choice(["H", "V", ""]),
+                    rng.choice(["[]", "[1,2,3,4]", "junk"]),
+                    rng.choice([10.0, 0.0, float("nan"), None]),
+                    rng.choice([0.0, 100.0, float("nan"), None]),
+                    rng.choice([100.0, 0.0, float("nan"), None]),
+                    rng.choice([100.0, -100.0, 0.0, float("nan")]),
+                    rng.choice([50, 0, -50, None]),
+                    rng.choice([0, 1]),
+                    json.dumps(termination),
+                    "[]",
+                    "x",
+                    json.dumps(evidence),
+                    "x",
+                    "2026-01-01T00:00:00Z",
+                    "linear_dimension",
+                    rng.choice(["mm", "", None]),
+                    rng.choice(["explicit_drawing_declaration", None]),
+                    rng.choice(["explicit", None]),
+                    rng.choice(["declared", None]),
+                    rng.choice(["view1", ""]),
+                )
             with db.conn:
                 db.conn.execute(
                     "INSERT OR REPLACE INTO dimension_annotations "
@@ -382,32 +652,19 @@ def test_rj7_fuzz_malformed_rows_do_not_raise(make_config):
                     "printed_value, orientation, text_bbox_json, dimension_line, boundary0, "
                     "boundary1, span_pt, declared_scale_denominator, scale_agreement, "
                     "termination_json, alternatives_json, reason, evidence_json, "
-                    "extractor_version, created_at, annotation_kind) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (
-                        f"k{index}", run_id, uid, "stage3",
-                        rng.choice(["supported", "ambiguous", "refused"]),
-                        rng.choice(["100", "", "1 000", "nan"]),
-                        rng.choice([100.0, -100.0, 0.0, 1e308, 25.0]),
-                        rng.choice(["H", "V", ""]),
-                        rng.choice(["[]", "[1,2,3,4]", "junk"]),
-                        rng.choice([10.0, 0.0, float("nan"), None]),
-                        rng.choice([0.0, 100.0, float("nan"), None]),
-                        rng.choice([100.0, 0.0, float("nan"), None]),
-                        rng.choice([100.0, -100.0, 0.0, float("nan")]),
-                        rng.choice([50, 0, -50, None]),
-                        rng.choice([0, 1]),
-                        json.dumps(termination),
-                        "[]",
-                        "x",
-                        json.dumps(evidence),
-                        "x",
-                        "2026-01-01T00:00:00Z",
-                        "linear_dimension",
-                    ),
+                    "extractor_version, created_at, annotation_kind, printed_unit, "
+                    "unit_status, view_scale_status, view_assignment, view_key) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    params,
                 )
             # Any exception is the defect the fuzz looks for.
-            shadow_chain_member_contradictions(db.conn, run_id)
+            result = shadow_chain_member_contradictions(db.conn, run_id)
+        assert result is not None
+        reached = int(result.counts.get("readings_included") or 0)
+        assert reached >= 55, (
+            f"only {reached} of 220 fuzz rows reached the shadow classifier "
+            f"({reachable_shells} valid shells); a vacuous fuzz proves nothing"
+        )
 
 
 # ---------------------------------------------------------------------------

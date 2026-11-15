@@ -10,9 +10,11 @@ The probes exercise the release surfaces named by the phase:
 * the offline assistant (counts, identity coverage, no value choice);
 * registered source-file lookup and the index re-queue trigger.
 
-Every xfail is ``strict=True`` and asserts the *correct* behaviour: it fails on
-the current tree and must be removed when the defect is fixed. No production
-code is changed by this file.
+Every review xfail was ``strict=True`` and asserted the *correct* behaviour; the
+EV-14F fix phase removed those markers, so the file is now plain passing tests
+plus the EV-14F regression probes (limitation coverage, folder-name-only report
+line, junction and drive-relative lookup, recovery-command byte identity). No
+production code is changed by this file.
 """
 
 from __future__ import annotations
@@ -312,7 +314,7 @@ def test_contract_zero_findings_and_legacy_null_rows_are_strict_json(tmp_path):
 
 
 def test_contract_ts_field_names_and_required_finding_fields(tmp_path):
-    assert CONTRACT_VERSION == "1.68.0"
+    assert CONTRACT_VERSION == "1.68.1"
     db, _cfg, _src, _sheet, _puid = _make_env(tmp_path / "fields")
     try:
         report_detection(db, "det-1")
@@ -410,14 +412,6 @@ def test_contract_1000_findings_builds_under_five_seconds(tmp_path):
         db.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-14B F2: _chain_member_projection copies non-finite floats from the "
-        "persisted R-J7 payload into the contract; json.dumps then emits NaN / "
-        "Infinity, which is not strict JSON, so the bridge/desktop parser fails."
-    ),
-)
 def test_contract_nonfinite_rj7_payload_stays_strict_json(tmp_path):
     db, _cfg, run_id = _chain_run(tmp_path)
     try:
@@ -634,14 +628,6 @@ def test_reports_keep_unreviewed_findings_advisory(tmp_path):
         db.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-14B F1: the detailed PDF prints the absolute source root in "
-        "'Heimildamappa', exposing the local folder/profile path; the management "
-        "kind does not print it."
-    ),
-)
 def test_reports_do_not_print_the_absolute_source_root(tmp_path):
     db, _cfg, src, _sheet, _puid = _make_env(tmp_path / "path")
     try:
@@ -658,14 +644,60 @@ def test_reports_do_not_print_the_absolute_source_root(tmp_path):
         db.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-14B F3: _mm_display() computes int(nan)/int(inf) and raises "
-        "ValueError/OverflowError, so both report kinds fail on an R-J7 payload "
-        "with a non-finite persisted value."
-    ),
-)
+def test_report_source_location_is_the_folder_name_only():
+    """EV-14F: only the folder NAME is reportable, never a parent or a drive."""
+
+    from bim_engine.report_pdf import _source_folder_label
+
+    assert _source_folder_label(r"C:\Users\goe\Build\project") == "project"
+    assert _source_folder_label("/home/goe/project/") == "project"
+    assert _source_folder_label("C:\\") == "—"
+    assert _source_folder_label("\\\\server\\share") == "—"
+    assert _source_folder_label("\\\\server\\share\\folder") == "folder"
+    assert _source_folder_label("") == "—"
+    assert _source_folder_label(None) == "—"
+
+
+def test_detailed_report_keeps_every_coverage_limitation(tmp_path, monkeypatch):
+    """EV-14B observation 3 / EV-14F: no coverage limitation may disappear.
+
+    The probe injects seven synthetic coverage limitations BEFORE the real
+    state-ok guard-rejection sentence, so both the sixth/seventh generic items
+    and the guard sentence fall beyond the concise section's first five. Every
+    one of them must still appear in the detailed report (the full list is in
+    the final limitations section).
+    """
+
+    import bim_engine.report_pdf as report_pdf
+
+    db, _cfg, run_id = _guard_run(tmp_path / "limits", clean_pages=4)
+    try:
+        contract = build_review_contract(db, run_id)
+        guard_sentence = next(
+            text
+            for text in contract["analysis_coverage"]["limitations"]
+            if "var lesið númer ekki notað" in text
+        )
+        extra = [f"EV-14F probe limitation {i}" for i in range(1, 8)]
+        real = report_pdf.build_review_contract
+
+        def with_extra(db_, run_id_, *args, **kwargs):
+            result = real(db_, run_id_, *args, **kwargs)
+            coverage = result.setdefault("analysis_coverage", {})
+            coverage["limitations"] = extra + list(coverage.get("limitations") or [])
+            return result
+
+        monkeypatch.setattr(report_pdf, "build_review_contract", with_extra)
+        out = tmp_path / "limits.pdf"
+        _render(db, run_id, out, kind="detailed")
+        text = _flat(_pdf_text(out))
+        for line in extra:
+            assert line in text, line
+        assert _flat(guard_sentence) in text
+    finally:
+        db.close()
+
+
 def test_reports_render_nonfinite_rj7_values_without_crashing(tmp_path):
     db, _cfg, run_id = _chain_run(tmp_path)
     try:
@@ -820,6 +852,8 @@ def test_source_lookup_rejects_unsafe_forms_and_resolves_subfolders(tmp_path):
             "C:\\Windows\\notepad.exe",
             "\\\\server\\share\\x.pdf",
             "sub/../plan.pdf",
+            # EV-14F: a drive-relative component must not become "C:plan.pdf".
+            "sub/C:plan.pdf",
         ):
             result = resolve_source(db, run_id, bad)
             assert result.status == STATUS_REJECTED, (bad, result.status)
@@ -845,10 +879,61 @@ def test_source_lookup_rejects_unsafe_forms_and_resolves_subfolders(tmp_path):
         db.close()
 
 
+def test_source_lookup_refuses_a_junction_escape(tmp_path):
+    """EV-14F: a directory junction must not resolve a file outside the root."""
+
+    from bim_engine.project_files import (
+        STATUS_REJECTED,
+        UnauthorizedPathError,
+        resolve_in_project,
+        resolve_source,
+    )
+
+    db, _cfg, run_id, _mapping, src = _seed_file_run(
+        tmp_path, "run-ev14f-junction"
+    )
+    try:
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "plan.pdf").write_bytes((src / "plan.pdf").read_bytes())
+        link = src / "link"
+        created = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+            capture_output=True,
+            text=True,
+            errors="replace",
+        )
+        if created.returncode != 0:
+            pytest.skip(
+                "mklink /J unavailable: "
+                + (created.stderr or created.stdout or "").strip()
+            )
+        try:
+            with db.conn:
+                db.conn.execute(
+                    "UPDATE run_files SET rel_path = 'link/plan.pdf' "
+                    "WHERE run_id = ? AND rel_path = 'plan.pdf'",
+                    (run_id,),
+                )
+            # The registered bytes match the outside file, so only containment
+            # can refuse this lookup.
+            result = resolve_source(db, run_id, "link/plan.pdf")
+            assert result.status == STATUS_REJECTED, result
+            assert result.abs_path is None
+            with pytest.raises(UnauthorizedPathError):
+                resolve_in_project(src, "link/plan.pdf")
+        finally:
+            try:
+                os.rmdir(link)  # removes the junction only, never its target
+            except OSError:  # pragma: no cover - defensive cleanup
+                pass
+    finally:
+        db.close()
+
+
 # ---------------------------------------------------------------------------
 # Re-queue trigger (disposable bridge reproduction)
 # ---------------------------------------------------------------------------
-
 
 def _bridge(*args: str) -> dict:
     bridge = Path(__file__).resolve().parents[2] / "desktop" / "bridge" / "bim_bridge.py"
@@ -931,3 +1016,124 @@ def test_opening_a_project_at_an_old_index_version_does_not_reindex(tmp_path):
     finally:
         con.close()
     assert after == [("indexed", INDEX_RULE_VERSION, 3)]
+
+
+# ---------------------------------------------------------------------------
+# Automatic recovery commands: engine-side behaviour (EV-14F item 8)
+# ---------------------------------------------------------------------------
+
+
+def _db_digest(db_path) -> dict[str, str]:
+    import sqlite3
+
+    con = sqlite3.connect(str(db_path))
+    try:
+        tables = [
+            row[0]
+            for row in con.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+            )
+        ]
+        return {
+            table: hashlib.sha256(
+                json.dumps(
+                    [tuple(row) for row in con.execute(f'SELECT * FROM "{table}"')],
+                    default=str,
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()
+            for table in tables
+        }
+    finally:
+        con.close()
+
+
+def _set_run_status(db_path, run_id: str, status: str, *, started_at: str | None = None) -> None:
+    import sqlite3
+
+    con = sqlite3.connect(str(db_path))
+    try:
+        if started_at is None:
+            con.execute("UPDATE runs SET status = ? WHERE run_id = ?", (status, run_id))
+        else:
+            con.execute(
+                "UPDATE runs SET status = ?, started_at = ? WHERE run_id = ?",
+                (status, started_at, run_id),
+            )
+        con.commit()
+    finally:
+        con.close()
+
+
+def test_recovery_commands_do_not_touch_a_non_stale_run(tmp_path):
+    """EV-14F item 8: run-recover and visual-recover change no non-stale run.
+
+    The desktop calls both commands automatically when a project is opened.
+    This reproduces them through the bridge on a disposable database and
+    compares every table before/after. A genuinely stale running run is also
+    reconciled, so the "unchanged" rows are not vacuous.
+    """
+
+    from bim_engine.run_liveness import RunLease, lease_path
+
+    src = tmp_path / "src"
+    src.mkdir()
+    drawing_pdf(
+        src / "a.pdf",
+        number="99001-XX-902-20200-1-10-A41",
+        deterministic=True,
+    )
+    data = tmp_path / "data"
+    scanned = _bridge("scan", "--data-dir", str(data), "--source", str(src))
+    assert scanned["ok"] is True
+    run_id = scanned["data"]["run_id"]
+    db_path = data / "bim_review.sqlite3"
+    observed: dict[str, bool] = {}
+
+    for state in ("paused", "stopped", "completed", "failed"):
+        _set_run_status(db_path, run_id, state)
+        before = _db_digest(db_path)
+        run_recover = _bridge(
+            "run-recover", "--data-dir", str(data), "--run-id", run_id,
+            "--outcome", "probe",
+        )
+        visual_recover = _bridge(
+            "visual-recover", "--data-dir", str(data), "--run-id", run_id
+        )
+        after = _db_digest(db_path)
+        assert run_recover["ok"] is True, run_recover
+        assert visual_recover["ok"] is True, visual_recover
+        observed[state] = before == after
+        assert before == after, state
+
+    # A running run whose worker lease is live must also be untouched.
+    _set_run_status(db_path, run_id, "running")
+    with RunLease(str(data), run_id, step="probe"):
+        before = _db_digest(db_path)
+        run_recover = _bridge(
+            "run-recover", "--data-dir", str(data), "--run-id", run_id,
+            "--outcome", "probe",
+        )
+        visual_recover = _bridge(
+            "visual-recover", "--data-dir", str(data), "--run-id", run_id
+        )
+        after = _db_digest(db_path)
+    assert run_recover["ok"] is True, run_recover
+    assert run_recover["data"]["changed"] is False
+    assert visual_recover["ok"] is True, visual_recover
+    observed["running_live_lease"] = before == after
+    assert before == after
+    assert all(observed.values()), observed
+
+    # Non-vacuity: a genuinely abandoned running run IS reconciled.
+    lease_path(data, run_id).unlink(missing_ok=True)
+    _set_run_status(
+        db_path, run_id, "running", started_at="2020-01-01T00:00:00+00:00"
+    )
+    stale = _bridge(
+        "run-recover", "--data-dir", str(data), "--run-id", run_id,
+        "--outcome", "probe",
+    )
+    assert stale["ok"] is True, stale
+    assert stale["data"]["changed"] is True
+    assert stale["data"]["status"] == "interrupted"
