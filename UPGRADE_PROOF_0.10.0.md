@@ -29,7 +29,7 @@ scripts and JSON are under `%TEMP%\kilo\upgrade010\` (not in the repository).
 | Copy after the walk: `PRAGMA integrity_check` | ok on all 18 |
 | Only difference: `-shm` modification times of the 16 databases that were opened | expected (WAL open); content identical |
 | Live root after the proof: size, mtime, SHA-256, file set | identical (strict) |
-| Fresh analysis on a copied real project | NOT RUN: every registered source-drawing folder is unreachable from this machine (the registry points to paths that no longer exist), so "Hefja heildaryfirferð" is disabled and "Endurtengja möppu" is offered; the re-queue and decision carry-over were proven on synthetic projects (EV-15A-N) and on a preserved 49-page root (EV-9F) |
+| Fresh analysis on a copied real project | NOT RUN: the one project chosen (smallest with a decision) had its start button disabled and I did not establish why; my path-existence check for the registered source folders was unreliable (several registered folders, e.g. the SLN21 folders, are shown in the installed app and may be reachable), so no claim is made about reachability. Re-queue and decision carry-over were proven on synthetic projects (EV-15A-N) and on a preserved 49-page root (EV-9F) |
 | 0.9.7 engine reads a database touched by 0.10.0 | NOT RUN (schema v18 is unchanged; no migration exists in 0.10.0) |
 | Resume notice on a resumable run, real data | NOT RUN: none of the 16 copied projects has a resumable (paused/running) run in the UI |
 
@@ -44,5 +44,4 @@ that second walk is the proof in the table above, with the live root strictly un
 ## Consequences for the release
 * Opening any project or Results after the upgrade does not rewrite project data; the first analysis is what re-queues the index.
 * The registry stores absolute database and source paths; a different install location or relink changes them (not part of 0.10.0).
-* The drafter's first analysis time was not measured here (no reachable source folder); EV-15A-N's synthetic 270-sheet run
-  completed within minutes.
+* The first analysis time on real data was not measured here; EV-15A-N's synthetic 270-sheet run completed within minutes.

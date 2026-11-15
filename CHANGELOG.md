@@ -10,7 +10,7 @@ The first 0.10.0 release build stopped before producing any artifact: `build_rel
 
 ## 0.10.0 UPGRADE PROOF ON A COPY OF THE LIVE DATA (2026-11-15, UNRELEASED)
 
-`UPGRADE_PROOF_0.10.0.md`: the 0.10.0 source opened all 16 projects, Results and Drawing Review on a copy of the 0.9.7 data root; no content change in any of 18 databases (logical digest of every table identical, integrity ok), live root strictly unchanged. Fresh analysis, 0.9.7 read-back and resumable-run notice NOT RUN with reasons. A first walk used the registry's absolute paths and therefore touched the live databases read-only (only `-shm` mtimes changed); recorded in the document.
+`UPGRADE_PROOF_0.10.0.md`: the 0.10.0 source opened all 16 projects, Results and Drawing Review on a copy of the 0.9.7 data root; no content change in any of 18 databases (logical digest of every table identical, integrity ok), live root strictly unchanged. Fresh analysis, 0.9.7 read-back and the resumable-run notice NOT RUN (reasons in the document). A first walk used the registry's absolute paths and therefore touched the live databases read-only (only `-shm` mtimes changed); recorded in the document.
 
 ## 0.10.0 FREEZE GATES (2026-11-15, UNRELEASED)
 
