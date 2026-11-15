@@ -43,6 +43,7 @@ environment-bound (the CR-29 worker and CR-27 raster files pass under `.venv-ocr
 the deterministic Verkís OCR identity-authority refusals; a new failure outside that table
 fails the gate.
 
+- **EV-13B title-block prior attribution:** `cd bim_review_engine; ..\.venv-ocr\Scripts\python.exe tools\ocr_prior_attribution.py --mode baseline --output-dir "%TEMP%\kilo\EV-13B\baseline"`; counterfactual copies with `--mode prepare` then `--mode counterfactual` under `BIM_ENGINE_ROOT` (disposable `%TEMP%` package copy only); `python -m pytest tests/test_ocr_prior_attribution.py -q`. Measures printed-block/prior geometry, inspection and crop size, closed-list cause classes and the cost delta; writes fractions and classes only; see `docs/deepseek/reports/EV-13B.md` and `snapshots/ev11/results_13b.json`. Neighbours: `tests/test_ocr_identity_probe.py`, `tests/test_generalization_3_identity.py`, `tests/test_real_drawing_verkis_regression.py`.
 - **EV-13A OCR identity-authority diagnosis:** `cd bim_review_engine; ..\.venv-ocr\Scripts\python.exe tools\ocr_identity_probe.py --output-dir "%TEMP%\kilo\EV-13A\run"`; `python -m pytest tests/test_ocr_identity_probe.py -q`; neighbours `tests/test_generalization_3_identity.py tests/test_real_drawing_verkis_regression.py tests/test_ev9f_identity_guard.py`. The DEV probe reproduces the 12 failing Stage 3 cases and the strict-xfail Verkís fixture on disposable data and writes counts, booleans and closed-list classes only; see `docs/deepseek/reports/EV-13A.md` and `snapshots/ev11/results_13a.json`.
 
 | Layer | Command | Notes |

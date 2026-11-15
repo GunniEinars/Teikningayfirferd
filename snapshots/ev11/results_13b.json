@@ -1,0 +1,2237 @@
+{
+  "baseline": {
+    "cases": [
+      {
+        "block_fraction": [
+          0.6195,
+          0.7022,
+          0.7345,
+          0.7971
+        ],
+        "body_observations": 6,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          2000,
+          1408
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.005571,
+          "ink_fraction": 0.008823,
+          "std": 22.237
+        },
+        "body_reader_status": "completed",
+        "builder": "raster_text",
+        "cache_hits": 0,
+        "case_id": "stage3_raster_a3",
+        "cause_class": "block_clipped_partially",
+        "cause_detail": "clipped_and_text_fragmentary",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 5,
+        "inferences": 21,
+        "overlap_area_fraction_max": 0.735,
+        "overlap_width_fraction_max": 0.735,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            819,
+            1720
+          ],
+          [
+            819,
+            1720
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.735,
+            "suffix": "bottom",
+            "width_fraction": 0.735,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.735,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          4,
+          4
+        ],
+        "prior_inspection_classes": [
+          "content",
+          "sparse"
+        ],
+        "prior_layout": "partly_inside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          [
+            0,
+            90,
+            180,
+            270
+          ]
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 2,
+          "no_text": 4
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 21,
+        "test_ids": [
+          "test_real_raster_a3_titleblock_is_read"
+        ],
+        "title_block_observations": 5,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 1
+      },
+      {
+        "block_fraction": [
+          0.6199,
+          0.7015,
+          0.6602,
+          0.7873
+        ],
+        "body_observations": 7,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          1500,
+          1500
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.003033,
+          "ink_fraction": 0.003275,
+          "std": 11.434
+        },
+        "body_reader_status": "completed",
+        "builder": "raster_text",
+        "cache_hits": 0,
+        "case_id": "stage3_large_a1",
+        "cause_class": "block_clipped_partially",
+        "cause_detail": "clipped",
+        "deskew_attempts": 2,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 0,
+        "inferences": 51,
+        "overlap_area_fraction_max": 0.2533,
+        "overlap_width_fraction_max": 0.2533,
+        "page_class": "raster_only",
+        "page_frame": [
+          2384.0,
+          1684.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            1738,
+            1824
+          ],
+          [
+            1738,
+            1824
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.2533,
+            "suffix": "bottom",
+            "width_fraction": 0.2533,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.2533,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          4,
+          4
+        ],
+        "prior_inspection_classes": [
+          "content",
+          "sparse"
+        ],
+        "prior_layout": "partly_inside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          [
+            0,
+            90,
+            180,
+            270
+          ]
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 2,
+          "inspected_no_text": 1,
+          "no_text": 11
+        },
+        "regions_total": 14,
+        "renders": 14,
+        "rotations_attempted": 51,
+        "test_ids": [
+          "test_real_large_raster_page_is_read[2384.0-1684.0-150-A1]"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 2
+      },
+      {
+        "block_fraction": [
+          0.6199,
+          0.7009,
+          0.6482,
+          0.7752
+        ],
+        "body_observations": 6,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          1200,
+          1200
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.00364,
+          "ink_fraction": 0.00343,
+          "std": 11.311
+        },
+        "body_reader_status": "completed",
+        "builder": "raster_text",
+        "cache_hits": 0,
+        "case_id": "stage3_large_a0",
+        "cause_class": "block_outside_prior",
+        "cause_detail": "outside",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 0,
+        "inferences": 65,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "raster_only",
+        "page_frame": [
+          3370.0,
+          2384.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            1951,
+            2050
+          ],
+          [
+            1951,
+            2050
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.0,
+            "suffix": "bottom",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          4,
+          4
+        ],
+        "prior_inspection_classes": [
+          "content",
+          "sparse"
+        ],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          [
+            0,
+            90,
+            180,
+            270
+          ]
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 1,
+          "inspected_no_text": 5,
+          "no_text": 16
+        },
+        "regions_total": 22,
+        "renders": 22,
+        "rotations_attempted": 65,
+        "test_ids": [
+          "test_real_large_raster_page_is_read[3370.0-2384.0-120-A0]"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 2
+      },
+      {
+        "block_fraction": [
+          0.62,
+          0.7022,
+          0.9359,
+          0.7971
+        ],
+        "body_observations": 7,
+        "body_reader_area_fraction": 0.7441,
+        "body_reader_crop_pixels": [
+          2000,
+          1408
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.007258,
+          "ink_fraction": 0.01145,
+          "std": 24.738
+        },
+        "body_reader_status": "completed",
+        "builder": "raster_text",
+        "cache_hits": 0,
+        "case_id": "stage3_long_identifier",
+        "cause_class": "other",
+        "cause_detail": "prior_produced_text",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "ambiguous",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 5,
+        "inferences": 14,
+        "overlap_area_fraction_max": 0.9049,
+        "overlap_width_fraction_max": 0.9049,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            819,
+            1720
+          ],
+          [
+            819,
+            1720
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.9049,
+            "suffix": "bottom",
+            "width_fraction": 0.9049,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.9049,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          2,
+          2
+        ],
+        "prior_inspection_classes": [
+          "content",
+          "sparse"
+        ],
+        "prior_layout": "mostly_inside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            180
+          ],
+          [
+            0,
+            180
+          ]
+        ],
+        "qualification_status": "ambiguous",
+        "region_status_counts": {
+          "completed": 3,
+          "no_text": 3
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 14,
+        "test_ids": [
+          "test_real_long_identifier_is_read"
+        ],
+        "title_block_observations": 5,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 1
+      },
+      {
+        "block_fraction": [
+          0.6195,
+          0.7022,
+          0.732,
+          0.7971
+        ],
+        "body_observations": 6,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          2000,
+          1408
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.005525,
+          "ink_fraction": 0.008841,
+          "std": 22.263
+        },
+        "body_reader_status": "completed",
+        "builder": "raster_text",
+        "cache_hits": 0,
+        "case_id": "stage3_icelandic_label",
+        "cause_class": "block_clipped_partially",
+        "cause_detail": "clipped_and_text_fragmentary",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 5,
+        "inferences": 21,
+        "overlap_area_fraction_max": 0.729,
+        "overlap_width_fraction_max": 0.729,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            819,
+            1720
+          ],
+          [
+            819,
+            1720
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.729,
+            "suffix": "bottom",
+            "width_fraction": 0.729,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.729,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          4,
+          4
+        ],
+        "prior_inspection_classes": [
+          "content",
+          "sparse"
+        ],
+        "prior_layout": "partly_inside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          [
+            0,
+            90,
+            180,
+            270
+          ]
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 2,
+          "no_text": 4
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 21,
+        "test_ids": [
+          "test_real_icelandic_titleblock_label_is_read"
+        ],
+        "title_block_observations": 5,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 1
+      },
+      {
+        "block_fraction": [
+          0.5031,
+          0.7708,
+          0.6844,
+          0.9208
+        ],
+        "body_observations": 6,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          1500,
+          1056
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.004488,
+          "ink_fraction": 0.004784,
+          "std": 12.86
+        },
+        "body_reader_status": "completed",
+        "builder": "rotated",
+        "cache_hits": 0,
+        "case_id": "stage3_rotated_90",
+        "cause_class": "block_clipped_partially",
+        "cause_detail": "clipped_and_text_fragmentary",
+        "deskew_attempts": 2,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 1,
+        "inferences": 7,
+        "overlap_area_fraction_max": 0.1897,
+        "overlap_width_fraction_max": 0.1897,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            614,
+            1290
+          ],
+          [
+            614,
+            1290
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.1897,
+            "suffix": "bottom",
+            "width_fraction": 0.1897,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.1897,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          6,
+          0
+        ],
+        "prior_inspection_classes": [
+          "blank",
+          "sparse"
+        ],
+        "prior_layout": "partly_inside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          []
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 2,
+          "inspected_no_text": 4
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 7,
+        "test_ids": [
+          "test_real_rotated_raster_titleblock_recovers_identity[90]",
+          "test_real_rotated_region_and_line_provenance"
+        ],
+        "title_block_observations": 1,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 1
+      },
+      {
+        "block_fraction": [
+          0.3157,
+          0.0795,
+          0.4969,
+          0.2294
+        ],
+        "body_observations": 6,
+        "body_reader_area_fraction": 1.0,
+        "body_reader_crop_pixels": [
+          1500,
+          1500
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.003254,
+          "ink_fraction": 0.003464,
+          "std": 10.734
+        },
+        "body_reader_status": "completed",
+        "builder": "rotated",
+        "cache_hits": 0,
+        "case_id": "stage3_rotated_270",
+        "cause_class": "block_outside_prior",
+        "cause_detail": "outside",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 0,
+        "inferences": 1,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            614,
+            1290
+          ],
+          [
+            614,
+            1290
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.0,
+            "suffix": "bottom",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          0,
+          0
+        ],
+        "prior_inspection_classes": [
+          "blank"
+        ],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [],
+          []
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 1,
+          "inspected_no_text": 5
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 1,
+        "test_ids": [
+          "test_real_rotated_raster_titleblock_recovers_identity[270]"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 2
+      },
+      {
+        "block_fraction": [
+          0.1242,
+          0.5196,
+          0.259,
+          0.6988
+        ],
+        "body_observations": 7,
+        "body_reader_area_fraction": 0.6944,
+        "body_reader_crop_pixels": [
+          1500,
+          1056
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.003573,
+          "ink_fraction": 0.004181,
+          "std": 11.029
+        },
+        "body_reader_status": "completed",
+        "builder": "skewed",
+        "cache_hits": 0,
+        "case_id": "stage3_skewed",
+        "cause_class": "block_outside_prior",
+        "cause_detail": "outside",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 0,
+        "inferences": 2,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            614,
+            1290
+          ],
+          [
+            614,
+            1290
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.0,
+            "suffix": "bottom",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          0,
+          0
+        ],
+        "prior_inspection_classes": [
+          "blank"
+        ],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [],
+          []
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 2,
+          "inspected_no_text": 4
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 2,
+        "test_ids": [
+          "test_real_skewed_raster_titleblock_recovers_identity"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 2
+      },
+      {
+        "block_fraction": [
+          0.5454,
+          0.8674,
+          0.8348,
+          0.9599
+        ],
+        "body_observations": 0,
+        "body_reader_area_fraction": 0.0,
+        "body_reader_crop_pixels": [],
+        "body_reader_inspection_class": "",
+        "body_reader_inspection_metrics": {},
+        "body_reader_status": "",
+        "builder": "mixed_rotated",
+        "cache_hits": 0,
+        "case_id": "stage3_mixed_rotated",
+        "cause_class": "other",
+        "cause_detail": "no_prior_region",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "ambiguous",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 10,
+        "inferences": 2,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "mixed_native_scanned",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "region",
+        "prior_count": 0,
+        "prior_crop_pixels": [],
+        "prior_fractions": [],
+        "prior_inference_attempts": [],
+        "prior_inspection_classes": [],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [],
+        "prior_rotations_tried": [],
+        "qualification_status": "ambiguous",
+        "region_status_counts": {
+          "completed": 1
+        },
+        "regions_total": 1,
+        "renders": 1,
+        "rotations_attempted": 2,
+        "test_ids": [
+          "test_real_mixed_native_and_rotated_scanned_titleblock"
+        ],
+        "title_block_observations": 6,
+        "titleblock_regions": [
+          {
+            "area_fraction": 1.0,
+            "inspection_class": "sparse",
+            "region_key_class": "region",
+            "role": "title_block",
+            "status": "completed",
+            "x0_fraction": 0.4481
+          }
+        ],
+        "titleblock_regions_total": 1,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 0
+      },
+      {
+        "block_fraction": [
+          0.1057,
+          0.4886,
+          0.2011,
+          0.7334
+        ],
+        "body_observations": 4,
+        "body_reader_area_fraction": 0.4738,
+        "body_reader_crop_pixels": [
+          1500,
+          1500
+        ],
+        "body_reader_inspection_class": "sparse",
+        "body_reader_inspection_metrics": {
+          "classification": "sparse",
+          "edge_fraction": 0.001524,
+          "ink_fraction": 0.002067,
+          "std": 6.236
+        },
+        "body_reader_status": "completed",
+        "builder": "deskew",
+        "cache_hits": 0,
+        "case_id": "stage3_deskew",
+        "cause_class": "block_outside_prior",
+        "cause_detail": "outside",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "unresolved",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 0,
+        "inferences": 13,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "raster_only",
+        "page_frame": [
+          842.0,
+          1191.0
+        ],
+        "plan_mode": "tiled",
+        "prior_count": 2,
+        "prior_crop_pixels": [
+          [
+            614,
+            1290
+          ],
+          [
+            614,
+            1290
+          ]
+        ],
+        "prior_fractions": [
+          {
+            "area_fraction": 0.0,
+            "suffix": "bottom",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          },
+          {
+            "area_fraction": 0.0,
+            "suffix": "top",
+            "width_fraction": 0.0,
+            "x0_fraction": 0.65
+          }
+        ],
+        "prior_inference_attempts": [
+          4,
+          4
+        ],
+        "prior_inspection_classes": [
+          "linework"
+        ],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [
+          0.65
+        ],
+        "prior_rotations_tried": [
+          [
+            0,
+            90,
+            180,
+            270
+          ],
+          [
+            0,
+            90,
+            180,
+            270
+          ]
+        ],
+        "qualification_status": "not_applicable",
+        "region_status_counts": {
+          "completed": 1,
+          "inspected_no_text": 2,
+          "no_text": 3
+        },
+        "regions_total": 6,
+        "renders": 6,
+        "rotations_attempted": 13,
+        "test_ids": [
+          "test_real_degraded_fixture_records_deskew_provenance_or_the_limitation",
+          "test_real_deskew_disabled_still_reads_the_degraded_fixture"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 2
+      },
+      {
+        "block_fraction": [
+          0.8599,
+          0.8949,
+          0.974,
+          0.9626
+        ],
+        "body_observations": 0,
+        "body_reader_area_fraction": 0.0,
+        "body_reader_crop_pixels": [],
+        "body_reader_inspection_class": "",
+        "body_reader_inspection_metrics": {},
+        "body_reader_status": "",
+        "builder": "verkis",
+        "cache_hits": 0,
+        "case_id": "verkis_merged_label",
+        "cause_class": "other",
+        "cause_detail": "synthetic_spans_no_raster_prior",
+        "deskew_attempts": 0,
+        "errors_count": 0,
+        "identity_authority": "ambiguous",
+        "identity_matches_printed": false,
+        "identity_present": false,
+        "identity_runs": 7,
+        "inferences": 0,
+        "overlap_area_fraction_max": 0.0,
+        "overlap_width_fraction_max": 0.0,
+        "page_class": "synthetic_spans",
+        "page_frame": [
+          2384.0,
+          1684.0
+        ],
+        "plan_mode": "none",
+        "prior_count": 0,
+        "prior_crop_pixels": [],
+        "prior_fractions": [],
+        "prior_inference_attempts": [],
+        "prior_inspection_classes": [],
+        "prior_layout": "outside",
+        "prior_left_expected": 0.65,
+        "prior_left_fractions": [],
+        "prior_rotations_tried": [],
+        "qualification_status": "ambiguous",
+        "region_status_counts": {},
+        "regions_total": 0,
+        "renders": 0,
+        "rotations_attempted": 0,
+        "test_ids": [
+          "test_merged_ocr_verkis_label_recovers_project_metadata (strict xfail)"
+        ],
+        "title_block_observations": 0,
+        "titleblock_regions": [],
+        "titleblock_regions_total": 0,
+        "tool_version": "1.0.0",
+        "zero_text_priors": 0
+      }
+    ],
+    "mode": "baseline",
+    "phase": "EV-13B",
+    "prior_left_expected": 0.65,
+    "summary": {
+      "authority_counts": {
+        "ambiguous": 3,
+        "unresolved": 8
+      },
+      "cases_prior_clipped": 4,
+      "cases_prior_fully_outside": 4,
+      "cases_prior_mostly_inside": 1,
+      "cases_total": 11,
+      "cases_with_prior": 9,
+      "cause_class_counts": {
+        "block_clipped_partially": 4,
+        "block_outside_prior": 4,
+        "other": 3
+      },
+      "identity_matches_printed": 0,
+      "identity_present": 0,
+      "layout_counts": {
+        "mostly_inside": 1,
+        "outside": 6,
+        "partly_inside": 4
+      },
+      "qualification_counts": {
+        "ambiguous": 3,
+        "not_applicable": 8
+      },
+      "tool_version": "1.0.0",
+      "total_inferences": 197,
+      "total_regions": 79,
+      "total_rotations_attempted": 197
+    },
+    "tool": "ocr_prior_attribution"
+  },
+  "counterfactual": {
+    "prior_left_0.00": {
+      "cases": [
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_raster_a3",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 17,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 199.41090008713536,
+          "prior_dpi_min": 199.41090008713536,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 2,
+            "no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 17,
+          "test_ids": [
+            "test_real_raster_a3_titleblock_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_large_a1",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 47,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 100.0,
+          "prior_dpi_min": 100.0,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "inspected_no_text": 1,
+            "no_text": 10
+          },
+          "regions_total": 14,
+          "renders": 14,
+          "rotations_attempted": 47,
+          "test_ids": [
+            "test_real_large_raster_page_is_read[2384.0-1684.0-150-A1]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_large_a0",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 67,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 100.0,
+          "prior_dpi_min": 100.0,
+          "prior_inference_attempts": [
+            6,
+            4
+          ],
+          "prior_inspection_classes": [
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              90,
+              180,
+              270
+            ],
+            [
+              0,
+              90,
+              180,
+              270
+            ]
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 5,
+            "no_text": 15
+          },
+          "regions_total": 22,
+          "renders": 22,
+          "rotations_attempted": 67,
+          "test_ids": [
+            "test_real_large_raster_page_is_read[3370.0-2384.0-120-A0]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_long_identifier",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 14,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 199.41090008713536,
+          "prior_dpi_min": 199.41090008713536,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "no_text": 3
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 14,
+          "test_ids": [
+            "test_real_long_identifier_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_icelandic_label",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 17,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 199.41090008713536,
+          "prior_dpi_min": 199.41090008713536,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 2,
+            "no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 17,
+          "test_ids": [
+            "test_real_icelandic_titleblock_label_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "rotated",
+          "case_id": "stage3_rotated_90",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 3,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            2,
+            0
+          ],
+          "prior_inspection_classes": [
+            "blank",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            []
+          ],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 3,
+          "test_ids": [
+            "test_real_rotated_raster_titleblock_recovers_identity[90]",
+            "test_real_rotated_region_and_line_provenance"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "rotated",
+          "case_id": "stage3_rotated_270",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 3,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            0,
+            2
+          ],
+          "prior_inspection_classes": [
+            "blank",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 3,
+          "test_ids": [
+            "test_real_rotated_raster_titleblock_recovers_identity[270]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "skewed",
+          "case_id": "stage3_skewed",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 4,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            2,
+            0
+          ],
+          "prior_inspection_classes": [
+            "blank",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            []
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "inspected_no_text": 3
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 4,
+          "test_ids": [
+            "test_real_skewed_raster_titleblock_recovers_identity"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "mixed_rotated",
+          "case_id": "stage3_mixed_rotated",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 2,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "region",
+          "prior_count": 0,
+          "prior_dpi_max": null,
+          "prior_dpi_min": null,
+          "prior_inference_attempts": [],
+          "prior_inspection_classes": [],
+          "prior_layout": "outside",
+          "prior_left_fractions": [],
+          "prior_rotations_tried": [],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {
+            "completed": 1
+          },
+          "regions_total": 1,
+          "renders": 1,
+          "rotations_attempted": 2,
+          "test_ids": [
+            "test_real_mixed_native_and_rotated_scanned_titleblock"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "deskew",
+          "case_id": "stage3_deskew",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 9,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.0
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 2,
+            "no_text": 2
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 9,
+          "test_ids": [
+            "test_real_degraded_fixture_records_deskew_provenance_or_the_limitation",
+            "test_real_deskew_disabled_still_reads_the_degraded_fixture"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "verkis",
+          "case_id": "verkis_merged_label",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 0,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "none",
+          "prior_count": 0,
+          "prior_dpi_max": null,
+          "prior_dpi_min": null,
+          "prior_inference_attempts": [],
+          "prior_inspection_classes": [],
+          "prior_layout": "outside",
+          "prior_left_fractions": [],
+          "prior_rotations_tried": [],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {},
+          "regions_total": 0,
+          "renders": 0,
+          "rotations_attempted": 0,
+          "test_ids": [
+            "test_merged_ocr_verkis_label_recovers_project_metadata (strict xfail)"
+          ],
+          "tool_version": "1.0.0"
+        }
+      ],
+      "mode": "counterfactual",
+      "phase": "EV-13B",
+      "prior_left": 0.0,
+      "summary": {
+        "authority_counts": {
+          "ambiguous": 4,
+          "ocr_supported": 6,
+          "unresolved": 1
+        },
+        "cases_prior_clipped": 0,
+        "cases_prior_fully_outside": 0,
+        "cases_prior_mostly_inside": 9,
+        "cases_total": 11,
+        "cases_with_prior": 9,
+        "cause_class_counts": {
+          "other": 11
+        },
+        "identity_matches_printed": 6,
+        "identity_present": 6,
+        "layout_counts": {
+          "mostly_inside": 9,
+          "outside": 2
+        },
+        "qualification_counts": {
+          "ambiguous": 4,
+          "not_applicable": 1,
+          "qualified": 6
+        },
+        "tool_version": "1.0.0",
+        "total_inferences": 183,
+        "total_regions": 79,
+        "total_rotations_attempted": 183
+      },
+      "tool": "ocr_prior_attribution"
+    },
+    "prior_left_0.52": {
+      "cases": [
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_raster_a3",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 19,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 200.0,
+          "prior_dpi_min": 200.0,
+          "prior_inference_attempts": [
+            2,
+            4
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "no_text": 3
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 19,
+          "test_ids": [
+            "test_real_raster_a3_titleblock_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_large_a1",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 47,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 143.85204244143,
+          "prior_dpi_min": 143.85204244143,
+          "prior_inference_attempts": [
+            2,
+            2
+          ],
+          "prior_inspection_classes": [
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "inspected_no_text": 1,
+            "no_text": 10
+          },
+          "regions_total": 14,
+          "renders": 14,
+          "rotations_attempted": 47,
+          "test_ids": [
+            "test_real_large_raster_page_is_read[2384.0-1684.0-150-A1]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_large_a0",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 67,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 101.68856661152563,
+          "prior_dpi_min": 101.68856661152563,
+          "prior_inference_attempts": [
+            6,
+            4
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              90,
+              180,
+              270
+            ],
+            [
+              0,
+              90,
+              180,
+              270
+            ]
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 5,
+            "no_text": 15
+          },
+          "regions_total": 22,
+          "renders": 22,
+          "rotations_attempted": 67,
+          "test_ids": [
+            "test_real_large_raster_page_is_read[3370.0-2384.0-120-A0]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_long_identifier",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 16,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 200.0,
+          "prior_dpi_min": 200.0,
+          "prior_inference_attempts": [
+            2,
+            4
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 4,
+            "no_text": 2
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 16,
+          "test_ids": [
+            "test_real_long_identifier_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "raster_text",
+          "case_id": "stage3_icelandic_label",
+          "deskew_attempts": 2,
+          "errors_count": 0,
+          "identity_authority": "ocr_supported",
+          "identity_matches_printed": true,
+          "identity_present": true,
+          "inferences": 19,
+          "overlap_area_fraction_max": 1.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 200.0,
+          "prior_dpi_min": 200.0,
+          "prior_inference_attempts": [
+            2,
+            4
+          ],
+          "prior_inspection_classes": [
+            "content",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            [
+              0,
+              180
+            ]
+          ],
+          "qualification_status": "qualified",
+          "region_status_counts": {
+            "completed": 3,
+            "no_text": 3
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 19,
+          "test_ids": [
+            "test_real_icelandic_titleblock_label_is_read"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "rotated",
+          "case_id": "stage3_rotated_90",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 3,
+          "overlap_area_fraction_max": 0.9069,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            2,
+            0
+          ],
+          "prior_inspection_classes": [
+            "blank",
+            "sparse"
+          ],
+          "prior_layout": "mostly_inside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              180
+            ],
+            []
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 3,
+          "test_ids": [
+            "test_real_rotated_raster_titleblock_recovers_identity[90]",
+            "test_real_rotated_region_and_line_provenance"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "rotated",
+          "case_id": "stage3_rotated_270",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 1,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            0,
+            0
+          ],
+          "prior_inspection_classes": [
+            "blank"
+          ],
+          "prior_layout": "outside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [],
+            []
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 1,
+            "inspected_no_text": 5
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 1,
+          "test_ids": [
+            "test_real_rotated_raster_titleblock_recovers_identity[270]"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "skewed",
+          "case_id": "stage3_skewed",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 2,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            0,
+            0
+          ],
+          "prior_inspection_classes": [
+            "blank"
+          ],
+          "prior_layout": "outside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [],
+            []
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 2,
+            "inspected_no_text": 4
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 2,
+          "test_ids": [
+            "test_real_skewed_raster_titleblock_recovers_identity"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "mixed_rotated",
+          "case_id": "stage3_mixed_rotated",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 2,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "region",
+          "prior_count": 0,
+          "prior_dpi_max": null,
+          "prior_dpi_min": null,
+          "prior_inference_attempts": [],
+          "prior_inspection_classes": [],
+          "prior_layout": "outside",
+          "prior_left_fractions": [],
+          "prior_rotations_tried": [],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {
+            "completed": 1
+          },
+          "regions_total": 1,
+          "renders": 1,
+          "rotations_attempted": 2,
+          "test_ids": [
+            "test_real_mixed_native_and_rotated_scanned_titleblock"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "deskew",
+          "case_id": "stage3_deskew",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "unresolved",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 13,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "tiled",
+          "prior_count": 2,
+          "prior_dpi_max": 150.0,
+          "prior_dpi_min": 150.0,
+          "prior_inference_attempts": [
+            4,
+            4
+          ],
+          "prior_inspection_classes": [
+            "linework"
+          ],
+          "prior_layout": "outside",
+          "prior_left_fractions": [
+            0.52
+          ],
+          "prior_rotations_tried": [
+            [
+              0,
+              90,
+              180,
+              270
+            ],
+            [
+              0,
+              90,
+              180,
+              270
+            ]
+          ],
+          "qualification_status": "not_applicable",
+          "region_status_counts": {
+            "completed": 1,
+            "inspected_no_text": 2,
+            "no_text": 3
+          },
+          "regions_total": 6,
+          "renders": 6,
+          "rotations_attempted": 13,
+          "test_ids": [
+            "test_real_degraded_fixture_records_deskew_provenance_or_the_limitation",
+            "test_real_deskew_disabled_still_reads_the_degraded_fixture"
+          ],
+          "tool_version": "1.0.0"
+        },
+        {
+          "builder": "verkis",
+          "case_id": "verkis_merged_label",
+          "deskew_attempts": 0,
+          "errors_count": 0,
+          "identity_authority": "ambiguous",
+          "identity_matches_printed": false,
+          "identity_present": false,
+          "inferences": 0,
+          "overlap_area_fraction_max": 0.0,
+          "plan_mode": "none",
+          "prior_count": 0,
+          "prior_dpi_max": null,
+          "prior_dpi_min": null,
+          "prior_inference_attempts": [],
+          "prior_inspection_classes": [],
+          "prior_layout": "outside",
+          "prior_left_fractions": [],
+          "prior_rotations_tried": [],
+          "qualification_status": "ambiguous",
+          "region_status_counts": {},
+          "regions_total": 0,
+          "renders": 0,
+          "rotations_attempted": 0,
+          "test_ids": [
+            "test_merged_ocr_verkis_label_recovers_project_metadata (strict xfail)"
+          ],
+          "tool_version": "1.0.0"
+        }
+      ],
+      "mode": "counterfactual",
+      "phase": "EV-13B",
+      "prior_left": 0.52,
+      "summary": {
+        "authority_counts": {
+          "ambiguous": 2,
+          "ocr_supported": 4,
+          "unresolved": 5
+        },
+        "cases_prior_clipped": 0,
+        "cases_prior_fully_outside": 3,
+        "cases_prior_mostly_inside": 6,
+        "cases_total": 11,
+        "cases_with_prior": 9,
+        "cause_class_counts": {
+          "block_outside_prior": 3,
+          "other": 8
+        },
+        "identity_matches_printed": 4,
+        "identity_present": 4,
+        "layout_counts": {
+          "mostly_inside": 6,
+          "outside": 5
+        },
+        "qualification_counts": {
+          "ambiguous": 2,
+          "not_applicable": 5,
+          "qualified": 4
+        },
+        "tool_version": "1.0.0",
+        "total_inferences": 189,
+        "total_regions": 79,
+        "total_rotations_attempted": 189
+      },
+      "tool": "ocr_prior_attribution"
+    }
+  },
+  "dev_relevance": {
+    "export_columns": 6,
+    "export_pages": 101,
+    "export_path_class": "truth/dev_export",
+    "index_present_in_export": false,
+    "note": "dev_export records sample_id, family, data_dir, page_uid, file_index and page_index only; it carries no raster/scanned flag and no index. Per the phase data rule no corpus data root was opened, so no dev population count of raster pages with empty title-block-prior regions was possible.",
+    "population_measured": false,
+    "raster_or_scanned_classification_present": false
+  },
+  "history": {
+    "commit_3f": {
+      "duration_s": 48.7,
+      "failed": 2,
+      "label": "GENERALIZATION-3F Optimize raster OCR and restrict identity authority",
+      "passed": 0,
+      "sha": "d4ef32b",
+      "test_real_raster_a3_titleblock_is_read": "failed",
+      "test_real_rotated_raster_titleblock_recovers_identity[90]": "failed"
+    },
+    "commit_pre_3f": {
+      "duration_s": 51.9,
+      "failed": 1,
+      "label": "d4ef32b^ (GENERALIZATION-3 OCR memory observation)",
+      "passed": 1,
+      "sha": "115f7e8",
+      "test_real_raster_a3_titleblock_is_read": "passed",
+      "test_real_rotated_raster_titleblock_recovers_identity[90]": "failed"
+    },
+    "conclusion": "The A3 fixture passed before 3F and fails at 3F, so the 3F narrowing is when that case started failing. The rotated-90 fixture already failed before 3F, so the narrowing alone does not explain it.",
+    "interpreter": ".venv-ocr/Scripts/python.exe",
+    "method": "git worktree add --detach <sha> outside the repository tree; PYTHONPATH pointed at each worktree's bim_review_engine; pytest on the two named test ids; worktrees removed afterwards",
+    "prior_literal_3f": "x0 + width * 0.65 (right/bottom and right/top priors)",
+    "prior_literal_pre_3f": "x0 + width * 0.52 (one right/bottom prior)"
+  },
+  "phase": "EV-13B",
+  "tool": "ocr_prior_attribution",
+  "tool_version": "1.0.0"
+}
