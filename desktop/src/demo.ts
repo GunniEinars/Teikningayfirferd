@@ -62,6 +62,9 @@ function longDemoContract(contract: ReviewContract): ReviewContract {
       fingerprint: `${source.fingerprint}-longdemo-${i}`,
       title_is: `${source.title_is} (sýnishorn ${i + 3})`,
       summary_is: `${source.summary_is} Sýnishornsröð ${i + 3}.`,
+      // The synthetic extra rows keep an English sibling only when the source row has one.
+      title_en: source.title_en ? `${source.title_en} (sample ${i + 3})` : source.title_en,
+      summary_en: source.summary_en ? `${source.summary_en} Sample row ${i + 3}.` : source.summary_en,
     });
   }
   return {

@@ -78,7 +78,11 @@ export const is: Record<string, string> = {
   "settings.language.icelandic": "Íslenska",
   "settings.language.english": "English",
   "settings.language.notice":
-    "Enska gildir um viðmótið. Niðurstöður greiningar, skýrslur og aðstoðarmaðurinn eru áfram á íslensku.",
+    "Enska gildir um viðmótið, texta greiningarinnar, aðstoðarmanninn og báðar PDF-skýrslurnar. Niðurstöður sem greindar voru fyrir útgáfu 0.10.1, texti frá utanaðkomandi líkani, athugasemdir sem þú skrifar og heiti skráa og teikninga haldast óbreytt.",
+  "results.englishFallback":
+    "Enskur texti er til fyrir hluta niðurstaðnanna: {missing} af {total} niðurstöðum eru sýndar að hluta eða öllu leyti á íslensku því enginn enskur texti var vistaður þegar þær voru greindar. Ný greining sýnir ensku.",
+  "review.englishFallback":
+    "Hluti textans er á íslensku því enginn enskur texti var vistaður þegar þessi niðurstaða var greind. Ný greining sýnir ensku.",
   "settings.language.unsavedNotice":
     "Óvistaðar breytingar í stillingum myndu tapast ef tungumálinu væri skipt.",
   "settings.language.cancel": "Hætta við",

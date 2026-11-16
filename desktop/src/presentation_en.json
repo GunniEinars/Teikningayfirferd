@@ -1,7 +1,7 @@
 {
   "version": 1,
   "language": "en",
-  "note": "Central English presentation contract (EV-15A). Internal engine identifiers are never changed; these maps only control user-facing labels in the desktop UI. Engine-written findings, coverage sentences and PDF reports remain Icelandic in this release.",
+  "note": "Central English presentation contract (EV-15A). Internal engine identifiers are never changed; these maps only control user-facing labels in the desktop UI. Engine-written findings, coverage sentences, the assistant and the PDF reports carry their own English from release 0.10.1 (EV-15B); the desktop displays it through engine_text.ts.",
   "human_review": {
     "heading": "Limitations and engineering review",
     "statement": "The result confirms agreement of the specified recorded values between sources, but not the validity of the design as a whole."

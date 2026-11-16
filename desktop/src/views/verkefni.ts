@@ -12,6 +12,7 @@ import {
 } from "../analysis_view_state";
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
+import { engineText } from "../engine_text";
 import { displayPath, formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
 import {
   emit,
@@ -2980,7 +2981,7 @@ function renderDraftSummary(draft: ProjectDraft): HTMLElement {
         "div",
         { class: `callout ${draft.ocr.available ? "info" : "warning"}` },
         icon(draft.ocr.available ? "info" : "alert", 15),
-        h("span", { text: `${draft.ocr.note_is || ""}${ocrDetail}` }),
+        h("span", { text: `${engineText(draft.ocr, "note")}${ocrDetail}` }),
       ),
     );
   }
@@ -2998,7 +2999,7 @@ function renderDraftSummary(draft: ProjectDraft): HTMLElement {
       h(
         "div",
         { class: "kv" },
-        h("span", { class: "k", text: f.label_is }),
+        h("span", { class: "k", text: engineText(f, "label") }),
         h(
           "span",
           { class: "v stack" },

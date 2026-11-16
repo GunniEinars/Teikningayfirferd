@@ -2,6 +2,7 @@
 
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
+import { engineText, engineTextPlain, fallsBackToIcelandic } from "../engine_text";
 import { localizeFindingDetail, referenceStatusLabel } from "../presentation";
 import {
   fileNameOf,
@@ -487,7 +488,7 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
     const content = h(
       "div",
       { class: "li-main" },
-      h("div", { class: "li-title", text: f.title_is }),
+      h("div", { class: "li-title", text: engineText(f, "title") }),
       h(
         "div",
         { class: "li-meta" },
@@ -852,7 +853,7 @@ function bulkConfirmGroup(
           "div",
           { class: "bulk-confirm-row", dataset: { findingKey: keyOf(finding) } },
           h("span", { class: "li-id", text: `#${finding.finding_id}` }),
-          h("span", { class: "bulk-confirm-title", text: finding.title_is }),
+          h("span", { class: "bulk-confirm-title", text: engineText(finding, "title") }),
           reviewStatusBadge(finding.review_status),
         ),
       ),
@@ -972,7 +973,9 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
     targetPane.clearDoc();
     targetPane.showEmpty(
       t("review.evidence.missingTarget"),
-      targetSide.reference_resolution?.note_is || targetSide.location.reason,
+      (targetSide.reference_resolution
+        ? engineText(targetSide.reference_resolution, "note")
+        : "") || engineTextPlain(targetSide.location.reason, targetSide.location.reason_en),
     );
   } else {
     targetPane.clearDoc();
@@ -997,15 +1000,18 @@ function referenceSide(ref: TargetReference): EvidenceSide {
     reference_resolution: {
       status: ref.resolution_status,
       label_is: ref.resolution_label_is,
+      label_en: ref.resolution_label_en,
       class: ref.resolution_class ?? null,
       resolved: ref.resolved,
       pdf_available: ref.pdf?.available ?? false,
       observed_evidence: false,
       note_is: ref.evidence_note_is,
+      note_en: ref.evidence_note_en,
     },
     location: {
       status: "sheet_only",
       reason: ref.evidence_note_is || "",
+      reason_en: ref.evidence_note_en,
       rect: null,
       point: null,
       source_text: ref.reference_identifier,
@@ -1073,7 +1079,10 @@ function chainMemberExtentSides(
 
 function evidenceTypeLabel(side: EvidenceSide): string {
   if (side.observed_evidence === false) {
-    return side.reference_resolution?.label_is || t("review.evidence.context");
+    return (
+      (side.reference_resolution ? engineText(side.reference_resolution, "label") : "") ||
+      t("review.evidence.context")
+    );
   }
   switch (side.evidence_role) {
     case "marker":
@@ -1209,9 +1218,13 @@ function renderDetailsPanel(container: HTMLElement): void {
     (finding.evidence.target?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.target.pdf.rel_path)) : t("review.noTarget"));
   const targetState = refs.length
     ? refs
-        .map((r) => `${r.drawing_identifier}: ${r.resolution_label_is || referenceStatusLabel(r.resolution_status)}${r.pdf?.available ? "" : ` (${t("review.evidence.noPdf")})`}`)
+        .map((r) => `${r.drawing_identifier}: ${engineText(r, "resolution_label") || referenceStatusLabel(r.resolution_status)}${r.pdf?.available ? "" : ` (${t("review.evidence.noPdf")})`}`)
         .join("; ")
     : "";
+
+  const findingSummary = engineText(finding, "summary");
+  const findingDetail = engineText(finding, "detail");
+  const findingUncertainty = engineText(finding, "uncertainty");
 
   const head = h(
     "div",
@@ -1222,7 +1235,13 @@ function renderDetailsPanel(container: HTMLElement): void {
   const scroll = h(
     "div",
     { class: "details-scroll" },
-    h("div", { class: "details-title", text: finding.title_is }),
+    h("div", { class: "details-title", text: engineText(finding, "title") }),
+    // EV-15B-5: in English, say plainly when part of this finding's text is still Icelandic.
+    fallsBackToIcelandic(finding, "title") ||
+    fallsBackToIcelandic(finding, "summary") ||
+    fallsBackToIcelandic(finding, "detail")
+      ? h("div", { class: "hint", text: t("review.englishFallback") })
+      : null,
     h("div", { class: "row wrap" }, categoryBadge(finding.category), badge(vocab("findingKind", finding.kind), "plain"), finding.rule_id ? h("span", { class: "pill-run", text: finding.rule_id }) : null),
     h(
       "div",
@@ -1235,8 +1254,10 @@ function renderDetailsPanel(container: HTMLElement): void {
             : t("review.trustNote"),
       }),
     ),
-    section(t("review.detail.explanation"), finding.summary_is),
-    finding.detail_is && finding.detail_is !== finding.summary_is ? section(t("review.detail.observations"), localizeFindingDetail(finding.detail_is)) : null,
+    section(t("review.detail.explanation"), engineText(finding, "summary")),
+    // The observations section is shown only when the detail adds something to the
+    // summary; the comparison is made on the language actually displayed.
+    findingDetail && findingDetail !== findingSummary ? section(t("review.detail.observations"), localizeFindingDetail(findingDetail)) : null,
     chainMemberDetailSection(finding.chain_member),
     section(
       t("review.detail.source"),
@@ -1259,7 +1280,7 @@ function renderDetailsPanel(container: HTMLElement): void {
         kv(t("review.detail.fingerprint"), finding.fingerprint.slice(0, 16)),
       ),
     ),
-    finding.uncertainty_is ? section(t("review.detail.uncertainty"), finding.uncertainty_is) : null,
+    findingUncertainty ? section(t("review.detail.uncertainty"), findingUncertainty) : null,
     finding.duplicate_claims?.length
       ? h("div", {
           class: "hint",

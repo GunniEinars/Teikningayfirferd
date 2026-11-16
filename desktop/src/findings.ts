@@ -269,9 +269,14 @@ export function applyFilters(findings: Finding[], filters: ResultFilters): Findi
     if (!availabilityMatch(f, filters.availability)) return false;
     if (q) {
       const hay = [
+        // Both languages are searchable so a reviewer finds what they see, whichever
+        // language the interface shows (EV-15B-5).
         f.title_is,
         f.summary_is,
         f.detail_is,
+        f.title_en ?? "",
+        f.summary_en ?? "",
+        f.detail_en ?? "",
         String(f.finding_id),
         f.rule_id ?? "",
         f.category,

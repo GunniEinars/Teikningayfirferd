@@ -847,10 +847,14 @@ ok(
 );
 
 console.log("deterministic terminology contract");
-const reportPdfSource = readFileSync(
-  join(here, "..", "..", "bim_review_engine", "bim_engine", "report_pdf.py"),
-  "utf8",
-);
+// EV-15B-3: the PDF's Icelandic sentences live in message catalogues next to report_pdf.py;
+// the contract is checked against the report logic and the catalogue text together.
+const engineDir = join(here, "..", "..", "bim_review_engine", "bim_engine");
+const reportPdfSource = [
+  readFileSync(join(engineDir, "report_pdf.py"), "utf8"),
+  readFileSync(join(engineDir, "messages", "cat_report_limitations.py"), "utf8"),
+  readFileSync(join(engineDir, "messages", "cat_report_ai.py"), "utf8"),
+].join(String.fromCharCode(10));
 ok(
   "the findings trust note describes deterministic geometry, not AI inference",
   /"results\.trustNote":/.test(i18nTs) &&
@@ -904,7 +908,8 @@ ok(
 );
 ok(
   "the PDF origin section is neutral and still discloses external AI when present",
-  /w\.heading\("Uppruni niðurstaðna"\)/.test(reportPdfSource) &&
+  /w\.heading\(_msg\(RAI\.HEADING\)\)/.test(reportPdfSource) &&
+    /rai\.heading", is_="Uppruni niðurstaðna"/.test(reportPdfSource) &&
     !/w\.heading\("Gervigreind og uppruni niðurstaðna"\)/.test(reportPdfSource),
 );
 console.log("small-text contrast contract (EV-16B-1)");

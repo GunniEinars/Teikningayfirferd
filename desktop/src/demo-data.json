@@ -36,6 +36,13 @@
  "contract": {
   "contract": "bim_review_engine.drawing_review",
   "contract_version": "1.2.0",
+  "english_text": {
+    "catalog_version": "1.0.0",
+    "findings": 2,
+    "english_complete": 1,
+    "english_partial": 0,
+    "icelandic_only": 1
+  },
   "evidence_contract_version": "1.2.0",
   "generated_at": "2026-01-02T00:00:00+00:00",
   "run": {
@@ -120,6 +127,10 @@
     "summary_is": "Á teikningunni 77031-TC-902-20000-1-10-A41 vísar merki „2“ á 2 mismunandi markteikningar.",
     "detail_is": "Sýnishornsgögn: merki „2“ (gerð: unknown) er notað fyrir tvær markteikningar í sýnisgagnasafninu. Staðsetningar eru tilbúnar og eiga ekki við raunverulegar teikningar.",
     "uncertainty_is": "Sýnishorn: merkjagerð er ekki auðkennd í textalaginu.",
+    "title_en": "The same marker points to more than one target drawing",
+    "summary_en": "On the drawing 77031-TC-902-20000-1-10-A41 the marker “2” points to 2 different target drawings.",
+    "detail_en": "Sample data: the marker “2” (kind: unknown) is used for two target drawings in the sample set. The positions are synthetic and do not apply to real drawings.",
+    "uncertainty_en": "Sample: the marker kind is not identified in the text layer.",
     "fingerprint": "0b35458db729d71b11a3da2909ca413350907dd3c7d0bbfd991ecdb3f1926ad5",
     "evidence": {
      "source": {

@@ -3,6 +3,12 @@
 import { clear, h, icon } from "../dom";
 import { t, tIs, vocab } from "../i18n.ts";
 import { assistantChips } from "../assistant_examples";
+import {
+  engineList,
+  engineText,
+  engineTextFirst,
+  englishFallbackSummary,
+} from "../engine_text";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
@@ -1105,7 +1111,9 @@ function assistantSection(
             "div",
             { class: "row wrap" },
             h("strong", { text: `#${formatNumber(Number(item.finding_id ?? 0))}` }),
-            h("span", { text: item.title_is || "" }),
+            // `title` is the requested-language rendering (EV-15B-4c); an engine
+            // without it only has the Icelandic `title_is`.
+            h("span", { text: item.title || item.title_is || "" }),
             reviewStatusBadge(item.review_status),
             stale ? badge(t("results.assistant.stale"), "plain") : null,
           ),
@@ -1284,7 +1292,9 @@ function assistantSection(
 
   const renderAnswer = (answer: ReviewAssistantAnswer) => {
     clear(answerHost);
-    for (const warning of answer.warnings_is ?? []) {
+    // `warnings` / `answer` are in the language the question was asked in (EV-15B-4); the
+    // `*_is` fields stay Icelandic and are the fallback for an older engine.
+    for (const warning of answer.warnings ?? answer.warnings_is ?? []) {
       answerHost.appendChild(
         h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: warning })),
       );
@@ -1325,7 +1335,7 @@ function assistantSection(
         icon("info", 16),
         h("div", { class: "stack", style: { gap: "4px" } },
           h("strong", { text: t("results.assistant.answerLabel") }),
-          h("span", { text: answer.answer_is }),
+          h("span", { text: answer.answer || answer.answer_is }),
         ),
       ),
     );
@@ -2299,6 +2309,23 @@ function findingsSection(
   };
   refresh();
 
+  // EV-15B-5: in English, say once how many findings still show Icelandic text because
+  // no English text was stored when they were analysed (the contract's own counts).
+  const fallback = englishFallbackSummary(state.contract?.english_text);
+  const fallbackNotice = fallback
+    ? h(
+        "div",
+        { class: "callout info", style: { margin: "8px 12px" } },
+        icon("info", 16),
+        h("span", {
+          text: t("results.englishFallback", {
+            missing: formatNumber(fallback.missing),
+            total: formatNumber(fallback.total),
+          }),
+        }),
+      )
+    : null;
+
   return {
     element: h(
       "div",
@@ -2311,6 +2338,7 @@ function findingsSection(
         countHint,
         groups.length > 0 ? toggle : null,
       ),
+      fallbackNotice,
       filterBar,
       body,
     ),
@@ -2453,7 +2481,7 @@ function issueGroupsPanel(
           class: `badge ${severityBadgeClass(group.severity)}`,
           text: vocab("severity", group.severity),
         }),
-        h("span", { class: "issue-title", text: group.subject_is || group.title_is }),
+        h("span", { class: "issue-title", text: engineTextFirst(group, ["subject", "title"]) }),
         h("span", {
           class: "issue-meta",
           text: t("results.issues.counts", {
@@ -2537,8 +2565,8 @@ function findingsTable(findings: Finding[]): HTMLElement {
       h(
         "td",
         { style: { maxWidth: "420px" } },
-        h("div", { class: "cell-title", text: f.title_is }),
-        h("div", { class: "cell-sub", text: f.summary_is }),
+        h("div", { class: "cell-title", text: engineText(f, "title") }),
+        h("div", { class: "cell-sub", text: engineText(f, "summary") }),
       ),
       h("td", {}, categoryBadge(f.category)),
       h("td", {}, confidenceBadge(f.confidence)),
@@ -4684,7 +4712,7 @@ function openDrawingSetOccurrence(
     h(
       "div",
       { class: "row wrap", style: { gap: "6px" } },
-      h("span", { class: "badge plain", text: group.category_title_is }),
+      h("span", { class: "badge plain", text: engineText(group, "category_title") }),
       h("span", { class: "badge plain", text: drawingSetEvidenceStateLabel(group.evidence_state) }),
       h("span", { class: "badge plain", text: drawingSetAvailabilityLabel(occurrence.target_availability) }),
     ),
@@ -4697,9 +4725,9 @@ function openDrawingSetOccurrence(
       kv(t("results.drawingSet.source"), `${occurrence.source.drawing_identifier ?? "–"} · ${occurrence.source.page_index != null ? occurrence.source.page_index + 1 : "–"}`),
       kv(t("results.drawingSet.target"), `${occurrence.target?.drawing_identifier ?? occurrence.printed_reference} (${drawingSetAvailabilityLabel(occurrence.target_availability)})`),
       kv(t("results.reference.targetView"), occurrence.target?.heading ?? "–"),
-      kv(t("results.drawingSet.checked"), group.checked_is),
-      kv(t("results.drawingSet.why"), group.why_is),
-      kv(t("results.drawingSet.resolveWith"), group.resolve_with_is),
+      kv(t("results.drawingSet.checked"), engineText(group, "checked")),
+      kv(t("results.drawingSet.why"), engineText(group, "why")),
+      kv(t("results.drawingSet.resolveWith"), engineText(group, "resolve_with")),
       kv(t("results.reference.calloutBox"), occurrence.marker_bbox?.map((value) => value.toFixed(1)).join(", ") ?? null),
       kv(t("results.reference.referenceTextBox"), occurrence.source.evidence_bbox?.map((value) => value.toFixed(1)).join(", ") ?? null),
       kv(t("results.drawingSet.technicalReason"), group.technical_reason),
@@ -4773,7 +4801,7 @@ function openDrawingSetGroup(projectId: string, group: DrawingSetReviewGroup): v
     h(
       "div",
       { class: "row wrap", style: { gap: "6px" } },
-      h("span", { class: "badge plain", text: group.category_title_is }),
+      h("span", { class: "badge plain", text: engineText(group, "category_title") }),
       h("span", { class: "badge plain", text: drawingSetEvidenceStateLabel(group.evidence_state) }),
       h("span", { class: "badge plain", text: drawingSetAvailabilityLabel(group.target_availability) }),
       h("span", {
@@ -4781,13 +4809,13 @@ function openDrawingSetGroup(projectId: string, group: DrawingSetReviewGroup): v
         text: drawingSetReviewStatusLabel(group.review_status),
       }),
     ),
-    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: group.summary_is })),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: engineText(group, "summary") })),
     h(
       "div",
       { class: "stack" },
-      kv(t("results.drawingSet.checked"), group.checked_is),
-      kv(t("results.drawingSet.why"), group.why_is),
-      kv(t("results.drawingSet.resolveWith"), group.resolve_with_is),
+      kv(t("results.drawingSet.checked"), engineText(group, "checked")),
+      kv(t("results.drawingSet.why"), engineText(group, "why")),
+      kv(t("results.drawingSet.resolveWith"), engineText(group, "resolve_with")),
       kv(t("results.drawingSet.technicalReason"), group.technical_reason),
       kv(
         t("results.drawingSet.group.targetLabel"),
@@ -4802,7 +4830,7 @@ function openDrawingSetGroup(projectId: string, group: DrawingSetReviewGroup): v
     h("div", { class: "table-wrap" }, table),
   );
   openModal({
-    title: `${t("results.drawingSet.groupTitle")} · ${group.title_is}`,
+    title: `${t("results.drawingSet.groupTitle")} · ${engineText(group, "title")}`,
     body,
     wide: true,
   });
@@ -4847,7 +4875,7 @@ function drawingSetReviewBlock(projectId: string, review: DrawingSetReviewRespon
           }),
         })
       : null,
-    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: review.limitations[0] ?? "" })),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: engineList(review.limitations, review.limitations_en)[0] ?? "" })),
   );
   const activeCategories = review.categories.filter((category) => category.group_count > 0);
   if (!activeCategories.length) {
@@ -4862,11 +4890,11 @@ function drawingSetReviewBlock(projectId: string, review: DrawingSetReviewRespon
     details.appendChild(
       h(
         "summary",
-        { text: `${category.title_is} · ${t("results.drawingSet.groupCount", { n: formatNumber(category.group_count) })} · ${t("results.drawingSet.occurrenceCount", { n: formatNumber(category.occurrence_count) })}` },
+        { text: `${engineText(category, "title")} · ${t("results.drawingSet.groupCount", { n: formatNumber(category.group_count) })} · ${t("results.drawingSet.occurrenceCount", { n: formatNumber(category.occurrence_count) })}` },
       ),
     );
     details.appendChild(
-      h("div", { class: "hint", text: category.description_is }),
+      h("div", { class: "hint", text: engineText(category, "description") }),
     );
     const table = h("table", { class: "data" });
     const head = h("thead");
@@ -4897,7 +4925,7 @@ function drawingSetReviewBlock(projectId: string, review: DrawingSetReviewRespon
           },
         },
       });
-      row.appendChild(h("td", {}, h("b", { text: group.title_is }), h("div", { class: "hint", text: group.summary_is })));
+      row.appendChild(h("td", {}, h("b", { text: engineText(group, "title") }), h("div", { class: "hint", text: engineText(group, "summary") })));
       row.appendChild(h("td", { text: drawingSetAvailabilityLabel(group.target_availability) }));
       row.appendChild(h("td", { text: formatNumber(group.occurrence_count) }));
       row.appendChild(h("td", { text: formatNumber(group.source_drawing_count) }));
@@ -4913,7 +4941,7 @@ function drawingSetReviewBlock(projectId: string, review: DrawingSetReviewRespon
     h("summary", { text: `${t("results.drawingSet.limitations")} (${review.limitations.length})` }),
   );
   const list = h("ul", { class: "stack" });
-  for (const limitation of review.limitations) {
+  for (const limitation of engineList(review.limitations, review.limitations_en)) {
     list.appendChild(h("li", { text: limitation }));
   }
   limitations.appendChild(list);

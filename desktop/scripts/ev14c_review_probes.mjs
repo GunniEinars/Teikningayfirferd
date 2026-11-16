@@ -1060,7 +1060,13 @@ await probe("contract_field_parity_ui_reads_vs_engine_emits", () => {
     "previous_decision",
     "input_occurrences",
     "source_input_ids",
+    // EV-15B: `_attach_english_text` adds these siblings to every finding by name.
+    ...["title", "summary", "detail", "uncertainty"].map((n) => `${n}_en`),
   ]);
+  assert.ok(
+    /def _attach_english_text\(/.test(contract) && /finding\[f"\{name\}_en"\]/.test(contract),
+    "the English siblings are emitted by _attach_english_text",
+  );
 
   const fn = contract.slice(contract.indexOf("def build_review_contract("));
   const end = fn.indexOf("\ndef ");

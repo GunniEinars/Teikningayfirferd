@@ -377,8 +377,15 @@ export function localizeDimensionReason(value: string | null | undefined): strin
  */
 export function localizeFindingDetail(text: string | null | undefined): string {
   if (!text) return "—";
-  return text.replace(/\(gerð:\s*([A-Za-z_]+)\)/g, (_match, kind: string) => {
-    const label = P().marker_types[kind];
-    return `(${P().fallbacks.marker_detail_prefix}: ${label ?? P().marker_types.unknown})`;
-  });
+  // The Icelandic engine text says "(gerð: <code>)". The English engine text (EV-15B-1b)
+  // says "(kind: <code>)" with the same raw marker code, so both forms resolve the code
+  // through the active presentation vocabulary and never leak the raw identifier.
+  return text.replace(
+    /\((gerð|kind):\s*([A-Za-z_]+)\)/g,
+    (_match, word: string, kind: string) => {
+      const label = P().marker_types[kind];
+      const prefix = word === "kind" ? "kind" : P().fallbacks.marker_detail_prefix;
+      return `(${prefix}: ${label ?? P().marker_types.unknown})`;
+    },
+  );
 }

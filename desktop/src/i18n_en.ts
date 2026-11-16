@@ -4,7 +4,9 @@
  * Every key of the Icelandic table in `i18n.ts` has an entry here; the
  * parity test enforces the key set, the placeholders and the truth-critical
  * glossary. Engine-written text (findings, coverage sentences, reports and
- * the assistant) stays Icelandic and is not translated here.
+ * the assistant) is NOT translated here: from 0.10.1 the engine writes its own
+ * English (`*_en` siblings, `locale`), which the views pick through
+ * `engine_text.ts`. Text analysed before 0.10.1 stays Icelandic.
  */
 
 export const en: Record<string, string> = {
@@ -73,7 +75,9 @@ export const en: Record<string, string> = {
   "settings.language": "Language",
   "settings.language.icelandic": "Íslenska",
   "settings.language.english": "English",
-  "settings.language.notice": "English applies to the interface. Analysis findings, reports and the assistant remain in Icelandic.",
+  "settings.language.notice": "English applies to the interface, the text of the analysis, the assistant and both PDF reports. Findings analysed before version 0.10.1, text received from an external model, notes you write, and file and drawing names stay as they are.",
+  "results.englishFallback": "English text exists for part of the results: {missing} of {total} findings are shown wholly or partly in Icelandic because no English text was stored when they were analysed. A new analysis shows English.",
+  "review.englishFallback": "Part of this text is in Icelandic because no English text was stored when this finding was analysed. A new analysis shows English.",
   "settings.language.unsavedNotice": "Unsaved changes in Settings would be lost if the language is switched.",
   "settings.language.cancel": "Cancel",
   "settings.language.switchAnyway": "Switch anyway",

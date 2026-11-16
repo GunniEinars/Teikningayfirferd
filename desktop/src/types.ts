@@ -93,6 +93,8 @@ export interface DraftSource {
 export interface DraftField {
   key: string;
   label_is: string;
+  /** EV-15B-2: English field label from the engine glossary (null when unmapped). */
+  label_en?: string | null;
   value: string | null;
   confidence: number;
   /** Provenance of the selected value: `pdf_text`, `ocr`, or null when missing. */
@@ -130,6 +132,8 @@ export interface DraftOcrSummary {
   inferences?: number;
   filled_fields?: string[];
   note_is?: string | null;
+  /** EV-15B-2: the same note in English. */
+  note_en?: string | null;
 }
 
 export interface ProjectDraft {
@@ -140,6 +144,8 @@ export interface ProjectDraft {
   fields: DraftField[];
   drawing_numbers: Array<{ identifier: string; count: number }>;
   warnings: string[];
+  /** EV-15B-2: English siblings of `warnings`, same order (empty on older engines). */
+  warnings_en?: string[];
   ai_used: boolean;
   ai_note: string | null;
   ai_provider?: string;
@@ -619,7 +625,9 @@ export interface Point {
 
 export interface Location {
   status: "exact" | "approximate" | "sheet_only" | string;
+  /** Icelandic reason text (the engine's older unsuffixed form); see `reason_en`. */
   reason: string;
+  reason_en?: string | null;
   rect: Rect | null;
   point: Point | null;
   source_text: string | null;
@@ -905,6 +913,10 @@ export interface DrawingSetReviewGroup {
   category_title_is: string;
   title_is: string;
   summary_is: string;
+  /** EV-15B-2 English siblings (null when no English message exists). */
+  category_title_en?: string | null;
+  title_en?: string | null;
+  summary_en?: string | null;
   evidence_state: string;
   review_status: string;
   priority: number;
@@ -921,6 +933,9 @@ export interface DrawingSetReviewGroup {
   checked_is: string;
   why_is: string;
   resolve_with_is: string;
+  checked_en?: string | null;
+  why_en?: string | null;
+  resolve_with_en?: string | null;
   technical_reason: string | null;
   occurrences: DrawingSetReviewOccurrence[];
 }
@@ -929,6 +944,8 @@ export interface DrawingSetReviewCategory {
   category: string;
   title_is: string;
   description_is: string;
+  title_en?: string | null;
+  description_en?: string | null;
   evidence_state: string;
   review_status: string;
   priority: number;
@@ -945,6 +962,8 @@ export interface DrawingSetReviewResponse {
   categories: DrawingSetReviewCategory[];
   groups: DrawingSetReviewGroup[];
   limitations: string[];
+  /** EV-15B-2: English siblings of `limitations`, same order. */
+  limitations_en?: string[];
   stale_evidence: boolean;
   stale_reasons: string[];
 }
@@ -1011,11 +1030,13 @@ export interface ReferenceResolution {
   status: string;
   stored_resolution_status?: string | null;
   label_is?: string | null;
+  label_en?: string | null;
   class?: string | null;
   resolved: boolean;
   pdf_available: boolean;
   observed_evidence: false;
   note_is?: string | null;
+  note_en?: string | null;
 }
 
 export interface TargetReference {
@@ -1024,6 +1045,7 @@ export interface TargetReference {
   resolution_status: string;
   stored_resolution_status?: string | null;
   resolution_label_is?: string | null;
+  resolution_label_en?: string | null;
   resolution_class?: string | null;
   resolved: boolean;
   page_uid: string | null;
@@ -1032,6 +1054,7 @@ export interface TargetReference {
   pdf: PdfRef;
   observed_evidence: false;
   evidence_note_is?: string | null;
+  evidence_note_en?: string | null;
   reference_ids?: number[];
   source_page_uids?: string[];
   occurrence_count?: number;
@@ -1167,6 +1190,11 @@ export interface Finding {
   summary_is: string;
   detail_is: string;
   uncertainty_is: string | null;
+  /** EV-15B: the same sentences in English; null when no English message is stored. */
+  title_en?: string | null;
+  summary_en?: string | null;
+  detail_en?: string | null;
+  uncertainty_en?: string | null;
   fingerprint: string;
   trust_level?: string;
   /** CR9: deterministic distinct-issue identity; display-only, never a review key. */
@@ -1212,8 +1240,11 @@ export interface FindingIssueGroup {
   issue_class: string;
   title_is: string;
   summary_is: string;
+  title_en?: string | null;
+  summary_en?: string | null;
   subject: Record<string, unknown>;
   subject_is: string;
+  subject_en?: string | null;
   severity: string;
   severity_counts: Record<string, number>;
   occurrence_count: number;
@@ -1253,6 +1284,7 @@ export interface FindingIssueGroup {
   }>;
   package_context: string;
   package_context_is: string;
+  package_context_en?: string | null;
   related_issue_keys?: string[];
   related_issues?: Array<{
     issue_key: string;
@@ -1804,6 +1836,7 @@ export interface LocalVlmProjection {
   comparisons_created?: number;
   findings_created?: number;
   note_is?: string;
+  note_en?: string | null;
 }
 
 export interface ReviewContract {
@@ -1900,6 +1933,16 @@ export interface ReviewContract {
   /** PHASE 3A read-only previous-run carry projection (informational only). */
   review_carry?: ReviewCarry | null;
   notes: string[];
+  /** EV-15B-0: the language the in-place rendered text (coverage limitations) is in. */
+  locale?: string;
+  /** EV-15B-0: how many findings carry English text; drives the fallback notice. */
+  english_text?: {
+    catalog_version?: string;
+    findings?: number;
+    english_complete?: number;
+    english_partial?: number;
+    icelandic_only?: number;
+  };
 }
 
 export interface AnalysisModeOpenQuestion {
@@ -1913,14 +1956,20 @@ export interface AnalysisModeOpenQuestion {
 /** One supported assistant question in the explicit engine contract. */
 export interface AssistantIntent {
   id: string;
+  /** In the language requested from `review-assistant-info` (Icelandic by default). */
   question: string;
   description: string;
+  question_en?: string;
+  description_en?: string;
 }
 
 export interface AssistantInfo {
   contract: string;
   version: string;
   language: string;
+  /** EV-15B-4a: the language the published questions/descriptions were rendered in. */
+  answer_language?: string;
+  question_languages?: string[];
   capabilities?: {
     review_assistant?: boolean;
     grounded_retrieval?: boolean;
@@ -1945,6 +1994,13 @@ export interface AssistantItem {
   title_is?: string;
   summary_is?: string;
   uncertainty_is?: string | null;
+  /** EV-15B-4: finding text in the requested language (Icelandic when no English exists). */
+  title?: string;
+  summary?: string;
+  uncertainty?: string | null;
+  title_en?: string | null;
+  summary_en?: string | null;
+  uncertainty_en?: string | null;
   drawings?: string[];
   linked_drawings?: string[];
   comparison_id?: number;
@@ -2071,8 +2127,17 @@ export interface ReviewAssistantAnswer {
     | "unsupported"
     | "clarification_required"
     | "not_found";
+  /** Always Icelandic; the stored/reference rendering. */
   answer_is: string;
   warnings_is: string[];
+  /**
+   * EV-15B-4: the same answer in the language the question was asked for (equal to
+   * `answer_is` for Icelandic). Absent on an answer from an older engine.
+   */
+  answer?: string;
+  warnings?: string[];
+  /** The language of `answer` / `warnings` ("is" | "en"). */
+  locale?: string;
   items: AssistantItem[];
   evidence_links: AssistantEvidenceLink[];
   facts: Record<string, unknown>;
