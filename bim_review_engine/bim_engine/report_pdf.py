@@ -58,6 +58,9 @@ from .messages import cat_report_limitations as RPL
 from .messages import cat_report_status as RPS
 from .messages import cat_report_comparison as RCM
 from .messages import cat_report_body as RBD
+from .messages import cat_report_cover as RCV
+from .messages import cat_report_findings as RFD
+from .messages import cat_report_presentation as RPC
 from .messages import glossary as GL
 from .native_dimension_comparison import (
     CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN,
@@ -415,6 +418,19 @@ def _locale_of(source) -> str:
 def _t(source, message: Msg) -> str:
     """Render a catalogue message in the locale of the report surface."""
     return message.render(_locale_of(source))
+
+
+def _vocab(
+    locale: str, mapping: dict, code, icelandic: str,
+    english_fallback: str | None = None,
+) -> str:
+    """One report vocabulary label in ``locale`` (Icelandic stays the source)."""
+    if normalize_locale(locale) != "en":
+        return icelandic
+    factory = mapping.get(str(code or ""))
+    if factory is not None:
+        return factory().render("en")
+    return english_fallback if english_fallback is not None else icelandic
 
 
 def _report_english_stats(items: list[dict]) -> dict[str, int]:
@@ -3765,8 +3781,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     _ai_section(w, data)
 
     # Niðurstöður eftir flokkum
-    _issue_group_section(w, data, detailed=True)
-    _issue_occurrence_index_section(w, data)
+    _issue_group_section(w, data, detailed=True, locale=locale)
+    _issue_occurrence_index_section(w, data, locale=locale)
 
     # EV-15B-3a: say once, before the finding groups, how many findings still
     # render Icelandic (no stored English text exists for them).
@@ -3928,9 +3944,18 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
            revision: str, *, title: str | None = None,
            subtitle: str | None = None) -> None:
     fitz = w.fitz
+    english = _locale_of(options) == "en"
     report_kind = normalize_report_kind(options.report_kind)
-    title = title or options.report_title or REPORT_KIND_TITLES_IS[report_kind]
-    subtitle = subtitle or REPORT_KIND_SUBTITLES_IS[report_kind]
+    title = title or options.report_title or (
+        _t(options, _REPORT_TITLES_EN[report_kind]())
+        if english
+        else REPORT_KIND_TITLES_IS[report_kind]
+    )
+    subtitle = subtitle or (
+        _t(options, _REPORT_SUBTITLES_EN[report_kind]())
+        if english
+        else REPORT_KIND_SUBTITLES_IS[report_kind]
+    )
     w.new_page()
     page = w.page
     if w.template == TEMPLATE_VERKIS:
@@ -3948,7 +3973,10 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         # is wrapped inside the accent band (at most two lines, bounded by the
         # content width). The authoritative, fully wrapped scope remains in the body
         # ("Skýrslugerð og afmörkun"); the cover is only a bounded summary.
-        scope_lines = w.wrap(f"Umfang: {_scope_label(options)}", CONTENT_W, 10.5)
+        scope_lines = w.wrap(
+            _t(options, RCV.SCOPE_LINE(scope=_scope_label(options))),
+            CONTENT_W, 10.5,
+        )
         if len(scope_lines) > 2:
             scope_lines = scope_lines[:1] + [
                 w._fit(" ".join(scope_lines[1:]), 10.5, False, CONTENT_W)
@@ -3963,33 +3991,50 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         _cover_branding(w, options)
 
     project = data["project"]
-    w.text(project.get("name") or "Ónefnt verkefni", size=18, bold=True, gap=2)
+    w.text(
+        project.get("name") or _t(options, RCV.PROJECT_UNNAMED()),
+        size=18, bold=True, gap=2,
+    )
     meta = []
     if project.get("number"):
-        meta.append(f"Verknúmer: {project['number']}")
+        meta.append(_t(options, RCV.PROJECT_NUMBER(number=project["number"])))
     if project.get("discipline"):
-        meta.append(f"Fagsvið: {project['discipline']}")
+        meta.append(
+            _t(options, RCV.PROJECT_DISCIPLINE(discipline=project["discipline"]))
+        )
     if project.get("stage"):
-        meta.append(f"Stig: {project['stage']}")
+        meta.append(_t(options, RCV.PROJECT_STAGE(stage=project["stage"])))
     if meta:
         w.text(" · ".join(meta), size=11, color=MUTED, gap=10)
     w.y += 4
 
     ds = data["drawing_set"]
     w.table(
-        ["Skýrslueiginleiki", "Gildi"],
         [
-            ["Skýrsluútgáfa", revision],
-            ["Skýrsludagur", generated_at],
-            ["Greiningarauðkenni (keyrsla)", data.get("run_id") or "—"],
-            ["Tilkynnt af", options.generated_by or "—"],
-            ["Fjöldi teikniskráa", str(ds["file_count"])],
-            ["Fjöldi blaðsíðna", str(ds["page_count"])],
-            ["Niðurstöður í skýrslu", str(len(data["included"]))],
+            _t(options, RCV.TABLE_PROPERTY()),
+            _t(options, RCV.TABLE_VALUE()),
+        ],
+        [
+            [_t(options, RCV.ROW_REVISION()), revision],
+            [_t(options, RCV.ROW_DATE()), generated_at],
+            [
+                _t(options, RCV.ROW_RUN()),
+                data.get("run_id") or "—",
+            ],
+            [
+                _t(options, RCV.ROW_AUTHOR()),
+                options.generated_by or "—",
+            ],
+            [_t(options, RCV.ROW_FILES()), str(ds["file_count"])],
+            [_t(options, RCV.ROW_PAGES()), str(ds["page_count"])],
+            [
+                _t(options, RCV.ROW_INCLUDED()),
+                str(len(data["included"])),
+            ],
         ],
         [0.42, 0.58],
     )
-    w.callout(DISCLAIMER_IS)
+    w.callout(_t(options, RBD.DISCLAIMER()))
 
 
 # ---------------------------------------------------------------------------
@@ -4047,33 +4092,35 @@ def _finding_counts(data: dict) -> dict:
     return counts
 
 
-def _comparison_subject(item: dict) -> str:
+def _comparison_subject(item: dict, *, locale: str = "is") -> str:
     if item.get("scope") == "duplicate_submission_type_level":
         direction = item.get("direction")
         suffix = (
-            f" ({presentation_is.direction_label(str(direction))})"
+            f" ({_pres(locale, 'direction', str(direction))})"
             if direction and str(direction) not in ("not_applicable", "none")
             else ""
         )
-        return f"Tvítekin innsending — sama teikning{suffix}"
+        return f"{_t(locale, RFD.SUBJECT_DUPLICATE())}{suffix}"
     element = (
         item.get("element_identifier")
         or (item.get("source_evidence") or {}).get("element_identifier")
     )
     if not element:
         prop = item.get("property_name") or (item.get("source_evidence") or {}).get("property_name")
-        element = presentation_is.property_label(prop) if prop else None
+        element = _pres(locale, "property", prop) if prop else None
     if not element:
-        element = presentation_is.comparison_type_label(item.get("comparison_type"))
+        element = _pres(locale, "ctype", item.get("comparison_type"))
     if not element or element == "–":
-        element = "óþekkt viðfang"
+        element = _t(locale, RFD.SUBJECT_UNKNOWN())
     direction = item.get("direction")
     if direction and str(direction) not in ("not_applicable", "none"):
-        return f"{element} ({presentation_is.direction_label(str(direction))})"
+        return f"{element} ({_pres(locale, 'direction', str(direction))})"
     return str(element)
 
 
-def _comparison_subject_rows(comparisons: dict) -> list[dict]:
+def _comparison_subject_rows(
+    comparisons: dict, *, locale: str = "is"
+) -> list[dict]:
     """Group current pairwise comparisons by the engineering subject they concern.
 
     A management reader needs distinct subjects, not an inflated pairwise total.
@@ -4085,7 +4132,7 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
     for item in comparisons.get("items") or []:
         if item.get("machine_stale"):
             continue
-        key = _comparison_subject(item)
+        key = _comparison_subject(item, locale=locale)
         entry = subjects.setdefault(
             key,
             {
@@ -4112,8 +4159,8 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
             "incomplete": "incomplete",
         }.get(state, "other")
         entry[field] += 1
-        source = _cmp_side_label(item, "source")
-        target = _cmp_side_label(item, "target")
+        source = _cmp_side_label(item, "source", locale)
+        target = _cmp_side_label(item, "target", locale)
         entry["pairs"].add((source, target))
         entry["source"].add(source)
         entry["target"].add(target)
@@ -4138,13 +4185,16 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
     return rows
 
 
-def _finding_category_rows(data: dict) -> list[dict]:
+def _finding_category_rows(data: dict, *, locale: str = "is") -> list[dict]:
+    english = normalize_locale(locale) == "en"
     rows: dict[str, dict] = {}
     for item in data.get("included") or []:
         bucket = str(item.get("group") or item.get("review_status") or "").lower()
         if bucket not in ("unreviewed", "investigation", "confirmed"):
             continue
-        category = item.get("category") or item.get("rule_id") or "óþekktur flokkur"
+        category = item.get("category") or item.get("rule_id") or _t(
+            locale, RPC.CATEGORY_UNKNOWN()
+        )
         entry = rows.setdefault(
             category,
             {"category": category, "label": None, "count": 0, "unreviewed": 0,
@@ -4153,23 +4203,36 @@ def _finding_category_rows(data: dict) -> list[dict]:
         entry["count"] += 1
         entry[bucket] += 1
         if entry["label"] is None:
-            entry["label"] = item.get("title_is") or _FINDING_CATEGORY_LABELS_IS.get(category)
+            factory = RPC.FINDING_CATEGORY.get(str(category).lower())
+            entry["label"] = (
+                item.get("title_en") if english else item.get("title_is")
+            ) or _t(locale, (factory or RPC.CATEGORY_OTHER)())
         if entry["example"] is None:
-            entry["example"] = item.get("summary_is") or item.get("title_is")
+            entry["example"] = (
+                (item.get("summary_en") if english else item.get("summary_is"))
+                or (item.get("title_en") if english else item.get("title_is"))
+            )
     for entry in rows.values():
-        entry["label"] = (
-            entry["label"]
-            or _FINDING_CATEGORY_LABELS_IS.get(entry["category"])
-            or "Annar flokkur"
+        if entry["label"]:
+            continue
+        english_label = RPC.FINDING_CATEGORY.get(
+            str(entry["category"]).lower()
+        )
+        entry["label"] = _t(
+            locale, english_label() if english_label else RPC.CATEGORY_OTHER()
         )
     return sorted(rows.values(), key=lambda row: (-row["count"], row["category"]))
 
 
-def _count_is(value: Any) -> str:
+def _count_is(value: Any, *, locale: str = "is") -> str:
     try:
-        return f"{int(value):,}".replace(",", ".")
+        number = int(value)
     except (TypeError, ValueError):
         return "0"
+    grouped = f"{number:,}"
+    if normalize_locale(locale) == "en":
+        return grouped
+    return grouped.replace(",", ".")
 
 
 _ISSUE_CATEGORY_SHORT_IS = {
@@ -4196,9 +4259,12 @@ _ISSUE_CLASS_IS = {
 }
 
 
-def _issue_group_rows(data: dict, included_keys: set[str] | None = None) -> list[dict]:
+def _issue_group_rows(
+    data: dict, included_keys: set[str] | None = None, *, locale: str = "is"
+) -> list[dict]:
     """Read-only rows for the distinct-issue table. Never used as findings."""
 
+    english = normalize_locale(locale) == "en"
     rows: list[dict] = []
     for group in data.get("finding_issue_groups") or []:
         member_keys = set(group.get("member_keys") or ())
@@ -4211,21 +4277,41 @@ def _issue_group_rows(data: dict, included_keys: set[str] | None = None) -> list
             if included_keys is not None
             else int(group.get("occurrence_count") or 0)
         )
+        category = group.get("category") or ""
+        category_fallback = RPC.FINDING_CATEGORY.get(category)
+        short = RPC.ISSUE_CATEGORY_SHORT.get(category)
+        review_state = group.get("review_state") or ""
+        category_label = (
+            _t(locale, (short or category_fallback or RPC.CATEGORY_OTHER)())
+            if english
+            else (
+                _ISSUE_CATEGORY_SHORT_IS.get(category)
+                or _FINDING_CATEGORY_LABELS_IS.get(
+                    category, group.get("category") or "Annar flokkur"
+                )
+            )
+        )
         rows.append(
             {
                 "issue_key": group.get("issue_key"),
-                "label": group.get("subject_is") or group.get("title_is") or "Yfirferðaratriði",
-                "title": group.get("title_is"),
-                "category": group.get("category"),
-                "category_label": _ISSUE_CATEGORY_SHORT_IS.get(
-                    group.get("category") or ""
+                "label": (
+                    (group.get("subject_en") or group.get("title_en"))
+                    if english
+                    else (group.get("subject_is") or group.get("title_is"))
                 )
-                or _FINDING_CATEGORY_LABELS_IS.get(
-                    group.get("category") or "", group.get("category") or "Annar flokkur"
-                ),
+                or _t(locale, RFD.ISSUE_MATTER_FALLBACK()),
+                "title": group.get("title_en") if english else group.get("title_is"),
+                "category": group.get("category"),
+                "category_label": category_label,
                 "issue_class": group.get("issue_class"),
-                "issue_class_label": _ISSUE_CLASS_IS.get(
-                    group.get("issue_class") or "", "Óflokkað"
+                "issue_class_label": _vocab(
+                    locale,
+                    RPC.ISSUE_CLASS,
+                    group.get("issue_class"),
+                    _ISSUE_CLASS_IS.get(
+                        group.get("issue_class") or "", "Óflokkað"
+                    ),
+                    RPC.ISSUE_CLASS_UNCLASSIFIED().render("en"),
                 ),
                 "occurrences": occurrences,
                 "total_occurrences": int(group.get("occurrence_count") or 0),
@@ -4234,18 +4320,28 @@ def _issue_group_rows(data: dict, included_keys: set[str] | None = None) -> list
                     len(group.get("affected_source_documents") or ())
                 ),
                 "review_state": group.get("review_state"),
-                "review_label": REVIEW_STATUS_IS.get(
-                    group.get("review_state") or "", "Blandað"
+                "review_label": _vocab(
+                    locale,
+                    RPC.REVIEW_STATUS,
+                    review_state,
+                    REVIEW_STATUS_IS.get(review_state, "Blandað"),
+                    RPC.REVIEW_STATUS_MIXED().render("en"),
                 ),
                 "current": int(group.get("current_count") or 0),
                 "stale": int(group.get("stale_count") or 0),
-                "package_context": group.get("package_context"),
+                "package_context": (
+                    group.get("package_context_en")
+                    if english
+                    else group.get("package_context")
+                ),
             }
         )
     return rows
 
 
-def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
+def _issue_occurrence_index_section(
+    w: "_Writer", data: dict, *, locale: str | None = None
+) -> None:
     """A compact, complete index of every repeated-group occurrence.
 
     The detailed narrative is shown once per distinct issue; this index keeps
@@ -4253,6 +4349,8 @@ def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
     staleness visible. Full evidence remains available in the review workspace.
     """
 
+    locale = locale or _locale_of(data)
+    english = normalize_locale(locale) == "en"
     items = [
         item
         for item in data.get("included") or []
@@ -4261,12 +4359,12 @@ def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
     if not items:
         return
     groups = data.get("issue_group_by_key") or {}
-    w.heading(f"Tilvikaskrá fyrir endurtekin mál ({_count_is(len(items))})", size=11)
+    w.heading(
+        _t(locale, RFD.OCC_HEADING(n=_count_is(len(items), locale=locale))),
+        size=11,
+    )
     w.text(
-        "Hvert tilvik er skráð með auðkenni, uppruna, marki, stöðu og "
-        "úreltum formerkjum. Ítarleg frásögn hvers máls er sýnd einu sinni hér "
-        "að framan; full sönnunargögn eru aðgengileg í yfirferðarviðmótinu. "
-        "Talan er fjöldi tilvika, ekki fjöldi sjálfstæðra mála.",
+        _t(locale, RFD.OCC_INTRO()),
         size=8.2, color=MUTED, gap=5,
     )
     rows = []
@@ -4278,10 +4376,18 @@ def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
         ),
     ):
         group = groups.get(item.get("issue_key")) or {}
-        label = group.get("subject_is") or group.get("title_is") or item.get("title_is") or "Mál"
+        label = (
+            (group.get("subject_en") or group.get("title_en") or item.get("title_en"))
+            if english
+            else (group.get("subject_is") or group.get("title_is") or item.get("title_is"))
+        ) or _t(locale, RFD.OCC_MATTER_FALLBACK())
         target = (
-            item.get("evidence", {}).get("target", {}).get("drawing_identifier")
-            or item.get("evidence", {}).get("target", {}).get("display_identifier")
+            (((item.get("evidence") or {}).get("target")) or {}).get(
+                "drawing_identifier"
+            )
+            or (((item.get("evidence") or {}).get("target")) or {}).get(
+                "display_identifier"
+            )
             or "–"
         )
         rows.append([
@@ -4289,11 +4395,24 @@ def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
             str(label)[:54],
             str(item.get("source_identifier") or "–")[:36],
             str(target)[:28],
-            REVIEW_STATUS_IS.get(item.get("review_status") or "", "Óyfirfarið"),
-            "Já" if item.get("machine_stale") else "–",
+            _vocab(
+                locale,
+                RPC.REVIEW_STATUS,
+                item.get("review_status"),
+                REVIEW_STATUS_IS.get(item.get("review_status") or "", "Óyfirfarið"),
+                RPC.REVIEW_STATUS_ROW().render("en"),
+            ),
+            _t(locale, RFD.OCC_STALE_YES()) if item.get("machine_stale") else "–",
         ])
     w.table(
-        ["#", "Mál", "Uppruni", "Mark", "Staða", "Úrelt"],
+        [
+            _t(locale, RFD.OCC_TABLE_NUMBER()),
+            _t(locale, RFD.OCC_TABLE_MATTER()),
+            _t(locale, RFD.OCC_TABLE_ORIGIN()),
+            _t(locale, RFD.OCC_TABLE_TARGET()),
+            _t(locale, RFD.OCC_TABLE_STATUS()),
+            _t(locale, RFD.OCC_TABLE_STALE()),
+        ],
         rows,
         [0.07, 0.36, 0.25, 0.16, 0.10, 0.06],
         size=7.0,
@@ -4301,9 +4420,10 @@ def _issue_occurrence_index_section(w: "_Writer", data: dict) -> None:
 
 
 def _issue_group_section(
-    w: "_Writer", data: dict, *, detailed: bool
+    w: "_Writer", data: dict, *, detailed: bool, locale: str | None = None
 ) -> None:
-    rows = _issue_group_rows(data)
+    locale = locale or _locale_of(data)
+    rows = _issue_group_rows(data, locale=locale)
     if not rows:
         return
     included_keys = {
@@ -4311,31 +4431,42 @@ def _issue_group_section(
         for item in data.get("included") or []
         if item.get("finding_id") is not None
     }
-    scoped_rows = _issue_group_rows(data, included_keys=included_keys)
+    scoped_rows = _issue_group_rows(
+        data, included_keys=included_keys, locale=locale
+    )
     if not scoped_rows:
         return
     grouping = data.get("issue_grouping") or {}
     distinct = len(scoped_rows)
     occurrences = sum(row["occurrences"] for row in scoped_rows)
-    w.heading("Mál og tilvik", size=11)
+    w.heading(_t(locale, RFD.ISSUE_HEADING()), size=11)
     w.text(
-        f"Greiningin greinir {_count_is(distinct)} aðgreind yfirferðarmál sem byggja á "
-        f"{_count_is(occurrences)} skráðum tilvikum í þessu vali. Mál er endurtekið atriði "
-        "sem getur átt sér mörg tilvik í mörgum skrám; tilvikin eru ekki "
-        "sjálfstæð hönnunarvilla hvert um sig. Ítarleg skýrsla heldur öllum "
-        "tilvikum og sönnunargögnum.",
+        _t(
+            locale,
+            RFD.ISSUE_INTRO(
+                distinct=_count_is(distinct, locale=locale),
+                occurrences=_count_is(occurrences, locale=locale),
+            ),
+        ),
         size=8.4, color=MUTED, gap=5,
     )
     shown = scoped_rows if detailed else scoped_rows[:25]
     w.table(
-        ["Mál", "Flokkur", "Tegund", "Tilvik", "Teikn.", "Staða"],
+        [
+            _t(locale, RFD.ISSUE_TABLE_MATTER()),
+            _t(locale, RFD.ISSUE_TABLE_CATEGORY()),
+            _t(locale, RFD.ISSUE_TABLE_TYPE()),
+            _t(locale, RFD.ISSUE_TABLE_OCCURRENCES()),
+            _t(locale, RFD.ISSUE_TABLE_DRAWINGS()),
+            _t(locale, RFD.ISSUE_TABLE_STATUS()),
+        ],
         [
             [
                 str(row["label"])[:78],
                 str(row["category_label"])[:42],
                 row["issue_class_label"],
-                _count_is(row["occurrences"]),
-                _count_is(row["affected_drawings"]),
+                _count_is(row["occurrences"], locale=locale),
+                _count_is(row["affected_drawings"], locale=locale),
                 row["review_label"],
             ]
             for row in shown
@@ -4345,24 +4476,27 @@ def _issue_group_section(
     )
     if len(scoped_rows) > len(shown):
         w.text(
-            f"{len(scoped_rows) - len(shown)} mál til viðbótar eru í ítarlegu "
-            "skýrslunni; hér er aðeins samantekt.",
+            _t(
+                locale,
+                RFD.ISSUE_MORE(n=len(scoped_rows) - len(shown)),
+            ),
             size=8.2, color=MUTED,
         )
     roles = (data.get("inventory") or {}).get("document_role_summary") or {}
     compiled = int(roles.get("compiled_or_repeated_candidate") or 0)
     if compiled:
         w.text(
-            f"{compiled} upprunaskrá(r) eru líklega samantekt eða endurtekin "
-            "framsetning teikninga sem einnig eru til sem einstakar skrár. Þær "
-            "eru ekki útilokaðar sjálfkrafa; öll tilvik þeirra eru varðveitt hér "
-            "og í niðurstöðum.",
+            _t(locale, RFD.ISSUE_COMPILED(n=compiled)),
             size=8.2, color=MUTED,
         )
     if grouping.get("stale_occurrences"):
         w.text(
-            f"{int(grouping.get('stale_occurrences') or 0)} tilvik eru úrelt og "
-            "teljast ekki með í núverandi staðfestingu; þau eru varðveitt sem saga.",
+            _t(
+                locale,
+                RFD.ISSUE_STALE(
+                    n=int(grouping.get("stale_occurrences") or 0)
+                ),
+            ),
             size=8.2, color=MUTED,
         )
 
@@ -4393,93 +4527,136 @@ def _package_occurrence_side(occurrence: dict) -> dict | None:
     }
 
 
-def _package_review_summary(w: _Writer, review: dict) -> None:
+def _package_review_summary(w: _Writer, review: dict, *, locale: str = "is") -> None:
     counts = review.get("counts") or {}
-    w.table(
-        ["Þáttur í teikningasafni", "Fjöldi", "Athugasemd"],
+    values = (
+        int(counts.get("supplied_drawings", 0)),
+        int(counts.get("evaluated_reference_records", 0)),
+        int(counts.get("review_groups", 0)),
+        int(counts.get("references_needing_review", 0)),
+        int(counts.get("distinct_targets_not_supplied", 0)),
+        int(counts.get("not_supplied_location_count", 0)),
+        _package_category_count(review, "referenced_identifier_variant_supplied"),
+        int(counts.get("ambiguous_reference_records", 0)),
+        int(counts.get("target_view_not_located_records", 0)),
+        int(counts.get("source_view_unresolved_records", 0)),
+        int(counts.get("accounted_reference_records", 0)),
+    )
+    rows = [
         [
-            ["Skráðar teikningar í safni", str(counts.get("supplied_drawings", 0)), "Grunnur yfirferðar"],
-            ["Metin tilvísanaskrá", str(counts.get("evaluated_reference_records", 0)), "Prentuð auðkenni og sýnir"],
-            ["Þarf að skoða - hópar", str(counts.get("review_groups", 0)), "Einn hópur á hvert auðkenni/vandamál"],
-            ["Þarf að skoða - tilvik", str(counts.get("references_needing_review", 0)), "Staðsetningar í upprunateikningum"],
-            ["Markteikning ekki í pakka", str(counts.get("distinct_targets_not_supplied", 0)), "Auðkenni, ekki staðfest skilyrt skjal"],
-            ["Tilvísanir í óskráð auðkenni", str(counts.get("not_supplied_location_count", 0)), "Staðsetningar í upprunateikningum"],
-            ["Þar af auðkennisafbrigði", str(_package_category_count(review, "referenced_identifier_variant_supplied")), "Mögulegt sama skjal - krefst staðfestingar"],
-            ["Ófullnægjandi auðkenni", str(counts.get("ambiguous_reference_records", 0)), "Ekki er valið mark án sönnunar"],
-            ["Marksýn fannst ekki", str(counts.get("target_view_not_located_records", 0)), "Markteikning er til; sýn óstaðfest"],
-            ["Upprunasýn óstaðfest", str(counts.get("source_view_unresolved_records", 0)), "Ekki hægt að staðsetja upprunasýn"],
-            ["Samtals geymd tilvik", str(counts.get("accounted_reference_records", 0)), "Reikningsskil án taps"],
-        ],
+            _t(locale, label()),
+            str(value),
+            _t(locale, note()),
+        ]
+        for (label, note), value in zip(RFD.PKG_SUMMARY_ROWS, values)
+    ]
+    w.table(
+        [ _t(locale, message()) for message in RFD.PKG_SUMMARY_HEADERS ],
+        rows,
         [0.46, 0.12, 0.42],
     )
 
 
-def _drawing_set_group_pairs(group: dict) -> list[tuple[str, str]]:
+def _drawing_set_group_pairs(group: dict, *, locale: str = "is") -> list[tuple[str, str]]:
     """User-facing reference-group fields, resolved through the shared contract.
 
     The persisted raw enum values are never rendered here. They remain available
     to the explicitly labelled technical record in the detailed report.
     """
+    english = normalize_locale(locale) == "en"
+    category_title = (
+        group.get("category_title_en") if english else group.get("category_title_is")
+    ) or _t(locale, RFD.PKG_UNKNOWN_CATEGORY())
+    checked = (group.get("checked_en") if english else group.get("checked_is")) or "—"
+    why = (group.get("why_en") if english else group.get("why_is")) or "—"
+    resolve = (group.get("resolve_with_en") if english else group.get("resolve_with_is")) or "—"
     return [
-        ("Tegund", str(group.get("category_title_is") or "Óþekktur flokkur")),
-        ("Auðkenni tilvísunar", str(group.get("issue_key") or "—")),
-        ("Markteikning", ", ".join(group.get("target_drawing_identifiers") or []) or "—"),
+        (_t(locale, RFD.PKG_GROUP_TYPE()), str(category_title)),
+        (_t(locale, RFD.PKG_GROUP_REFERENCE()), str(group.get("issue_key") or "—")),
         (
-            "Staða marks",
-            presentation_is.drawing_set_availability_label(group.get("target_availability")),
+            _t(locale, RFD.PKG_GROUP_TARGET()),
+            ", ".join(group.get("target_drawing_identifiers") or []) or "—",
         ),
         (
-            "Tilvik / teikningar",
+            _t(locale, RFD.PKG_GROUP_TARGET_STATUS()),
+            _vocab(
+                locale,
+                RPC.DRAWING_SET_AVAILABILITY,
+                group.get("target_availability"),
+                presentation_is.drawing_set_availability_label(
+                    group.get("target_availability")
+                ),
+                RPC.DRAWING_SET_AVAILABILITY["unknown"]().render("en"),
+            ),
+        ),
+        (
+            _t(locale, RFD.PKG_GROUP_OCCURRENCES()),
             f"{group.get('occurrence_count', 0)} / {group.get('source_drawing_count', 0)}",
         ),
         (
-            "Sönnunargögn",
-            presentation_is.drawing_set_evidence_label(group.get("evidence_state")),
+            _t(locale, RFD.PKG_GROUP_EVIDENCE()),
+            _vocab(
+                locale,
+                RPC.DRAWING_SET_EVIDENCE,
+                group.get("evidence_state"),
+                presentation_is.drawing_set_evidence_label(group.get("evidence_state")),
+                RPC.DRAWING_SET_EVIDENCE["unknown"]().render("en"),
+            ),
         ),
         (
-            "Rýnistaða",
-            presentation_is.drawing_set_review_status_label(group.get("review_status")),
+            _t(locale, RFD.PKG_GROUP_REVIEW()),
+            _vocab(
+                locale,
+                RPC.DRAWING_SET_REVIEW,
+                group.get("review_status"),
+                presentation_is.drawing_set_review_status_label(
+                    group.get("review_status")
+                ),
+                RPC.DRAWING_SET_REVIEW["unknown"]().render("en"),
+            ),
         ),
-        ("Hvað var athugað", str(group.get("checked_is") or "—")),
-        ("Af hverju", str(group.get("why_is") or "—")),
-        ("Hvað þarf til", str(group.get("resolve_with_is") or "—")),
+        (_t(locale, RFD.PKG_GROUP_CHECKED()), str(checked)),
+        (_t(locale, RFD.PKG_GROUP_WHY()), str(why)),
+        (_t(locale, RFD.PKG_GROUP_RESOLVE()), str(resolve)),
     ]
 
 
 def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                             renderer: _EvidenceRenderer | None, fonts: Fonts, *,
                             detailed: bool) -> None:
+    locale = _locale_of(options)
     review = data.get("drawing_set_review") or {}
-    w.heading("Teikningasafn og tilvísanir")
+    w.heading(_t(locale, RFD.PKG_HEADING()))
     if not review.get("available"):
-        w.text(review.get("reason") or "Teikningasafnsyfirferð liggur ekki fyrir.",
-               size=8.8, color=MUTED)
+        w.text(
+            review.get("reason") or _t(locale, RFD.PKG_UNAVAILABLE()),
+            size=8.8, color=MUTED,
+        )
         return
     w.text(
-        "Þessi hluti sýnir prentaðar tilvísanir í teikningunum og hvort markteikning "
-        "finnist í því safni sem var lagt fram. Hann fullyrðir hvorki að tilvísun sé "
-        "skilyrt afhending né að hönnun sé röng. Greiningin les auðkenni og staðsetningar "
-        "úr PDF-myndinni; hún býr ekki til verkfræðilegan samanburð.",
+        _t(locale, RFD.PKG_INTRO()),
         size=8.6, color=MUTED, gap=5,
     )
-    _package_review_summary(w, review)
+    _package_review_summary(w, review, locale=locale)
     counts = review.get("counts") or {}
     w.key_values([
-        ("Prentuð tilvísunarskrá", str(counts.get("printed_reference_records", 0))),
-        ("Þar af kallmerki", str(counts.get("callout_reference_records", 0))),
-        ("Aðrir prentaðir textar", str(counts.get("other_printed_reference_records", 0))),
-        ("Tilvísanir leystar í safni", str(counts.get("references_resolved_total", 0))),
-        ("Aðgangsheimild sýna", str(counts.get("view_links_admitted", 0))),
-        ("Aðrar faggreinar", "Óstaðfestar í þessum pakka"),
+        (_t(locale, RFD.PKG_PRINTED_RECORDS()), str(counts.get("printed_reference_records", 0))),
+        (_t(locale, RFD.PKG_CALLOUTS()), str(counts.get("callout_reference_records", 0))),
+        (_t(locale, RFD.PKG_OTHER_TEXTS()), str(counts.get("other_printed_reference_records", 0))),
+        (_t(locale, RFD.PKG_RESOLVED()), str(counts.get("references_resolved_total", 0))),
+        (_t(locale, RFD.PKG_VIEW_LINKS()), str(counts.get("view_links_admitted", 0))),
+        (_t(locale, RFD.PKG_OTHER_DISCIPLINES()), _t(locale, RFD.PKG_OTHER_DISCIPLINES_VALUE())),
     ])
     category_rows = _package_category_rows(review)
     if category_rows:
-        w.heading("Hópar eftir tegund", size=11)
+        w.heading(_t(locale, RFD.PKG_CATEGORY_HEADING()), size=11)
         w.table(
-            ["Tegund", "Hópar", "Tilvik", "Upprunateikningar", "Markauðkenni"],
+            [ _t(locale, message()) for message in RFD.PKG_CATEGORY_TABLE ],
             [
                 [
-                    row.get("title_is") or "Óþekktur flokkur",
+                    (
+                        row.get("title_en") if locale == "en" else row.get("title_is")
+                    ) or _t(locale, RFD.PKG_UNKNOWN_CATEGORY()),
                     str(row.get("group_count", 0)),
                     str(row.get("occurrence_count", 0)),
                     str(row.get("source_drawing_count", 0)),
@@ -4490,36 +4667,41 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
             [0.44, 0.10, 0.10, 0.18, 0.18],
         )
         for row in category_rows:
-            w.text(f"{row.get('title_is')}: {row.get('description_is')}",
-                   size=8.2, color=MUTED, gap=3)
+            title = (
+                row.get("title_en") if locale == "en" else row.get("title_is")
+            ) or _t(locale, RFD.PKG_UNKNOWN_CATEGORY())
+            description = (
+                row.get("description_en") if locale == "en" else row.get("description_is")
+            ) or "—"
+            w.text(f"{title}: {description}", size=8.2, color=MUTED, gap=3)
 
     groups = review.get("groups") or []
     if not groups:
-        w.text("Engir tilvísunarhópar þurfa skoðun í þessu safni.", size=8.8, color=MUTED)
+        w.text(_t(locale, RFD.PKG_NO_GROUPS()), size=8.8, color=MUTED)
         return
 
     if detailed:
-        w.heading("Allir tilvísunarhópar", size=11)
+        w.heading(_t(locale, RFD.PKG_ALL_GROUPS_HEADING()), size=11)
         w.text(
-            "Hver hópur er auðkenndur með stöðugu, útgáfubundnu lykli. Staðsetningar "
-            "eru sýndar með upprunateikningu, skrá og blaðsíðu; markteikning er aðeins "
-            "opnuð þegar hún er til í safninu.",
+            _t(locale, RFD.PKG_ALL_GROUPS_INTRO()),
             size=8.2, color=MUTED, gap=4,
         )
         for group in groups:
             w.ensure(70)
-            w.text(str(group.get("title_is") or "Óþekktur hópur"),
-                   size=10.4, bold=True, gap=2)
-            w.key_values(_drawing_set_group_pairs(group))
+            title = (
+                group.get("title_en") if locale == "en" else group.get("title_is")
+            ) or _t(locale, RFD.PKG_UNKNOWN_GROUP())
+            w.text(str(title), size=10.4, bold=True, gap=2)
+            w.key_values(_drawing_set_group_pairs(group, locale=locale))
             # Raw enum values remain available for traceability, but every line
             # is explicitly labelled as technical provenance. The user-facing
             # fields above never receive these tokens.
-            technical = presentation_is.technical_label()
+            technical = _t(locale, RPC.TECHNICAL_LABEL())
             w.key_values([
-                (technical, f"tæknilegt: category={group.get('category') or '—'}"),
-                (technical, f"tæknilegt: target_availability={group.get('target_availability') or '—'}"),
-                (technical, f"tæknilegt: evidence_state={group.get('evidence_state') or '—'}"),
-                (technical, f"tæknilegt: review_status={group.get('review_status') or '—'}"),
+                (technical, _t(locale, RFD.PKG_TECHNICAL_CATEGORY(value=group.get('category') or '—'))),
+                (technical, _t(locale, RFD.PKG_TECHNICAL_AVAILABILITY(value=group.get('target_availability') or '—'))),
+                (technical, _t(locale, RFD.PKG_TECHNICAL_EVIDENCE(value=group.get('evidence_state') or '—'))),
+                (technical, _t(locale, RFD.PKG_TECHNICAL_REVIEW(value=group.get('review_status') or '—'))),
             ])
             occurrences = group.get("occurrences") or []
             if occurrences:
@@ -4537,16 +4719,18 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                         str(target.get("drawing_identifier") or "—") if target else "—",
                     ])
                 w.table(
-                    ["Tilv.", "Prentað", "Upprunateikning", "Skrá", "Síða", "Sýn", "Markteikning"],
+                    [ _t(locale, message()) for message in RFD.PKG_OCC_TABLE ],
                     row_values, [0.07, 0.22, 0.19, 0.14, 0.06, 0.17, 0.15], size=7.0,
                 )
     else:
-        w.heading("Dæmi um tilvísanir sem þarfnast skoðunar", size=11)
+        w.heading(_t(locale, RFD.PKG_SAMPLE_HEADING()), size=11)
         w.table(
-            ["Tegund", "Markteikning", "Tilvik", "Upprunateikningar"],
+            [ _t(locale, message()) for message in RFD.PKG_SAMPLE_TABLE ],
             [
                 [
-                    str(group.get("title_is") or "Óþekktur hópur"),
+                    (
+                        group.get("title_en") if locale == "en" else group.get("title_is")
+                    ) or _t(locale, RFD.PKG_UNKNOWN_GROUP()),
                     ", ".join(group.get("target_drawing_identifiers") or []) or "—",
                     str(group.get("occurrence_count", 0)),
                     str(group.get("source_drawing_count", 0)),
@@ -4556,8 +4740,10 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
             [0.50, 0.26, 0.10, 0.14],
         )
         if len(groups) > 12:
-            w.text(f"{len(groups) - 12} hópar til viðbótar eru í ítarlegu skýrslunni.",
-                   size=8.2, color=MUTED)
+            w.text(
+                _t(locale, RFD.PKG_MORE_GROUPS(n=len(groups) - 12)),
+                size=8.2, color=MUTED,
+            )
 
     # Original source evidence for a bounded sample. The image is rendered from
     # the recorded PDF/bbox only; a missing/unavailable PDF never produces an
@@ -4577,10 +4763,16 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                     continue
                 rendered = info["rendered"]
                 source = occ.get("source") or {}
-                caption = (
-                    f"Uppruni: {source.get('drawing_identifier') or '—'} · "
-                    f"blaðsíða {_page_label(source.get('page_index'))} · "
-                    f"{group.get('title_is') or 'Óþekktur hópur'}"
+                group_title = (
+                    group.get("title_en") if locale == "en" else group.get("title_is")
+                ) or _t(locale, RFD.PKG_UNKNOWN_GROUP())
+                caption = _t(
+                    locale,
+                    RFD.PKG_CAPTION(
+                        drawing=source.get("drawing_identifier") or "—",
+                        page=_page_label(source.get("page_index")),
+                        group=group_title,
+                    ),
                 )
                 rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
                                caption, max_h=260.0)
@@ -4588,8 +4780,7 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                 emitted += 1
                 break
         if emitted == 0:
-            w.text("Engin myndræn úrklippa var tiltæk fyrir þennan hluta.",
-                   size=8.2, color=MUTED)
+            w.text(_t(locale, RFD.PKG_NO_IMAGE()), size=8.2, color=MUTED)
 
 
 def _ai_section(w: _Writer, data: dict) -> None:
@@ -4987,6 +5178,7 @@ def _input_accountability_section(w: _Writer, data: dict) -> None:
 
 def _management_body(w: _Writer, data: dict, options: ReportOptions,
                      renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
+    locale = _locale_of(data)
     project = data.get("project") or {}
     run = data.get("run") or {}
     run_detail = data.get("run_detail") or {}
@@ -4994,7 +5186,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     comparisons = data.get("comparisons") or {}
     review = data.get("drawing_set_review") or {}
     finding_counts = _finding_counts(data)
-    subject_rows = _comparison_subject_rows(comparisons)
+    subject_rows = _comparison_subject_rows(comparisons, locale=locale)
     ai = data.get("ai") or {}
     execution = _execution_status_projection(data, run, run_detail)
     v2 = execution["v2"]
@@ -5522,7 +5714,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             w.text(f"{len(subject_rows) - 20} viðföng til viðbótar eru í ítarlegu skýrslunni.",
                    size=8.2, color=MUTED)
 
-    category_rows = _finding_category_rows(data)
+    category_rows = _finding_category_rows(data, locale=locale)
     if category_rows:
         w.heading("Fyrirspurnir sem þarfnast skoðunar", size=11)
         w.table(
@@ -5538,7 +5730,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             size=7.8,
         )
 
-    _issue_group_section(w, data, detailed=False)
+    _issue_group_section(w, data, detailed=False, locale=locale)
 
     # EV-3D: the management report carries the same R-J7 numeric evidence and
     # advisory wording for current findings, bounded to a short list.
@@ -5562,7 +5754,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
                 f"#{item['finding_id']} {item.get('summary_is') or item.get('title_is') or ''}",
                 size=8.8, bold=True, gap=2,
             )
-            _chain_member_evidence_block(w, item)
+            _chain_member_evidence_block(w, item, locale=locale)
         if len(chain_member_items) > 10:
             w.text(
                 f"{len(chain_member_items) - 10} frekari R-J7 ábendingar eru í "
@@ -5588,7 +5780,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             size=8.4, color=MUTED,
         )
         for item in cross_view_items[:12]:
-            _cross_view_evidence_block(w, item)
+            _cross_view_evidence_block(w, item, locale=locale)
         if len(cross_view_items) > 12:
             w.text(
                 f"{len(cross_view_items) - 12} frekari samanburður milli "
@@ -5598,7 +5790,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
 
     if review.get("available"):
         w.heading("Teikningasafn og pakkaþekja", size=11)
-        _package_review_summary(w, review)
+        _package_review_summary(w, review, locale=locale)
         cats = _package_category_rows(review)
         if cats:
             w.table(
@@ -5667,13 +5859,15 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             item = entry["item"]
             if item is not None:
                 w.text(
-                    f"{_comparison_subject(item)} · {_cmp_side_label(item, 'source')} → "
-                    f"{_cmp_side_label(item, 'target')}",
+                    f"{_comparison_subject(item, locale=locale)} · {_cmp_side_label(item, 'source', locale)} → "
+                    f"{_cmp_side_label(item, 'target', locale)}",
                     size=9.0, bold=True, gap=2,
                 )
                 w.text(
-                    presentation_is.comparison_state_label(
-                        _cmp_text(item.get("comparison_state"))
+                    _pres(
+                        locale,
+                        "state",
+                        _cmp_text(item.get("comparison_state")),
                     ),
                     size=8.2, color=MUTED, gap=2,
                 )
@@ -5796,7 +5990,9 @@ def _mm_display(value) -> str:
     return f"{number:.1f}"
 
 
-def _chain_member_evidence_block(w: _Writer, item: dict) -> bool:
+def _chain_member_evidence_block(
+    w: _Writer, item: dict, *, locale: str = "is"
+) -> bool:
     """EV-3D R-J7: the persisted two-anchor numeric evidence.
 
     The printed value, the value-free drawn length, the overall printed value
@@ -5811,7 +6007,7 @@ def _chain_member_evidence_block(w: _Writer, item: dict) -> bool:
     overall = cm.get("overall") or {}
     w.ensure(34)
     w.text(
-        "Rúmfræðileg sönnun R-J7 (hlutmál í víddarkeðju)",
+        _t(locale, RFD.CM_HEADING()),
         size=9.2,
         bold=True,
         color=ACCENT,
@@ -5825,19 +6021,31 @@ def _chain_member_evidence_block(w: _Writer, item: dict) -> bool:
     )
     w.key_values(
         [
-            ("Prentað hlutmál", f"{member_value} mm"),
-            ("Teiknuð lengd hlutmáls", f"{_mm_display(member.get('geometric_mm'))} mm"),
-            ("Prentað heildarmál", f"{overall_value} mm"),
             (
-                "Samtala teiknaðra hlutmála",
-                f"{_mm_display(overall.get('geometric_sum_mm'))} mm",
+                _t(locale, RFD.CM_MEMBER()),
+                _t(locale, RFD.CM_MM(value=member_value)),
+            ),
+            (
+                _t(locale, RFD.CM_MEMBER_DRAWN()),
+                _t(locale, RFD.CM_MM(value=_mm_display(member.get("geometric_mm")))),
+            ),
+            (
+                _t(locale, RFD.CM_OVERALL()),
+                _t(locale, RFD.CM_MM(value=overall_value)),
+            ),
+            (
+                _t(locale, RFD.CM_SUM()),
+                _t(
+                    locale,
+                    RFD.CM_MM(
+                        value=_mm_display(overall.get("geometric_sum_mm"))
+                    ),
+                ),
             ),
         ]
     )
     w.text(
-        "Gildin koma úr skráðum greiningargögnum. Ábendingin segir ekki til um "
-        "hvort hlutmálið eða teiknuð lengd er rétt og er ekki staðfest "
-        "hönnunarvilla.",
+        _t(locale, RFD.CM_NOTE()),
         size=8.4,
         color=MUTED,
         gap=4,
@@ -5845,7 +6053,9 @@ def _chain_member_evidence_block(w: _Writer, item: dict) -> bool:
     return True
 
 
-def _cross_view_evidence_block(w: _Writer, item: dict) -> bool:
+def _cross_view_evidence_block(
+    w: _Writer, item: dict, *, locale: str = "is"
+) -> bool:
     """Render the exact two-view evidence without truncating headings/values.
 
     The block uses wrapped paragraphs rather than a fixed-width table so a long
@@ -5856,65 +6066,87 @@ def _cross_view_evidence_block(w: _Writer, item: dict) -> bool:
     cv = item.get("cross_view") or {}
     if not isinstance(cv, dict) or not cv:
         return False
+    english = normalize_locale(locale) == "en"
     source = cv.get("source") or {}
     target = cv.get("target") or {}
     property_name = str(cv.get("property_name") or "")
-    property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
+    if english:
+        factory = RFD.CV_PROPERTY.get(property_name)
+        property_label = factory().render("en") if factory else (property_name or "—")
+    else:
+        property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
     element = str(cv.get("element_identifier") or "—")
     drawing = str(cv.get("drawing_identifier") or "—")
     page = _page_label(cv.get("page_index"))
     source_heading = str(
-        source.get("view_heading") or source.get("view_key") or "sjónarhorn 1"
+        source.get("view_heading") or source.get("view_key")
+        or _t(locale, RFD.CV_SIDE_FALLBACK_1())
     )
     target_heading = str(
-        target.get("view_heading") or target.get("view_key") or "sjónarhorn 2"
+        target.get("view_heading") or target.get("view_key")
+        or _t(locale, RFD.CV_SIDE_FALLBACK_2())
     )
     w.ensure(40)
     w.text(
-        "Samanburður milli sjónarhorna á sömu teikningu (gerðarstig)",
+        _t(locale, RFD.CV_HEADING()),
         size=9.2, bold=True, color=ACCENT, gap=2,
     )
     w.text(
-        f"Viðfang: {element} · eiginleiki: {property_label} · "
-        f"stefna: {cv.get('direction') or '—'}",
+        _t(
+            locale,
+            RFD.CV_SUBJECT(
+                element=element,
+                property=property_label,
+                direction=cv.get("direction") or "—",
+            ),
+        ),
         size=8.6, gap=2,
     )
-    w.text(
-        f"Teikning: {drawing} · blaðsíða {page}"
-        + (f" · skrá {cv.get('rel_path')}" if cv.get("rel_path") else ""),
-        size=8.6, gap=2,
-    )
+    drawing_line = _t(locale, RFD.CV_DRAWING(drawing=drawing, page=page))
+    if cv.get("rel_path"):
+        drawing_line += _t(locale, RFD.CV_FILE(path=cv.get("rel_path")))
+    w.text(drawing_line, size=8.6, gap=2)
     for label, heading, side in (
-        ("Sjónarhorn 1", source_heading, source),
-        ("Sjónarhorn 2", target_heading, target),
+        (_t(locale, RFD.CV_SIDE_1()), source_heading, source),
+        (_t(locale, RFD.CV_SIDE_2()), target_heading, target),
     ):
         coordinates = ""
         if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
-            coordinates = (
-                f" · staðsetning {float(side['pdf_x']):.1f}, "
-                f"{float(side['pdf_y']):.1f} pt"
+            coordinates = _t(
+                locale,
+                RFD.CV_COORDS(
+                    x=float(side["pdf_x"]),
+                    y=float(side["pdf_y"]),
+                ),
             )
         chain = side.get("chain_key")
-        w.text(
-            f"{label} „{heading}“: {_reading_text(side)}{coordinates}"
-            + (f" · keðja {str(chain)[:12]}" if chain else ""),
-            size=8.6, gap=2,
+        side_text = _t(
+            locale,
+            RFD.CV_SIDE_TEXT(
+                label=label,
+                heading=heading,
+                reading=_reading_text(side),
+                coordinates=coordinates,
+            ),
         )
+        if chain:
+            side_text += _t(locale, RFD.CV_CHAIN(chain=str(chain)[:12]))
+        w.text(side_text, size=8.6, gap=2)
     consistency = (
-        "Samræmi sjónarhorna og keðja var staðfest í vistuðum samanburði."
+        _t(locale, RFD.CV_CONSISTENT())
         if cv.get("attribution_consistent")
-        else "VIÐVÖRUN: uppruni sjónarhorna/keðja í þessari niðurstöðu er ekki "
-        "staðfestur; berið gildin saman við teikninguna."
+        else _t(locale, RFD.CV_WARNING())
     )
     w.text(
-        consistency + " Þetta er aðeins vísbending á gerðarstigi sem krefst "
-        "mannlegrar yfirferðar; það staðfestir ekki hönnunarvillu.",
+        consistency + _t(locale, RFD.CV_NOTE()),
         size=8.4, color=MUTED, gap=4,
     )
     return True
 
 
-def _revision_pair_evidence_block(w: _Writer, item: dict) -> bool:
+def _revision_pair_evidence_block(
+    w: _Writer, item: dict, *, locale: str = "is"
+) -> bool:
     """Render the two explicit revisions and their exact readings.
 
     The block never asserts which revision is newer and never turns a changed
@@ -5926,23 +6158,34 @@ def _revision_pair_evidence_block(w: _Writer, item: dict) -> bool:
     pair = item.get("revision_pair") or {}
     if not isinstance(pair, dict) or not pair:
         return False
+    english = normalize_locale(locale) == "en"
     source = pair.get("source") or {}
     target = pair.get("target") or {}
     property_name = str(pair.get("property_name") or "")
-    property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
+    if english:
+        factory = RFD.CV_PROPERTY.get(property_name)
+        property_label = factory().render("en") if factory else (property_name or "—")
+    else:
+        property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
     element = str(pair.get("element_identifier") or "—")
     base = str(pair.get("base_identifier") or "—")
     w.ensure(44)
     w.text(
-        "Breyting milli teikningaútgáfa (gerðarstig)",
+        _t(locale, RFD.RP_HEADING()),
         size=9.2, bold=True, color=ACCENT, gap=2,
     )
     w.text(
-        f"Viðfang: {element} · eiginleiki: {property_label} · "
-        f"stefna: {pair.get('direction') or '—'}",
+        _t(
+            locale,
+            RFD.CV_SUBJECT(
+                element=element,
+                property=property_label,
+                direction=pair.get("direction") or "—",
+            ),
+        ),
         size=8.6, gap=2,
     )
-    w.text(f"Grunnteikning: {base}", size=8.6, gap=2)
+    w.text(_t(locale, RFD.RP_BASE(base=base)), size=8.6, gap=2)
     identity = pair.get("identity_evidence")
     if isinstance(identity, dict) and identity:
         identity_source = identity.get("source")
@@ -5956,56 +6199,72 @@ def _revision_pair_evidence_block(w: _Writer, item: dict) -> bool:
         ambiguity_checked = bool(identity.get("ambiguity_evaluated"))
         competing = bool(identity.get("competing_titleblock_identifiers"))
         identity_note = (
-            "engin tvíræðni í vistuðum auðkennisgögnum"
+            _t(locale, RFD.RP_IDENTITY_OK())
             if ambiguity_checked and not competing
-            else "tvíræðni eða ófullnægjandi auðkennisgögn"
+            else _t(locale, RFD.RP_IDENTITY_AMBIGUOUS())
         )
         w.text(
-            "Prentað auðkenni í titilblokk: "
-            f"útgáfa 1 {left_printed} · útgáfa 2 {right_printed} · "
-            f"samþykki {identity_source.get('agreement') or '—'}/"
-            f"{identity_target.get('agreement') or '—'} · {identity_note}.",
+            _t(
+                locale,
+                RFD.RP_IDENTITY(
+                    left=left_printed,
+                    right=right_printed,
+                    a=identity_source.get("agreement") or "—",
+                    b=identity_target.get("agreement") or "—",
+                    note=identity_note,
+                ),
+            ),
             size=8.6, gap=2,
         )
-    for label, side in (("Útgáfa 1", source), ("Útgáfa 2", target)):
-        coordinates = ""
+    for label, side in (
+        (_t(locale, RFD.RP_SIDE_1()), source),
+        (_t(locale, RFD.RP_SIDE_2()), target),
+    ):
+        side_text = _t(
+            locale,
+            RFD.RP_SIDE_TEXT(
+                label=label,
+                revision=side.get("revision") or "—",
+                reading=_reading_text(side),
+                page=_page_label(side.get("page_index")),
+            ),
+        )
+        if side.get("rel_path"):
+            side_text += _t(locale, RFD.CV_FILE(path=side.get("rel_path")))
         if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
-            coordinates = (
-                f" · staðsetning {float(side['pdf_x']):.1f}, "
-                f"{float(side['pdf_y']):.1f} pt"
+            side_text += _t(
+                locale,
+                RFD.CV_COORDS(
+                    x=float(side["pdf_x"]),
+                    y=float(side["pdf_y"]),
+                ),
             )
         chain = side.get("chain_key")
-        w.text(
-            f"{label} {side.get('revision') or '—'}: {_reading_text(side)}"
-            f" · blaðsíða {_page_label(side.get('page_index'))}"
-            + (f" · skrá {side.get('rel_path')}" if side.get("rel_path") else "")
-            + coordinates
-            + (f" · keðja {str(chain)[:12]}" if chain else ""),
-            size=8.6, gap=2,
-        )
+        if chain:
+            side_text += _t(locale, RFD.CV_CHAIN(chain=str(chain)[:12]))
+        w.text(side_text, size=8.6, gap=2)
     delta_value = pair.get("delta")
     if isinstance(delta_value, (int, float)):
         unit = str(source.get("unit") or target.get("unit") or "mm")
         w.text(
-            f"Mismunur að stærð: {abs(float(delta_value)):g} {unit} "
-            "(formerki er ekki túlkað sem tímaröð).",
+            _t(
+                locale,
+                RFD.RP_DELTA(n=f"{abs(float(delta_value)):g}", unit=unit),
+            ),
             size=8.6, gap=2,
         )
     order_note = (
-        "Röð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að önnur "
-        "útgáfan sé nýrri né að breytingin sé leiðrétting."
+        _t(locale, RFD.RP_ORDER_UNKNOWN())
         if not pair.get("revision_order_known")
-        else "Röð útgáfa er studd af skráðum heimildum."
+        else _t(locale, RFD.RP_ORDER_KNOWN())
     )
     attribution = (
-        "Staðsetning gilda og útgáfuauðkenna var staðfest í vistuðum samanburði."
+        _t(locale, RFD.RP_ATTR_CONSISTENT())
         if pair.get("attribution_consistent")
-        else "VIÐVÖRUN: uppruni útgáfu, gildis eða keðju í þessari niðurstöðu er "
-        "ekki staðfestur; berið gildin beint saman við teikningarnar."
+        else _t(locale, RFD.RP_ATTR_WARNING())
     )
     w.text(
-        order_note + " " + attribution + " Þetta er breyting milli útgáfa, ekki "
-        "staðfest hönnunarvilla, og krefst mannlegrar verkfræðilegrar yfirferðar.",
+        order_note + " " + attribution + _t(locale, RFD.RP_NOTE()),
         size=8.4, color=MUTED, gap=4,
     )
     return True
@@ -6013,36 +6272,62 @@ def _revision_pair_evidence_block(w: _Writer, item: dict) -> bool:
 
 def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
                    renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
+    locale = _locale_of(options)
     w.ensure(64)
-    sev = SEVERITY_IS.get(item.get("severity"), "Óþekkt alvarleiki")
-    conf = CONFIDENCE_IS.get(item.get("confidence"), "Óþekkt gæðastig")
-    status = REVIEW_STATUS_IS.get(item.get("review_status"), "Óþekkt yfirferðarstaða")
+    sev = _vocab(
+        locale,
+        RPC.SEVERITY,
+        item.get("severity"),
+        SEVERITY_IS.get(item.get("severity"), "Óþekkt alvarleiki"),
+        RPC.SEVERITY_UNKNOWN().render("en"),
+    )
+    conf = _vocab(
+        locale,
+        RPC.CONFIDENCE,
+        item.get("confidence"),
+        CONFIDENCE_IS.get(item.get("confidence"), "Óþekkt gæðastig"),
+        RPC.CONFIDENCE_UNKNOWN().render("en"),
+    )
+    status = _vocab(
+        locale,
+        RPC.REVIEW_STATUS,
+        item.get("review_status"),
+        REVIEW_STATUS_IS.get(item.get("review_status"), "Óþekkt yfirferðarstaða"),
+        RPC.REVIEW_STATUS_UNKNOWN().render("en"),
+    )
     origin = item.get("origin")
     is_native_comparison = origin in {
         "native_dimension_comparison",
         "v1_ocr_assisted_comparison",
         "v2_deterministic_comparison",
     }
-    kind_is = (
-        "Vélræn samanburður - V1 skilgreind gerð (OCR-studningur)"
+    kind_message = (
+        RFD.FIND_KIND_V1_OCR()
         if origin == "v1_ocr_assisted_comparison"
-        else "Vélræn samanburður - V1 skilgreind gerð"
+        else RFD.FIND_KIND_V1()
         if origin == "native_dimension_comparison"
-        else "Vélræn samanburður - V2 skilgreind gerð"
+        else RFD.FIND_KIND_V2()
         if origin == "v2_deterministic_comparison"
-        else "Vélræn niðurstaða - Phase 3"
+        else RFD.FIND_KIND_PHASE3()
         if item["kind"] == "phase3_finding"
-        else "Sjónræn niðurstaða - Phase 4"
+        else RFD.FIND_KIND_PHASE4()
     )
+    kind_is = _t(locale, kind_message)
     # The finding's classification comes from a deterministic rule for a Phase 3
     # finding and from the vision model for a Phase 4 finding. Name the actual
     # provenance so a deterministic finding is never called an AI proposal.
-    origin_is = (
-        "vélræn"
+    origin_is = _t(
+        locale,
+        RFD.FIND_ORIGIN_MECHANICAL()
         if item["kind"] == "phase3_finding" or is_native_comparison
-        else "gervigreind"
+        else RFD.FIND_ORIGIN_AI(),
     )
-    header = f"#{item['finding_id']} · {kind_is} · {item.get('rule_id') or '—'}"
+    header = _t(
+        locale,
+        RFD.FIND_HEADER(
+            id=item["finding_id"], kind=kind_is, rule=item.get("rule_id") or "—"
+        ),
+    )
     w.ensure(30)
     w.page.draw_rect(w.fitz.Rect(MARGIN_L, w.y, PAGE_W - MARGIN_R, w.y + 20),
                      color=None, fill=(0.94, 0.96, 0.99))
@@ -6051,10 +6336,18 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     w.y += 26
 
     w.key_values([
-        (f"Flokkur - {origin_is}", CATEGORY_IS.get(item.get("category"), "Annar flokkur")),
-        (f"Alvarleiki - {origin_is}", sev),
-        (f"Gæði sönnunargagna - {origin_is}", conf),
-        ("Yfirferðarstaða - mannleg", status),
+        (
+            _t(locale, RFD.FIND_CATEGORY_LABEL(origin=origin_is)),
+            _vocab(
+                locale,
+                RPC.CATEGORY,
+                item.get("category"),
+                CATEGORY_IS.get(item.get("category"), "Annar flokkur"),
+            ),
+        ),
+        (_t(locale, RFD.FIND_SEVERITY_LABEL(origin=origin_is)), sev),
+        (_t(locale, RFD.FIND_CONFIDENCE_LABEL(origin=origin_is)), conf),
+        (_t(locale, RFD.FIND_STATUS_LABEL()), status),
     ])
     w.text(_finding_text(options, item, "title") or "—", size=11, bold=True, gap=2)
     summary = _finding_text(options, item, "summary")
@@ -6067,53 +6360,78 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
         if detail == item.get("detail_is"):
             detail = presentation_is.localize_finding_detail(detail)
         w.text(detail, size=9.0, color=(0.2, 0.22, 0.26), gap=3)
-    _cross_view_evidence_block(w, item)
-    _chain_member_evidence_block(w, item)
-    _revision_pair_evidence_block(w, item)
+    _cross_view_evidence_block(w, item, locale=locale)
+    _chain_member_evidence_block(w, item, locale=locale)
+    _revision_pair_evidence_block(w, item, locale=locale)
     if item.get("duplicate_claims"):
         w.text(
-            "Sama vélræna niðurstaða barst einnig frá V2 á sömu síðum og með "
-            "sömu gildum. Hún er varðveitt í gagnasögunni en er ekki talin sem "
-            "sjálfstæð villa eða tvöföld niðurstaða.",
+            _t(locale, RFD.FIND_DUPLICATE_CLAIMS()),
             size=8.4, color=MUTED, gap=3,
         )
     uncertainty = _finding_text(options, item, "uncertainty")
     if uncertainty:
-        w.text("Óvissa: " + uncertainty, size=8.6, color=MUTED, gap=4)
+        w.text(
+            _t(locale, RFD.FIND_UNCERTAINTY(text=uncertainty)),
+            size=8.6, color=MUTED, gap=4,
+        )
 
     # Human review
     if item.get("reviewed_by") or item.get("reviewed_at") or item.get("review_note"):
-        w.text("Mannleg yfirferð", size=9.2, bold=True, color=ACCENT, gap=2)
+        w.text(
+            _t(locale, RFD.FIND_HUMAN_HEADING()),
+            size=9.2, bold=True, color=ACCENT, gap=2,
+        )
         w.key_values([
-            ("Yfirferðarmaður", item.get("reviewed_by") or "—"),
-            ("Tími síðustu yfirferðar", _format_date(item.get("reviewed_at") or "")),
+            (_t(locale, RFD.FIND_REVIEWER()), item.get("reviewed_by") or "—"),
+            (
+                _t(locale, RFD.FIND_REVIEW_TIME()),
+                _format_date(item.get("reviewed_at") or ""),
+            ),
         ])
-        w.text("Skýring: " + (item.get("review_note") or "—"), size=8.8, gap=4)
+        w.text(
+            _t(locale, RFD.FIND_NOTE(note=item.get("review_note") or "—")),
+            size=8.8, gap=4,
+        )
 
     # Evidence references (text)
-    _evidence_text(w, item)
+    _evidence_text(w, item, locale=locale)
 
     # Evidence excerpts (images)
     if options.include_evidence and renderer is not None:
-        _evidence_images(w, item, renderer)
+        _evidence_images(w, item, renderer, locale=locale)
 
     # Review history
     if options.include_history:
         key = f"{item['kind']}:{item['finding_id']}"
         events = (data.get("history_by_key") or {}).get(key) or []
-        w.text("Söguskrá yfirferðar", size=9.2, bold=True, color=ACCENT, gap=2)
+        w.text(
+            _t(locale, RFD.FIND_HISTORY_HEADING()),
+            size=9.2, bold=True, color=ACCENT, gap=2,
+        )
         if not data["review_history"].get("audit_events_available"):
-            w.text("Söguskrá er ekki tiltæk í þessum (eldri) gagnagrunni.", size=8.4, color=MUTED)
+            w.text(
+                _t(locale, RFD.FIND_HISTORY_UNAVAILABLE()),
+                size=8.4, color=MUTED,
+            )
         elif not events:
-            w.text("Engir atburðir skráðir.", size=8.4, color=MUTED)
+            w.text(_t(locale, RFD.FIND_HISTORY_NONE()), size=8.4, color=MUTED)
         else:
             rows = [[
                 _format_date(e.get("reviewed_at") or ""),
-                REVIEW_STATUS_IS.get(e.get("new_status"), "Óþekkt yfirferðarstaða"),
+                _vocab(
+                    locale,
+                    RPC.REVIEW_STATUS,
+                    e.get("new_status"),
+                    REVIEW_STATUS_IS.get(e.get("new_status"), "Óþekkt yfirferðarstaða"),
+                    RPC.REVIEW_STATUS_UNKNOWN().render("en"),
+                ),
                 e.get("reviewed_by") or "—",
                 e.get("note") or "",
             ] for e in events]
-            w.table(["Tími", "Ný staða", "Aðili", "Skýring"], rows, [0.22, 0.16, 0.20, 0.42], size=7.6)
+            w.table(
+                [ _t(locale, message()) for message in RFD.FIND_HISTORY_TABLE ],
+                rows, [0.22, 0.16, 0.20, 0.42], size=7.6,
+            )
     w.y += 8
 
 
@@ -6139,22 +6457,25 @@ def _page_label(value) -> str:
         return "—"
 
 
-def _evidence_text(w: _Writer, item: dict) -> None:
+def _evidence_text(w: _Writer, item: dict, *, locale: str = "is") -> None:
+    english = normalize_locale(locale) == "en"
     ev = item.get("evidence") or {}
     sides = []
     for key in ("source_locations", "target_locations"):
         for side in ev.get(key) or []:
             if key == "target_locations" and not side.get("observed_evidence", True):
-                role = "Tilvísun"
+                role = _t(locale, RPC.EVIDENCE_ROLE_REFERENCE())
             elif key == "target_locations":
-                role = "Viðmið"
+                role = _t(locale, RPC.EVIDENCE_ROLE_TARGET())
             else:
-                role = "Heimild"
+                role = _t(locale, RPC.EVIDENCE_ROLE_SOURCE())
             sides.append((role, side))
     if not sides:
         return
-    w.text("Sönnunargögn (staðsetningar og tilvísanir)", size=9.2, bold=True,
-           color=ACCENT, gap=2)
+    w.text(
+        _t(locale, RFD.EV_HEADING()), size=9.2, bold=True,
+        color=ACCENT, gap=2,
+    )
     rows = []
     for role, side in sides:
         loc = side.get("location") or {}
@@ -6163,18 +6484,42 @@ def _evidence_text(w: _Writer, item: dict) -> None:
         observed = bool(side.get("observed_evidence", True))
         if observed:
             role_key = str(side.get("evidence_role") or "evidence")
-            kind = _EVIDENCE_KIND_IS.get(role_key, role_key)
-            location_state = EVIDENCE_STATUS_IS.get(
-                loc.get("status"), loc.get("status") or "—"
+            kind = _vocab(
+                locale,
+                RPC.EVIDENCE_KIND,
+                role_key,
+                _EVIDENCE_KIND_IS.get(role_key, role_key),
+                role_key,
+            )
+            location_state = _vocab(
+                locale,
+                RPC.EVIDENCE_STATUS,
+                loc.get("status"),
+                EVIDENCE_STATUS_IS.get(
+                    loc.get("status"), loc.get("status") or "—"
+                ),
+                loc.get("status") or "—",
             )
         else:
-            kind = "tilvísun (aðeins samhengi)"
-            location_state = (
-                resolution.get("label_is")
-                or EVIDENCE_STATUS_IS.get(loc.get("status"), loc.get("status") or "—")
-            )
+            kind = _t(locale, RPC.EVIDENCE_KIND_CONTEXT())
+            if english:
+                location_state = (
+                    resolution.get("label_en")
+                    or EVIDENCE_STATUS_IS.get(
+                        loc.get("status"), loc.get("status") or "—"
+                    )
+                )
+            else:
+                location_state = (
+                    resolution.get("label_is")
+                    or EVIDENCE_STATUS_IS.get(
+                        loc.get("status"), loc.get("status") or "—"
+                    )
+                )
             if not resolution.get("pdf_available"):
-                location_state = f"{location_state} · ekkert PDF"
+                location_state = _t(
+                    locale, RFD.EV_NO_PDF(location=location_state)
+                )
         rows.append([
             role,
             kind,
@@ -6184,22 +6529,25 @@ def _evidence_text(w: _Writer, item: dict) -> None:
             location_state,
             (loc.get("source_text") or "")[:70] or "—",
         ])
-    w.table(["Hlutverk", "Tegund", "Teikning", "Skrá", "Síða", "Staða", "Texti"],
-            rows, [0.09, 0.13, 0.19, 0.13, 0.05, 0.17, 0.24], size=7.2)
+    w.table(
+        [ _t(locale, message()) for message in RFD.EV_TABLE ],
+        rows, [0.09, 0.13, 0.19, 0.13, 0.05, 0.17, 0.24], size=7.2,
+    )
     if any(not bool(s.get("observed_evidence", True)) for _r, s in sides):
         w.text(
-            "Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. "
-            "Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað "
-            "sem samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það "
-            "sérstaklega tekið fram.",
+            _t(locale, RFD.EV_NOTE()),
             size=7.8, color=MUTED, gap=3,
         )
 
 
-def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> None:
+def _evidence_images(
+    w: _Writer, item: dict, renderer: _EvidenceRenderer, *, locale: str = "is"
+) -> None:
     ev = item.get("evidence") or {}
-    for role, key, label in (("source", "source_locations", "Heimild"),
-                             ("target", "target_locations", "Viðmið")):
+    for role, key, label in (
+        ("source", "source_locations", _t(locale, RPC.EVIDENCE_ROLE_SOURCE())),
+        ("target", "target_locations", _t(locale, RPC.EVIDENCE_ROLE_TARGET())),
+    ):
         for side in ev.get(key) or []:
             if not side.get("observed_evidence", True):
                 continue
@@ -6209,9 +6557,23 @@ def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> Non
             rendered = info["rendered"]
             pdf = side.get("pdf") or {}
             drawing = side.get("drawing_identifier") or _basename(pdf.get("rel_path") or "")
-            status_is = EVIDENCE_STATUS_IS.get(info["status"], info["status"])
-            caption = (f"{label}: {drawing} · blaðsíða {_page_label(side.get('page_index'))} · "
-                       f"{status_is} · skrá {_basename(pdf.get('rel_path') or '')}")
+            status = _vocab(
+                locale,
+                RPC.EVIDENCE_STATUS,
+                info["status"],
+                EVIDENCE_STATUS_IS.get(info["status"], info["status"]),
+                info["status"],
+            )
+            caption = _t(
+                locale,
+                RFD.EV_IMAGE_CAPTION(
+                    label=label,
+                    drawing=drawing,
+                    page=_page_label(side.get("page_index")),
+                    status=status,
+                    file=_basename(pdf.get("rel_path") or ""),
+                ),
+            )
             rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
                            caption, max_h=300.0)
             _draw_anchor(w, rendered, rect, info)

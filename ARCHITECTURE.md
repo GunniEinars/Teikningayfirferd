@@ -901,10 +901,17 @@ technical body rendered by `render_report` also take the locale: shared labels
 notes) render English from `cat_report_comparison.py`, which mirrors the values of
 `desktop/src/presentation_is.json`/`presentation_en.json`, and the body sentences
 come from `cat_report_body.py`; the Icelandic path still reads `presentation_is`
-and the `*_IS` constants unchanged. The module sets no PDF metadata, so no
-`/Lang` entry is added. Cover, summaries/issue groups, package review,
-finding-block labels, the AI section and the assistant remain Icelandic until
-EV-15B-3c/3d. `REPORT_VERSION` 1.5.42.
+and the `*_IS` constants unchanged. From EV-15B-3c the cover, the finding-summary
+helpers, category rows, the occurrence index, the issue-group section, the
+drawing-set/reference section and the finding/evidence blocks also render English
+from `cat_report_cover.py`, `cat_report_findings.py` and
+`cat_report_presentation.py`; the last mirrors the interface vocabulary
+(`desktop/src/i18n_en.ts` for category/severity/confidence/review status/issue
+class) and the drawing-set labels of the presentation contracts, while the
+Icelandic path keeps the `*_IS` constants and `presentation_is`. The AI section,
+input accountability and the management narrative remain Icelandic until
+EV-15B-3d. The module sets no PDF metadata, so no `/Lang` entry is added.
+`REPORT_VERSION` 1.5.42.
 
 **Source lookup.** A drive-relative component (`sub/C:plan.pdf`) is rejected
 instead of normalising to `C:plan.pdf`, and a directory junction that resolves

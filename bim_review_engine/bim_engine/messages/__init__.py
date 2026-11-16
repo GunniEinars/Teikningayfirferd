@@ -50,6 +50,9 @@ from . import cat_report_limitations  # noqa: F401,E402
 from . import cat_report_status  # noqa: F401,E402
 from . import cat_report_comparison  # noqa: F401,E402
 from . import cat_report_body  # noqa: F401,E402
+from . import cat_report_cover  # noqa: F401,E402
+from . import cat_report_findings  # noqa: F401,E402
+from . import cat_report_presentation  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -76,4 +79,7 @@ CATALOGUE_MODULES = (
     "cat_report_status",
     "cat_report_comparison",
     "cat_report_body",
+    "cat_report_cover",
+    "cat_report_findings",
+    "cat_report_presentation",
 )
