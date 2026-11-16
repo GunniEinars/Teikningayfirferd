@@ -80,7 +80,7 @@ for (const id of [
 }
 assert.ok(engine.includes("capabilities"), "engine capability contract");
 assert.ok(engine.includes('"review_assistant": True'), "review-assistant capability");
-assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.21\""), "assistant version");
+assert.ok(engine.includes("ASSISTANT_VERSION = \"1.4.0\""), "assistant version");
 assert.ok(
   engine.includes('"english_question_variants": True'),
   "English question variants capability",

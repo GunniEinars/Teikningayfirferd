@@ -2012,9 +2012,12 @@ pub async fn ask_review(
 #[tauri::command]
 pub async fn review_assistant_info(state: State<'_, AppState>) -> AppResult<Value> {
     let bridge = state.bridge()?;
-    tauri::async_runtime::spawn_blocking(move || bridge.call(&["review-assistant-info"]))
-        .await
-        .map_err(|e| AppError::Message(format!("spjallviðmót mistókst: {e}")))?
+    let locale = state.locale();
+    tauri::async_runtime::spawn_blocking(move || {
+        bridge.call(&["review-assistant-info", "--locale", &locale])
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("spjallviðmót mistókst: {e}")))?
 }
 
 /// DEV-only general dimension-annotation evidence.

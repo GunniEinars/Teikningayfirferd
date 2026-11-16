@@ -25,7 +25,8 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from .messages import normalize_locale
+from .messages import Msg, join, normalize_locale
+from .messages import cat_assistant_core as AS
 from .presentation_is import (
     comparison_group_key,
     comparison_group_label,
@@ -34,7 +35,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.3.21"
+ASSISTANT_VERSION = "1.4.0"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"
@@ -50,121 +51,141 @@ ASSISTANT_CAPABILITIES = {
 
 #: Questions the assistant understands. This list is the public contract and is
 #: also returned to the desktop so suggested questions cannot drift from code.
+#: ``question_en``/``description_en`` are the English presentation of the same
+#: intent; both languages are always accepted, whatever the interface locale.
 SUPPORTED_INTENTS: tuple[dict[str, str], ...] = (
     {
         "id": "overview.summary",
         "question": "Hvað fannst í yfirferðinni?",
         "description": "Yfirlit yfir athugasemdir, samanburði og þekju.",
+        "question_en": "What did the review find?",
+        "description_en": "Overview of findings, comparisons and coverage.",
     },
     {
         "id": "findings.count",
         "question": "Hversu margar athugasemdir fundust?",
         "description": "Fjöldi skráðra athugasemda og stöðu þeirra.",
+        "question_en": "How many findings were found?",
+        "description_en": "Number of recorded findings and their status.",
     },
     {
         "id": "comparisons.count",
         "question": "Hversu margir samanburðir voru gerðir?",
         "description": "Fjöldi samanburða eftir niðurstöðu.",
+        "question_en": "How many comparisons were made?",
+        "description_en": "Number of comparisons by outcome.",
     },
     {
         "id": "findings.pending",
         "question": "Hvað er eftir að yfirfara?",
         "description": "Athugasemdir sem bíða yfirferðar.",
+        "question_en": "What is left to review?",
+        "description_en": "Findings awaiting review.",
     },
     {
         "id": "findings.rejected",
         "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
         "description": "Hafnaðar athugasemdir og varðveitt yfirferðarsaga.",
+        "question_en": "How many findings were rejected?",
+        "description_en": "Rejected findings and the preserved review history.",
     },
     {
         "id": "findings.accepted",
         "question": "Hvaða athugasemdir hafa verið samþykktar?",
         "description": "Samþykktar athugasemdir.",
+        "question_en": "Which findings were accepted?",
+        "description_en": "Accepted findings.",
     },
     {
         "id": "findings.for_drawing",
         "question": "Hvaða athugasemdir tengjast teikningu C50.137?",
         "description": "Athugasemdir fyrir tiltekna teikningu.",
+        "question_en": "Which findings relate to drawing C50.137?",
+        "description_en": "Findings for a particular drawing.",
     },
     {
         "id": "drawings.unresolved",
         "question": "Hvaða teikningar eru með óleyst atriði?",
         "description": "Teikningar með athugasemdir sem ekki er lokið.",
+        "question_en": "Which drawings have unresolved items?",
+        "description_en": "Drawings with findings that are not closed.",
     },
     {
         "id": "comparisons.list",
         "question": "Hvaða málsetningar voru bornar saman?",
         "description": "Skráðir samanburðir með mæligildum.",
+        "question_en": "Which dimensions were compared?",
+        "description_en": "Recorded comparisons with measured values.",
     },
     {
         "id": "comparisons.different",
         "question": "Fundust mismunandi málsetningar fyrir sama byggingarhluta?",
         "description": "Samanburðir þar sem gildi víkja frá.",
+        "question_en": "Were different dimensions found for the same element?",
+        "description_en": "Comparisons where values deviate.",
     },
     {
         "id": "comparisons.equal",
         "question": "Hvaða samanburðir voru jafnir?",
         "description": "Samanburðir þar sem gildi samsvara.",
+        "question_en": "Which comparisons were equal?",
+        "description_en": "Comparisons where values agree.",
     },
     {
         "id": "coverage.limitations",
         "question": "Hvað gat kerfið ekki yfirfarið?",
         "description": "Þekja, takmarkanir og hvað var ekki staðfest.",
+        "question_en": "What could the system not review?",
+        "description_en": "Coverage, limitations and what was not confirmed.",
     },
     {
         "id": "coverage.why_not_compared",
         "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
         "description": "Ástæður fyrir því að samanburður var ekki gerður.",
+        "question_en": "Why could the drawings not be compared?",
+        "description_en": "Reasons why a comparison was not made.",
     },
     {
         "id": "coverage.ocr",
         "question": "Var OCR notað?",
         "description": "Staðbundið OCR og hvort það gaf verkfræðilega sönnun.",
+        "question_en": "Was OCR used?",
+        "description_en": "Local OCR and whether it produced engineering evidence.",
     },
     {
         "id": "coverage.vlm",
         "question": "Var staðbundið VLM notað og bætti það einhverju við?",
         "description": "Staðbundin myndgervigreind og áhrif hennar.",
+        "question_en": "Was the local VLM used and did it add anything?",
+        "description_en": "Local visual model and its effect.",
     },
     {
         "id": "findings.chain_member",
         "question": "Hvað er R-J7 og hvaða hlutmál stangast á við heildarmálið?",
         "description": "Hlutmál í víddarkeðju sem stemmir ekki við teiknaða lengd.",
+        "question_en": "What is R-J7 and which chain member contradicts its overall dimension?",
+        "description_en": "A chain member that does not agree with its drawn length.",
     },
     {
         "id": "findings.by_id",
         "question": "Hvað segir athugasemd 1?",
         "description": "Ein tiltekin athugasemd eftir númeri.",
+        "question_en": "What does finding 1 say?",
+        "description_en": "One particular finding by number.",
     },
     {
         "id": "findings.list",
         "question": "Hvaða athugasemdir eru skráðar?",
         "description": "Allar skráðar athugasemdir með stöðu.",
+        "question_en": "Which findings are recorded?",
+        "description_en": "All recorded findings with status.",
     },
 )
 
-#: English wording for each published intent. The assistant answers in Icelandic
-#: (the application language) but recognises these question variants. Kept as a
-#: separate map so the public Icelandic question list stays stable.
+#: English question wording per published intent (derived from the tuple so the two
+#: representations cannot drift). Kept as a named map for callers and tests.
 _ENGLISH_QUESTIONS: dict[str, str] = {
-    "overview.summary": "What did the review find?",
-    "findings.count": "How many findings were found?",
-    "comparisons.count": "How many comparisons were made?",
-    "findings.pending": "What is left to review?",
-    "findings.rejected": "How many findings were rejected?",
-    "findings.accepted": "Which findings were accepted?",
-    "findings.for_drawing": "Which findings relate to drawing C50.137?",
-    "drawings.unresolved": "Which drawings have unresolved items?",
-    "comparisons.list": "Which dimensions were compared?",
-    "comparisons.different": "Were different dimensions found for the same element?",
-    "comparisons.equal": "Which comparisons were equal?",
-    "coverage.limitations": "What could the system not review?",
-    "coverage.why_not_compared": "Why could the drawings not be compared?",
-    "coverage.ocr": "Was OCR used?",
-    "coverage.vlm": "Was the local VLM used and did it add anything?",
-    "findings.chain_member": "What is R-J7 and which chain member contradicts its overall dimension?",
-    "findings.by_id": "What does finding 1 say?",
-    "findings.list": "Which findings are recorded?",
+    str(item["id"]): str(item["question_en"]) for item in SUPPORTED_INTENTS
 }
 
 _EXAMPLE_LIMIT = 12
@@ -250,12 +271,13 @@ _FINDING_ID_RE = re.compile(
 
 #: Record-relative wording. A question that uses one of these forms can only be
 #: answered from an explicitly selected record; it must never silently fall back
-#: to project-wide totals.
+#: to project-wide totals. English "there" is deliberately absent: "how many
+#: findings are there?" is existential, not record-relative (Icelandic "þar" stays).
 _DEICTIC_RE = re.compile(
     r"\b("
     r"thessi|thessa|thetta|thessar|thessum|thessari|thessara|"
     r"thennan|thenna|thenni|her|thar|"
-    r"this|that|these|those|here|there|corresponding|samsvarandi"
+    r"this|that|these|those|here|corresponding|samsvarandi"
     r")\b"
 )
 
@@ -265,34 +287,9 @@ _SEVERITY_LABELS = {
     "inquiry": "fyrirspurn",
 }
 
-_CONTEXT_REASONS = {
-    "context_invalid": "Samhengið sem fylgdi spurningunni er ekki gilt.",
-    "context_project_mismatch": (
-        "Samhengið tilheyrir öðru verkefni en því sem er opið; það er ekki notað."
-    ),
-    "context_project_unproven": (
-        "Ekki er hægt að sannreyna hvaða verkefni samhengið tilheyrir; það er ekki notað."
-    ),
-    "context_run_mismatch": (
-        "Samhengið tilheyrir annarri greiningarkeyrslu en gildandi niðurstöðu; "
-        "það er ekki notað."
-    ),
-    "context_run_unproven": (
-        "Ekki er hægt að sannreyna að samhengið tilheyri gildandi keyrslu; "
-        "það er ekki notað."
-    ),
-    "context_kind_invalid": "Samhengið tilgreinir ekki athugasemd eða samanburð.",
-    "context_id_invalid": "Auðkenni í samhenginu er ekki gilt.",
-    "context_record_not_found": (
-        "Valda færslan finnst ekki í gildandi niðurstöðu þessa verkefnis."
-    ),
-    "context_record_stale": (
-        "Valda færslan er eldri/úrelt niðurstaða og er ekki notuð sem gildandi samhengi."
-    ),
-    "context_record_ambiguous": (
-        "Valda færslan er ekki einkvæm í gildandi niðurstöðu; ekki er hægt að nota hana."
-    ),
-}
+#: Selected-record context rejection sentences (catalogue keys; EV-15B-4a).
+_CONTEXT_REASONS = AS.CONTEXT_REASONS
+
 
 
 # ---------------------------------------------------------------------------
@@ -728,13 +725,9 @@ def validate_context(
     return {"status": "rejected", "reason": "context_kind_invalid"}
 
 
-def _context_rejection_text(reason: str) -> str:
-    message = _CONTEXT_REASONS.get(reason, _CONTEXT_REASONS["context_invalid"])
-    return (
-        message
-        + " Ég svara ekki verkefninu í heild í staðinn; veldu gildandi færslu "
-        "og spurðu aftur."
-    )
+def _context_rejection_text(reason: str) -> Msg:
+    factory = _CONTEXT_REASONS.get(reason, _CONTEXT_REASONS["context_invalid"])
+    return join(factory(), AS.CONTEXT_CLOSING(), sep=" ")
 
 
 # ---------------------------------------------------------------------------
@@ -744,9 +737,18 @@ def _context_rejection_text(reason: str) -> str:
 
 def _context_target_from_question(text: str) -> str:
     wants_finding = _contains_any(
-        text, "athugasemd", "funning", "funn", "finding", "observation"
+        text,
+        "athugasemd",
+        "funning",
+        "funn",
+        "finding",
+        "observation",
+        "issue",
+        "remark",
     )
-    wants_comparison = _contains_any(text, "samanbur", "comparison", "compared", "saman")
+    wants_comparison = _contains_any(
+        text, "samanbur", "comparison", "compared", "compare", "saman"
+    )
     if wants_finding and not wants_comparison:
         return "finding"
     if wants_comparison and not wants_finding:
@@ -756,11 +758,33 @@ def _context_target_from_question(text: str) -> str:
 
 def _context_mode_from_question(text: str, target: str) -> str:
     if _contains_any(
-        text, "gogn", "sonnun", "sonnunargogn", "evidence", "styd", "support"
+        text,
+        "gogn",
+        "sonnun",
+        "sonnunargogn",
+        "evidence",
+        "styd",
+        "support",
+        "source",
+        "sources",
+        "documentation",
+        "provenance",
+        "what data",
     ):
         return "evidence"
     if _contains_any(
-        text, "opna", "opnadu", "syndu", "syna", "syna mer", "open", "show"
+        text,
+        "opna",
+        "opnadu",
+        "syndu",
+        "syna",
+        "syna mer",
+        "open",
+        "show",
+        "display",
+        "navigate",
+        "jump to",
+        "go to",
     ):
         return "open"
     if target == "comparison" and _contains_any(
@@ -771,12 +795,27 @@ def _context_mode_from_question(text: str, target: str) -> str:
         "samthykkja",
         "admit",
         "admitted",
+        "admission",
         "refus",
+        "reject",
+        "accept",
+        "approve",
+        "declin",
         "notad",
         "notadur",
-    ) and _contains_any(text, "af hverju", "hvers vegna", "why", "hvernig"):
+    ) and _contains_any(
+        text,
+        "af hverju",
+        "hvers vegna",
+        "hvernig",
+        "why",
+        "what reason",
+        "for what reason",
+    ):
         return "admission"
-    if _contains_any(text, "teikning", "teikningar", "drawing", "drawings"):
+    if _contains_any(
+        text, "teikning", "teikningar", "drawing", "drawings", "sheet", "sheets"
+    ):
         return "drawings"
     if target in {"", "finding"} and _contains_any(
         text,
@@ -788,6 +827,9 @@ def _context_mode_from_question(text: str, target: str) -> str:
         "severity",
         "stada",
         "status",
+        "flagged",
+        "marked",
+        "advisory",
     ):
         return "status"
     return "explain"
@@ -824,7 +866,15 @@ def _short_context_followup(text: str) -> str | None:
     ):
         return None
     if _contains_any(
-        text, "hvada gogn", "hvada sonnun", "what evidence", "show evidence", "evidence"
+        text,
+        "hvada gogn",
+        "hvada sonnun",
+        "what evidence",
+        "show evidence",
+        "evidence",
+        "what data",
+        "what sources",
+        "which sources",
     ):
         return "evidence"
     if _contains_any(
@@ -839,6 +889,9 @@ def _short_context_followup(text: str) -> str | None:
         "show it",
         "open this",
         "show this",
+        "display",
+        "go to",
+        "jump to",
     ):
         return "open"
     if _contains_any(
@@ -848,6 +901,8 @@ def _short_context_followup(text: str) -> str | None:
         "stadan",
         "what is the status",
         "status",
+        "current status",
+        "review status",
     ):
         return "status"
     if _contains_any(
@@ -859,6 +914,8 @@ def _short_context_followup(text: str) -> str | None:
         "what does it say",
         "explain",
         "utskyring",
+        "what is it",
+        "tell me more",
     ):
         return "explain"
     return None
@@ -887,7 +944,9 @@ def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
     # selected finding/comparison. It must keep the existing drawing-resolution
     # path (and its clarification when no drawing identifier is supplied).
     if re.search(
-        r"\b(?:thessi|thessa|thessar|thessari|thessum)\s+teikning", text
+        r"\b(?:thessi|thessa|thessar|thessari|thessum)\s+teikning"
+        r"|\b(?:this|that|these|those)\s+(?:drawing|drawings|sheet|sheets)",
+        text,
     ):
         return False
     # "í þessari yfirferð" is the whole review, not a selected record.
@@ -903,6 +962,8 @@ def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
         "funn",
         "finding",
         "observation",
+        "issue",
+        "remark",
         "samanbur",
         "comparison",
     )
@@ -915,6 +976,12 @@ def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
         "takmork",
         "gat ekki",
         "ekki yfirfar",
+        "review",
+        "limitation",
+        "coverage",
+        "could not",
+        "not checked",
+        "not reviewed",
     )
     return has_record_noun or not coverage_like
 
@@ -967,13 +1034,25 @@ def interpret_question(
 
     # Local visual assistance is a distinct coverage question even when the
     # phrase also contains "notað".
-    if _contains_any(text, "vlm", "sjonlikan", "vision model", "visual model") or _contains(
-        text, "stadbundid", "likan"
-    ):
+    if _contains_any(
+        text,
+        "vlm",
+        "sjonlikan",
+        "vision model",
+        "visual model",
+        "vision language",
+        "visual language",
+        "multimodal",
+        "local model",
+    ) or _contains(text, "stadbundid", "likan"):
         return result("coverage.vlm")
     if "ocr" in text:
         return result("coverage.ocr")
-    if _contains_any(text, "r-j7", "rj7", "chain member") or (
+    if _contains_any(
+        text, "r-j7", "rj7", "chain member", "chain-member", "member dimension"
+    ) or (
+        _contains(text, "member") and _contains_any(text, "chain", "overall", "contradict")
+    ) or (
         _contains(text, "hlutm")
         and _contains_any(text, "kedj", "heildarmal", "stangast")
     ):
@@ -988,7 +1067,9 @@ def interpret_question(
                 {"mark": None, "mark_status": "absent", "mark_token": None}
             )
         return result("findings.chain_member")
-    if _contains_any(text, "af hverju", "hvers vegna", "why") and _contains_any(
+    if _contains_any(
+        text, "af hverju", "hvers vegna", "why", "what reason", "for what reason"
+    ) and _contains_any(
         text, "bera saman", "samanbur", "compare", "comparison", "compared"
     ):
         return result("coverage.why_not_compared")
@@ -996,6 +1077,10 @@ def interpret_question(
         _contains(text, "gat", "ekki", "yfirfar")
         or _contains(text, "ekki", "yfirfara")
         or _contains(text, "could", "not", "review")
+        or _contains(text, "not", "checked")
+        or _contains(text, "not", "examined")
+        or _contains(text, "not", "confirm")
+        or _contains_any(text, "unchecked", "unverified")
     ):
         return result("coverage.limitations")
 
@@ -1021,67 +1106,147 @@ def interpret_question(
     if (
         "hafnad" in text
         or "hafna" in text
-        or _contains_any(text, "rejected", "reject")
+        or _contains_any(text, "rejected", "reject", "declined", "dismissed")
     ):
         return result("findings.rejected")
-    if _contains_any(text, "samthykkt", "sampsykkt", "accepted", "approved"):
+    if _contains_any(
+        text, "samthykkt", "sampsykkt", "accepted", "accept", "approved", "approve"
+    ):
         return result("findings.accepted")
-    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
+    if _contains_any(
+        text,
+        "hversu marg",
+        "hversu morg",
+        "fjoldi",
+        "how many",
+        "number of",
+        "count of",
+    ) and _contains_any(
         text,
         "athugasemd",
         "finding",
         "observation",
+        "issue",
         "adgreind",
         "yfirferdarmal",
         "review issue",
         "distinct issue",
     ):
         return result("findings.count")
-    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
-        text, "samanbur", "comparison"
-    ):
+    if _contains_any(
+        text,
+        "hversu marg",
+        "hversu morg",
+        "fjoldi",
+        "how many",
+        "number of",
+        "count of",
+    ) and _contains_any(text, "samanbur", "comparison"):
         return result("comparisons.count")
     if (
-        _contains_any(text, "eftir", "oyfirfar", "bidur", "bidja")
-        and _contains_any(text, "yfirfar", "athugasemd")
-    ) or _contains(text, "ekki", "yfirfar") or _contains_any(
-        text,
-        "left to review",
-        "remain to review",
-        "remaining to review",
-        "pending",
-        "unreviewed",
-        "not yet reviewed",
+        (
+            _contains_any(text, "eftir", "oyfirfar", "bidur", "bidja")
+            and _contains_any(text, "yfirfar", "athugasemd")
+        )
+        or _contains(text, "ekki", "yfirfar")
+        or _contains_any(
+            text,
+            "left to review",
+            "remain to review",
+            "remains to be reviewed",
+            "remaining to review",
+            "remain to be reviewed",
+            "to be reviewed",
+            "pending",
+            "unreviewed",
+            "not yet reviewed",
+            "what is still open",
+        )
+        or (
+            _contains_any(text, "still open", "still pending")
+            and _contains_any(text, "finding", "athugasemd", "observation")
+        )
     ):
         return result("findings.pending")
     if _contains_any(
-        text, "oleyst", "opnar spurningar", "vantar", "unresolved", "open questions"
-    ) and _contains_any(text, "teikning", "drawing"):
+        text,
+        "oleyst",
+        "opnar spurningar",
+        "vantar",
+        "unresolved",
+        "open questions",
+        "open items",
+        "missing",
+        "outstanding",
+        "incomplete",
+        "still open",
+    ) and _contains_any(text, "teikning", "drawing", "sheet"):
         return result("drawings.unresolved")
     if _contains_any(
-        text, "mismunandi", "vikja", "vikur", "different", "differ", "mismatch"
+        text,
+        "mismunandi",
+        "vikja",
+        "vikur",
+        "different",
+        "differ",
+        "mismatch",
+        "deviat",
+        "disagree",
+        "inconsisten",
+        "not equal",
+        "not the same",
     ) or _contains(text, "munur", "mal"):
         return result("comparisons.different")
-    if _contains_any(text, "jafnir", "jafn", "samsvara", "equal", "match") and _contains_any(
-        text, "samanbur", "comparison"
+    if _contains_any(
+        text, "jafnir", "jafn", "samsvara", "equal", "match", "agree", "identical", "same"
+    ) and _contains_any(
+        text, "samanbur", "comparison", "comparisons", "value", "values", "measurements"
     ):
         return result("comparisons.equal")
     if _contains_any(
-        text, "bornar saman", "bera saman", "samanburdir", "compared", "comparisons"
-    ) and _contains_any(text, "hvada", "hverjir", "hvaða", "which", "what", "list"):
+        text,
+        "bornar saman",
+        "bera saman",
+        "samanburdir",
+        "compared",
+        "comparison",
+        "comparisons",
+    ) and _contains_any(
+        text,
+        "hvada",
+        "hverjir",
+        "hvaða",
+        "which",
+        "what",
+        "list",
+        "show",
+        "give",
+        "tell",
+    ):
         return result("comparisons.list")
 
-    if _contains_any(text, "athugasemd", "finding", "observation"):
+    if _contains_any(text, "athugasemd", "finding", "observation", "issue", "remark"):
         if parameters.get("drawing_status") in {"resolved", "ambiguous", "not_found"}:
             return result("findings.for_drawing")
         if parameters.get("mark_status") in {"ambiguous", "not_found"}:
             return result("findings.for_drawing")
         if _contains_any(
-            text, "tengjast", "tengist", "relate", "related", "for drawing", "on drawing"
-        ) and _contains_any(text, "teikning", "drawing"):
+            text,
+            "tengjast",
+            "tengist",
+            "relate",
+            "related",
+            "for drawing",
+            "on drawing",
+            "about drawing",
+            "regarding",
+            "belong",
+            "linked",
+            "tied to",
+        ) and _contains_any(text, "teikning", "drawing", "sheet"):
             return result("findings.for_drawing")
         if _contains_any(
-            text, "hvada", "hverjar", "hver", "which", "what", "list"
+            text, "hvada", "hverjar", "hver", "which", "what", "list", "show", "tell"
         ):
             return result("findings.list")
 
@@ -1092,9 +1257,12 @@ def interpret_question(
         "hvernig for",
         "nidurstadan",
         "what did the review find",
+        "what did the review show",
         "what was found",
         "overview",
         "summary",
+        "review summary",
+        "review overview",
         "how did the review go",
         "review result",
     ):
@@ -1107,7 +1275,13 @@ def interpret_question(
         return result("findings.list")
     if (
         _contains_any(text, "hvad er", "hversu") and "mal" in text
-    ) or _contains_any(text, "which dimensions", "what dimensions"):
+    ) or _contains_any(
+        text,
+        "which dimensions",
+        "what dimensions",
+        "which dimension",
+        "what dimension",
+    ):
         return result("comparisons.list")
 
     return {
@@ -1217,6 +1391,9 @@ def _finding_item(finding: Mapping[str, Any]) -> dict[str, Any]:
         "title_is": _text(finding.get("title_is")),
         "summary_is": _text(finding.get("summary_is")),
         "uncertainty_is": _text(finding.get("uncertainty_is")) or None,
+        "title_en": _text(finding.get("title_en")) or None,
+        "summary_en": _text(finding.get("summary_en")) or None,
+        "uncertainty_en": _text(finding.get("uncertainty_en")) or None,
         "element_identifier": _text(finding.get("element_identifier")) or None,
         "source_input_ids": list(
             str(item) for item in _sequence(finding.get("source_input_ids"))
@@ -1265,6 +1442,25 @@ def _comparison_item(comparison: Mapping[str, Any]) -> dict[str, Any]:
         "target_page_uid": _text(comparison.get("target_page_uid")) or None,
         "review_note": None,
     }
+
+
+def _localise_item_texts(item: dict[str, Any], locale: str) -> None:
+    """Add the requested-language item text next to the unchanged ``*_is`` field.
+
+    English uses the contract's ``*_en`` sibling when the producer has an English
+    message; otherwise the Icelandic text is carried (a declared gap until the
+    producer is converted), never a fabricated translation.
+    """
+
+    for base in ("title", "summary", "uncertainty"):
+        is_key = f"{base}_is"
+        if is_key not in item:
+            continue
+        if locale == "en":
+            english = item.get(f"{base}_en")
+            item[base] = english if isinstance(english, str) and english else item.get(is_key)
+        else:
+            item[base] = item.get(is_key)
 
 
 def _all_findings(contract: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -3699,56 +3895,43 @@ def _by_id_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     return text, []
 
 
-def _unsupported_answer() -> str:
+def _unsupported_answer(locale: str = "is") -> Msg:
+    """Refuse an unsupported question; the example list is in the requested language."""
+    language = normalize_locale(locale)
+    left, right = ("„", "“") if language == "is" else ("“", "”")
     examples = " · ".join(
-        f"„{item['question']}“" for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]
+        f"{left}{item['question' if language == 'is' else 'question_en']}{right}"
+        for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]
     )
-    return (
-        "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr "
-        "yfirferðinni. Stuðningsspurningar eru til dæmis: " + examples + "."
-    )
+    return AS.UNSUPPORTED(examples=examples)
 
 
 def _clarification_answer(
     interpretation: Mapping[str, Any],
-) -> tuple[str, list[str]]:
+) -> tuple[Msg, list[str]]:
     parameters = _mapping(interpretation.get("parameters"))
     candidates = list(parameters.get("drawing_candidates") or ())
     status = _text(parameters.get("drawing_status"))
     if candidates:
         return (
-            "Ég þarf að vita hvaða teikningu þú átt við. Fundust fleiri en ein "
-            "möguleg auðkenni: " + ", ".join(candidates) + ".",
+            AS.CLARIFY_DRAWING_CANDIDATES(candidates=", ".join(candidates)),
             candidates,
         )
     if status == "not_found":
         token = _text(parameters.get("drawing_token"))
-        return (
-            f"Ég finn ekki teikninguna „{token}“ í þessari yfirferð. "
-            "Athugaðu auðkennið eða spurðu um aðra teikningu.",
-            [],
-        )
+        return AS.CLARIFY_DRAWING_NOT_FOUND(token=token), []
     if _text(parameters.get("mark_status")) == "ambiguous":
         mark_candidates = [str(item) for item in parameters.get("mark_candidates") or ()]
         return (
-            "Ég þarf að vita hvaða auðkenni þú átt við. Fundust fleiri en eitt "
-            "mögulegt auðkenni: " + ", ".join(mark_candidates) + ".",
+            AS.CLARIFY_MARK_CANDIDATES(candidates=", ".join(mark_candidates)),
             mark_candidates,
         )
     if _text(parameters.get("mark_status")) == "not_found":
         token = _text(parameters.get("mark_token"))
-        return (
-            f"Ég finn ekki auðkennið „{token}“ í þessari yfirferð. "
-            "Athugaðu auðkennið eða spurðu um aðra teikningu.",
-            [],
-        )
+        return AS.CLARIFY_MARK_NOT_FOUND(token=token), []
     if status == "absent":
-        return (
-            "Hvaða teikningu áttirðu við? Nefndu auðkenni teikningar, til dæmis "
-            "C50.137.",
-            [],
-        )
-    return ("Ég þarf skýrari spurningu til að svara með gögnum yfirferðarinnar.", [])
+        return AS.CLARIFY_DRAWING_ABSENT(), []
+    return AS.CLARIFY_GENERIC(), []
 
 
 # ---------------------------------------------------------------------------
@@ -3756,20 +3939,29 @@ def _clarification_answer(
 # ---------------------------------------------------------------------------
 
 
-def assistant_info() -> dict[str, Any]:
-    """The explicit supported-question contract (no database access)."""
+def assistant_info(locale: str = "is") -> dict[str, Any]:
+    """The explicit supported-question contract (no database access).
+
+    ``locale`` selects the published question/description language and the static
+    note/grounding sentences. Both languages are always understood. Answers are
+    converted in EV-15B-4b..4d, so ``answer_language`` still states Icelandic.
+    """
+
+    language = normalize_locale(locale)
 
     def _published(item: Mapping[str, str]) -> dict[str, Any]:
         published: dict[str, Any] = dict(item)
-        english = _ENGLISH_QUESTIONS.get(str(item.get("id") or ""))
-        if english:
-            published["question_en"] = english
+        published["question_en"] = str(item.get("question_en") or "")
+        published["description_en"] = str(item.get("description_en") or "")
+        if language == "en":
+            published["question"] = published["question_en"]
+            published["description"] = published["description_en"]
         return published
 
     return {
         "contract": ASSISTANT_CONTRACT,
         "version": ASSISTANT_VERSION,
-        "language": "is",
+        "language": language,
         "answer_language": "is",
         "question_languages": ["is", "en"],
         "capabilities": dict(ASSISTANT_CAPABILITIES),
@@ -3782,15 +3974,9 @@ def assistant_info() -> dict[str, Any]:
                 "finding": ["kind", "project_id", "run_id", "finding_kind", "finding_id"],
                 "comparison": ["kind", "project_id", "run_id", "comparison_id"],
             },
-            "note": (
-                "Samhengi er valfrjálst og er aðeins notað eftir að það hefur "
-                "verið sannreynt gegn gildandi verkefni, keyrslu og samningi."
-            ),
+            "note": AS.INFO_CONTEXT_NOTE().render(language),
         },
-        "grounding": (
-            "Svar er reiknað úr vistuðum niðurstöðum yfirferðarinnar "
-            "(review_contract). Engin net-, líkan- eða gervigreindarbeiðni er gerð."
-        ),
+        "grounding": AS.INFO_GROUNDING().render(language),
     }
 
 
@@ -3849,38 +4035,56 @@ def answer_question(
         },
         "status": "answered",
         "answer_is": "",
+        "answer": "",
         "warnings_is": [],
+        "warnings": [],
         "items": [],
         "evidence_links": [],
         "facts": {},
         "data_layer": {},
     }
+    locale_name = payload["locale"]
+
+    def finish(result: dict[str, Any]) -> dict[str, Any]:
+        """Fill the requested-language siblings; ``*_is`` fields are never changed."""
+        if not result.get("answer"):
+            result["answer"] = result.get("answer_is", "")
+        if not result.get("warnings"):
+            result["warnings"] = list(result.get("warnings_is") or ())
+        for item in result.get("items") or ():
+            _localise_item_texts(item, locale_name)
+        return result
+
     if context_resolution.get("status") == "resolved":
         identity = _mapping(context_resolution.get("identity"))
         payload["context"].update(identity)
 
     if not interpretation.get("supported"):
         payload["status"] = "unsupported"
-        payload["answer_is"] = _unsupported_answer()
+        msg = _unsupported_answer(locale_name)
+        payload["answer_is"] = msg.icelandic()
+        payload["answer"] = msg.render(locale_name)
         payload["data_layer"] = {
             "supported_intents": [item["id"] for item in SUPPORTED_INTENTS],
             "reason": _text(interpretation.get("reason")),
             "context_version": ASSISTANT_CONTEXT_VERSION,
         }
-        return payload
+        return finish(payload)
 
     if intent == "context.record":
         if context_resolution.get("status") == "rejected":
             reason = _text(context_resolution.get("reason"), "context_invalid")
             payload["status"] = "not_found"
-            payload["answer_is"] = _context_rejection_text(reason)
+            msg = _context_rejection_text(reason)
+            payload["answer_is"] = msg.icelandic()
+            payload["answer"] = msg.render(locale_name)
             payload["data_layer"] = {
                 "intent": intent,
                 "parameters": dict(parameters),
                 "context_rejection": reason,
                 "context_version": ASSISTANT_CONTEXT_VERSION,
             }
-            return payload
+            return finish(payload)
         if context_resolution.get("status") != "resolved":
             payload["status"] = "clarification_required"
             payload["answer_is"] = (
@@ -3895,7 +4099,7 @@ def answer_question(
                 "context_required": True,
                 "context_version": ASSISTANT_CONTEXT_VERSION,
             }
-            return payload
+            return finish(payload)
 
         resolved_kind = _text(context_resolution.get("kind"))
         if context_target and context_target != resolved_kind:
@@ -3917,7 +4121,7 @@ def answer_question(
                 "context_kind_mismatch": True,
                 "context_version": ASSISTANT_CONTEXT_VERSION,
             }
-            return payload
+            return finish(payload)
         valid_modes = (
             {"explain", "status", "evidence", "drawings", "open"}
             if resolved_kind == "finding"
@@ -3939,7 +4143,7 @@ def answer_question(
                 "context_mode_invalid": context_mode,
                 "context_version": ASSISTANT_CONTEXT_VERSION,
             }
-            return payload
+            return finish(payload)
 
         facts = retrieve_facts(
             contract,
@@ -3961,7 +4165,7 @@ def answer_question(
                 _mapping(facts.get("coverage")).get("technical_limitations") or ()
             ),
         }
-        return payload
+        return finish(payload)
 
     reference_problem = (
         _text(parameters.get("drawing_status")) in {"ambiguous", "not_found"}
@@ -3981,7 +4185,8 @@ def answer_question(
             else "clarification_required"
         )
         text, candidates = _clarification_answer(interpretation)
-        payload["answer_is"] = text
+        payload["answer_is"] = text.icelandic()
+        payload["answer"] = text.render(locale_name)
         payload["clarification"] = {
             "kind": (
                 "mark"
@@ -3992,7 +4197,7 @@ def answer_question(
             "candidates": candidates,
         }
         payload["data_layer"] = {"interpretation": interpretation}
-        return payload
+        return finish(payload)
 
     facts = retrieve_facts(contract, interpretation)
     payload["warnings_is"] = _scope_warnings(facts)
@@ -4019,7 +4224,7 @@ def answer_question(
             "parameters": dict(parameters),
             "technical_limitations": list(coverage.get("technical_limitations") or ()),
         }
-        return payload
+        return finish(payload)
 
     if intent == "findings.by_id":
         identifier = _int(parameters.get("finding_id"))
@@ -4064,7 +4269,7 @@ def answer_question(
                     coverage.get("technical_limitations") or ()
                 ),
             }
-            return payload
+            return finish(payload)
 
     if intent == "overview.summary":
         text, _ = _overview_answer(facts)
@@ -4104,8 +4309,10 @@ def answer_question(
         text, _ = _findings_answer(facts)
     else:  # pragma: no cover - table is exhaustive above
         payload["status"] = "unsupported"
-        payload["answer_is"] = _unsupported_answer()
-        return payload
+        msg = _unsupported_answer(locale_name)
+        payload["answer_is"] = msg.icelandic()
+        payload["answer"] = msg.render(locale_name)
+        return finish(payload)
 
     items, links = _items_for_intent(intent, facts)
     payload["answer_is"] = text
@@ -4117,7 +4324,7 @@ def answer_question(
         "parameters": dict(parameters),
         "technical_limitations": list(coverage.get("technical_limitations") or ()),
     }
-    return payload
+    return finish(payload)
 
 
 def _items_for_intent(

@@ -691,7 +691,7 @@ def cmd_review_assistant_info(args: argparse.Namespace) -> int:
     _ensure_engine_on_path()
     from bim_engine.review_assistant import assistant_info
 
-    return _ok(assistant_info())
+    return _ok(assistant_info(locale=getattr(args, "locale", "is")))
 
 
 def cmd_drawing_evidence(args: argparse.Namespace) -> int:
@@ -4028,6 +4028,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rai = sub.add_parser(
         "review-assistant-info", help="Supported assistant questions (no data read)."
     )
+    p_rai.add_argument("--locale", default="is", choices=["is", "en"])
     p_rai.set_defaults(func=cmd_review_assistant_info)
 
     p_de = sub.add_parser("drawing-evidence", help="Drawing Evidence Locator contract.")
