@@ -370,6 +370,11 @@ export const is: Record<string, string> = {
   "job.phase.error": "Villa",
   "job.phase.done": "Lokið",
   "job.phase.doneLimited": "Lokið með takmörkunum",
+  "job.message.done": "Greiningu lokið.",
+  "job.message.stopped": "Greiningu var stöðvað. Hægt er að halda áfram.",
+  "job.message.doneLimited":
+    "Yfirferð lokið með takmörkunum: eftir eru óleyst atriði eða skráðar takmarkanir.",
+  "job.message.step": "Skref {i}/{n}: {phase}",
   "job.phase.starting": "Greining hefst…",
   "analysis.state.lokidAdHluta": "Lokið með takmörkunum",
   "analysis.state.stodvad": "Stöðvað",
@@ -1492,7 +1497,7 @@ export const is: Record<string, string> = {
   "wizard.auto.redraft": "Endurlesa titilreiti",
   "wizard.auto.drafting": "Les titilreiti á staðnum…",
   "wizard.auto.localNote":
-    "Þessi lestur fer fram á þessari vél og notar textalag PDFs og staðbundið OCR þegar það er tiltækt. Hann krefst hvorki API-lykils, heimildar né nettengingar.",
+    "Þessi lestur fer fram á þessari vél og notar textalag PDFs. Full yfirferð keyrir staðbundið OCR á þeim síðum sem þurfa það. Hann krefst hvorki API-lykils, heimildar né nettengingar.",
   "wizard.auto.ocrSource": "OCR",
   "wizard.auto.ocrFilled": "Lesið með OCR — staðfestu",
   "wizard.auto.failed": "Ekki tókst að lesa titilreiti: {detail}",
@@ -1570,7 +1575,9 @@ export const is: Record<string, string> = {
   "analysis.ocr.available":
     "Staðbundin OCR er tiltæk: pinned líkön og keyrsla á þessari vél, án nettengingar.",
   "analysis.ocr.disabled":
-    "Staðbundin OCR er hluti af forritinu og tiltæk. Hún er ekki notuð í grunngreiningu; full yfirferð ræsir hana sjálfkrafa á þeim síðum sem þurfa hana.",
+    "Staðbundin OCR er ekki hluti af grunngreiningu; hún er keyrð í fullri yfirferð.",
+  "analysis.ocr.disabledAvailable":
+    "Staðbundin OCR er tiltæk á þessari vél; hún er ekki hluti af grunngreiningu en er keyrð í fullri yfirferð.",
   "analysis.ocr.unavailable": "Staðbundin OCR er ekki tiltæk: {reason}",
   "analysis.ocr.unknown": "Staðbundin OCR: staða ekki þekkt.",
   "analysis.ocr.loading": "Staðbundin OCR: sæki stöðu…",
@@ -1676,7 +1683,7 @@ export const is: Record<string, string> = {
   "analysis.stage.localOcrDetail":
     "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu.",
   "analysis.stage.localOcrDetailPartial":
-    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu, {partial} að hluta ({regions} svæði án læsilegs texta, til dæmis hrein myndgögn).",
+    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu, {partial} að hluta ({regions} svæði þar sem OCR þekkti engan texta).",
   "analysis.stage.engineeringComplete": "Allur skipulagður staðbundinn samanburður lauk.",
   "analysis.stage.engineeringLimited":
     "Verkfræðilegri yfirferð lauk með takmörkunum; {n} skilyrt atriði eru óleyst.",

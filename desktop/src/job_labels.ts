@@ -28,8 +28,25 @@ export function jobPhaseLabel(phase: string | null | undefined): string {
   return key ? t(key) : text;
 }
 
-/** The one fixed start message; every other job message is dynamic and shown as received. */
+const MESSAGE_KEYS: Record<string, string> = {
+  "Greining hefst…": "job.phase.starting",
+  "Greiningu lokið.": "job.message.done",
+  "Greiningu var stöðvað. Hægt er að halda áfram.": "job.message.stopped",
+  "Yfirferð lokið með takmörkunum: eftir eru óleyst atriði eða skráðar takmarkanir.":
+    "job.message.doneLimited",
+};
+
+/**
+ * The fixed job messages and the "Skref i/n: phase" progress line are mapped to the interface
+ * language; every other (dynamic) message is shown exactly as received.
+ */
 export function jobMessageLabel(message: string | null | undefined): string {
   const text = message ?? "";
-  return text === "Greining hefst…" ? t("job.phase.starting") : text;
+  const key = MESSAGE_KEYS[text];
+  if (key) return t(key);
+  const step = /^Skref (\d+)\/(\d+): (.+)$/.exec(text);
+  if (step) {
+    return t("job.message.step", { i: step[1], n: step[2], phase: jobPhaseLabel(step[3]) });
+  }
+  return text;
 }

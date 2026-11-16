@@ -134,6 +134,9 @@ for (const [phase, label] of [["Undirbúningur", "Preparing"], ["Lestur og grein
 }
 assert.equal(jobPhaseLabel("Eitthvað óþekkt"), "Eitthvað óþekkt");
 assert.equal(jobMessageLabel("Greining hefst…"), "Starting analysis…");
+assert.equal(jobMessageLabel("Greiningu lokið."), "Analysis completed.");
+assert.equal(jobMessageLabel("Skref 3/7: Lestur og greining"), "Step 3/7: Reading and analysis");
+assert.ok(/limitations/.test(jobMessageLabel("Yfirferð lokið með takmörkunum: eftir eru óleyst atriði eða skráðar takmarkanir.")));
 assert.equal(jobMessageLabel("Dynamic Icelandic message 3/7"), "Dynamic Icelandic message 3/7");
 setLang("is");
 console.log("Engine text selection OK: English only when it exists, honest Icelandic fallback, stored text untouched.");

@@ -852,7 +852,13 @@ function analysisCard(project: Project): HTMLElement {
         "div",
         { class: "callout info" },
         icon("info", 16),
-        h("span", { text: t("analysis.ocr.disabled") }),
+        h("span", {
+          text: t(
+            state.ocrStatus?.available
+              ? "analysis.ocr.disabledAvailable"
+              : "analysis.ocr.disabled",
+          ),
+        }),
       );
     }
     const ocr = state.ocrStatus;

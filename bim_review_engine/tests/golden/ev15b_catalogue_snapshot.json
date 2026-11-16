@@ -2194,7 +2194,7 @@
   ]
  },
  "cov.ocr.not_run": {
-  "is_sha256": "6e76303dea7fd5809ee3c2c95d33153da0ce022d01489f94962d1bbd19ea168b",
+  "is_sha256": "24ad9ecccf81b03ba6866d132d4ba746edf645b3823af3150b68094076f84b9d",
   "placeholders": []
  },
  "cov.opening_property.examined": {
