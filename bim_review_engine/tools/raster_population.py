@@ -23,12 +23,27 @@ import os
 import random
 import sqlite3
 import sys
+import re
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 DEV = Path(r"C:\Users\goe\Build\drawing-corpus\truth\dev_export")
 VARIANTS = ("clean", "skew", "noise", "rot90", "rot270", "rot180")
+
+
+def norm(value: str | None) -> str:
+    """The frozen dev scorer's normalisation (score_dev.py), so counts are comparable with the native baseline."""
+    text = unicodedata.normalize("NFKD", value or "").lower()
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r"[^0-9a-zþæð]", "", text)
+
+
+def _native_baseline() -> dict[str, str]:
+    return {r["sample_id"]: r["number"] for r in csv.DictReader(open(DEV / "baseline_dev_predictions.tsv", encoding="utf-8"), delimiter="	")}
 
 
 def _load_rows() -> list[dict]:
@@ -58,6 +73,7 @@ def _load_rows() -> list[dict]:
                     "family": page["family"],
                     "path": path,
                     "page_index": int(found["page_index"]),
+                    "truth_project": (label["truth_project"] or "").strip(),
                     "truth_number": (label["truth_number"] or "").strip(),
                     "truth_is_drawing": (label["truth_is_drawing"] or "").strip().lower() in ("1", "true", "yes", "y"),
                 }
@@ -146,45 +162,66 @@ def main() -> int:
     parser.add_argument("--count", type=int, default=24)
     parser.add_argument("--out", required=True)
     parser.add_argument("--dpi", type=int, default=150)
+    parser.add_argument("--variants", default=",".join(VARIANTS), help="comma list; every page is run under each variant")
+    parser.add_argument("--one-variant-per-page", action="store_true", help="old behaviour: page i gets variant i mod n")
     args = parser.parse_args()
-    from bim_engine.profiles import norm_identifier
 
     rows = [r for r in _load_rows() if r["truth_is_drawing"] and r["truth_number"]]
-    rng = random.Random(15)
-    rng.shuffle(rows)
+    random.Random(15).shuffle(rows)
     chosen = rows[: args.count]
-    results = []
-    counts = {"correct": 0, "wrong": 0, "silent": 0}
+    variants = [v for v in args.variants.split(",") if v]
+    native = _native_baseline()
+    out = Path(args.out)
+    private = out.with_suffix(".private.json")  # raw readings: stays in temp, never committed
+    jobs = [(i, row, variants[i % len(variants)]) for i, row in enumerate(chosen)] if args.one_variant_per_page else [
+        (i, row, v) for i, row in enumerate(chosen) for v in variants
+    ]
+    results: list[dict] = []
+    raw: list[dict] = []
+    counts = {"correct": 0, "wrong": 0, "silent": 0, "error": 0}
+    vs_native: dict[str, int] = {}
     by_variant: dict[str, dict[str, int]] = {}
     started = time.time()
-    for i, row in enumerate(chosen):
-        variant = VARIANTS[i % len(VARIANTS)]
+
+    def flush(done: bool) -> None:
+        payload = {"dpi": args.dpi, "counts": counts, "vs_native": vs_native, "by_variant": by_variant, "pages": results, "seconds": round(time.time() - started), "done": done}
+        out.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        private.write_text(json.dumps(raw, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    for i, row, variant in jobs:
         work = Path(tempfile.mkdtemp(prefix="rp_"))
         pdf = work / "scan.pdf"
+        tick = time.time()
         try:
             rasterise(row["path"], row["page_index"], variant, pdf, dpi=args.dpi)
             found, scope = identity_of(pdf, work)
         except Exception as exc:  # noqa: BLE001 - recorded as an error class, not hidden
+            counts["error"] += 1
             results.append({"i": i, "family": row["family"], "variant": variant, "class": "error", "error": exc.__class__.__name__})
+            flush(False)
             continue
-        if not found:
-            cls = "silent"
-        elif norm_identifier(found) == norm_identifier(row["truth_number"]):
-            cls = "correct"
+        truth, nat = norm(row["truth_number"]), norm(native.get(row["sample_id"]))
+        got = norm(found)
+        cls = "silent" if not got else ("correct" if got == truth else "wrong")
+        # Pairing with the native engine on the same page (no OCR involved): which errors are scan-specific?
+        if cls == "wrong" and got == nat:
+            rel = "same_as_native_wrong"
+        elif cls == "wrong" and got == norm(row["truth_project"]):
+            rel = "project_number_as_sheet"
+        elif cls == "wrong":
+            rel = "other_wrong"
+        elif cls == "silent":
+            rel = "native_also_silent" if not nat else ("native_correct_scan_silent" if nat == truth else "native_wrong_scan_silent")
         else:
-            cls = "wrong"
+            rel = "native_correct" if nat == truth else "scan_correct_native_not"
+        vs_native[rel] = vs_native.get(rel, 0) + 1
         counts[cls] += 1
         by_variant.setdefault(variant, {"correct": 0, "wrong": 0, "silent": 0})[cls] += 1
-        results.append({"i": i, "family": row["family"], "variant": variant, "class": cls, "scope": scope})
-        Path(args.out).write_text(
-            json.dumps({"counts": counts, "by_variant": by_variant, "pages": results, "seconds": round(time.time() - started)}, indent=1),
-            encoding="utf-8",
-        )
-    Path(args.out).write_text(
-        json.dumps({"counts": counts, "by_variant": by_variant, "pages": results, "seconds": round(time.time() - started), "done": True}, indent=1),
-        encoding="utf-8",
-    )
-    print(json.dumps({"counts": counts, "by_variant": by_variant}))
+        results.append({"i": i, "family": row["family"], "variant": variant, "class": cls, "vs_native": rel, "scope": scope, "seconds": round(time.time() - tick)})
+        raw.append({"i": i, "variant": variant, "truth": row["truth_number"], "native": native.get(row["sample_id"]), "scan": found})
+        flush(False)
+    flush(True)
+    print(json.dumps({"counts": counts, "vs_native": vs_native, "by_variant": by_variant}))
     return 0
 
 
