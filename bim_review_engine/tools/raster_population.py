@@ -144,8 +144,12 @@ def identity_of(pdf: Path, workdir: Path, dpi: int = 200) -> tuple[str | None, s
     IndexingController(db, cfg).index_run(run_id)
     with db:
         row = db.conn.execute(
-            "SELECT full_identifier, evidence_json FROM drawing_identities WHERE run_id = ?", (run_id,)
+            "SELECT * FROM drawing_identities WHERE run_id = ?", (run_id,)
         ).fetchone()
+    if row is not None:
+        from bim_engine.identity_guard import effective_identity
+
+        row = effective_identity(row)  # the product reads identities through the guard's effective view
     db.close()
     if row is None:
         return None, "no identity row"

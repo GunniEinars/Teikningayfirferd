@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-15B-8D OCR IDENTITY GUARD, PAGE-LOCAL (2026-11-16, UNRELEASED, for 0.10.1)
+
+Measured on rasterised dev pages (24 scans, counts only): every wrong scanned identity was the sheet's project number taken as the sheet number, the same wrong value the native engine reads; 0 scan-specific misreads in the sample; rotated (90/180) scans lost 2 of 3 native-correct numbers. `identity_guard` 1.1.0 adds one page-local rule: an OCR-sourced sheet number (title-block or body-tile scope) equal to the same page's own OCR-read `project_number` field is rejected in the effective view (columns unchanged); it reads no other page and never applies to a native number. It closes one of the three wrong pages found; the other two (two values in one cell where the engine picks the job number, also on native; the project value bound to the drawing-number label) remain open. `INDEX_RULE_VERSION` stays 2.9.23 (unreleased). Tool `tools/raster_population.py` now pairs each page with the native reading and reads the effective view. Not verified: rotated-scan identity loss (next), real scanned sets, GUI.
+
 ## EV-15B-8 KEY BOUNDARY AND LOCAL-FIRST AUDIT (2026-11-16, UNRELEASED, for 0.10.1)
 
 Owner decision: the AI key/model is parked; the local app must be complete and honest on its own. Audit result in `docs/CAPABILITY_MATRIX_LOCAL_VS_AI.md`. One leak fixed: `start_analysis` (`desktop/src-tauri/src/commands.rs`) gave the credential-carrying bridge to every V1 `heild` request; it now does so only for a cloud request (and the authorised V2 live mode); Rust test `a_saved_key_reaches_only_a_cloud_analysis` pins it. `tests/test_ev15b7_local_without_key.py` also proves a key present without consent equals no key on the V2 step. New DEV measurement tool `bim_review_engine/tools/raster_population.py` (raster copies of dev-export pages; counts only). Queued: EV-15B-8A independent review, 8B coverage-text conversion, 8C raster census. Not verified: saved-key path in the GUI. No 0.10.1 build.

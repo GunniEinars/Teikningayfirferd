@@ -3,8 +3,8 @@
 **Why (reviewer + advisor, 2026-11-16).** EV-15B-7 changed how a scanned sheet gets its identity and was coded and
 "reviewed" by the same party. You did not write it, so you are the independent reviewer. The owner has decided the app must be
 self-sufficient with no AI key and that a key must influence nothing the owner has not decided. This phase attacks both claims.
-Commits to read: `git diff c54cd9d..HEAD -- bim_review_engine desktop` (EV-15B-7 is `7b8947d`, `455bc9d`; later commits may add
-the key-boundary fix).
+Commits to read: `git diff c54cd9d..a62bce5 -- bim_review_engine desktop` (EV-15B-7 is `7b8947d`, `455bc9d`; `47640c0` is the key-boundary
+fix). The target is pinned to `a62bce5`; later reviewer commits (EV-15B-8D guard) are NOT part of this review.
 
 **You do not fix anything.** Find defects, prove each with a concrete reproduction on synthetic or disposable data, rank them.
 A review that finds nothing must say exactly what was attacked, not "no issues".

@@ -28,6 +28,10 @@ Scope (exactly what was tested, nothing wider):
   rejected. A filename-derived number and an OCR-supported or fused title-block
   number are never rejected (neither occurred in the measured data, and an OCR
   page has no native labelled cell that could confirm a genuine repeat);
+* EV-15B-8D (1.1.0) adds one page-local rule for OCR title-block numbers
+  (title-block and body-tile scope): a number equal to the same page's own OCR-read
+  ``project_number`` field is rejected. It reads no other page, so it cannot hide a
+  real duplicate-number finding, and it never applies to a native number;
 * a set-wide printed number is rejected like any other per-file constant unless
   the page's own labelled number cell confirms it.
 """
@@ -48,13 +52,15 @@ from .titleblock_shadow import (
 )
 
 #: Version of the production guard contract (evidence key, effective view).
-IDENTITY_GUARD_VERSION = "1.0.0"
+IDENTITY_GUARD_VERSION = "1.1.0"
 
 EVIDENCE_KEY = "identity_guard"
 
 #: Stable reason codes persisted in the evidence.
 REASON_FILE_CONSTANT = "per_file_constant"
 REASON_PROJECT_ROLE = "project_number"
+#: EV-15B-8D: an OCR-read sheet number that equals the page's own OCR-read project number field.
+REASON_OCR_PROJECT_FIELD = "ocr_project_number_field"
 
 _TRACE_REASONS = {
     "guard_constant_rejected": REASON_FILE_CONSTANT,
@@ -89,6 +95,7 @@ def compute_rejections(conn, run_id: str) -> dict[str, str]:
     """
     numbers: dict[str, list[str]] = {}
     eligible: dict[str, bool] = {}
+    ocr_numbered: dict[str, bool] = {}
     for row in conn.execute(
         "SELECT page_uid, full_identifier, identifier_source, evidence_json "
         "FROM drawing_identities WHERE run_id = ? ORDER BY page_uid, identity_id",
@@ -97,6 +104,7 @@ def compute_rejections(conn, run_id: str) -> dict[str, str]:
         uid = str(row["page_uid"])
         numbers.setdefault(uid, []).append(row["full_identifier"])
         eligible[uid] = eligible.get(uid, True) and _native_titleblock_number(row)
+        ocr_numbered[uid] = ocr_numbered.get(uid, True) and _ocr_titleblock_number(row)
     engine_number = {uid: _single(values) for uid, values in numbers.items()}
     numbered = sorted(uid for uid, value in engine_number.items() if value)
     if not numbered:
@@ -146,6 +154,17 @@ def compute_rejections(conn, run_id: str) -> dict[str, str]:
 
     readings = read_document(pages, mode="guard", options=GuardOptions())
     rejected: dict[str, str] = {}
+    # EV-15B-8D page-local OCR rule (the native shadow reader above cannot read an OCR page's
+    # labelled cells and its sealed evidence covers native text only): an OCR-sourced sheet
+    # number that equals the page's own OCR-read project number is a project identifier in the
+    # sheet field. Silent is the safe outcome. It never fires on native numbers and does not
+    # consult other pages, so it cannot hide a real duplicate-number finding.
+    for uid in numbered:
+        if not ocr_numbered.get(uid, False):
+            continue
+        number = _norm_value(engine_number[uid])
+        if number and any(_norm_value(value) == number for value in projects.get(uid, ())):
+            rejected[uid] = REASON_OCR_PROJECT_FIELD
     for page in pages:
         reading = readings[page.page_uid]
         if reading.number:
@@ -154,6 +173,25 @@ def compute_rejections(conn, run_id: str) -> dict[str, str]:
         if reason is not None and eligible.get(page.page_uid, False):
             rejected[page.page_uid] = reason
     return rejected
+
+
+def _norm_value(value: Any) -> str:
+    return "".join(ch for ch in str(value or "").casefold() if ch.isalnum())
+
+
+def _ocr_titleblock_number(row: Any) -> bool:
+    """True when the row's number came from OCR title-block evidence (title-block or body-tile scope)."""
+    if not str(row["identifier_source"] or "").startswith("titleblock"):
+        return False
+    try:
+        evidence = json.loads(row["evidence_json"] or "{}")
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(evidence, dict):
+        return False
+    return bool(evidence.get("ocr_only_titleblock_identity")) or str(
+        evidence.get("titleblock_evidence_origin") or ""
+    ) == "ocr"
 
 
 def _native_titleblock_number(row: Any) -> bool:
