@@ -27,6 +27,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .messages import Msg, join, known, locale_pair, normalize_locale
 from .messages import cat_assistant_comparisons as ACP
+from .messages import cat_assistant_context as AIX
 from .messages import cat_assistant_core as AS
 from .messages import cat_assistant_coverage as AC
 from .messages import cat_assistant_findings as AIF
@@ -35,8 +36,6 @@ from .messages import glossary as GL
 from .presentation_is import (
     comparison_group_key,
     comparison_group_label,
-    comparison_group_note,
-    comparison_state_label,
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
@@ -204,19 +203,6 @@ _REVISION_CHANGE = "revision_change"
 _PENDING_STATUSES = {"unreviewed", "open"}
 _CLOSED_STATUSES = {"accepted", "rejected", "resolved"}
 
-_VLM_STATUS_LABELS = {
-    "not_configured": "ekki stillt",
-    "not_requested": "ekki beðið um",
-    "not_applicable": "ekki viðeigandi",
-    "not_run": "ekki keyrt",
-    "available_unused": "tiltækt en notað ekki",
-    "completed": "lokið",
-    "paused": "í bið",
-    "stopped": "stöðvuð",
-    "interrupted": "rofinn",
-    "failed": "mistókst",
-}
-
 _ACCENT_MAP = str.maketrans(
     {
         "á": "a",
@@ -261,12 +247,6 @@ _DEICTIC_RE = re.compile(
     r"this|that|these|those|here|corresponding|samsvarandi"
     r")\b"
 )
-
-_SEVERITY_LABELS = {
-    "critical": "alvarleg",
-    "warning": "viðvörun",
-    "inquiry": "fyrirspurn",
-}
 
 #: Selected-record context rejection sentences (catalogue keys; EV-15B-4a).
 _CONTEXT_REASONS = AS.CONTEXT_REASONS
@@ -1821,9 +1801,8 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
         "vlm": {
             "available": bool(local_vlm.get("available")),
             "status": _text(local_vlm.get("status"), "not_run"),
-            "status_label": _VLM_STATUS_LABELS.get(
-                _text(local_vlm.get("status"), "not_run"),
-                _text(local_vlm.get("status"), "not_run"),
+            "status_label": _vlm_status_label_is(
+                _text(local_vlm.get("status"), "not_run")
             ),
             "note_is": _text(local_vlm.get("note_is")) or None,
             "note_en": _text(local_vlm.get("note_en")) or None,
@@ -2100,13 +2079,15 @@ def retrieve_facts(
                 "comparison_state": item.get("comparison_state"),
                 "machine_stale": bool(item.get("machine_stale")),
             }
+        label_msg = (
+            AIX.SCOPE_FINDING(identifier=_int(item.get("finding_id")))
+            if context_kind == "finding"
+            else AIX.SCOPE_COMPARISON(identifier=_int(item.get("comparison_id")))
+        )
         scope_applied = {
             "kind": "selected_record",
-            "label": (
-                f"athugasemd #{_int(item.get('finding_id'))}"
-                if context_kind == "finding"
-                else f"samanburður #{_int(item.get('comparison_id'))}"
-            ),
+            "label": label_msg.render("is"),
+            "label_en": label_msg.render("en"),
             "findings_total": len(scoped_findings),
             "comparisons_total": len(scoped_comparisons),
         }
@@ -2304,6 +2285,74 @@ def _review_status_is(status: str) -> str:
     return message.render("is") if isinstance(message, Msg) else message
 
 
+def _severity_label_msg(severity: str) -> Msg | str:
+    """The severity word as a message (an unknown code is language neutral)."""
+
+    factory = AIX.SEVERITY.get(severity)
+    if factory:
+        return factory()
+    return severity if severity else AIX.SEVERITY_NOT_RECORDED()
+
+
+#: ``presentation_is`` aliases the same way for the comparison state label.
+_STATE_ALIASES = {
+    "source_conflict": "conflicting_source_observations",
+    "evaluation_error": "incomplete_or_failed",
+}
+
+
+def _canonical_state(state: str) -> str:
+    return _STATE_ALIASES.get(state, state) if state else state
+
+
+def _comparison_state_msg(state: str) -> Msg:
+    canonical = _canonical_state(state)
+    if not canonical:
+        return AIX.COMPARISON_STATES["unknown"]()
+    factory = AIX.COMPARISON_STATES.get(canonical)
+    return factory() if factory else AIX.COMPARISON_STATE_UNDEFINED(state=canonical)
+
+
+def _comparison_group_key_local(state: str) -> str:
+    canonical = _canonical_state(state)
+    if not canonical:
+        return "unknown"
+    return AIX.COMPARISON_GROUPS.get(canonical, "unknown")
+
+
+def _comparison_group_label_msg(group: str) -> Msg:
+    factory = AIX.COMPARISON_GROUP_LABELS.get(group)
+    return factory() if factory else AIX.COMPARISON_GROUP_LABELS["unknown"]()
+
+
+def _comparison_group_note_msg(group: str) -> Msg:
+    factory = AIX.COMPARISON_GROUP_NOTES.get(group)
+    return factory() if factory else AIX.COMPARISON_GROUP_NOTES["unknown"]()
+
+
+def _side_entry_msg(side: Mapping[str, Any]) -> Msg | None:
+    """One located evidence side; ``None`` when it carries nothing recorded."""
+
+    drawing = _text(side.get("drawing_identifier"))
+    page_uid = _text(side.get("page_uid"))
+    location = _text(_mapping(side.get("location")).get("status"))
+    if not (drawing or page_uid or location):
+        return None
+    return AIX.EVIDENCE_SIDE(
+        drawing=drawing if drawing else AIF.UNKNOWN_DRAWING(),
+        page=AIX.EVIDENCE_PAGE(page=page_uid) if page_uid else "",
+        location=AIX.EVIDENCE_LOCATION(location=location) if location else "",
+    )
+
+
+def _missing_english_note(count: int) -> Msg | None:
+    """English-only note: how many quoted finding texts have no English rendering."""
+
+    if not count:
+        return None
+    return locale_pair("", AIF.CHAIN_MISSING_ENGLISH(n=_n(count)).render("en"))
+
+
 def _finding_line_msg(item: Mapping[str, Any]) -> Msg:
     identifier = f"#{_int(item.get('finding_id'))}"
     title_is = _text(item.get("title_is"))
@@ -2378,14 +2427,20 @@ def _vlm_status_label_msg(status: str) -> Msg | str:
     return factory() if factory else status
 
 
+def _vlm_status_label_is(status: str) -> str:
+    message = _vlm_status_label_msg(status)
+    return message.render("is") if isinstance(message, Msg) else message
+
+
 def _scope_prefix_msg(facts: Mapping[str, Any]) -> Msg | None:
     scoped = _mapping(facts.get("scope_applied"))
     label = _text(scoped.get("label"))
     if not label:
         return None
+    label_text = locale_pair(label, _text(scoped.get("label_en")) or label)
     if _text(scoped.get("kind")) == "drawing":
-        return AO.PREFIX_DRAWING(label=label)
-    return AO.PREFIX_MARK(label=label)
+        return AO.PREFIX_DRAWING(label=label_text)
+    return AO.PREFIX_MARK(label=label_text)
 
 
 def _scope_prefix(facts: Mapping[str, Any]) -> str:
@@ -3135,21 +3190,6 @@ def _comparison_answer(
     return with_opening(scope(sentence)), []
 
 
-def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
-    freshness = _mapping(coverage.get("source_freshness"))
-    if freshness.get("stale"):
-        return (
-            " Upprunateikningar hafa breyst eftir greininguna; niðurstöðurnar "
-            "staðfesta ekki núverandi skrár."
-        )
-    if freshness.get("verification_limited"):
-        return (
-            " Ekki tókst að sannreyna óbreyttar upprunateikningar; vélræn "
-            "staðfesting er felld niður."
-        )
-    return ""
-
-
 def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[Msg, list[str]]:
     coverage = _mapping(facts.get("coverage"))
     status = _text(coverage.get("status"), "not_evaluated")
@@ -3531,43 +3571,30 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[Msg, list[str
     return (join(body, suffix) if suffix is not None else body), []
 
 
-def _finding_status_sentence(item: Mapping[str, Any]) -> str:
+def _finding_status_sentence_msg(item: Mapping[str, Any]) -> Msg:
     severity = _text(item.get("severity"))
     status = _text(item.get("review_status"), "unreviewed")
-    severity_label = _SEVERITY_LABELS.get(severity, severity or "ekki skráð")
     if severity == "inquiry":
-        sentence = (
-            "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst "
-            "yfirferðar, ekki staðfestur hönnunargalli."
-        )
+        sentence: Msg = AIX.STATUS_INQUIRY()
     elif severity:
-        sentence = (
-            f"Hún er skráð með alvarleikann {severity_label}; það er vélræn "
-            "skráning, ekki staðfesting á hönnunargalla."
-        )
+        sentence = AIX.STATUS_SEVERITY(severity=_severity_label_msg(severity))
     else:
-        sentence = "Alvarleiki er ekki skráður fyrir þessa athugasemd."
+        sentence = AIX.STATUS_NONE()
     if status == "accepted":
-        sentence += (
-            " Yfirferðaraðili hefur samþykkt hana; það er mannleg ákvörðun, ekki "
-            "sjálfvirk staðfesting á villu."
-        )
+        sentence = join(sentence, AIX.STATUS_ACCEPTED())
     elif status == "rejected":
-        sentence += (
-            " Henni hefur verið hafnað í yfirferð; hún er ekki gild staðfest "
-            "niðurstaða og á ekki að vera kynnt sem galli."
-        )
+        sentence = join(sentence, AIX.STATUS_REJECTED())
     elif status in _PENDING_STATUSES:
-        sentence += " Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+        sentence = join(sentence, AIX.STATUS_PENDING())
     elif status == "resolved":
-        sentence += " Hún er skráð leyst í yfirferðarsögunni."
+        sentence = join(sentence, AIX.STATUS_RESOLVED())
     return sentence
 
 
-def _finding_evidence_text(raw: Mapping[str, Any]) -> str:
+def _finding_evidence_text_msg(raw: Mapping[str, Any]) -> Msg:
     item = _finding_item(raw)
     evidence = _mapping(raw.get("evidence"))
-    parts: list[str] = []
+    parts: list[Msg] = []
     source = _mapping(evidence.get("source"))
     target = _mapping(evidence.get("target"))
     source_locations = [_mapping(entry) for entry in _sequence(evidence.get("source_locations"))]
@@ -3576,74 +3603,107 @@ def _finding_evidence_text(raw: Mapping[str, Any]) -> str:
     target_sides = target_locations or ([target] if target else [])
     references = [_mapping(entry) for entry in _sequence(evidence.get("target_references"))]
 
-    def side_text(sides: Sequence[Mapping[str, Any]]) -> str:
-        values: list[str] = []
+    def side_entries(sides: Sequence[Mapping[str, Any]]) -> list[Msg]:
+        values: list[Msg] = []
         for side in sides:
-            drawing = _text(side.get("drawing_identifier"))
-            page_uid = _text(side.get("page_uid"))
-            location = _text(_mapping(side.get("location")).get("status"))
-            if not (drawing or page_uid or location):
-                continue
-            entry = drawing or "óþekkt teikning"
-            if page_uid:
-                entry += f" (síða {page_uid})"
-            if location:
-                entry += f", staðsetning: {location}"
-            values.append(entry)
-        return "; ".join(values)
+            entry = _side_entry_msg(side)
+            if entry is not None:
+                values.append(entry)
+        return values
 
-    source_text = side_text(source_sides)
-    target_text = side_text(target_sides)
-    located = bool(source_text or target_text or references)
-    if source_text:
-        parts.append(f"Uppruni: {source_text}.")
-    if target_text:
-        parts.append(f"Samanburðarhlið: {target_text}.")
-    if references:
-        names = ", ".join(
-            _text(reference.get("drawing_identifier")) or "óþekkt teikning"
-            for reference in references
-        )
-        parts.append(f"Tilvísanir í aðrar teikningar: {names}.")
-    if not located:
+    source_entries = side_entries(source_sides)
+    target_entries = side_entries(target_sides)
+    located = bool(source_entries or target_entries or references)
+    if source_entries:
         parts.append(
-            "Engin staðbundin sönnunargögn (uppruni, samanburðarhlið eða "
-            "tilvísanir) eru skráð fyrir þessa athugasemd í gildandi samningi."
+            AIX.EVIDENCE_SOURCE(text=join(*source_entries, sep="; "))
         )
+    if target_entries:
+        parts.append(
+            AIX.EVIDENCE_TARGET(text=join(*target_entries, sep="; "))
+        )
+    if references:
+        names = join(
+            *[
+                AIX.AS_TEXT(text=_text(reference.get("drawing_identifier")))
+                if _text(reference.get("drawing_identifier"))
+                else AIF.UNKNOWN_DRAWING()
+                for reference in references
+            ],
+            sep=", ",
+        )
+        parts.append(AIX.EVIDENCE_REFERENCES(names=names))
+    if not located:
+        parts.append(AIX.EVIDENCE_NONE_LOCATED())
     rule = _text(raw.get("rule_id"))
     category = _text(raw.get("category"))
     confidence = _text(raw.get("confidence"))
-    metadata = [
-        f"regla {rule}" if rule else "",
-        f"flokkur {category}" if category else "",
-        f"vissuflokkur {confidence}" if confidence else "",
-    ]
-    metadata = [value for value in metadata if value]
+    metadata: list[Msg] = []
+    if rule:
+        metadata.append(AIX.METADATA_RULE(rule=rule))
+    if category:
+        metadata.append(AIX.METADATA_CATEGORY(category=category))
+    if confidence:
+        metadata.append(AIX.METADATA_CONFIDENCE(confidence=confidence))
     if metadata:
-        parts.append("Skráð grunnupplýsing: " + ", ".join(metadata) + ".")
-    if located:
         parts.append(
-            "Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í "
-            "yfirferðinni og opnast með athugasemdinni."
+            AIX.EVIDENCE_METADATA(parts=join(*metadata, sep=", "))
         )
+    if located:
+        parts.append(AIX.EVIDENCE_BASIS_NOTE())
     uncertainty = _text(item.get("uncertainty_is"))
     if uncertainty:
-        parts.append(f"Skráð óvissa: {uncertainty}")
-    return " ".join(parts)
+        parts.append(
+            AIX.EVIDENCE_UNCERTAINTY(
+                text=locale_pair(uncertainty, _text(item.get("uncertainty_en")) or uncertainty)
+            )
+        )
+    return join(*parts, sep=" ")
 
 
 def _finding_context_answer(
     raw: Mapping[str, Any], item: Mapping[str, Any], mode: str
-) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
-    title = _text(item.get("title_is"), "Athugasemd")
-    summary = _text(item.get("summary_is"))
-    line = _finding_line(item)
+) -> tuple[Msg, list[dict[str, Any]], list[dict[str, Any]]]:
+    title_is = _text(item.get("title_is"))
+    title_en = _text(item.get("title_en"))
+    if title_is:
+        title: Msg | str = locale_pair(title_is, title_en or title_is)
+        title_missing = 0 if title_en else 1
+    else:
+        title = AIF.FINDING_FALLBACK_TITLE()
+        title_missing = 0
+    summary_is = _text(item.get("summary_is"))
+    summary_en = _text(item.get("summary_en"))
+    summary: Msg | None = (
+        locale_pair(summary_is, summary_en or summary_is) if summary_is else None
+    )
+    summary_missing = 1 if summary_is and not summary_en else 0
+    uncertainty_is = _text(item.get("uncertainty_is"))
+    uncertainty_en = _text(item.get("uncertainty_en"))
+    uncertainty: Msg | None = (
+        locale_pair(uncertainty_is, uncertainty_en or uncertainty_is)
+        if uncertainty_is
+        else None
+    )
+    uncertainty_missing = 1 if uncertainty_is and not uncertainty_en else 0
+    identifier = f"#{_int(item.get('finding_id'))}"
+    line = _finding_line_msg(item)
     status = _text(item.get("review_status"), "unreviewed")
     mode = mode if mode in {"explain", "status", "evidence", "drawings", "open"} else "explain"
+    missing = 0
 
     if mode == "evidence":
-        text = f"Sönnunargögn fyrir athugasemd #{_int(item.get('finding_id'))} ({title}). "
-        text += _finding_evidence_text(raw)
+        text = join(
+            AIX.EVIDENCE_HEADER(identifier=identifier, title=title),
+            _finding_evidence_text_msg(raw),
+        )
+        raw_item = _finding_item(raw)
+        missing = title_missing + (
+            1
+            if _text(raw_item.get("uncertainty_is"))
+            and not _text(raw_item.get("uncertainty_en"))
+            else 0
+        )
     elif mode == "drawings":
         subject = list(item.get("drawings") or ())
         linked = [
@@ -3651,42 +3711,46 @@ def _finding_context_answer(
             for value in item.get("linked_drawings") or ()
             if value not in subject
         ]
-        text = f"Athugasemd #{_int(item.get('finding_id'))} ({title}). "
+        parts: list[Msg] = [AIX.FINDING_HEADER(identifier=identifier, title=title), " "]
         if subject:
-            text += "Meginteikningar í skráðri niðurstöðu: " + ", ".join(subject) + ". "
+            parts.append(AIX.DRAWINGS_SUBJECT(names=", ".join(subject)))
         else:
-            text += "Engin meginteikning er skráð fyrir athugasemdina. "
+            parts.append(AIX.DRAWINGS_NO_SUBJECT())
         if linked:
-            text += "Tengdar teikningar: " + ", ".join(linked) + ". "
-        text += (
-            "Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar "
-            "teikningar séu réttar."
-        )
+            parts.append(AIX.DRAWINGS_LINKED(names=", ".join(linked)))
+        parts.append(AIX.DRAWINGS_CLOSING())
+        text = join(*parts)
+        missing = title_missing
     elif mode == "status":
-        text = f"Athugasemd #{_int(item.get('finding_id'))} ({title}). "
-        text += _finding_status_sentence(item)
-        if summary:
-            text += f" Skráð samantekt: {summary}"
-        uncertainty = _text(item.get("uncertainty_is"))
-        if uncertainty:
-            text += f" Óvissa: {uncertainty}"
+        parts = [
+            AIX.FINDING_HEADER(identifier=identifier, title=title),
+            " ",
+            _finding_status_sentence_msg(item),
+        ]
+        if summary is not None:
+            parts.append(AIX.FINDING_SUMMARY(text=summary))
+        if uncertainty is not None:
+            parts.append(AIX.FINDING_UNCERTAINTY(text=uncertainty))
+        text = join(*parts)
+        missing = title_missing + summary_missing + uncertainty_missing
     else:
-        text = line + "."
-        if summary:
-            text += f" {summary}"
+        parts = [line, "."]
+        if summary is not None:
+            parts.append(AIX.PLAIN_TEXT(text=summary))
         if mode == "open":
-            text += (
-                " Opnaðu athugasemdina til að sjá hana með vistuðum sönnunargögnum "
-                "í Results."
-            )
+            parts.append(AIX.EXPLAIN_OPEN())
         if status in _PENDING_STATUSES:
-            text += (
-                " Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða."
-            )
+            parts.append(AIX.EXPLAIN_PENDING())
         elif status == "rejected":
-            text += " Henni hefur verið hafnað og hún er ekki gild niðurstaða."
+            parts.append(AIX.EXPLAIN_REJECTED())
         elif status == "accepted":
-            text += " Hún hefur verið samþykkt af yfirferðaraðila."
+            parts.append(AIX.EXPLAIN_ACCEPTED())
+        text = join(*parts)
+        missing = title_missing + summary_missing
+
+    note = _missing_english_note(missing)
+    if note is not None:
+        text = join(text, note)
 
     links = [
         {
@@ -3700,130 +3764,136 @@ def _finding_context_answer(
     return text, [dict(item)], links
 
 
-def _comparison_evidence_text(raw: Mapping[str, Any]) -> str:
+def _comparison_evidence_text_msg(raw: Mapping[str, Any]) -> Msg:
     item = _comparison_item(raw)
-    parts: list[str] = []
+    parts: list[Msg] = []
     source_side = _mapping(raw.get("source_side"))
     target_side = _mapping(raw.get("target_side"))
     source_anchor = _mapping(raw.get("source_evidence"))
     target_anchor = _mapping(raw.get("target_evidence"))
     for label, side, anchor, identifier, page_uid in (
-        ("Uppruni", source_side, source_anchor, item.get("source_drawing"), item.get("source_page_uid")),
-        ("Samanburðarhlið", target_side, target_anchor, item.get("target_drawing"), item.get("target_page_uid")),
+        (AIX.CMP_SOURCE(), source_side, source_anchor, item.get("source_drawing"), item.get("source_page_uid")),
+        (AIX.CMP_TARGET(), target_side, target_anchor, item.get("target_drawing"), item.get("target_page_uid")),
     ):
-        drawing = (
+        drawing: Any = (
             _text(side.get("drawing_identifier"))
             or _text(identifier)
-            or "óþekkt teikning"
+            or AIF.UNKNOWN_DRAWING()
         )
         location = _text(_mapping(side.get("location")).get("status")) or _text(
             _mapping(anchor.get("location")).get("status")
         )
         page = _text(page_uid) or _text(side.get("page_uid"))
-        entry = f"{label}: {drawing}"
-        if page:
-            entry += f" (síða {page})"
-        if location:
-            entry += f", staðsetning: {location}"
-        parts.append(entry + ".")
+        parts.append(
+            AIX.CMP_SIDE_ENTRY(
+                label=label,
+                drawing=drawing,
+                page=AIX.EVIDENCE_PAGE(page=page) if page else "",
+                location=AIX.EVIDENCE_LOCATION(location=location) if location else "",
+            )
+        )
     evidence_text = _text(source_anchor.get("evidence_text")) or _text(
         target_anchor.get("evidence_text")
     )
     if evidence_text:
-        parts.append(f"Skráður sönnunartexti: {evidence_text}.")
+        parts.append(AIX.CMP_EVIDENCE_TEXT(text=evidence_text))
     matching = _text(raw.get("matching_basis")) or _text(
         source_anchor.get("matching_basis")
     )
     if matching:
-        parts.append(f"Skráður samanburðargrunnur: {matching}.")
+        parts.append(AIX.CMP_MATCHING(text=matching))
     if not parts:
-        parts.append(
-            "Engar staðbundnar hliðar eða staðsetningar eru skráðar fyrir þennan "
-            "samanburð í gildandi samningi."
-        )
-    return " ".join(parts)
+        parts.append(AIX.CMP_EVIDENCE_NONE())
+    return join(*parts, sep=" ")
 
 
 def _comparison_context_answer(
     raw: Mapping[str, Any], item: Mapping[str, Any], mode: str
-) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[Msg, list[dict[str, Any]], list[dict[str, Any]]]:
     state = _text(item.get("comparison_state"))
-    group = comparison_group_key(state)
-    group_label = comparison_group_label(group)
-    state_label = comparison_state_label(state)
-    outcome_label = (
-        state_label if state_label == group_label else f"{state_label} ({group_label})"
+    group = _comparison_group_key_local(state)
+    state_label = _comparison_state_msg(state)
+    group_label = _comparison_group_label_msg(group)
+    outcome_label: Msg = (
+        state_label
+        if state_label.render("is") == group_label.render("is")
+        else join(state_label, " (", group_label, ")")
     )
-    group_note = comparison_group_note(group)
+    group_note = _comparison_group_note_msg(group)
     identifier = _int(item.get("comparison_id"))
-    subject = (
+    subject: Msg | str = (
         _text(item.get("element_identifier"))
         or _text(item.get("source_identifier"))
-        or "óþekkt auðkenni"
+        or ACP.UNKNOWN_IDENTIFIER()
     )
-    property_name = _text(item.get("property_name"), "eiginleiki")
+    property_name: Msg | str = _text(item.get("property_name")) or GL.PROPERTY_GENERIC()
     unit = _text(item.get("unit"))
-    unit_text = f" {unit}" if unit else ""
+    unit_text: Msg | str = AIX.CMP_UNIT(unit=unit) if unit else ""
     mode = mode if mode in {"explain", "drawings", "evidence", "admission", "open"} else "explain"
 
     if mode == "evidence":
-        text = (
-            f"Sönnunargögn fyrir samanburð #{identifier} ({subject} / "
-            f"{property_name}). "
+        text = join(
+            AIX.CMP_EVIDENCE_HEADER(
+                identifier=f"#{identifier}",
+                subject=subject,
+                property=property_name,
+            ),
+            _comparison_evidence_text_msg(raw),
         )
-        text += _comparison_evidence_text(raw)
     elif mode == "drawings":
-        text = (
-            f"Samanburður #{identifier} ({subject} / {property_name}) varðar "
-            f"teikninguna {_text(item.get('source_drawing'), 'óþekkt')} og "
-            f"teikninguna {_text(item.get('target_drawing'), 'óþekkt')}. "
-            "Þetta eru skráðar hliðar samanburðarins; það staðfestir ekki aðrar "
-            "teikningar."
+        text = AIX.CMP_DRAWINGS(
+            identifier=f"#{identifier}",
+            subject=subject,
+            property=property_name,
+            source=_text(item.get("source_drawing")) or GL.UNKNOWN(),
+            target=_text(item.get("target_drawing")) or GL.UNKNOWN(),
         )
     elif mode == "admission":
-        text = (
-            f"Skráð staða samanburðar #{identifier} er {outcome_label}. "
-            f"{group_note}"
-        )
+        parts = [
+            AIX.CMP_ADMISSION(
+                identifier=f"#{identifier}",
+                outcome=outcome_label,
+                note=group_note,
+            )
+        ]
         reason = _text(raw.get("reason")) or _text(raw.get("machine_stale_reason"))
         if reason:
-            text += f" Skráð ástæða: {reason}"
+            parts.append(AIX.CMP_REASON(reason=reason))
         else:
-            text += " Engin sérstök ástæða er skráð í gildandi samningi."
+            parts.append(AIX.CMP_NO_REASON())
         if raw.get("both_sides_examined") is False:
-            text += " Báðar hliðar voru ekki skoðaðar."
+            parts.append(AIX.CMP_NOT_BOTH_SIDES())
         authority = _text(raw.get("evidence_authority"))
         if authority:
-            text += f" Heimild sönnunargagna: {authority}."
+            parts.append(AIX.CMP_AUTHORITY(authority=authority))
         if group == "different":
-            text += (
-                " Mismunur er vélræn ábending sem krefst yfirferðar, ekki staðfest "
-                "hönnunarvilla."
-            )
+            parts.append(AIX.CMP_DIFFERENT_NOTE())
         elif group == "equal":
-            text += (
-                " Jöfn gildi staðfesta samræmi þeirra gilda sem voru borin saman, "
-                "ekki hönnunina í heild."
-            )
+            parts.append(AIX.CMP_EQUAL_NOTE())
+        text = join(*parts)
     else:
-        text = (
-            f"Samanburður #{identifier}: {subject} / {property_name} "
-            f"({_text(item.get('direction'), 'án stefnu')}). "
-            f"{_text(item.get('source_drawing'), 'óþekkt teikning')}: "
-            f"{_text(item.get('source_value'), '?')}{unit_text} á móti "
-            f"{_text(item.get('target_drawing'), 'óþekkt teikning')}: "
-            f"{_text(item.get('target_value'), '?')}{unit_text}. "
-            f"Skráð niðurstaða: {outcome_label}. {group_note}"
+        direction = _text(item.get("direction"))
+        text = AIX.CMP_EXPLAIN(
+            identifier=f"#{identifier}",
+            subject=subject,
+            property=property_name,
+            direction=direction if direction else AIX.CMP_NO_DIRECTION(),
+            source=_text(item.get("source_drawing")) or AIF.UNKNOWN_DRAWING(),
+            source_value=_text(item.get("source_value"), "?"),
+            unit=unit_text,
+            target=_text(item.get("target_drawing")) or AIF.UNKNOWN_DRAWING(),
+            target_value=_text(item.get("target_value"), "?"),
+            outcome=outcome_label,
+            note=group_note,
         )
+        parts = [text]
         if mode == "open":
-            text += (
-                " Opnaðu samanburðinn til að sjá hliðarnar hlið við hlið með "
-                "vistuðum sönnunargögnum."
-            )
+            parts.append(AIX.CMP_OPEN())
         if group == "different":
-            text += " Þetta er vélræn ábending, ekki staðfest hönnunarvilla."
+            parts.append(AIX.CMP_EXPLAIN_DIFFERENT())
         elif group == "equal":
-            text += " Þetta staðfestir ekki hönnunina í heild."
+            parts.append(AIX.CMP_EXPLAIN_EQUAL())
+        text = join(*parts)
 
     links = [
         {
@@ -3841,7 +3911,7 @@ def _comparison_context_answer(
 
 def _context_answer(
     resolution: Mapping[str, Any], mode: str
-) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[Msg, list[dict[str, Any]], list[dict[str, Any]]]:
     kind = _text(resolution.get("kind"))
     raw = _mapping(resolution.get("record"))
     item = _mapping(resolution.get("item"))
@@ -3850,7 +3920,7 @@ def _context_answer(
     return _comparison_context_answer(raw, item, mode)
 
 
-def _by_id_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _by_id_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     parameters = _mapping(facts.get("parameters"))
     identifier = _int(parameters.get("finding_id"))
     requested_kind = _text(parameters.get("finding_kind"))
@@ -3868,17 +3938,28 @@ def _by_id_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         None,
     )
     if match is None:
-        return (
-            f"Ég finn enga athugasemd númer {_n(identifier)} í þessari yfirferð.",
-            [],
-        )
-    text = _finding_line(match)
-    summary = _text(match.get("summary_is"))
-    if summary:
-        text += f". {summary}"
-    uncertainty = _text(match.get("uncertainty_is"))
-    if uncertainty:
-        text += f" Óvissa: {uncertainty}"
+        return AIX.BY_ID_NONE(identifier=_n(identifier)), []
+    text: Msg = _finding_line_msg(match)
+    title_is = _text(match.get("title_is"))
+    title_en = _text(match.get("title_en"))
+    summary_is = _text(match.get("summary_is"))
+    summary_en = _text(match.get("summary_en"))
+    uncertainty_is = _text(match.get("uncertainty_is"))
+    uncertainty_en = _text(match.get("uncertainty_en"))
+    missing = 0 if (not title_is or title_en) else 1
+    if summary_is:
+        text = join(text, AIX.BY_ID_SUMMARY(
+            text=locale_pair(summary_is, summary_en or summary_is)
+        ))
+        missing += 0 if summary_en else 1
+    if uncertainty_is:
+        text = join(text, AIX.FINDING_UNCERTAINTY(
+            text=locale_pair(uncertainty_is, uncertainty_en or uncertainty_is)
+        ))
+        missing += 0 if uncertainty_en else 1
+    note = _missing_english_note(missing)
+    if note is not None:
+        text = join(text, note)
     return text, []
 
 
@@ -3930,8 +4011,10 @@ def assistant_info(locale: str = "is") -> dict[str, Any]:
     """The explicit supported-question contract (no database access).
 
     ``locale`` selects the published question/description language and the static
-    note/grounding sentences. Both languages are always understood. Answers are
-    converted in EV-15B-4b..4d, so ``answer_language`` still states Icelandic.
+    note/grounding sentences. Both languages are always understood. Every answer
+    family is converted (EV-15B-4b..4d), so ``answer_language`` states the
+    requested language; finding text without an English message is quoted in
+    Icelandic and the answer says so once.
     """
 
     language = normalize_locale(locale)
@@ -3949,7 +4032,7 @@ def assistant_info(locale: str = "is") -> dict[str, Any]:
         "contract": ASSISTANT_CONTRACT,
         "version": ASSISTANT_VERSION,
         "language": language,
-        "answer_language": "is",
+        "answer_language": language,
         "question_languages": ["is", "en"],
         "capabilities": dict(ASSISTANT_CAPABILITIES),
         "intents": [_published(item) for item in SUPPORTED_INTENTS],
@@ -3977,7 +4060,10 @@ def answer_question(
 ) -> dict[str, Any]:
     """Answer one question from the authoritative review contract.
 
-    ``locale`` ("is" default, "en") selects the answer language as EV-15B converts the assistant.
+    ``locale`` ("is" default, "en") selects the answer language. Every answer family is
+    converted (EV-15B-4b..4d); finding text without an English message is quoted in
+    Icelandic and the English answer states how many such texts it quoted (never
+    fabricated).
 
     ``contract`` must be the exact :func:`build_review_contract` projection for
     the selected project/run. ``context`` is an optional, validated reference to
@@ -4074,11 +4160,9 @@ def answer_question(
             return finish(payload)
         if context_resolution.get("status") != "resolved":
             payload["status"] = "clarification_required"
-            payload["answer_is"] = (
-                "Þú vísaðir í valda færslu, en engin gild athugasemd eða "
-                "samanburður er valinn í gildandi niðurstöðu. Veldu færslu í "
-                "Results og spurðu aftur; ég giska ekki á hvaða færslu þú átt við."
-            )
+            msg = AIX.CONTEXT_NOT_SUPPLIED()
+            payload["answer_is"] = msg.icelandic()
+            payload["answer"] = msg.render(locale_name)
             payload["clarification"] = {"kind": "selected_record", "candidates": []}
             payload["data_layer"] = {
                 "intent": intent,
@@ -4091,13 +4175,19 @@ def answer_question(
         resolved_kind = _text(context_resolution.get("kind"))
         if context_target and context_target != resolved_kind:
             payload["status"] = "clarification_required"
-            payload["answer_is"] = (
-                "Valda færslan er "
-                + ("athugasemd" if resolved_kind == "finding" else "samanburður")
-                + ", en spurningin vísar í "
-                + ("athugasemd" if context_target == "finding" else "samanburð")
-                + ". Ég svara ekki um aðra færslu en þá sem er valin."
+            found = (
+                AIX.FINDING_NOUN_NOM()
+                if resolved_kind == "finding"
+                else AIX.COMPARISON_NOUN_NOM()
             )
+            target = (
+                AIX.FINDING_NOUN_ACC()
+                if context_target == "finding"
+                else AIX.COMPARISON_NOUN_ACC()
+            )
+            msg = AIX.CONTEXT_KIND_MISMATCH(found=found, target=target)
+            payload["answer_is"] = msg.icelandic()
+            payload["answer"] = msg.render(locale_name)
             payload["clarification"] = {
                 "kind": "selected_record",
                 "candidates": [],
@@ -4116,10 +4206,9 @@ def answer_question(
         )
         if context_mode not in valid_modes:
             payload["status"] = "clarification_required"
-            payload["answer_is"] = (
-                "Spurningin passar ekki við valda færslu. Veldu viðeigandi "
-                "færslu eða spurðu skýrar."
-            )
+            msg = AIX.CONTEXT_MODE_INVALID()
+            payload["answer_is"] = msg.icelandic()
+            payload["answer"] = msg.render(locale_name)
             payload["clarification"] = {
                 "kind": "selected_record",
                 "candidates": [],
@@ -4138,7 +4227,8 @@ def answer_question(
             context_resolution=context_resolution,
         )
         text, items, links = _context_answer(context_resolution, context_mode)
-        payload["answer_is"] = text
+        payload["answer_is"] = text.icelandic()
+        payload["answer"] = text.render(locale_name)
         warning_msgs = _scope_warnings_msg(facts)
         payload["warnings_is"] = [warning.render("is") for warning in warning_msgs]
         payload["warnings"] = [warning.render(locale_name) for warning in warning_msgs]
@@ -4204,11 +4294,9 @@ def answer_question(
         )
     ):
         payload["status"] = "unsupported"
-        payload["answer_is"] = (
-            "Þekja og takmarkanir eru skráð fyrir yfirferðina í heild. "
-            "Ekki er hægt að takmarka þá spurningu við eina teikningu eða eitt "
-            "auðkenni; spurðu um alla yfirferðina."
-        )
+        msg = AIX.COVERAGE_SCOPED_REFUSAL()
+        payload["answer_is"] = msg.icelandic()
+        payload["answer"] = msg.render(locale_name)
         payload["facts"] = _public_facts(facts)
         payload["data_layer"] = {
             "intent": intent,
@@ -4228,16 +4316,34 @@ def answer_question(
         ]
         if len(matches) > 1:
             items, links = _items_for_intent(intent, facts)
-            payload["status"] = "clarification_required"
-            payload["answer_is"] = (
-                f"Ég fann {len(matches)} athugasemdir númer {_n(identifier)}: "
-                + "; ".join(
-                    f"{_text(item.get('finding_kind'))} #{_int(item.get('finding_id'))} "
-                    f"({_text(item.get('title_is'), 'án titils')})"
-                    for item in matches
+            item_msgs: list[Msg] = []
+            question_msgs: list[Msg] = []
+            for item in matches:
+                kind = _text(item.get("finding_kind"))
+                finding_id = _int(item.get("finding_id"))
+                title_is = _text(item.get("title_is"))
+                title_en = _text(item.get("title_en"))
+                title: Msg | str = (
+                    locale_pair(title_is, title_en or title_is)
+                    if title_is
+                    else AIX.BY_ID_MULTI_UNTITLED()
                 )
-                + ". Segðu mér hvora þú átt við."
+                item_msgs.append(
+                    AIX.BY_ID_MULTI_ITEM(
+                        kind=kind, identifier=str(finding_id), title=title
+                    )
+                )
+                question_msgs.append(
+                    AIX.CLARIFY_BY_ID_QUESTION(kind=kind, identifier=str(finding_id))
+                )
+            msg = AIX.BY_ID_MULTI(
+                n=_n(len(matches)),
+                identifier=_n(identifier),
+                items=join(*item_msgs, sep="; "),
             )
+            payload["status"] = "clarification_required"
+            payload["answer_is"] = msg.icelandic()
+            payload["answer"] = msg.render(locale_name)
             payload["items"] = items
             payload["evidence_links"] = links
             payload["clarification"] = {
@@ -4246,11 +4352,8 @@ def answer_question(
                     f"{_text(item.get('finding_kind'))} #{_int(item.get('finding_id'))}"
                     for item in matches
                 ],
-                "questions": [
-                    f"Hvað segir athugasemd {_text(item.get('finding_kind'))} "
-                    f"{_int(item.get('finding_id'))}?"
-                    for item in matches
-                ],
+                "questions": [message.render("is") for message in question_msgs],
+                "questions_en": [message.render("en") for message in question_msgs],
             }
             payload["facts"] = _public_facts(facts)
             payload["data_layer"] = {

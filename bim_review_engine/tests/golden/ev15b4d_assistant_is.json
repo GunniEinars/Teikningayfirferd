@@ -1,0 +1,642 @@
+{
+ "by_id_found": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Samantekt 1 Óvissa: Þetta er vélræn athugun."
+ },
+ "by_id_multi": {
+  "answer_is": "Ég fann 2 athugasemdir númer 1: phase3_finding #1 (Athugasemd 1); other_finding_kind #1 (Athugasemd 1). Segðu mér hvora þú átt við.",
+  "clarification_candidates": [
+   "phase3_finding #1",
+   "other_finding_kind #1"
+  ],
+  "clarification_questions": [
+   "Hvað segir athugasemd phase3_finding 1?",
+   "Hvað segir athugasemd other_finding_kind 1?"
+  ],
+  "intent": "findings.by_id",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   },
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "clarification_required",
+  "warnings_is": []
+ },
+ "by_id_no_summary": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið)"
+ },
+ "by_id_not_found": {
+  "answer_is": "Ég finn enga athugasemd númer 99 í þessari yfirferð."
+ },
+ "by_id_untranslated": {
+  "answer_is": "#1 Samtenging án ensks texta 4d (C50.137; óyfirfarið). Samantekt án ensks texta 4d Óvissa: Óvissa án ensks texta 4d"
+ },
+ "comparison_admission_different": {
+  "answer_is": "Skráð staða samanburðar #1 er Mögulegur munur — krefst yfirferðar. Skráð gildi víkja frá hvoru öðru eða upprunagögnin gefa misvísandi mynd. Þetta er vélræn ábending sem krefst yfirferðar, ekki staðfest hönnunarvilla. Skráð ástæða: values_differ Heimild sönnunargagna: verified_native. Mismunur er vélræn ábending sem krefst yfirferðar, ekki staðfest hönnunarvilla.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_admission_equal": {
+  "answer_is": "Skráð staða samanburðar #1 er Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Engin sérstök ástæða er skráð í gildandi samningi. Heimild sönnunargagna: verified_native. Jöfn gildi staðfesta samræmi þeirra gilda sem voru borin saman, ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_admission_no_authority": {
+  "answer_is": "Skráð staða samanburðar #1 er Ekki sambærilegt — samanburði hafnað. Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi. Skráð ástæða: no_authority",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_admission_no_reason": {
+  "answer_is": "Skráð staða samanburðar #1 er Ekki sambærilegt — samanburði hafnað. Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi. Skráð ástæða: stale_record Heimild sönnunargagna: verified_native.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_admission_refused": {
+  "answer_is": "Skráð staða samanburðar #1 er Ekki sambærilegt — samanburði hafnað. Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi. Skráð ástæða: unit_mismatch Báðar hliðar voru ekki skoðaðar. Heimild sönnunargagna: verified_native.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_drawings": {
+  "answer_is": "Samanburður #1 (U2 / marked_element_extent) varðar teikninguna C50.131 og teikninguna C50.132. Þetta eru skráðar hliðar samanburðarins; það staðfestir ekki aðrar teikningar.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_drawings_unknown": {
+  "answer_is": "Samanburður #1 (U2 / marked_element_extent) varðar teikninguna óþekkt og teikninguna óþekkt. Þetta eru skráðar hliðar samanburðarins; það staðfestir ekki aðrar teikningar.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_evidence_anchor_only": {
+  "text": "Uppruni: C50.131 (síða p-source). Samanburðarhlið: óþekkt teikning (síða p-target). Skráður sönnunartexti: aðeins texti. Skráður samanburðargrunnur: same_geometry."
+ },
+ "comparison_evidence_full": {
+  "text": "Uppruni: C50.131 (síða p-source), staðsetning: exact. Samanburðarhlið: C50.132 (síða p-target), staðsetning: exact. Skráður sönnunartexti: skráður texti. Skráður samanburðargrunnur: same_mark."
+ },
+ "comparison_evidence_none": {
+  "text": "Uppruni: óþekkt teikning (síða p-source). Samanburðarhlið: óþekkt teikning (síða p-target)."
+ },
+ "comparison_explain": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_different": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1505 mm. Skráð niðurstaða: Mögulegur munur — krefst yfirferðar. Skráð gildi víkja frá hvoru öðru eða upprunagögnin gefa misvísandi mynd. Þetta er vélræn ábending sem krefst yfirferðar, ekki staðfest hönnunarvilla. Þetta er vélræn ábending, ekki staðfest hönnunarvilla.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_no_direction": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (án stefnu). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_no_subject": {
+  "answer_is": "Samanburður #1: C50.131 / eiginleiki (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_no_unit": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 á móti C50.132: 1500. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_open": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Opnaðu samanburðinn til að sjá hliðarnar hlið við hlið með vistuðum sönnunargögnum. Þetta staðfestir ekki hönnunina í heild.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "comparison_explain_unknown_state": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Óskilgreint: odd_state (Niðurstaða óskilgreind). Niðurstaðan er ekki skilgreind í þessari útgáfu. Hún er ekki túlkuð sem samhljómur eða staðfest ósamræmi.",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ]
+ },
+ "context_kind_mismatch": {
+  "answer_is": "Valda færslan er athugasemd, en spurningin vísar í samanburð. Ég svara ekki um aðra færslu en þá sem er valin.",
+  "intent": "context.record",
+  "item_is": [],
+  "status": "clarification_required",
+  "warnings_is": []
+ },
+ "context_mode_invalid": {
+  "answer_is": "Spurningin passar ekki við valda færslu. Veldu viðeigandi færslu eða spurðu skýrar.",
+  "intent": "context.record",
+  "item_is": [],
+  "status": "clarification_required",
+  "warnings_is": []
+ },
+ "context_unselected": {
+  "answer_is": "Þú vísaðir í valda færslu, en engin gild athugasemd eða samanburður er valinn í gildandi niðurstöðu. Veldu færslu í Results og spurðu aftur; ég giska ekki á hvaða færslu þú átt við.",
+  "intent": "context.record",
+  "item_is": [],
+  "status": "clarification_required",
+  "warnings_is": []
+ },
+ "coverage_scoped_refusal": {
+  "answer_is": "Þekja og takmarkanir eru skráð fyrir yfirferðina í heild. Ekki er hægt að takmarka þá spurningu við eina teikningu eða eitt auðkenni; spurðu um alla yfirferðina.",
+  "intent": "coverage.ocr",
+  "item_is": [],
+  "status": "unsupported",
+  "warnings_is": []
+ },
+ "finding_drawings_full": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Meginteikningar í skráðri niðurstöðu: C50.137, C50.138. Tengdar teikningar: C50.139, C50.140. Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar teikningar séu réttar.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_drawings_no_subject": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Engin meginteikning er skráð fyrir athugasemdina. Tengdar teikningar: C50.140. Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar teikningar séu réttar.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_drawings_none": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Engin meginteikning er skráð fyrir athugasemdina. Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar teikningar séu réttar.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_drawings_subject_only": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Meginteikningar í skráðri niðurstöðu: C50.137. Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar teikningar séu réttar.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_evidence_full": {
+  "text": "Uppruni: C50.137 (síða page-C50.137), staðsetning: exact. Samanburðarhlið: C50.131 (síða page-C50.131), staðsetning: approximate. Tilvísanir í aðrar teikningar: C50.200, óþekkt teikning. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Þetta er vélræn athugun."
+ },
+ "finding_evidence_locations": {
+  "text": "Uppruni: C50.137 (síða p-1), staðsetning: exact; C50.138. Samanburðarhlið: C50.131 (síða p-2), staðsetning: sheet_only. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Þetta er vélræn athugun."
+ },
+ "finding_evidence_no_metadata": {
+  "text": "Uppruni: C50.137. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Þetta er vélræn athugun."
+ },
+ "finding_evidence_none": {
+  "text": "Engin staðbundin sönnunargögn (uppruni, samanburðarhlið eða tilvísanir) eru skráð fyrir þessa athugasemd í gildandi samningi. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Skráð óvissa: Þetta er vélræn athugun."
+ },
+ "finding_evidence_uncertainty": {
+  "text": "Uppruni: C50.137. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Óvissa án ensks texta 4d"
+ },
+ "finding_evidence_unknown_drawing": {
+  "text": "Uppruni: óþekkt teikning (síða p-anon), staðsetning: exact. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Þetta er vélræn athugun."
+ },
+ "finding_explain": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Samantekt 1 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_accepted": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; samþykkt). Samantekt 1 Hún hefur verið samþykkt af yfirferðaraðila.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_empty_title": {
+  "answer_is": "#1 Athugasemd (C50.137; óyfirfarið). Samantekt 1 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_no_summary": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "None",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_open": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; opin). Samantekt 1 Opnaðu athugasemdina til að sjá hana með vistuðum sönnunargögnum í Results. Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_rejected": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; hafnað). Samantekt 1 Henni hefur verið hafnað og hún er ekki gild niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_resolved": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; leyst). Samantekt 1",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_stale_title": {
+  "answer_is": "#1 Titill (C50.137; óyfirfarið). Samantekt 1 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Titill",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ]
+ },
+ "finding_explain_untranslated": {
+  "answer_is": "#1 Samtenging án ensks texta 4d (C50.137; óyfirfarið). Samantekt án ensks texta 4d Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt án ensks texta 4d",
+    "title_is": "Samtenging án ensks texta 4d",
+    "uncertainty_is": "Óvissa án ensks texta 4d"
+   }
+  ]
+ },
+ "finding_status_accepted": {
+  "text": "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Yfirferðaraðili hefur samþykkt hana; það er mannleg ákvörðun, ekki sjálfvirk staðfesting á villu."
+ },
+ "finding_status_critical": {
+  "text": "Hún er skráð með alvarleikann alvarleg; það er vélræn skráning, ekki staðfesting á hönnunargalla. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "finding_status_inquiry": {
+  "text": "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "finding_status_none": {
+  "text": "Alvarleiki er ekki skráður fyrir þessa athugasemd. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "finding_status_pending": {
+  "text": "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "finding_status_rejected": {
+  "text": "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Henni hefur verið hafnað í yfirferð; hún er ekki gild staðfest niðurstaða og á ekki að vera kynnt sem galli."
+ },
+ "finding_status_resolved": {
+  "text": "Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Hún er skráð leyst í yfirferðarsögunni."
+ },
+ "finding_status_severity": {
+  "text": "Hún er skráð með alvarleikann viðvörun; það er vélræn skráning, ekki staðfesting á hönnunargalla. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "finding_status_unknown_severity": {
+  "text": "Hún er skráð með alvarleikann odd_severity; það er vélræn skráning, ekki staðfesting á hönnunargalla. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða."
+ },
+ "std_ai6_comparison_admission": {
+  "answer_is": "Skráð staða samanburðar #5 er Ekki sambærilegt — samanburði hafnað. Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi. Skráð ástæða: recorded reason Heimild sönnunargagna: verified_native.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "5",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_ai6_comparison_explain": {
+  "answer_is": "Samanburður #3: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "3",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_ai6_finding_evidence": {
+  "answer_is": "Sönnunargögn fyrir athugasemd #9 (Athugasemd 9). Engin staðbundin sönnunargögn (uppruni, samanburðarhlið eða tilvísanir) eru skráð fyrir þessa athugasemd í gildandi samningi. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Skráð óvissa: Skráð óvissa",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "9",
+    "kind": "finding",
+    "summary_is": "Samantekt 9",
+    "title_is": "Athugasemd 9",
+    "uncertainty_is": "Skráð óvissa"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_ai6_finding_explain": {
+  "answer_is": "#5 Athugasemd 5 (C50.137; óyfirfarið). Samantekt 5 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "5",
+    "kind": "finding",
+    "summary_is": "Samantekt 5",
+    "title_is": "Athugasemd 5",
+    "uncertainty_is": "Skráð óvissa"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_by_id": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Samantekt 1 Óvissa: Þetta er vélræn athugun.",
+  "intent": "findings.by_id",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_comparison_admission": {
+  "answer_is": "Skráð staða samanburðar #1 er Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Engin sérstök ástæða er skráð í gildandi samningi. Heimild sönnunargagna: verified_native. Jöfn gildi staðfesta samræmi þeirra gilda sem voru borin saman, ekki hönnunina í heild.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_comparison_drawings": {
+  "answer_is": "Samanburður #1 (U2 / marked_element_extent) varðar teikninguna C50.131 og teikninguna C50.132. Þetta eru skráðar hliðar samanburðarins; það staðfestir ekki aðrar teikningar.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_comparison_evidence": {
+  "answer_is": "Sönnunargögn fyrir samanburð #1 (U2 / marked_element_extent). Uppruni: C50.131 (síða p-C50.131). Samanburðarhlið: C50.132 (síða p-C50.132).",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_comparison_explain": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Þetta staðfestir ekki hönnunina í heild.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_comparison_open": {
+  "answer_is": "Samanburður #1: U2 / marked_element_extent (V). C50.131: 1500 mm á móti C50.132: 1500 mm. Skráð niðurstaða: Samanburði lokið — gildi samsvara. Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild. Opnaðu samanburðinn til að sjá hliðarnar hlið við hlið með vistuðum sönnunargögnum. Þetta staðfestir ekki hönnunina í heild.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "comparison_id": "1",
+    "kind": "comparison"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_finding_drawings": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Meginteikningar í skráðri niðurstöðu: C50.137. Þetta eru skráðar teikningatilvísanir; þær staðfesta ekki að allar teikningar séu réttar.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_finding_evidence": {
+  "answer_is": "Sönnunargögn fyrir athugasemd #1 (Athugasemd 1). Uppruni: C50.137 (síða page-C50.137), staðsetning: exact. Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni. Skráð óvissa: Þetta er vélræn athugun.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_finding_explain": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Samantekt 1 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_finding_open": {
+  "answer_is": "#1 Athugasemd 1 (C50.137; óyfirfarið). Samantekt 1 Opnaðu athugasemdina til að sjá hana með vistuðum sönnunargögnum í Results. Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_finding_status": {
+  "answer_is": "Athugasemd #1 (Athugasemd 1). Hún er skráð sem fyrirspurn (inquiry), það er atriði sem krefst yfirferðar, ekki staðfestur hönnunargalli. Hún bíður enn yfirferðar og er því ekki staðfest niðurstaða. Skráð samantekt: Samantekt 1 Óvissa: Þetta er vélræn athugun.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd 1",
+    "uncertainty_is": "Þetta er vélræn athugun."
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_wp6_finding_evidence": {
+  "answer_is": "Sönnunargögn fyrir athugasemd #1 (Athugasemd). Uppruni: C50.137 (síða p-C50.137). Skráð grunnupplýsing: regla R-T, flokkur conflicting_marker_target, vissuflokkur possible_inconsistency. Þetta eru skráðar tilvísanir; sjálf sönnunargögnin eru vistuð í yfirferðinni og opnast með athugasemdinni.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd",
+    "uncertainty_is": "None"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ },
+ "std_wp6_finding_explain": {
+  "answer_is": "#1 Athugasemd (C50.137; óyfirfarið). Samantekt 1 Hún bíður yfirferðar; því er hún ekki staðfest niðurstaða.",
+  "intent": "context.record",
+  "item_is": [
+   {
+    "finding_id": "1",
+    "kind": "finding",
+    "summary_is": "Samantekt 1",
+    "title_is": "Athugasemd",
+    "uncertainty_is": "None"
+   }
+  ],
+  "status": "answered",
+  "warnings_is": []
+ }
+}
