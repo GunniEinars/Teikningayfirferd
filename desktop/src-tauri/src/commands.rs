@@ -3115,10 +3115,13 @@ pub fn start_analysis(
             ));
         }
     }
-    // The complete ("heild") level runs a *live* visual pass (V1 cloud, or the
-    // authorized live V2 mode), so it must carry the resolved credential;
-    // deterministic levels and the mock/offline V2 path never receive it.
-    let bridge = if live_v2 || (req.level == "heild" && !is_v2) {
+    // Only a *live* visual pass (V1 cloud that passes the consent check below, or
+    // the authorized live V2 mode) carries the resolved credential. EV-15B-7: a
+    // "heild" request that is not a cloud request (the local full review, a V1 run
+    // without cloud) never receives the key, so a saved key cannot influence a
+    // local analysis in any way; deterministic levels and the mock/offline V2
+    // path never receive it either.
+    let bridge = if live_v2 || (req.level == "heild" && !is_v2 && req.cloud) {
         state.ai_bridge()?
     } else {
         state.bridge()?
@@ -4859,6 +4862,21 @@ mod analysis_mode_tests {
         assert!(
             !req_struct.contains("offline_responses"),
             "StartAnalysisReq must not accept a fixture path from the frontend"
+        );
+    }
+
+    #[test]
+    fn a_saved_key_reaches_only_a_cloud_analysis() {
+        // EV-15B-7: the credential-carrying bridge is chosen only for the live V2
+        // route or a V1 cloud request; a local "heild" run gets the plain bridge.
+        let src = include_str!("commands.rs");
+        assert!(
+            src.contains("let bridge = if live_v2 || (req.level == \"heild\" && !is_v2 && req.cloud) {"),
+            "the key must only travel with an explicit cloud request"
+        );
+        assert!(
+            !src.contains("let bridge = if live_v2 || (req.level == \"heild\" && !is_v2) {"),
+            "the key must never travel with a non-cloud heild request"
         );
     }
 

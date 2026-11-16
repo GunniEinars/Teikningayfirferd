@@ -25,7 +25,20 @@ LOCAL_MODULES = (
     "bim_engine.offline_review",
     "bim_engine.adaptive_analysis",
     "bim_engine.services_status",
+    # EV-15B-8: the rest of the local product surface (assistant, project metadata,
+    # whole-set review, comparisons, raster dimension apparatus, bulk review).
+    "bim_engine.review_assistant",
+    "bim_engine.project_metadata",
+    "bim_engine.drawing_set_review",
+    "bim_engine.native_dimension_comparison",
+    "bim_engine.raster_dimensions",
+    "bim_engine.bulk_review",
+    "bim_engine.review_carry",
 )
+# Not listed: ``review_contract`` / ``report_pdf`` / ``storage`` import provider modules
+# for types and constants (they render what an AI run recorded); importing is not
+# calling. Their no-key behaviour is proven by the parity test below and by the
+# unchanged credential-free bridge.
 
 
 def test_local_analysis_modules_import_no_provider():
