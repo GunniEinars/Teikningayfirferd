@@ -142,6 +142,8 @@ def test_body_tile_fallback_refuses_a_single_labelled_number():
         _obs("C", (60, 754, 72, 768), region_id="a", line_index=3),
         _obs("SCALE", (60, 780, 110, 792), region_id="a", line_index=4),
         _obs("1:50", (60, 794, 100, 808), region_id="a", line_index=5),
+        _obs("DATE", (60, 820, 100, 832), region_id="a", line_index=6),
+        _obs("16.03.2024", (60, 834, 130, 846), region_id="a", line_index=7),
     ]
     notes = [
         _obs("DRAWING NO.", (60, 100, 160, 112), region_id="b", line_index=0),

@@ -71,6 +71,69 @@ KNOWN_RUNTIME_BUILD_PREFIX = "b12017"
 _TRUTHY = {"1", "true", "yes", "on"}
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
+# The local runtime child needs only what the OS and the runtime require to
+# start. It never needs provider, consent, data-root or application
+# configuration. This is an allowlist with the same rule ``ocr_worker`` applies
+# to its inference child: a credential whose name was never copied cannot leak,
+# and a dynamically named one (e.g. ``MY_PROVIDER_AUTH``) is not copied either.
+_CHILD_ENV_ALLOW = frozenset(
+    {
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "WINDIR",
+        "PATH",
+        "PATHEXT",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+        "COMSPEC",
+        "NUMBER_OF_PROCESSORS",
+        "PROCESSOR_ARCHITECTURE",
+        "PROCESSOR_IDENTIFIER",
+        "OS",
+    }
+)
+
+_CHILD_ENV_FORBIDDEN_SUFFIXES = ("_KEY", "_KEY_ID", "_SECRET", "_TOKEN", "_PASSWORD")
+
+_CHILD_ENV_FORBIDDEN_TOKENS = (
+    "API_KEY",
+    "APIKEY",
+    "API-KEY",
+    "SECRET",
+    "PASSWORD",
+    "PASSWD",
+    "TOKEN",
+    "CREDENTIAL",
+    "AUTHORIZATION",
+    "BEARER",
+    "ACCESS_KEY",
+    "PRIVATE_KEY",
+    "AUTH",
+)
+
+
+def _forbidden_env_name(name: str) -> bool:
+    upper = str(name).upper()
+    if upper.endswith(_CHILD_ENV_FORBIDDEN_SUFFIXES):
+        return True
+    return any(token in upper for token in _CHILD_ENV_FORBIDDEN_TOKENS)
+
+
+def _server_environment(extra: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Build the local runtime child environment from an allowlist only."""
+
+    env: dict[str, str] = {}
+    for name, value in os.environ.items():
+        if str(name).upper() in _CHILD_ENV_ALLOW:
+            env[name] = value
+    for name, value in (extra or {}).items():
+        key = str(name)
+        if _forbidden_env_name(key):
+            continue
+        env[key] = str(value)
+    return env
+
 
 class LocalVlmError(RuntimeError):
     """A local VLM asset/runtime problem (never a cloud or provider error)."""
@@ -495,9 +558,7 @@ class LocalLlamaServer:
             creationflags = 0
             if os.name == "nt":
                 creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            environment = dict(os.environ)
-            if self.env:
-                environment.update({str(k): str(v) for k, v in self.env.items()})
+            environment = _server_environment(self.env)
             try:
                 self._process = subprocess.Popen(
                     self.command(),
@@ -518,7 +579,7 @@ class LocalLlamaServer:
             while time.perf_counter() < deadline:
                 if self._process.poll() is not None:
                     tail = _tail(self._log_path)
-                    self.stop()
+                    self._stop_locked()
                     raise LocalVlmUnavailable(
                         "llama_server_exited",
                         "llama-server exited while loading the model",
@@ -533,7 +594,7 @@ class LocalLlamaServer:
                     pass
                 time.sleep(0.25)
             tail = _tail(self._log_path)
-            self.stop()
+            self._stop_locked()
             raise LocalVlmUnavailable(
                 "llama_server_load_timeout",
                 f"llama-server did not become ready within {self.load_timeout_s:.0f}s",
@@ -542,24 +603,34 @@ class LocalLlamaServer:
 
     def stop(self) -> None:
         with self._lock:
-            process = self._process
-            self._process = None
-            if process is not None:
-                try:
-                    if process.poll() is None:
-                        process.terminate()
+            self._stop_locked()
+
+    def _stop_locked(self) -> None:
+        """Stop the child; the caller holds ``self._lock``.
+
+        ``start()`` calls this from its failure paths while it already holds the
+        lock (``self._lock`` is not reentrant), so the stop body must not take it
+        again.
+        """
+
+        process = self._process
+        self._process = None
+        if process is not None:
+            try:
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=15)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
                         try:
-                            process.wait(timeout=15)
+                            process.wait(timeout=10)
                         except subprocess.TimeoutExpired:
-                            process.kill()
-                            try:
-                                process.wait(timeout=10)
-                            except subprocess.TimeoutExpired:
-                                pass
-                except Exception:  # noqa: BLE001 - shutdown must not raise
-                    pass
-            self._port = None
-            self._close_log()
+                            pass
+            except Exception:  # noqa: BLE001 - shutdown must not raise
+                pass
+        self._port = None
+        self._close_log()
 
     def _close_log(self) -> None:
         handle = self._log_handle

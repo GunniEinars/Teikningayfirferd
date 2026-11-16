@@ -47,6 +47,9 @@ def _draw_titleblock(
         (label_number, number, label, value, 0),
         (label_revision, revision, label, value, 110),
         (label_scale, scale, label, value, 220),
+        # EV-15B-8F: a sheet identity needs three distinct non-revision field labels near the
+        # drawing-number label; a real title block carries more than the minimal three.
+        ("DATE", "16.03.2024", label, value, 330),
     )
     for text, val, label_font, value_font, offset in rows:
         draw.text((x, y + offset), text, fill="black", font=label_font)
@@ -378,6 +381,8 @@ def _draw_rotation_titleblock(
         ("C", font_large, 150),
         ("SCALE", font_small, 216),
         ("1:50", font_large, 256),
+        ("DATE", font_small, 322),
+        ("16.03.2024", font_large, 362),
     )
     boxes: dict[str, tuple[float, float]] = {}
     for text, font, offset in rows:

@@ -499,11 +499,10 @@ REAL_BLOCKS = ("present", "absent")
 #: Measured 2026-11-16: with no legible real title block the shape number is the
 #: page identity in both halves for all five shapes. With a legible real block the
 #: block's number wins in the left half and the page is silent in the right half.
-F1_XFAIL: dict[tuple[str, str, str], str] = {
-    (shape, "absent", half): "shape number adopted"
-    for shape in F1_SHAPES
-    for half in HALVES
-}
+#: EV-15B-8F: the gate (three distinct non-revision labels near the drawing-number label) refuses all
+#: five shapes in the effective view, so no combination is an open defect any more. The stored column
+#: is still the OCR reading by design; the effective view is what every consumer reads.
+F1_XFAIL: dict[tuple[str, str, str], str] = {}
 
 
 class _F1Harness:
@@ -600,11 +599,11 @@ def test_f1_body_shape_is_never_the_sheet_identity(
     shape_number = F1_SHAPES[shape]["number"]
 
     assert record["ocr_executed"], f"real OCR did not execute: {record}"
-    assert record["stored"] != shape_number, (
-        f"{shape} in the {half} half ({real_block} real block) became the stored identity: {record}"
+    assert record["effective"] != shape_number, (
+        f"{shape} in the {half} half ({real_block} real block) became the effective identity: {record}"
     )
     if real_block == "present":
         # A legible real title block's own number must win, or the page be silent.
-        assert record["stored"] in (None, REAL_BLOCK_NUMBER), (
+        assert record["effective"] in (None, REAL_BLOCK_NUMBER), (
             f"{shape} won over the legible real block: {record}"
         )

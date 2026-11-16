@@ -74,17 +74,26 @@ def build_services_status(
         _entry("vector_geometry", available=ok, role=ROLE_ALWAYS, version=version, reason=reason)
     )
 
+    # The raster stack is NumPy *and* OpenCV: ``raster_dimensions._lazy_cv()``
+    # yields no apparatus when ``cv2`` is missing, so a NumPy-only probe would
+    # report a capability that cannot run (EV-15B-8A F5).
     np_ok, np_version, np_reason = _probe_import("numpy")
     cv_ok, cv_version, cv_reason = _probe_import("cv2")
     raster_reason = None
+    missing_raster = []
     if not np_ok:
-        raster_reason = f"numpy: {np_reason}"
+        missing_raster.append(f"numpy: {np_reason}")
+    if not cv_ok:
+        missing_raster.append(f"OpenCV (cv2): {cv_reason}")
+    if missing_raster:
+        raster_reason = "; ".join(missing_raster)
+    raster_ok = np_ok and cv_ok
     services.append(
         _entry(
             "raster_stack",
-            available=np_ok,
+            available=raster_ok,
             role=ROLE_AS_NEEDED,
-            version=np_version,
+            version=np_version if np_ok else None,
             reason=raster_reason,
             detail={"opencv": cv_version if cv_ok else None, "opencv_reason": None if cv_ok else cv_reason},
         )
@@ -116,16 +125,22 @@ def build_services_status(
     )
 
     # The advisory raster dimension apparatus is part of the OCR-required full review
-    # and only needs the raster stack plus OCR; report it from those two probes.
-    apparatus_ok = np_ok and ocr_available
+    # and needs the raster stack (NumPy and OpenCV) plus OCR; report it from those
+    # probes.
+    apparatus_ok = raster_ok and ocr_available
+    if not np_ok:
+        apparatus_reason = "requires the raster stack (numpy is missing)"
+    elif not cv_ok:
+        apparatus_reason = "requires OpenCV (cv2)"
+    else:
+        apparatus_reason = "requires local OCR"
     services.append(
         _entry(
             "raster_dimension_apparatus",
             available=apparatus_ok,
             role=ROLE_AS_NEEDED,
-            reason=(
-                "requires the raster stack" if not np_ok else "requires local OCR"
-            ),
+            reason=apparatus_reason,
+            detail={"opencv": cv_version if cv_ok else None, "opencv_reason": None if cv_ok else cv_reason},
         )
     )
 

@@ -153,14 +153,6 @@ FALLBACK_CASES = {
 
 
 @pytest.mark.parametrize("case", sorted(FALLBACK_CASES))
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-15B-8A F1: the body-tile fallback accepts a body block, notes block, "
-        "register row, foreign stamp or legend as the sheet identity because its "
-        "only gate is two distinct field labels near the drawing-number label"
-    ),
-)
 def test_body_tile_fallback_never_adopts_a_block_that_is_not_the_sheet_title_block(case):
     boxes = FALLBACK_CASES[case]
     observations = [_obs(text, bbox, i) for i, (text, bbox) in enumerate(boxes)]
@@ -611,13 +603,6 @@ class _FakeProcess:
         return None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-15B-8A F4: the local llama-server child receives the whole process "
-        "environment, including DEEPSEEK_API_KEY"
-    ),
-)
 def test_local_vlm_child_does_not_receive_the_api_key(tmp_path, monkeypatch):
     for name in ("model.gguf", "mmproj.gguf", "llama-server.exe"):
         (tmp_path / name).write_bytes(b"probe")
@@ -680,14 +665,6 @@ def test_services_status_reports_a_missing_ocr_model_as_unavailable():
     assert ocr["state"] == "unavailable"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-15B-8A F5: raster_stack and raster_dimension_apparatus report "
-        "'available' when OpenCV (cv2) cannot be imported, although "
-        "raster_dimensions._lazy_cv() then returns no apparatus at all"
-    ),
-)
 def test_services_status_requires_opencv_for_the_raster_apparatus(monkeypatch):
     real_probe = services_status._probe_import
 

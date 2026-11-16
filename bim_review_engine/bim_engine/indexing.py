@@ -214,7 +214,12 @@ def _scale_evidence_origin(identity) -> str:
 
 
 
-FALLBACK_MIN_DISTINCT_LABELS = 2
+#: EV-15B-8F: three distinct field labels, and the revision label does not count. EV-15B-8A (F1)
+#: showed that two labels let a notes block ("DRAWING NO." + "REV"), a one-row register, a mini
+#: title block, a foreign stamp or a legend become the sheet identity; each of those has at most
+#: two non-revision labels.
+FALLBACK_MIN_DISTINCT_LABELS = 3
+FALLBACK_NOT_COUNTED_LABELS = frozenset({"issue"})
 #: A title block's labels sit close together; this is the neighbourhood, as a share of
 #: the page's longer side, around the drawing-number label in which other labels count.
 FALLBACK_LABEL_NEIGHBOURHOOD = 0.20
@@ -251,7 +256,9 @@ def fallback_block_is_title_block(evidence: dict, runs, profile, page_width: flo
         near = {
             other_key
             for run, other_key in labels
-            if abs(run.cx - anchor.cx) <= reach and abs(run.cy - anchor.cy) <= reach
+            if other_key not in FALLBACK_NOT_COUNTED_LABELS
+            and abs(run.cx - anchor.cx) <= reach
+            and abs(run.cy - anchor.cy) <= reach
         }
         if len(near) >= FALLBACK_MIN_DISTINCT_LABELS:
             return True
@@ -442,6 +449,19 @@ class IndexingController:
             ):
                 fallback.evidence["identity_text_scope"] = "body_tile_fallback"
                 identity = fallback
+        # EV-15B-8F: the same block test gates EVERY OCR-sourced identity (title-block scope
+        # too): a number that does not sit in a block with enough field labels is kept in the
+        # columns but marked, and the effective view (identity_guard) reads it as no number.
+        if (
+            ocr_outcome is not None
+            and ocr_outcome.executed
+            and identity.identifier_authority == IDENTITY_AUTHORITY_OCR
+            and identity.full_identifier
+        ):
+            identity.evidence["ocr_identity_gate"] = {
+                "version": 1,
+                "passed": bool(fallback_block_is_title_block(identity.evidence, runs, profile, page_w, page_h)),
+            }
         ocr_qualification_refusal = ocr_build_refusal_status(self.config)
         ocr_feature_on = ocr_fusion_enabled(self.config)
         ocr_required = bool(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from bim_engine import services_status
 from bim_engine.services_status import build_services_status
 
 
@@ -54,3 +55,40 @@ def test_probe_exceptions_are_reported_not_raised():
     report = build_services_status(SimpleNamespace(), ocr_status_fn=boom, local_vlm_status_fn=boom)
     services = _by_key(report)
     assert services["ocr"]["available"] is False and "backend exploded" in services["ocr"]["reason"]
+
+
+def _probe_modules(monkeypatch, *, numpy_ok=True, cv_ok=True):
+    real_probe = services_status._probe_import
+
+    def probe(module, version_attr="__version__"):
+        if module == "numpy":
+            return (True, "1.26.0", None) if numpy_ok else (False, None, "ImportError: numpy missing")
+        if module == "cv2":
+            return (True, "5.0.0", None) if cv_ok else (False, None, "ImportError: cv2 missing")
+        return real_probe(module, version_attr)
+
+    monkeypatch.setattr(services_status, "_probe_import", probe)
+
+
+def test_raster_stack_records_the_probed_opencv_version(monkeypatch):
+    _probe_modules(monkeypatch, cv_ok=True)
+    report = build_services_status(SimpleNamespace(), ocr_status_fn=_ocr(True), local_vlm_status_fn=_vlm(False))
+    services = _by_key(report)
+    assert services["raster_stack"]["available"] is True
+    assert services["raster_stack"]["detail"]["opencv"] == "5.0.0"
+    assert services["raster_stack"]["detail"]["opencv_reason"] is None
+    assert services["raster_dimension_apparatus"]["available"] is True
+
+
+def test_missing_opencv_is_named_in_both_raster_entries(monkeypatch):
+    _probe_modules(monkeypatch, cv_ok=False)
+    report = build_services_status(SimpleNamespace(), ocr_status_fn=_ocr(True), local_vlm_status_fn=_vlm(False))
+    services = _by_key(report)
+    assert services["raster_stack"]["available"] is False
+    assert "OpenCV" in services["raster_stack"]["reason"]
+    assert services["raster_stack"]["detail"]["opencv"] is None
+    assert "cv2 missing" in services["raster_stack"]["detail"]["opencv_reason"]
+    assert services["raster_dimension_apparatus"]["available"] is False
+    assert "OpenCV" in services["raster_dimension_apparatus"]["reason"]
+    assert services["raster_dimension_apparatus"]["detail"]["opencv"] is None
+    assert report["all_core_available"] is False
