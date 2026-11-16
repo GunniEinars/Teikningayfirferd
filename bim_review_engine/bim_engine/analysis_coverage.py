@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
+from .messages import cat_coverage as CVM
+from .messages import normalize_locale
 from .constants import (
     INDEX_FAILED,
     INDEX_INDEXED,
@@ -576,6 +578,7 @@ def build_coverage_summary(
     feature_enabled: bool | None = None,
     additional_reportable_findings: int = 0,
     extra_limitations: Sequence[str] = (),
+    locale: str = "is",
 ) -> CoverageSummary:
     """Derive the real coverage summary for one run pass.
 
@@ -583,7 +586,13 @@ def build_coverage_summary(
     over unread raster pages is reported as ``not_analyzed``. When pass history
     exists, the latest pass (or the explicitly requested pass) is authoritative;
     an earlier pass can never be presented as the current pass's result.
+
+    ``locale`` (``"is"`` default) renders the limitation sentences that this
+    module owns. The default reproduces the historical Icelandic output exactly;
+    an unknown value falls back to Icelandic (``normalize_locale``).
     """
+
+    locale = normalize_locale(locale)
 
     selected_pass = None
     if pass_id is not None and _table_exists(db, "analysis_run_passes"):
@@ -1030,29 +1039,22 @@ def build_coverage_summary(
             if identity_guard_rejected_pages:
                 # One truthful sentence: some pages had no number, on others a
                 # number was read but is not the sheet number.
-                identity_coverage_limitation = (
-                    f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
-                    "er ekkert nothæft teikninganúmer (þar af "
-                    f"{identity_guard_rejected_pages} þar sem lesið númer "
-                    "endurtekur sig á blöðum skrárinnar eða er verknúmerið), því "
-                    "var ekki hægt að meta afrit, auðkennavenju og tilvísanir "
-                    "milli blaða."
-                )
+                identity_coverage_limitation = CVM.IDENTITY_LOW_WITH_GUARD(
+                    without_number=identity_pages_without_number,
+                    drawing_pages=drawing_pages,
+                    guard_rejected=identity_guard_rejected_pages,
+                ).render(locale)
             else:
-                identity_coverage_limitation = (
-                    f"Á {identity_pages_without_number} af {drawing_pages} blöðum "
-                    "fannst ekkert teikninganúmer, því var ekki hægt að meta afrit, "
-                    "auðkennavenju og tilvísanir milli blaða."
-                )
+                identity_coverage_limitation = CVM.IDENTITY_LOW(
+                    without_number=identity_pages_without_number,
+                    drawing_pages=drawing_pages,
+                ).render(locale)
             limitations.append(identity_coverage_limitation)
         else:
             identity_coverage_state = "ok"
     if identity_guard_rejected_pages and identity_coverage_state != "identity_low":
         limitations.append(
-            f"Á {identity_guard_rejected_pages} blöðum var lesið númer ekki notað "
-            "sem teikninganúmer því það endurtekur sig á blöðum skrárinnar eða er "
-            "verknúmerið; þau blöð eru ekki metin í afritum, auðkennavenju og "
-            "tilvísunum milli blaða."
+            CVM.IDENTITY_GUARD_REJECTED(n=identity_guard_rejected_pages).render(locale)
         )
 
     if identity_unresolved_pages:
@@ -1576,23 +1578,21 @@ def build_coverage_summary(
         dimension_chain_coverage = {}
     if dimension_chain_coverage.get("qualified_chains"):
         limitations.append(
-            f"{int(dimension_chain_coverage['qualified_chains'])} samfelld "
-            "víddarkeðja var athuguð með tilliti til samlagningar við samsíða "
-            "heildarmál; þetta staðfestir ekki stærðir einstakra byggingarhluta, "
-            "opnunarskrá eða samsvörun milli teikninga"
+            CVM.DIMENSION_CHAIN_EXAMINED(
+                n=int(dimension_chain_coverage["qualified_chains"])
+            ).render(locale)
         )
     if dimension_chain_coverage.get("arithmetic_disagreements"):
         limitations.append(
-            f"{int(dimension_chain_coverage['arithmetic_disagreements'])} "
-            "samfelld víddarkeðja ber samlagningarmun sem er vélræn ábending, "
-            "ekki staðfest hönnunarvilla"
+            CVM.DIMENSION_CHAIN_DISAGREEMENT(
+                n=int(dimension_chain_coverage["arithmetic_disagreements"])
+            ).render(locale)
         )
     if dimension_chain_coverage.get("refused_candidates"):
         refined = sum(int(v or 0) for v in dimension_chain_coverage["refused_candidates"].values())
         if refined:
             limitations.append(
-                f"{refined} hugsanleg víddarkeðja var ekki samþykkt vegna "
-                "ófullnægjandi eða misvísandi rúmfræðilegra sannana"
+                CVM.DIMENSION_CHAIN_REFUSED(n=refined).render(locale)
             )
 
     # CONSTRUCTION REVIEW-8: foundation type vs plan occurrence geometry. The
@@ -1608,16 +1608,15 @@ def build_coverage_summary(
         foundation_pad_coverage = {}
     if foundation_pad_coverage.get("completed_checks"):
         limitations.append(
-            f"{int(foundation_pad_coverage['completed_checks'])} "
-            "undirstöðugerð var borin saman við grunnmynd; samanburðurinn er "
-            "gerðarstigs-rúmfræði, staðfestir ekki hönnun og fullyrðir ekki að um "
-            "sama líkamlega undirstöðu sé að ræða"
+            CVM.FOUNDATION_EXAMINED(
+                n=int(foundation_pad_coverage["completed_checks"])
+            ).render(locale)
         )
     if foundation_pad_coverage.get("inconsistent"):
         limitations.append(
-            f"{int(foundation_pad_coverage['inconsistent'])} undirstaða á "
-            "grunnmynd passar ekki við gerðarteikningu; það er vélræn ábending, "
-            "ekki staðfest hönnunarvilla"
+            CVM.FOUNDATION_INCONSISTENT(
+                n=int(foundation_pad_coverage["inconsistent"])
+            ).render(locale)
         )
     if foundation_pad_coverage.get("refused_candidates"):
         refined = sum(
@@ -1626,8 +1625,7 @@ def build_coverage_summary(
         )
         if refined:
             limitations.append(
-                f"{refined} hugsanleg undirstöðugerð var ekki samþykkt vegna "
-                "ófullnægjandi eða misvísandi rúmfræðilegra sannana"
+                CVM.FOUNDATION_REFUSED(n=refined).render(locale)
             )
 
     # CONSTRUCTION REVIEW-10: door/window type schedule coverage. The comparison
@@ -1643,24 +1641,21 @@ def build_coverage_summary(
         opening_schedule_coverage = {}
     if opening_schedule_coverage.get("completed_checks"):
         limitations.append(
-            f"{int(opening_schedule_coverage['completed_checks'])} "
-            "prentuð opnunartákn voru borin saman við hurða- og "
-            "gluggateikningu; samanburðurinn er gerðarstigs-skráningarvottun, "
-            "staðfestir ekki hönnun og fullyrðir ekki að um eina líkamlega hurð "
-            "eða glugga sé að ræða"
+            CVM.OPENING_SCHEDULE_EXAMINED(
+                n=int(opening_schedule_coverage["completed_checks"])
+            ).render(locale)
         )
     if opening_schedule_coverage.get("inconsistent"):
         limitations.append(
-            f"{int(opening_schedule_coverage['inconsistent'])} opnunartákn á "
-            "arkitektúrteikningu passar ekki við skráðar tegundir í hurða- og "
-            "gluggateikningu; það er vélræn ábending um skráningarvöntun, ekki "
-            "staðfest hönnunarvilla"
+            CVM.OPENING_SCHEDULE_INCONSISTENT(
+                n=int(opening_schedule_coverage["inconsistent"])
+            ).render(locale)
         )
     if opening_schedule_coverage.get("excluded_pages"):
         limitations.append(
-            f"{int(opening_schedule_coverage['excluded_pages'])} blaðsíða með "
-            "H/G-merkjum var ekki metin í opnunarskráningu vegna hlutverks, "
-            "teikningaseríu eða fags (til dæmis lagna-/raflagnateikningar)"
+            CVM.OPENING_SCHEDULE_EXCLUDED(
+                n=int(opening_schedule_coverage["excluded_pages"])
+            ).render(locale)
         )
 
     # CR11: same-basis opening property consistency. Fabrication and hole
@@ -1677,31 +1672,24 @@ def build_coverage_summary(
         opening_property_coverage = {}
     if opening_property_coverage.get("completed_checks"):
         limitations.append(
-            f"{int(opening_property_coverage['completed_checks'])} "
-            "hurða-/gluggaeiginleikar voru bornir saman á sama mæligrunni "
-            f"({int(opening_property_coverage.get('distinct_claims') or 0)} ólík "
-            "tegund/eiginleiki; "
-            f"{int(opening_property_coverage.get('consistent') or 0)} samræmast, "
-            f"{int(opening_property_coverage.get('inconsistent') or 0)} víkja frá); "
-            "samanburðurinn er gerðarstigs-rúmfræði og vélræn ábending, ekki "
-            "staðfest hönnunarvilla og ekki fullyrðing um eina líkamlega opnun"
+            CVM.OPENING_PROPERTY_EXAMINED(
+                n=int(opening_property_coverage["completed_checks"]),
+                claims=int(opening_property_coverage.get("distinct_claims") or 0),
+                consistent=int(opening_property_coverage.get("consistent") or 0),
+                inconsistent=int(opening_property_coverage.get("inconsistent") or 0),
+            ).render(locale)
         )
     if opening_property_coverage.get("incompatible_basis_pairs"):
         limitations.append(
-            f"{int(opening_property_coverage['incompatible_basis_pairs'])} pör "
-            "smíðamála og gatmála voru ekki borin saman "
-            f"({int(opening_property_coverage.get('incompatible_basis_claims') or 0)} "
-            "ólík tegund/eiginleiki) vegna þess að um ólíkan "
-            "mæligrunn er að ræða; engin skjalfest umreikningsheimild fannst og "
-            "tölulegur munur (til dæmis 20 mm) er ekki túlkaður sem leyfilegur "
-            "munur eða staðfest ósamræmi"
+            CVM.OPENING_PROPERTY_INCOMPATIBLE(
+                pairs=int(opening_property_coverage["incompatible_basis_pairs"]),
+                claims=int(
+                    opening_property_coverage.get("incompatible_basis_claims") or 0
+                ),
+            ).render(locale)
         )
     if opening_property_coverage.get("refused_counts"):
-        limitations.append(
-            "Sumar hurða-/gluggaopnanir voru ekki metnar vegna ófullnægjandi "
-            "eða misvísandi rúmfræði, mælikvarða eða mæligrunns; það er hlutlæg "
-            "þekjutakmörkun, ekki hrein niðurstaða"
-        )
+        limitations.append(CVM.OPENING_PROPERTY_REFUSED().render(locale))
 
     # CR30: cross-drawing storey-level consistency. The correspondence is the
     # ascending GK level rank corroborated by all-but-one agreeing levels; the
@@ -1719,16 +1707,11 @@ def build_coverage_summary(
         level_consistency_coverage = {}
     if level_consistency_coverage.get("completed_checks"):
         limitations.append(
-            f"{int(level_consistency_coverage['completed_checks'])} "
-            "GK-hæðarsett var borin saman milli teikninga í sama staðfesta "
-            "verkefni og sömu teikningaseríu "
-            f"({int(level_consistency_coverage.get('consistent') or 0)} samræmast, "
-            f"{int(level_consistency_coverage.get('inconsistent') or 0)} víkja frá); "
-            "hæðirnar eru paraðar eftir hækkandi röð innan hæðarsettsins, þannig "
-            "að samanburðurinn er töluleg röðunartenging en ekki sjálfstætt "
-            "auðkennd hæð. Hann er gerðarstigs-hæðarsamræmi milli teikninga og "
-            "vélræn ábending, ekki staðfest hönnunarvilla, ekki útgáfuröð og ekki "
-            "fullyrðing um sama líkamlega ástand"
+            CVM.LEVEL_CONSISTENCY_EXAMINED(
+                n=int(level_consistency_coverage["completed_checks"]),
+                consistent=int(level_consistency_coverage.get("consistent") or 0),
+                inconsistent=int(level_consistency_coverage.get("inconsistent") or 0),
+            ).render(locale)
         )
     if level_consistency_coverage.get("refused_counts"):
         refined = sum(
@@ -1737,10 +1720,7 @@ def build_coverage_summary(
         )
         if refined:
             limitations.append(
-                f"{refined} hugsanlegt GK-hæðarsett var ekki borið saman vegna "
-                "ófullnægjandi eða misvísandi röðunar, fjölda hæða eða "
-                "teikningasafns; það er hlutlæg þekjutakmörkun, ekki hrein "
-                "niðurstaða"
+                CVM.LEVEL_CONSISTENCY_REFUSED(n=refined).render(locale)
             )
 
     # EV-3C: advisory chain-member contradiction. The check counts what it could
@@ -1757,18 +1737,15 @@ def build_coverage_summary(
         dimension_chain_member_coverage = {}
     if dimension_chain_member_coverage.get("qualified_chains"):
         limitations.append(
-            f"{int(dimension_chain_member_coverage['qualified_chains'])} "
-            "endurbyggð víddarkeðja var athuguð með tilliti til eins hlutmáls "
-            "sem stemmir ekki við teiknaða lengd sína; niðurstaðan er vélræn "
-            "ábending fyrir yfirferðarmann, ekki staðfest hönnunarvilla og ekki "
-            "fullyrðing um hvort gildið er rétt"
+            CVM.CHAIN_MEMBER_EXAMINED(
+                n=int(dimension_chain_member_coverage["qualified_chains"])
+            ).render(locale)
         )
     if dimension_chain_member_coverage.get("advisory_inquiries"):
         limitations.append(
-            f"{int(dimension_chain_member_coverage['advisory_inquiries'])} "
-            "hlutmál í víddarkeðju víkur frá teiknaðri lengd sinni á meðan önnur "
-            "hlutmál og heildarmálið stemma; það er ábending, ekki staðfest "
-            "hönnunarvilla"
+            CVM.CHAIN_MEMBER_ADVISORY(
+                n=int(dimension_chain_member_coverage["advisory_inquiries"])
+            ).render(locale)
         )
     skipped_members = int(
         dimension_chain_member_coverage.get("members_skipped_by_gate") or 0
@@ -1782,9 +1759,7 @@ def build_coverage_summary(
     )
     if skipped_members:
         limitations.append(
-            f"{skipped_members} víddarmerking eða keðja var ekki metin í "
-            "keðjuathuguninni vegna ófullnægjandi endamarka, valskilyrða eða "
-            "einingar; núll ábendingar þýða því ekki hreina niðurstöðu fyrir þau"
+            CVM.CHAIN_MEMBER_SKIPPED(n=skipped_members).render(locale)
         )
 
     # Stale OCR engineering evidence is an explicit engineering gap: the run

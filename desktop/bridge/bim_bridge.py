@@ -2110,6 +2110,7 @@ def cmd_project_metadata(args: argparse.Namespace) -> int:
                 if getattr(args, "ocr_model_dir", None)
                 else None
             ),
+            locale=getattr(args, "locale", "is"),
         )
     except ProjectMetadataError as exc:
         return _fail(str(exc), 4)
@@ -2150,6 +2151,7 @@ def cmd_project_metadata_ai(args: argparse.Namespace) -> int:
                 if getattr(args, "ocr_model_dir", None)
                 else None
             ),
+            locale=getattr(args, "locale", "is"),
         )
     except ProjectMetadataError as exc:
         return _fail(str(exc), 4)
@@ -4339,6 +4341,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Local pinned OCR model directory (never downloaded).",
     )
     p_pm.add_argument("--out", default=None)
+    p_pm.add_argument("--locale", default="is", choices=["is", "en"])
     p_pm.set_defaults(func=cmd_project_metadata)
 
     p_pma = sub.add_parser(
@@ -4375,6 +4378,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pma.add_argument("--max-crops", dest="max_crops", type=int, default=None)
     p_pma.add_argument("--dpi", type=float, default=None)
     p_pma.add_argument("--timeout", dest="timeout_s", type=float, default=None)
+    p_pma.add_argument("--locale", default="is", choices=["is", "en"])
     p_pma.set_defaults(func=cmd_project_metadata_ai)
 
     p_pl = sub.add_parser("pipeline", help="Run one engine pipeline step (in-process).")

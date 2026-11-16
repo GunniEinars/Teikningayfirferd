@@ -936,6 +936,7 @@ pub struct DraftProjectReq {
 pub fn draft_project(state: State<'_, AppState>, req: DraftProjectReq) -> AppResult<Value> {
     let canonical = validate_folder(&req.folder)?;
     let limit = req.limit.unwrap_or(8).clamp(1, 24).to_string();
+    let locale = state.locale();
     state.bridge()?.call(&[
         "project-metadata",
         "--source",
@@ -943,6 +944,8 @@ pub fn draft_project(state: State<'_, AppState>, req: DraftProjectReq) -> AppRes
         "--limit",
         &limit,
         "--ocr",
+        "--locale",
+        &locale,
     ])
 }
 
@@ -1034,6 +1037,7 @@ pub fn draft_project_ai(state: State<'_, AppState>, req: DraftProjectReq) -> App
         .find_valid(&folder_str, &fingerprint, SCOPE_PROJECT_METADATA)
         .is_some();
     let limit = req.limit.unwrap_or(8).clamp(1, 24).to_string();
+    let locale = state.locale();
 
     let mut args: Vec<String> = vec![
         "project-metadata-ai".into(),
@@ -1044,6 +1048,8 @@ pub fn draft_project_ai(state: State<'_, AppState>, req: DraftProjectReq) -> App
         // Same local title-block OCR as the non-AI draft; optional provider
         // refinement runs only after this local, evidence-backed result.
         "--ocr".into(),
+        "--locale".into(),
+        locale,
     ];
     if authorized {
         args.push("--authorize".into());

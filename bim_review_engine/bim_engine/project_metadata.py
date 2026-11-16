@@ -33,6 +33,8 @@ from typing import Any, Sequence
 
 import fitz
 
+from .messages import cat_metadata as PMM
+from .messages import normalize_locale
 from .profiles import detect_profile, get_profile, norm_identifier, titleblock_label_lookup
 from .textgroups import SpanRef, group_text_runs
 from .drawing_identity import extract_titleblock, filename_identifier
@@ -51,18 +53,14 @@ INTERESTING_FIELDS: tuple[str, ...] = (
     "issue",
 )
 
-# Human labels (Icelandic) for the fields we surface. The engine owns these so
-# the frontend does not have to guess.
+# Human labels for the fields we surface. The engine owns these so the frontend
+# does not have to guess. EV-15B-2: the labels render from the message catalogue;
+# the Icelandic dictionary keeps its exact former bytes and English is additive.
 FIELD_LABELS_IS: dict[str, str] = {
-    "project": "Heiti verkefnis",
-    "project_number": "Verknúmer",
-    "discipline": "Fagsvið / AD",
-    "project_stage": "Verkefnastig",
-    "drawing_type": "Tegund teikningar (fagsvið | svæði | tegund)",
-    "company": "Fyrirtæki",
-    "designer": "Hönnuður",
-    "owner": "Eigandi",
-    "issue": "Útgáfa",
+    key: message().render("is") for key, message in PMM.FIELD_LABELS.items()
+}
+FIELD_LABELS_EN: dict[str, str] = {
+    key: message().render("en") for key, message in PMM.FIELD_LABELS.items()
 }
 
 _MAX_SOURCE_TEXT = 160
@@ -178,6 +176,7 @@ class DraftField:
         return {
             "key": self.key,
             "label_is": self.label_is,
+            "label_en": FIELD_LABELS_EN.get(self.key),
             "value": self.value,
             "confidence": round(self.confidence, 3),
             "source_kind": self.source_kind,
@@ -209,6 +208,10 @@ class ProjectMetadataDraft:
     # Truthful local-OCR accounting. An empty/absent object means OCR was not
     # requested; see ``to_dict`` for the convenience top-level flags.
     ocr: dict = field(default_factory=dict)
+    #: The requested interface language (validated; default ``is``).
+    locale: str = "is"
+    #: Additive English siblings of ``warnings`` (computed per call, never stored).
+    warnings_en: list[str] = field(default_factory=list)
 
     def field_map(self) -> dict[str, str | None]:
         return {f.key: f.value for f in self.fields}
@@ -222,6 +225,8 @@ class ProjectMetadataDraft:
             "fields": [f.to_dict() for f in self.fields],
             "drawing_numbers": self.drawing_numbers,
             "warnings": self.warnings,
+            "warnings_en": self.warnings_en,
+            "locale": self.locale,
             "ai_used": self.ai_used,
             "ai_note": self.ai_note,
             "ocr": self.ocr,
@@ -1032,10 +1037,17 @@ def _aggregate(field_samples: dict[str, list[FieldValue]]) -> list[DraftField]:
     return fields
 
 
+def _field_label_message(key: str) -> "str | object":
+    """The field-label message for a warning (falls back to the raw key)."""
+    message = PMM.FIELD_LABELS.get(key)
+    return message() if message is not None else str(key)
+
+
 def _ocr_summary_for_draft(
     session: _OcrSession | None, fields: list[DraftField]
 ) -> dict:
     if session is None:
+        message = PMM.OCR_NOT_REQUESTED()
         return {
             "requested": False,
             "available": None,
@@ -1045,7 +1057,8 @@ def _ocr_summary_for_draft(
             "pages_with_fields": 0,
             "inferences": 0,
             "filled_fields": [],
-            "note_is": "Staðbundið OCR var ekki beðið um.",
+            "note_is": message.render("is"),
+            "note_en": message.render("en"),
         }
     # Count only fields whose selected value is OCR-only. If another sheet's
     # native text supplied the same value, OCR was not necessary for that field.
@@ -1053,28 +1066,19 @@ def _ocr_summary_for_draft(
     payload = session.summary()
     payload["filled_fields"] = filled
     if not session.available:
-        payload["note_is"] = (
-            "Staðbundið OCR er ekki tiltækt; aðeins textalag PDFs var notað."
-        )
+        message = PMM.OCR_UNAVAILABLE()
     elif session.pages_attempted == 0:
-        payload["note_is"] = (
-            "Ekkert þurfti staðbundið OCR; textalag PDFs nægði fyrir úrtakið."
-        )
+        message = PMM.OCR_NOT_NEEDED()
     elif not filled and session.pages_with_fields == 0:
-        payload["note_is"] = (
-            "Staðbundið OCR var keyrt en skilaði engum nothæfum titilreitsgildum."
-        )
+        message = PMM.OCR_NO_VALUES()
     elif not filled:
-        payload["note_is"] = (
-            "Staðbundið OCR fann aðeins prentað teikninganúmer, ekki aðra "
-            "nauðsynlega titilreitsreiti."
-        )
+        message = PMM.OCR_ONLY_DRAWING_NUMBER()
     else:
-        payload["note_is"] = (
-            "Staðbundið OCR las "
-            f"{session.pages_completed} blaðsíðu(r) og fyllti "
-            f"{len(filled)} reiti sem textalagið gaf ekki."
+        message = PMM.OCR_FILLED(
+            pages=session.pages_completed, fields=len(filled)
         )
+    payload["note_is"] = message.render("is")
+    payload["note_en"] = message.render("en")
     return payload
 
 
@@ -1086,13 +1090,20 @@ def build_project_draft(
     pages: int = 1,
     ocr: bool = False,
     ocr_model_dir: Path | None = None,
+    locale: str = "is",
 ) -> ProjectMetadataDraft:
     """Build a source-grounded project-metadata draft from a drawing folder.
 
     ``ocr=True`` enables the existing pinned local OCR engine for pages whose
     native text layer does not establish a required title-block field. It never
     calls a provider, needs no API key/network and cannot replace native text.
+
+    ``locale`` is the requested interface language (``is`` default); it is
+    validated and echoed. Labels, local-OCR notes and warnings carry additive
+    English siblings (``label_en``, ``note_en``, ``warnings_en``) that the
+    interface can show; the Icelandic fields are unchanged.
     """
+    locale = normalize_locale(locale)
     root = Path(source_root)
     if not root.is_dir():
         raise ProjectMetadataError(f"slóð er ekki mappa: {root}")
@@ -1113,6 +1124,7 @@ def build_project_draft(
     sampled: list[dict] = []
     drawing_numbers: dict[str, int] = {}
     warnings: list[str] = []
+    warnings_en: list[str] = []
     needed_fields: set[str] = set(_OCR_REQUIRED_FIELDS)
     session = _open_ocr_session(ocr_model_dir) if ocr else None
 
@@ -1162,7 +1174,11 @@ def build_project_draft(
                         needed_fields.discard(key)
             except Exception as exc:  # noqa: BLE001 - a single bad file must not abort
                 entry["error"] = f"{type(exc).__name__}: {exc}"
-                warnings.append(f"gat ekki lesið {pdf_path.name}: {type(exc).__name__}")
+                warning = PMM.WARN_READ_FAILED(
+                    name=pdf_path.name, error=type(exc).__name__
+                )
+                warnings.append(warning.render("is"))
+                warnings_en.append(warning.render("en"))
             sampled.append(entry)
     finally:
         if session is not None:
@@ -1170,26 +1186,35 @@ def build_project_draft(
 
     fields = _aggregate(field_samples)
     for f in fields:
+        label = _field_label_message(f.key)
         if f.value is None:
-            warnings.append(f"reitur „{f.label_is}“ fannst ekki í úrtakinu")
+            warning = PMM.WARN_FIELD_MISSING(label=label)
         elif f.conflicts:
-            warnings.append(
-                f"reitur „{f.label_is}“ er misvísandi: {f.value} vs "
-                + ", ".join(f.conflicts)
+            warning = PMM.WARN_FIELD_CONFLICT(
+                label=label, value=f.value, conflicts=", ".join(f.conflicts)
             )
+        else:
+            continue
+        warnings.append(warning.render("is"))
+        warnings_en.append(warning.render("en"))
 
     ocr_payload = _ocr_summary_for_draft(session, fields)
     if ocr and session is not None:
         if not session.available:
+            # A real reason is diagnostic data and is kept as received; only the
+            # "unknown reason" wording differs between the languages.
+            reason_is = session.reason or PMM.UNKNOWN_REASON().render("is")
+            reason_en = session.reason or PMM.UNKNOWN_REASON().render("en")
             warnings.append(
-                "Staðbundið OCR er ekki tiltækt ("
-                + (session.reason or "óþekkt ástæða")
-                + "); aðeins textalag PDFs var notað."
+                PMM.WARN_OCR_UNAVAILABLE(reason=reason_is).render("is")
+            )
+            warnings_en.append(
+                PMM.WARN_OCR_UNAVAILABLE(reason=reason_en).render("en")
             )
         elif session.pages_attempted > 0 and not ocr_payload["filled_fields"]:
-            warnings.append(
-                "Staðbundið OCR skilaði engum nothæfum titilreitsgildum í úrtakinu."
-            )
+            warning = PMM.WARN_OCR_NO_VALUES()
+            warnings.append(warning.render("is"))
+            warnings_en.append(warning.render("en"))
 
     numbers = [
         {"identifier": ident, "count": count} for ident, count in sorted(drawing_numbers.items())
@@ -1203,7 +1228,9 @@ def build_project_draft(
         fields=fields,
         drawing_numbers=numbers,
         warnings=warnings,
+        warnings_en=warnings_en,
         ocr=ocr_payload,
+        locale=locale,
     )
 
 

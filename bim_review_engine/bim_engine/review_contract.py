@@ -89,7 +89,8 @@ from .native_dimension_comparison import (
 from .orchestration import ADVISORY_QUESTION_ORIGINS
 from .review_carry import plan_previous_decisions
 from .messages import CATALOG_VERSION as MESSAGE_CATALOG_VERSION
-from .messages import EnglishResolver, normalize_locale
+from .messages import EnglishResolver, MessageError, known, normalize_locale
+from .messages import cat_contract as CTM
 from .storage import Database
 from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
@@ -203,7 +204,8 @@ def _local_vlm_projection(db: Any, run_id: str) -> dict[str, Any]:
             "available": False,
             "status": "not_run",
             "engineering_authority": "none",
-            "note_is": "Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð.",
+            "note_is": CTM.LOCAL_VLM_NOT_RUN().render("is"),
+            "note_en": CTM.LOCAL_VLM_NOT_RUN().render("en"),
         }
     coverage = dict(payload.get("coverage") or {})
     return {
@@ -424,7 +426,35 @@ def _chain_member_projection(f: Mapping[str, Any]) -> dict[str, Any] | None:
 _ENGLISH_TEXT_FIELDS = ("title", "summary", "detail", "uncertainty")
 
 
-def _attach_english_text(db: Database, findings: list[dict]) -> dict:
+def _computed_english(
+    text: Any, resolver: "EnglishResolver | None" = None
+) -> str | None:
+    """English for a computed Icelandic string (EV-15B-2).
+
+    A string produced by a converted producer in this process resolves through the
+    process message registry (``known``); a stored finding text resolves through the
+    message index. A plain identifier or an unconverted producer yields ``None``,
+    never a fabricated translation.
+    """
+    value = str(text or "")
+    if not value:
+        return None
+    message = known(value)
+    if not message.untranslated_texts():
+        try:
+            english = message.render("en")
+        except MessageError:
+            english = None
+        if english and english != value:
+            return english
+    if resolver is not None:
+        return resolver.english(value)
+    return None
+
+
+def _attach_english_text(
+    db: Database, findings: list[dict], resolver: "EnglishResolver | None" = None
+) -> dict:
     """Add English renderings next to the stored Icelandic finding texts (EV-15B).
 
     The English text is resolved from the message stored for the exact Icelandic text;
@@ -432,7 +462,7 @@ def _attach_english_text(db: Database, findings: list[dict]) -> dict:
     coverage block so the interface can say so truthfully.
     """
 
-    resolver = EnglishResolver(db.conn)
+    resolver = resolver or EnglishResolver(db.conn)
     resolver.prefetch(
         finding.get(f"{name}_is")
         for finding in findings
@@ -3877,6 +3907,7 @@ def _detection_coverage_projection(
     evidence_incompatible: bool = False,
     results_stale: bool = False,
     visual_gap_limitations: tuple[str, ...] = (),
+    locale: str = "is",
 ) -> dict:
     """Read-only projection of the genuine detection coverage.
 
@@ -4053,6 +4084,7 @@ def _detection_coverage_projection(
             )
             + tuple(str(text) for text in visual_gap_limitations if str(text).strip())
         ),
+        locale=locale,
     )
     payload = summary.to_dict()
     payload["native_comparison_considered"] = native_comparison is not None
@@ -4129,7 +4161,12 @@ def _finding_is_provider_visual(f: Mapping[str, Any]) -> bool:
 
 
 def _source_freshness(
-    db: Database, run_id: str, run: Mapping[str, Any], index: Mapping[str, Mapping[str, Any]]
+    db: Database,
+    run_id: str,
+    run: Mapping[str, Any],
+    index: Mapping[str, Mapping[str, Any]],
+    *,
+    locale: str = "is",
 ) -> dict:
     """Reconcile the registered source snapshot with the files on disk (read-only).
 
@@ -4224,26 +4261,13 @@ def _source_freshness(
     verification_limited = bool(not is_current and not stale)
     limitations: list[str] = []
     if not root_available:
-        limitations.append(
-            "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að "
-            "sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar "
-            "úreltar eingöngu vegna þessa, en núverandi staðfesting er felld niður."
-        )
+        limitations.append(CTM.SOURCE_ROOT_UNAVAILABLE().render(locale))
     if changed:
-        limitations.append(
-            f"{len(changed)} upprunateikning(ar) hafa breyst á diski eftir greiningu; "
-            "núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá."
-        )
+        limitations.append(CTM.SOURCE_CHANGED(n=len(changed)).render(locale))
     if missing:
-        limitations.append(
-            f"{len(missing)} upprunateikning(ar) sem greiningin byggir á hafa horfið "
-            "eða eru ekki aðgengilegar."
-        )
+        limitations.append(CTM.SOURCE_MISSING(n=len(missing)).render(locale))
     if unreadable:
-        limitations.append(
-            f"{len(unreadable)} upprunateikning(ar) eru ekki læsilegar í núverandi "
-            "stöðu."
-        )
+        limitations.append(CTM.SOURCE_UNREADABLE(n=len(unreadable)).render(locale))
     missing_hash = sorted(
         rel for rel in unverifiable
         if any(
@@ -4252,15 +4276,9 @@ def _source_freshness(
         )
     )
     if missing_hash:
-        limitations.append(
-            f"{len(missing_hash)} upprunaskrá(r) hafa ekki vistað efnisþekkt; ekki "
-            "er hægt að sannreyna að þær séu óbreyttar."
-        )
+        limitations.append(CTM.SOURCE_MISSING_HASH(n=len(missing_hash)).render(locale))
     if verification_limited and root_available:
-        limitations.append(
-            f"{len(unverifiable)} upprunaskrá(r) er ekki hægt að sannreyna í "
-            "núverandi stöðu; núverandi staðfesting er felld niður."
-        )
+        limitations.append(CTM.SOURCE_UNVERIFIED(n=len(unverifiable)).render(locale))
     status = (
         "current" if is_current
         else "changed" if changed
@@ -4395,7 +4413,10 @@ def build_review_contract(
     except Exception:
         ocr_documentary_qualification = None
     index = page_file_index(db, run_id)
-    source_freshness = _source_freshness(db, run_id, run, index)
+    # One resolver per contract build serves stored finding text and computed group
+    # text (EV-15B-2); it never writes and never invents a translation.
+    text_resolver = EnglishResolver(db.conn)
+    source_freshness = _source_freshness(db, run_id, run, index, locale=locale)
     phase3 = _phase3_findings(db, run_id, index, _latest_detection_id(db, run_id))
     vrids = _visual_run_ids(db, run_id, visual_run_id)
     all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
@@ -4521,6 +4542,8 @@ def build_review_contract(
     source_verification_limited_comparisons = _apply_source_verification_limit(
         comparisons["items"], source_freshness
     )
+    for item in comparisons["items"]:
+        item["reason_en"] = _computed_english(item.get("reason"), text_resolver)
     _refresh_comparison_counts(comparisons)
     current_v2_signatures: set[tuple] = set()
     for item in comparisons["items"]:
@@ -4544,7 +4567,7 @@ def build_review_contract(
         current_v2_signatures=current_v2_signatures,
     )
     findings = phase3 + visual
-    english_text = _attach_english_text(db, findings)
+    english_text = _attach_english_text(db, findings, resolver=text_resolver)
     source_stale_findings = _apply_source_freshness_stale(findings, source_freshness)
     source_verification_limited_findings = _apply_source_verification_limit(
         findings, source_freshness
@@ -4590,6 +4613,26 @@ def build_review_contract(
         document_roles.get("limitations") or []
     )
     issue_projection = build_issue_groups(db, run_id, findings, document_roles)
+    # EV-15B-2: additive English siblings for the read-time group text. The group
+    # title/summary may be a stored finding text or a message rendered during this
+    # build; ``_computed_english`` resolves both and leaves None where neither
+    # exists (never a fabricated sentence).
+    for group in issue_projection.get("groups") or []:
+        if not isinstance(group, dict):
+            continue
+        group["title_en"] = _computed_english(group.get("title_is"), text_resolver)
+        group["summary_en"] = _computed_english(
+            group.get("summary_is"), text_resolver
+        )
+        group["subject_en"] = _computed_english(
+            group.get("subject_is"), text_resolver
+        )
+        group["package_context_en"] = _computed_english(
+            group.get("package_context_is"), text_resolver
+        )
+        scope = group.get("scope")
+        if isinstance(scope, dict) and scope.get("note_is"):
+            scope["note_en"] = _computed_english(scope.get("note_is"), text_resolver)
     v2_comparisons_stale = any(
         item.get("machine_stale")
         for item in comparisons["items"]
@@ -4609,22 +4652,10 @@ def build_review_contract(
             analysis_mode["v2"]["stale_evidence"] = evidence_incompatible
             analysis_mode["v2"]["stale_results"] = True
     if source_freshness.get("stale"):
-        notes.append(
-            "VIÐVÖRUN: Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
-            "eftir að greiningin var gerð. Niðurstöður sem byggja á þeim eru ekki "
-            "staðfestar fyrir núverandi skrár og eru sýndar sem úreltar; "
-            "mannleg yfirferð er varðveitt sem söguleg ákvörðun. Keyrðu nýja "
-            "greiningu á breyttum skrám til að staðfesta núverandi niðurstöður."
-        )
+        notes.append(CTM.SOURCE_STALE_WARNING().render(locale))
         notes.extend(source_freshness.get("limitations") or [])
     elif source_freshness.get("verification_limited"):
-        notes.append(
-            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
-            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
-            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
-            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
-            "varðveitt."
-        )
+        notes.append(CTM.SOURCE_VERIFICATION_WARNING().render(locale))
         notes.extend(source_freshness.get("limitations") or [])
     detection_coverage = _detection_coverage_projection(
         db,
@@ -4635,6 +4666,7 @@ def build_review_contract(
         evidence_incompatible=evidence_incompatible,
         results_stale=v2_results_stale or bool(source_freshness.get("stale")),
         visual_gap_limitations=v1_visual_gap_limitations,
+        locale=locale,
     )
     # Adaptive Engine-1: the persisted plan/outcome is a read-only projection.
     # A run that predates the layer has no plan and says so explicitly; a missing
@@ -4649,30 +4681,19 @@ def build_review_contract(
         cov_limitations.extend(adaptive_limitations)
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     if not adaptive_projection.get("available"):
-        notes.append(
-            "Þessi keyrsla er eldri en aðlögunarstýringin: ekkert varðveitt "
-            "aðlögunarplan er til. Það er ekki jákvæð staðfesting á því að allar "
-            "viðeigandi athuganir hafi verið framkvæmdar."
-        )
+        notes.append(CTM.ADAPTIVE_NO_PLAN().render(locale))
     if source_freshness.get("stale"):
         detection_coverage = dict(detection_coverage)
         detection_coverage["overall_status"] = "partially_analyzed"
         detection_coverage["source_freshness_stale"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
-        cov_limitations.append(
-            "Upprunateikningar hafa breyst eftir greiningu; verkfræðileg þekja "
-            "núverandi skráa er ekki staðfest."
-        )
+        cov_limitations.append(CTM.SOURCE_STALE_COVERAGE().render(locale))
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     elif source_freshness.get("verification_limited"):
         detection_coverage = dict(detection_coverage)
         detection_coverage["source_verification_limited"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
-        cov_limitations.append(
-            "Upprunateikningar eru ekki sannreynanlegar í núverandi stöðu; "
-            "núverandi vélræn staðfesting er felld niður en gögnin eru ekki "
-            "merkt sem breytt."
-        )
+        cov_limitations.append(CTM.SOURCE_VERIFICATION_COVERAGE().render(locale))
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     if native_comparison is not None:
         coverage = dict(coverage)

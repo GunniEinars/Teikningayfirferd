@@ -29,18 +29,28 @@ from .constants import (
     VISUAL_SCHEMA_VERSION,
 )
 from .findings_store import FindingsStore
+from .messages import cat_evidence as EVM
 from .storage import Database
 from .visual_store import VisualStore
 
 REPORT_TYPE = "bim_review_engine.visual_analysis"
 REPORT_VERSION = 1
 
+# EV-15B-2: the assessment labels render from the message catalogue. The Icelandic
+# dictionary keeps its exact former bytes so every existing consumer is unchanged;
+# the English dictionary is additive.
+_ASSESSMENT_MESSAGES = {
+    ASSESS_CORROBORATED: EVM.ASSESS_CORROBORATED,
+    ASSESS_PLAUSIBLE: EVM.ASSESS_PLAUSIBLE,
+    ASSESS_LEGITIMATE: EVM.ASSESS_LEGITIMATE,
+    ASSESS_INSUFFICIENT: EVM.ASSESS_INSUFFICIENT,
+    ASSESS_UNABLE: EVM.ASSESS_UNABLE,
+}
 _ASSESSMENT_IS = {
-    ASSESS_CORROBORATED: "Sjónræn sönnun styður ósamræmi (vélrænt mat).",
-    ASSESS_PLAUSIBLE: "Mögulegt ósamræmi sem þarf verkfræðilega yfirferð.",
-    ASSESS_LEGITIMATE: "Ekki stutt ósamræmi; líklega réttmæt teiknivenja.",
-    ASSESS_INSUFFICIENT: "Ófullnægjandi sjónrænar heimildir til að meta.",
-    ASSESS_UNABLE: "Ekki var hægt að meta með sjónrænni greiningu.",
+    key: message().render("is") for key, message in _ASSESSMENT_MESSAGES.items()
+}
+_ASSESSMENT_EN = {
+    key: message().render("en") for key, message in _ASSESSMENT_MESSAGES.items()
 }
 
 
@@ -144,6 +154,7 @@ def build_visual_report(
                 "original_review_status": f["review_status"] if f else None,
                 "assessment": a["assessment"],
                 "assessment_is": _ASSESSMENT_IS.get(a["assessment"], a["assessment"]),
+                "assessment_en": _ASSESSMENT_EN.get(a["assessment"]),
                 "confidence": a["confidence"],
                 "both_sides_examined": bool(a["both_sides_examined"]),
                 "explanation_is": a["explanation_is"],

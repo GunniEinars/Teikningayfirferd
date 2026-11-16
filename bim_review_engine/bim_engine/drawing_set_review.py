@@ -41,6 +41,26 @@ from .constants import (
 from .profiles import identifier_parts, norm_identifier
 from .messages import cat_drawing_set_review as DSRM
 from .messages import glossary as GL
+from .messages import MessageError, known
+
+
+def _english(text: Any) -> str | None:
+    """English for a group text produced by a converted producer in this process.
+
+    The producer records its message with ``Msg.icelandic()``; a plain identifier
+    or an unconverted literal yields ``None`` (never a fabricated translation).
+    """
+    value = str(text or "")
+    if not value:
+        return None
+    message = known(value)
+    if message.untranslated_texts():
+        return None
+    try:
+        rendered = message.render("en")
+    except MessageError:
+        return None
+    return rendered if rendered != value else None
 from .view_references import (
     REVISION_RELATION_DIFFERENT_DRAWINGS,
     TARGET_VIEW_NOT_APPLICABLE,
@@ -83,68 +103,19 @@ CATEGORY_ORDER = (
 )
 
 CATEGORY_TITLES_IS = {
-    CATEGORY_NOT_SUPPLIED: "Vísað í teikningu sem er ekki í pakkanum",
-    CATEGORY_IDENTIFIER_VARIANT: "Auðkenni passar við annað eintak í pakkanum",
-    CATEGORY_OUTSIDE_PROJECT: "Vísað utan verkþáttar eða pakka",
-    CATEGORY_INCOMPLETE_IDENTIFIER: "Ófullnægjandi auðkenni tilvísunar",
-    CATEGORY_AMBIGUOUS_TARGET: "Tvírætt markauðkenni",
-    CATEGORY_TARGET_RESOLUTION_INCOMPLETE: "Markaupplausn ófullnægjandi",
-    CATEGORY_TARGET_VIEW_NOT_LOCATED: "Markteikning til, marksýn fannst ekki",
-    CATEGORY_SOURCE_VIEW_NOT_GROUNDED: "Upprunasýn óstaðfest",
-    CATEGORY_REVISION_UNRESOLVED: "Útgáfuheimild óstaðfest",
-    CATEGORY_AMBIGUOUS_VIEW: "Tvíræð sýnartenging",
-    CATEGORY_UNRESOLVED_VIEW: "Óleyst sýnartenging",
+    key: factory().render("is") for key, factory in DSRM.DSR_CATEGORY_TITLES.items()
+}
+CATEGORY_TITLES_EN = {
+    key: factory().render("en") for key, factory in DSRM.DSR_CATEGORY_TITLES.items()
 }
 
 CATEGORY_DESCRIPTIONS_IS = {
-    CATEGORY_NOT_SUPPLIED: (
-        "Prentað auðkenni er ekki að finna meðal skráðra teikninga í "
-        "pakkanum. Þetta er staðfest pakkaathugun, ekki fullyrðing um að "
-        "teikningunni vanti eða að hönnun sé röng."
-    ),
-    CATEGORY_IDENTIFIER_VARIANT: (
-        "Nákvæmlega prentaða auðkennið er ekki í pakkanum, en eitt skráð "
-        "eintak er að öllu leyti eins nema einn hluti auðkennisins. Staðfesta "
-        "þarf hvort um sama skjal er að ræða."
-    ),
-    CATEGORY_OUTSIDE_PROJECT: (
-        "Prentaða auðkennið ber annað verk- eða lotuauðkenni en aðalteikningar "
-        "pakkans. Ekki er hægt að fullyrða að teikningin eigi að fylgja þessum "
-        "pakka; teikningalisti eða skilaskrá þarf til."
-    ),
-    CATEGORY_INCOMPLETE_IDENTIFIER: (
-        "Prentaða auðkennið er of stutt til að vera einkvæmt og passar við "
-        "fleiri en eitt skráð auðkenni. Heildarauðkenni þarf til að leysa "
-        "tilvísunina."
-    ),
-    CATEGORY_AMBIGUOUS_TARGET: (
-        "Prentaða auðkennið passar við fleiri en eina skráða teikningu. "
-        "Ekkert mark er valið án frekari sönnunar."
-    ),
-    CATEGORY_TARGET_RESOLUTION_INCOMPLETE: (
-        "Upplausn markteikningar er ófullnægjandi eða ókláruð. Ekki er hægt "
-        "að fullyrða að markteikningin sé í pakkanum eða utan hans."
-    ),
-    CATEGORY_TARGET_VIEW_NOT_LOCATED: (
-        "Markteikningin er í pakkanum, en engin einkvæm prentuð sýn á henni "
-        "passaði við hringmerkinguna. Þetta er ekki sönnun um að sýnin vanti."
-    ),
-    CATEGORY_SOURCE_VIEW_NOT_GROUNDED: (
-        "Prentuð hringtenging fannst, en ekki tókst að tengja hana afmarkaðri "
-        "sýn á upprunablaðinu án ágiskunar."
-    ),
-    CATEGORY_REVISION_UNRESOLVED: (
-        "Ekki tókst að staðfesta útgáfusamræmi milli uppruna og marks. "
-        "Útgáfuheimild þarf að koma úr prentuðum gögnum eða teikningalista."
-    ),
-    CATEGORY_AMBIGUOUS_VIEW: (
-        "Sýnartengingin passar við fleiri en eina mögulega sýn eða merking "
-        "hennar er ófullnægjandi."
-    ),
-    CATEGORY_UNRESOLVED_VIEW: (
-        "Sýnartengingin var ekki leyst með núverandi sönnunargögnum og er "
-        "varðveitt sem opin rýnispurning."
-    ),
+    key: factory().render("is")
+    for key, factory in DSRM.DSR_CATEGORY_DESCRIPTIONS.items()
+}
+CATEGORY_DESCRIPTIONS_EN = {
+    key: factory().render("en")
+    for key, factory in DSRM.DSR_CATEGORY_DESCRIPTIONS.items()
 }
 
 CATEGORY_EVIDENCE_STATE = {
@@ -877,8 +848,11 @@ class DrawingSetReviewGroup:
             "version": DRAWING_SET_REVIEW_VERSION,
             "category": self.category,
             "category_title_is": CATEGORY_TITLES_IS[self.category],
+            "category_title_en": CATEGORY_TITLES_EN.get(self.category),
             "title_is": self.title_is,
+            "title_en": _english(self.title_is),
             "summary_is": self.summary_is,
+            "summary_en": _english(self.summary_is),
             "evidence_state": self.evidence_state,
             "review_status": self.review_status,
             "priority": self.priority,
@@ -893,8 +867,11 @@ class DrawingSetReviewGroup:
             "source_drawing_count": self.source_drawing_count,
             "distinct_marker_labels": list(self.distinct_marker_labels),
             "checked_is": self.checked_is,
+            "checked_en": _english(self.checked_is),
             "why_is": self.why_is,
+            "why_en": _english(self.why_is),
             "resolve_with_is": self.resolve_with_is,
+            "resolve_with_en": _english(self.resolve_with_is),
             "technical_reason": self.technical_reason,
             "occurrences": [dict(occ) for occ in self.occurrences],
         }
@@ -907,6 +884,7 @@ class DrawingSetReview:
     categories: tuple[dict[str, Any], ...]
     groups: tuple[DrawingSetReviewGroup, ...]
     limitations: tuple[str, ...] = ()
+    limitations_en: tuple[str, ...] = ()
     stale_evidence: bool = False
     stale_reasons: tuple[str, ...] = ()
 
@@ -918,6 +896,7 @@ class DrawingSetReview:
             "categories": [dict(category) for category in self.categories],
             "groups": [group.to_dict() for group in self.groups],
             "limitations": list(self.limitations),
+            "limitations_en": list(self.limitations_en),
             "stale_evidence": self.stale_evidence,
             "stale_reasons": list(self.stale_reasons),
         }
@@ -1303,7 +1282,9 @@ def build_drawing_set_review(
             {
                 "category": category,
                 "title_is": CATEGORY_TITLES_IS[category],
+                "title_en": CATEGORY_TITLES_EN.get(category),
                 "description_is": CATEGORY_DESCRIPTIONS_IS[category],
+                "description_en": CATEGORY_DESCRIPTIONS_EN.get(category),
                 "evidence_state": CATEGORY_EVIDENCE_STATE[category],
                 "review_status": "unreviewed",
                 "priority": CATEGORY_PRIORITY[category],
@@ -1314,19 +1295,16 @@ def build_drawing_set_review(
             }
         )
 
-    limitations = (
-        "Fjarvera teikningar í pakkanum er ekki sönnun um að henni vanti í "
-        "skilaskrá eða að hönnun sé röng.",
-        "Marksýn sem fannst ekki með núverandi sýnargreiningu er ekki sönnun "
-        "um að sýnin sé ekki prentuð á blaðinu.",
-        "Engin teikningalisti eða skilaskrá lá fyrir; því er hvorki staðfest að "
-        "tilvísun sé skilyrt fylgiskjal né að hún sé óskylt.",
-        "Greiningin byggir á vistuðum prentuðum auðkennum og sýnarsönnunargögnum; "
-        "hún les ekki efnisinnihald teikninga og býr ekki til samanburð.",
-        "Niðurstöður eru órýndar af verkfræðingi; review_status er unreviewed.",
-        f"Greiningin nær yfir {counts['supplied_drawings']} skráðar teikningar "
-        "í þessum pakka; aðrar faggreinar eru óstaðfestar.",
+    limitation_messages = (
+        DSRM.DSR_LIMIT_MISSING_NOT_PROOF(),
+        DSRM.DSR_LIMIT_VIEW_NOT_PROOF(),
+        DSRM.DSR_LIMIT_NO_REGISTER(),
+        DSRM.DSR_LIMIT_EVIDENCE_SCOPE(),
+        DSRM.DSR_LIMIT_UNREVIEWED(),
+        DSRM.DSR_LIMIT_SCOPE(supplied=counts["supplied_drawings"]),
     )
+    limitations = tuple(message.render("is") for message in limitation_messages)
+    limitations_en = tuple(message.render("en") for message in limitation_messages)
 
     return DrawingSetReview(
         run_id=projection.run_id,
@@ -1334,6 +1312,7 @@ def build_drawing_set_review(
         categories=tuple(categories),
         groups=tuple(groups),
         limitations=limitations,
+        limitations_en=limitations_en,
         stale_evidence=bool(projection.stale_evidence),
         stale_reasons=tuple(projection.stale_reasons),
     )

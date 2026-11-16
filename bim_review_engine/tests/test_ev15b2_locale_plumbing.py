@@ -80,3 +80,32 @@ def test_bridge_rejects_an_unknown_locale(analysed):
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
     )
     assert proc.returncode != 0
+
+
+def test_bridge_project_metadata_carries_the_locale(tmp_path):
+    from tests._ev15b2_cases import _make_sheet
+
+    src = tmp_path / "src"
+    src.mkdir()
+    _make_sheet(
+        src / "a.pdf",
+        project="PROJECT_A",
+        number="77031",
+        discipline="Burddarvirki",
+        drawing_number="77031-TC-902-20000-1-10-A41",
+    )
+    english = _bridge("project-metadata", "--source", str(src), "--limit", "2",
+                      "--locale", "en")["data"]
+    assert english["locale"] == "en"
+    assert any(field["label_en"] == "Project name" for field in english["fields"])
+    assert english["ocr"]["note_en"] == "Local OCR was not requested."
+    default = _bridge("project-metadata", "--source", str(src), "--limit", "2")["data"]
+    assert default["locale"] == "is"
+    assert any(field["label_is"] == "Heiti verkefnis" for field in default["fields"])
+
+    proc = subprocess.run(
+        [sys.executable, str(BRIDGE), "project-metadata", "--source", str(src),
+         "--locale", "de"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+    )
+    assert proc.returncode != 0

@@ -469,3 +469,261 @@ DSR_REASON_UNKNOWN = define(
     is_="Nákvæm tæknileg ástæða er skráð í reitnum hér fyrir neðan.",
     en="The exact technical reason is recorded in the field below.",
 )
+
+# EV-15B-2: category titles and descriptions shown by Results. They were static
+# Icelandic dictionaries; the Icelandic text is unchanged and English is additive.
+DSR_CATEGORY_TITLES = {
+    "referenced_target_not_supplied": define(
+        "dsr.category.not_supplied.title",
+        is_="Vísað í teikningu sem er ekki í pakkanum",
+        en="Reference to a drawing that is not in the package",
+    ),
+    "referenced_identifier_variant_supplied": define(
+        "dsr.category.identifier_variant.title",
+        is_="Auðkenni passar við annað eintak í pakkanum",
+        en="Identifier matches another copy in the package",
+    ),
+    "referenced_outside_project_series": define(
+        "dsr.category.outside_project.title",
+        is_="Vísað utan verkþáttar eða pakka",
+        en="Reference outside the work package or package",
+    ),
+    "incomplete_reference_identifier": define(
+        "dsr.category.incomplete_identifier.title",
+        is_="Ófullnægjandi auðkenni tilvísunar",
+        en="Insufficient reference identifier",
+    ),
+    "ambiguous_target_drawing": define(
+        "dsr.category.ambiguous_target.title",
+        is_="Tvírætt markauðkenni",
+        en="Ambiguous target identifier",
+    ),
+    "target_resolution_incomplete": define(
+        "dsr.category.target_resolution.title",
+        is_="Markaupplausn ófullnægjandi",
+        en="Target resolution insufficient",
+    ),
+    "target_view_not_located": define(
+        "dsr.category.target_view.title",
+        is_="Markteikning til, marksýn fannst ekki",
+        en="Target drawing present, target view not found",
+    ),
+    "source_view_not_grounded": define(
+        "dsr.category.source_view.title",
+        is_="Upprunasýn óstaðfest",
+        en="Source view not confirmed",
+    ),
+    "revision_authority_unresolved": define(
+        "dsr.category.revision.title",
+        is_="Útgáfuheimild óstaðfest",
+        en="Revision authority not confirmed",
+    ),
+    "ambiguous_view_relationship": define(
+        "dsr.category.ambiguous_view.title",
+        is_="Tvíræð sýnartenging",
+        en="Ambiguous view relationship",
+    ),
+    "unresolved_view_relationship": define(
+        "dsr.category.unresolved_view.title",
+        is_="Óleyst sýnartenging",
+        en="Unresolved view relationship",
+    ),
+}
+
+DSR_LIMIT_MISSING_NOT_PROOF = define(
+    "dsr.limit.missing_not_proof",
+    is_=(
+        "Fjarvera teikningar í pakkanum er ekki sönnun um að henni vanti í "
+        "skilaskrá eða að hönnun sé röng."
+    ),
+    en=(
+        "The absence of a drawing from the package is not proof that it is "
+        "missing from a submittal list or that the design is wrong."
+    ),
+)
+DSR_LIMIT_VIEW_NOT_PROOF = define(
+    "dsr.limit.view_not_proof",
+    is_=(
+        "Marksýn sem fannst ekki með núverandi sýnargreiningu er ekki sönnun "
+        "um að sýnin sé ekki prentuð á blaðinu."
+    ),
+    en=(
+        "A target view that was not found with the current view analysis is not "
+        "proof that the view is not printed on the sheet."
+    ),
+)
+DSR_LIMIT_NO_REGISTER = define(
+    "dsr.limit.no_register",
+    is_=(
+        "Engin teikningalisti eða skilaskrá lá fyrir; því er hvorki staðfest að "
+        "tilvísun sé skilyrt fylgiskjal né að hún sé óskylt."
+    ),
+    en=(
+        "No drawing register or submittal list was available; therefore it is "
+        "neither confirmed that a reference is a required attachment nor that "
+        "it is unrelated."
+    ),
+)
+DSR_LIMIT_EVIDENCE_SCOPE = define(
+    "dsr.limit.evidence_scope",
+    is_=(
+        "Greiningin byggir á vistuðum prentuðum auðkennum og sýnarsönnunargögnum; "
+        "hún les ekki efnisinnihald teikninga og býr ekki til samanburð."
+    ),
+    en=(
+        "The analysis rests on stored printed identifiers and view evidence; it "
+        "does not read the drawing content and does not create a comparison."
+    ),
+)
+DSR_LIMIT_UNREVIEWED = define(
+    "dsr.limit.unreviewed",
+    is_="Niðurstöður eru órýndar af verkfræðingi; review_status er unreviewed.",
+    en="The results have not been reviewed by an engineer; review_status is unreviewed.",
+)
+DSR_LIMIT_SCOPE = define(
+    "dsr.limit.scope",
+    is_=(
+        "Greiningin nær yfir {supplied} skráðar teikningar "
+        "í þessum pakka; aðrar faggreinar eru óstaðfestar."
+    ),
+    en=(
+        "The analysis covers {supplied} registered drawings in this package; "
+        "other disciplines are not confirmed."
+    ),
+)
+
+DSR_CATEGORY_DESCRIPTIONS = {
+    "referenced_target_not_supplied": define(
+        "dsr.category.not_supplied.description",
+        is_=(
+            "Prentað auðkenni er ekki að finna meðal skráðra teikninga í "
+            "pakkanum. Þetta er staðfest pakkaathugun, ekki fullyrðing um að "
+            "teikningunni vanti eða að hönnun sé röng."
+        ),
+        en=(
+            "The printed identifier is not found among the registered drawings "
+            "in the package. This is a confirmed package observation, not an "
+            "assertion that the drawing is missing or that the design is wrong."
+        ),
+    ),
+    "referenced_identifier_variant_supplied": define(
+        "dsr.category.identifier_variant.description",
+        is_=(
+            "Nákvæmlega prentaða auðkennið er ekki í pakkanum, en eitt skráð "
+            "eintak er að öllu leyti eins nema einn hluti auðkennisins. Staðfesta "
+            "þarf hvort um sama skjal er að ræða."
+        ),
+        en=(
+            "The exactly printed identifier is not in the package, but one "
+            "registered copy is identical in every respect except one part of "
+            "the identifier. It must be confirmed whether this is the same "
+            "document."
+        ),
+    ),
+    "referenced_outside_project_series": define(
+        "dsr.category.outside_project.description",
+        is_=(
+            "Prentaða auðkennið ber annað verk- eða lotuauðkenni en aðalteikningar "
+            "pakkans. Ekki er hægt að fullyrða að teikningin eigi að fylgja þessum "
+            "pakka; teikningalisti eða skilaskrá þarf til."
+        ),
+        en=(
+            "The printed identifier carries a different project or batch "
+            "identifier than the package's main drawings. It cannot be asserted "
+            "that the drawing belongs with this package; a drawing register or "
+            "submittal list is required."
+        ),
+    ),
+    "incomplete_reference_identifier": define(
+        "dsr.category.incomplete_identifier.description",
+        is_=(
+            "Prentaða auðkennið er of stutt til að vera einkvæmt og passar við "
+            "fleiri en eitt skráð auðkenni. Heildarauðkenni þarf til að leysa "
+            "tilvísunina."
+        ),
+        en=(
+            "The printed identifier is too short to be unique and matches more "
+            "than one registered identifier. The full identifier is required to "
+            "resolve the reference."
+        ),
+    ),
+    "ambiguous_target_drawing": define(
+        "dsr.category.ambiguous_target.description",
+        is_=(
+            "Prentaða auðkennið passar við fleiri en eina skráða teikningu. "
+            "Ekkert mark er valið án frekari sönnunar."
+        ),
+        en=(
+            "The printed identifier matches more than one registered drawing. "
+            "No target is selected without further evidence."
+        ),
+    ),
+    "target_resolution_incomplete": define(
+        "dsr.category.target_resolution.description",
+        is_=(
+            "Upplausn markteikningar er ófullnægjandi eða ókláruð. Ekki er hægt "
+            "að fullyrða að markteikningin sé í pakkanum eða utan hans."
+        ),
+        en=(
+            "The target drawing resolution is insufficient or unfinished. It "
+            "cannot be asserted whether the target drawing is inside or outside "
+            "the package."
+        ),
+    ),
+    "target_view_not_located": define(
+        "dsr.category.target_view.description",
+        is_=(
+            "Markteikningin er í pakkanum, en engin einkvæm prentuð sýn á henni "
+            "passaði við hringmerkinguna. Þetta er ekki sönnun um að sýnin vanti."
+        ),
+        en=(
+            "The target drawing is in the package, but no unique printed view on "
+            "it matched the marker. This is not proof that the view is missing."
+        ),
+    ),
+    "source_view_not_grounded": define(
+        "dsr.category.source_view.description",
+        is_=(
+            "Prentuð hringtenging fannst, en ekki tókst að tengja hana afmarkaðri "
+            "sýn á upprunablaðinu án ágiskunar."
+        ),
+        en=(
+            "A printed callout was found, but it could not be linked to a bounded "
+            "view on the source sheet without guessing."
+        ),
+    ),
+    "revision_authority_unresolved": define(
+        "dsr.category.revision.description",
+        is_=(
+            "Ekki tókst að staðfesta útgáfusamræmi milli uppruna og marks. "
+            "Útgáfuheimild þarf að koma úr prentuðum gögnum eða teikningalista."
+        ),
+        en=(
+            "Revision consistency between the source and the target could not be "
+            "confirmed. Revision authority must come from printed data or a "
+            "drawing register."
+        ),
+    ),
+    "ambiguous_view_relationship": define(
+        "dsr.category.ambiguous_view.description",
+        is_=(
+            "Sýnartengingin passar við fleiri en eina mögulega sýn eða merking "
+            "hennar er ófullnægjandi."
+        ),
+        en=(
+            "The view relationship matches more than one possible view, or its "
+            "marking is insufficient."
+        ),
+    ),
+    "unresolved_view_relationship": define(
+        "dsr.category.unresolved_view.description",
+        is_=(
+            "Sýnartengingin var ekki leyst með núverandi sönnunargögnum og er "
+            "varðveitt sem opin rýnispurning."
+        ),
+        en=(
+            "The view relationship was not resolved with the current evidence "
+            "and is preserved as an open review question."
+        ),
+    ),
+}

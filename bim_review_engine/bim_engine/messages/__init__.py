@@ -41,6 +41,10 @@ from . import cat_chain_member  # noqa: F401,E402
 from . import cat_bulk_review  # noqa: F401,E402
 from . import cat_drawing_set_review  # noqa: F401,E402
 from . import cat_v2_materialization  # noqa: F401,E402
+from . import cat_coverage  # noqa: F401,E402
+from . import cat_contract  # noqa: F401,E402
+from . import cat_evidence  # noqa: F401,E402
+from . import cat_metadata  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -58,4 +62,8 @@ CATALOGUE_MODULES = (
     "cat_bulk_review",
     "cat_drawing_set_review",
     "cat_v2_materialization",
+    "cat_coverage",
+    "cat_contract",
+    "cat_evidence",
+    "cat_metadata",
 )

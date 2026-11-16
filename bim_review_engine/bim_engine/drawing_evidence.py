@@ -31,6 +31,7 @@ import json
 from datetime import datetime, timezone
 
 from .constants import DIM_BASIS_MODEL_LOCALIZED
+from .messages import cat_evidence as EVM
 from .findings_store import FindingsStore
 from .index_store import IndexStore
 from .storage import Database
@@ -87,15 +88,43 @@ _STATUS_MALFORMED = "unresolved_malformed"
 _STATUS_FOREIGN = "unresolved_foreign_project"
 _STATUS_UNRESOLVED = "unresolved"
 
-_RESOLUTION_LABEL_IS = {
-    _STATUS_RESOLVED: "Leyst í markteikningu í safninu",
-    _STATUS_SELF: "Vísar á sama blað (sjálfvísun)",
-    _STATUS_MISSING: "Markteikning vantar í safnið",
-    _STATUS_AMBIGUOUS: "Tvíræð tilvísun; engin ein markteikning",
-    _STATUS_MALFORMED: "Stytt/ógilt auðkenning; ekki hægt að leysa",
-    _STATUS_FOREIGN: "Verkefnanúmer passar ekki (hugsanleg prentvilla)",
-    _STATUS_UNRESOLVED: "Tilvísun er óleyst",
+# EV-15B-2: the labels and reference-context notes render from the message
+# catalogue; the Icelandic dictionaries keep their exact former bytes.
+_RESOLUTION_LABELS = {
+    _STATUS_RESOLVED: EVM.RESOLVED,
+    _STATUS_SELF: EVM.SELF,
+    _STATUS_MISSING: EVM.MISSING,
+    _STATUS_AMBIGUOUS: EVM.AMBIGUOUS,
+    _STATUS_MALFORMED: EVM.MALFORMED,
+    _STATUS_FOREIGN: EVM.FOREIGN,
+    _STATUS_UNRESOLVED: EVM.UNRESOLVED,
 }
+_RESOLUTION_LABEL_IS = {
+    status: message().render("is") for status, message in _RESOLUTION_LABELS.items()
+}
+_NOTE_RESOLVED = EVM.NOTE_RESOLVED
+_NOTE_MISSING = EVM.NOTE_MISSING
+_NOTE_AMBIGUOUS = EVM.NOTE_AMBIGUOUS
+_NOTE_MALFORMED = EVM.NOTE_MALFORMED
+_NOTE_FOREIGN = EVM.NOTE_FOREIGN
+_NOTE_SELF = EVM.NOTE_SELF
+_NOTE_UNRESOLVED = EVM.NOTE_UNRESOLVED
+_NOTE_TARGET_EXISTS = EVM.NOTE_TARGET_EXISTS
+
+
+def _label(status: str, locale: str) -> str:
+    message = _RESOLUTION_LABELS.get(status)
+    return message().render(locale) if message else status
+
+
+def _note_for_status(status: str) -> "object":
+    return {
+        _STATUS_MISSING: _NOTE_MISSING,
+        _STATUS_AMBIGUOUS: _NOTE_AMBIGUOUS,
+        _STATUS_MALFORMED: _NOTE_MALFORMED,
+        _STATUS_FOREIGN: _NOTE_FOREIGN,
+        _STATUS_SELF: _NOTE_SELF,
+    }.get(status, _NOTE_UNRESOLVED)
 
 
 def _loads(value):
@@ -243,35 +272,16 @@ def _resolve_entry(
         pdf = {"rel_path": None, "content_sha256": None, "size_bytes": None,
                "available": False}
         drawing_identifier = None
-    if resolved:
-        note = (
-            "Tilvísaða markteikningin er til og má opna sem samhengi. Engar "
-            "staðsetningarsönnunargögn eru skráð á markteikningunni sjálfri."
-        )
-    else:
-        note = {
-            _STATUS_MISSING: (
-                "Tilvísaða markteikningin er ekki í safninu; ekkert markteikningar-PDF er til."
-            ),
-            _STATUS_AMBIGUOUS: (
-                "Tilvísunin leysist í fleiri en eina teikningu; ekki er hægt að velja eitt markteikningar-PDF."
-            ),
-            _STATUS_MALFORMED: (
-                "Auðkennið er stytt eða ógilt; engin markteikning er leyst."
-            ),
-            _STATUS_FOREIGN: (
-                "Verkefnanúmer auðkennisins passar ekki við safnið; hugsanleg prentvilla, engin markteikning leyst."
-            ),
-            _STATUS_SELF: (
-                "Tilvísunin vísar á sama blað og heimildin; hún er ekki sjálfstæð markteikning."
-            ),
-        }.get(status, "Tilvísunin er óleyst; ekkert markteikningar-PDF er til.")
+    note_message = _NOTE_RESOLVED if resolved else _note_for_status(status)
+    note_is = note_message().render("is")
+    note_en = note_message().render("en")
     return {
         "drawing_identifier": drawing_identifier or reference_identifier,
         "reference_identifier": reference_identifier,
         "resolution_status": status,
         "stored_resolution_status": resolution_status or None,
-        "resolution_label_is": _RESOLUTION_LABEL_IS.get(status, status),
+        "resolution_label_is": _label(status, "is"),
+        "resolution_label_en": _label(status, "en"),
         "resolution_class": finding_class,
         "resolved": resolved,
         "page_uid": page_uid if resolved else None,
@@ -279,7 +289,8 @@ def _resolve_entry(
         "rel_path": actual_path if resolved else None,
         "pdf": pdf,
         "observed_evidence": False,
-        "evidence_note_is": note,
+        "evidence_note_is": note_is,
+        "evidence_note_en": note_en,
     }
 
 
@@ -591,11 +602,13 @@ def _target_reference_side(entry: dict, index: dict[str, dict]) -> dict:
     resolution = {
         "status": entry.get("resolution_status"),
         "label_is": entry.get("resolution_label_is"),
+        "label_en": entry.get("resolution_label_en"),
         "class": entry.get("resolution_class"),
         "resolved": bool(entry.get("resolved")),
         "pdf_available": bool((entry.get("pdf") or {}).get("available")),
         "observed_evidence": False,
         "note_is": entry.get("evidence_note_is"),
+        "note_en": entry.get("evidence_note_en"),
     }
     location = _location_payload(
         rect=None,
@@ -610,6 +623,7 @@ def _target_reference_side(entry: dict, index: dict[str, dict]) -> dict:
         },
         source_text=entry.get("reference_identifier"),
     )
+    location["reason_en"] = entry.get("evidence_note_en") or "target reference context"
     return _side(
         role="target",
         drawing_identifier=drawing_identifier,
@@ -1078,13 +1092,15 @@ def build_visual_finding_evidence(
         resolved_ident = _page_drawing_identifier(identities, tp, None) or ident
         reference_identifier = ident or resolved_ident
         pdf = _pdf_ref(meta)
+        visual_status = (
+            _STATUS_RESOLVED if pdf.get("available") else _STATUS_UNRESOLVED
+        )
         entry = {
             "drawing_identifier": resolved_ident or reference_identifier,
             "reference_identifier": reference_identifier,
-            "resolution_status": _STATUS_RESOLVED if pdf.get("available") else _STATUS_UNRESOLVED,
-            "resolution_label_is": _RESOLUTION_LABEL_IS[
-                _STATUS_RESOLVED if pdf.get("available") else _STATUS_UNRESOLVED
-            ],
+            "resolution_status": visual_status,
+            "resolution_label_is": _label(visual_status, "is"),
+            "resolution_label_en": _label(visual_status, "en"),
             "resolution_class": None,
             "resolved": bool(pdf.get("available")),
             "page_uid": tp if pdf.get("available") else None,
@@ -1092,10 +1108,8 @@ def build_visual_finding_evidence(
             "rel_path": (meta or {}).get("rel_path") if pdf.get("available") else None,
             "pdf": pdf,
             "observed_evidence": False,
-            "evidence_note_is": (
-                "Tengd markteikning er til sem samhengi; engar staðsetningarsönnunargögn "
-                "eru skráð á markteikningunni."
-            ),
+            "evidence_note_is": _NOTE_TARGET_EXISTS().render("is"),
+            "evidence_note_en": _NOTE_TARGET_EXISTS().render("en"),
             "reference_ids": [],
             "source_page_uids": [store_row["source_page_uid"]] if store_row["source_page_uid"] else [],
             "occurrence_count": 1,
