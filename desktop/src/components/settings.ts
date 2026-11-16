@@ -9,7 +9,7 @@ import { performLanguageSwitch, settingsDirty, stopBubbledDrawerClose } from "..
 import { emit, flushPendingReviewDraft, loadSettings, state, toast, saveSettings } from "../state";
 import { nextRemoveState } from "../settings_remove";
 import type { RemoveEvent } from "../settings_remove";
-import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan } from "../types";
+import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan, ServicesStatus } from "../types";
 import { badge, openModal } from "./ui";
 
 let overlay: HTMLElement | null = null;
@@ -673,6 +673,58 @@ function diagRow(label: string, value: string, ok?: boolean): HTMLElement {
   );
 }
 
+let servicesInfo: ServicesStatus | null = null;
+let servicesError: string | null = null;
+let servicesLoading = false;
+
+/** Load the analysis-services report once per application session. */
+function ensureServices(): void {
+  if (servicesInfo || servicesError || servicesLoading) return;
+  servicesLoading = true;
+  api
+    .servicesStatus(state.selectedProjectId ?? null)
+    .then((info) => {
+      servicesInfo = info;
+    })
+    .catch((err) => {
+      servicesError = errorMessage(err);
+    })
+    .finally(() => {
+      servicesLoading = false;
+      emit("settings");
+    });
+}
+
+/**
+ * Every local analysis service, from real probes. The role says when a service is used:
+ * an "as needed" service that a particular set did not need is still available. The
+ * external AI model is a separate, optional addition and is not needed for any of these.
+ */
+function servicesBlock(): HTMLElement {
+  ensureServices();
+  const block = h("div", { class: "kv-list" });
+  block.appendChild(h("div", { class: "hint", style: { marginTop: "10px" }, text: t("settings.services.intro") }));
+  if (servicesError) {
+    block.appendChild(h("div", { class: "callout danger" }, icon("alert", 15), h("span", { text: servicesError })));
+    return block;
+  }
+  if (!servicesInfo) {
+    block.appendChild(h("div", { class: "row" }, h("span", { class: "spinner" }), h("span", { class: "hint", text: t("settings.diagnostics.loading") })));
+    return block;
+  }
+  for (const service of servicesInfo.services) {
+    const roleText = t(`settings.services.role.${service.role}`);
+    const value = service.available
+      ? `${t("settings.services.available")}${service.version ? ` \u00b7 ${service.version}` : ""}`
+      : `${t("settings.services.unavailable")}: ${service.reason ?? "?"}`;
+    // An optional service that is not enabled is not a fault, so it gets no red dot.
+    const ok = service.available ? true : service.role === "optional" ? undefined : false;
+    block.appendChild(diagRow(`${t(`settings.services.${service.key}`)} (${roleText})`, value, ok));
+  }
+  block.appendChild(h("div", { class: "hint", text: t("settings.services.aiNote") }));
+  return block;
+}
+
 function diagnosticsList(diag: Diagnostics | null): HTMLElement {
   const list = h("div", { class: "kv-list" });
   if (!diag) {
@@ -688,6 +740,7 @@ function diagnosticsList(diag: Diagnostics | null): HTMLElement {
   list.appendChild(diagRow(t("settings.diag.engineImportable"), diag.engine_importable ? t("settings.diag.ok") : t("settings.diag.problem"), diag.engine_importable));
   list.appendChild(diagRow(t("settings.diag.pymupdf"), diag.pymupdf_version ?? "–", !!diag.pymupdf_version));
   list.appendChild(diagRow(t("settings.diag.shapely"), diag.shapely_version ?? "–", !!diag.shapely_version && diag.spatial_engine_importable));
+  list.appendChild(servicesBlock());
   list.appendChild(diagRow(t("settings.diag.appData"), diag.app_data_dir));
   list.appendChild(diagRow(t("settings.diag.engineDataRoot"), diag.engine_data_root));
   if (diag.remote_debug_enabled) {

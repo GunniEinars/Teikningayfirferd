@@ -204,7 +204,14 @@ SCHEMA_VERSION = 19
 # not used as a sheet number by reference resolution or the cross-sheet rules.
 # Existing indexes are re-queued so their evidence and resolutions are rebuilt;
 # the identifier columns, schema and comparison admission are unchanged.
-INDEX_RULE_VERSION = "2.9.22"
+# 2.9.23 (EV-15B-7) changes scanned-sheet identity: the OCR title-block priors
+# start at half the page width (a long identifier is no longer clipped), the
+# OCR result score prefers the reading in which the identifier follows its
+# label, a rotated scan's vertical text takes its stored axis (sign resolved
+# from the title-block layout), and a scan whose title-block crop gave no
+# qualified identity is retried once from the body-tile reads. Existing indexes
+# are re-queued; schema and comparison admission are unchanged.
+INDEX_RULE_VERSION = "2.9.23"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

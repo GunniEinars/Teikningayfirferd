@@ -73,7 +73,12 @@ from .ocr_evidence import (
     observations_from_result,
 )
 from .ocr_feature import ocr_fusion_enabled, require_ocr_fusion
-from .ocr_fusion import FusionResult, dedupe_references, fuse_native_and_ocr
+from .ocr_fusion import (
+    FusionResult,
+    dedupe_references,
+    fuse_native_and_ocr,
+    has_axis_contradiction,
+)
 from .ocr_policy import (
     OcrMode,
     OcrPlan,
@@ -119,6 +124,8 @@ from .textgroups import (
     SpanRef,
     TextRun,
     group_text_runs,
+    reading_direction,
+    row_direction,
     spans_from_rows,
     text_reliability,
 )
@@ -130,7 +137,7 @@ from .titleblock import (
 )
 from .visual_rendering import RenderError, open_document, render_region
 
-OCR_INTEGRATION_VERSION = "1.4.0"
+OCR_INTEGRATION_VERSION = "1.5.0"
 RENDER_PIPELINE_VERSION = "bim-render-v1"
 MAX_IMAGE_REGION_CANDIDATES = 8
 MAX_ROTATION_ATTEMPTS = 4
@@ -1197,6 +1204,15 @@ TITLEBLOCK_PRIOR_MAX_PIXELS = 4_000_000
 # quarter turns are bounded candidates; the engine scores them and one is
 # selected. Tiled/full-page scans use the same bounded set.
 RASTER_ROTATION_CANDIDATES = (0, 90, 180, 270)
+
+#: Left edge of the right-hand title-block prior crops, as a fraction of the page width.
+#: EV-15B-7: 0.65 clipped the left part of long identifiers on a scan whose block
+#: starts at about 0.61 of the width; 0.50 keeps a long label/value line in one crop.
+TITLEBLOCK_PRIOR_LEFT_FRACTION = 0.50
+
+#: Share of OCR lines whose box shape agrees with their claimed turn below which a
+#: two-turn consensus is not treated as settled (the vertical turns are read too).
+ORIENTATION_CONSISTENT_MIN = 0.5
 # Identity-bearing title-block regions are read at all four quarter turns even
 # when the first pass looks confident. The recogniser can read rotated text at a
 # wrong quarter turn with a plausible but wrong value (``101`` vs ``1.01``), so
@@ -1338,12 +1354,12 @@ def _planned_regions(
             for suffix, prior_bbox, description in (
                 (
                     "",
-                    (x0 + width * 0.65, y0 + height * 0.48, x1, y1),
+                    (x0 + width * TITLEBLOCK_PRIOR_LEFT_FRACTION, y0 + height * 0.48, x1, y1),
                     "right/bottom",
                 ),
                 (
                     "-top",
-                    (x0 + width * 0.65, y0, x1, y0 + height * 0.52),
+                    (x0 + width * TITLEBLOCK_PRIOR_LEFT_FRACTION, y0, x1, y0 + height * 0.52),
                     "right/top",
                 ),
             ):
@@ -1377,6 +1393,70 @@ def _planned_regions(
         ]
         return prior + tiles
     return entries[: max(0, config.ocr_max_regions)]
+
+
+def _titleblock_layout_fit(runs: Sequence[Any], profile: Any, page_width: float, page_height: float) -> int:
+    """How many labelled fields were filled from the primary slot with a well-shaped value."""
+
+    from .drawing_identity import _field_value_fits, extract_titleblock
+
+    try:
+        titleblock = extract_titleblock(list(runs), profile, page_width, page_height)
+    except Exception:  # noqa: BLE001 - a failed trial simply scores zero
+        return 0
+    fit = 0
+    for observation in titleblock.field_observations:
+        if not str(observation.method).startswith("titleblock_label_slot"):
+            continue
+        if observation.evidence.get("adaptive_slot_fallback"):
+            continue
+        if _field_value_fits(observation.key, observation, profile):
+            fit += 1
+    return fit
+
+
+def _fuse_identity_observations(
+    native_spans: Sequence[Any],
+    observations: Sequence[Any],
+    *,
+    profile: Any,
+    page_width: float,
+    page_height: float,
+    collection_hints: Any,
+    native_runs: Sequence[Any],
+) -> FusionResult:
+    """Fuse title-block observations; resolve the sign of vertical text from the layout.
+
+    A rotation-tolerant recogniser reads quarter-turn text at applied rotation 0, so
+    the stored box gives the text axis but not whether it reads up or down. Both
+    signs are tried and the one whose label-to-value slots hold well-shaped values
+    wins; a tie keeps the stored-polygon default. Pages with no such contradiction
+    take the single historical fusion.
+    """
+
+    def fuse(sign: int | None) -> FusionResult:
+        return fuse_native_and_ocr(
+            native_spans,
+            observations,
+            profile=profile,
+            page_width=page_width,
+            page_height=page_height,
+            collection_hints=collection_hints,
+            native_runs=native_runs,
+            vertical_sign=sign,
+        )
+
+    default = fuse(None)
+    if not any(has_axis_contradiction(observation) for observation in observations):
+        return default
+    best = default
+    best_fit = _titleblock_layout_fit(default.runs, profile, page_width, page_height)
+    for sign in (1, -1):
+        candidate = fuse(sign)
+        fit = _titleblock_layout_fit(candidate.runs, profile, page_width, page_height)
+        if fit > best_fit:
+            best, best_fit = candidate, fit
+    return best
 
 
 def _engine_identity(engine: Any) -> tuple[str, str, str, str]:
@@ -1601,6 +1681,61 @@ def _label_order_score(result: OcrResult, lookup: dict[str, str] | None) -> floa
     return 1.0 if label_position < value_position else 0.0
 
 
+def _label_geometry_score(
+    result: OcrResult, lookup: dict[str, str] | None, rotation: int
+) -> float:
+    """Whether the identifier follows its label in the reading frame of ``rotation``.
+
+    A rotation-tolerant recogniser reads an upright title block equally well at the
+    applied quarter turns 0 and 180 (and a sideways one at 90 and 270), so confidence
+    alone cannot tell which turn is the true reading direction; picking the wrong one
+    reverses the frame in which the label's value slot is searched and the labelled
+    identifier is then never found. In the true frame the identifier is on the next
+    row below the label (or inline after it). This compares the stored-frame line
+    centres: 1.0 when the identifier follows the label in this frame, 0.0 when it
+    precedes it, 0.5 when the label or identifier is missing or the geometry is
+    ambiguous. It only ranks quarter turns that already read the same text.
+    """
+
+    if not lookup or not result.lines:
+        return 0.5
+    label_line = None
+    value_line = None
+    for line in sorted(result.lines, key=lambda item: int(item.line_index)):
+        text = line.raw_text.strip()
+        if label_line is None and label_key(text, lookup) == "drawing_number":
+            label_line = line
+        elif value_line is None and _looks_like_identifier(text):
+            value_line = line
+    if label_line is None or value_line is None:
+        return 0.5
+    lx = (float(label_line.bbox[0]) + float(label_line.bbox[2])) / 2.0
+    ly = (float(label_line.bbox[1]) + float(label_line.bbox[3])) / 2.0
+    vx = (float(value_line.bbox[0]) + float(value_line.bbox[2])) / 2.0
+    vy = (float(value_line.bbox[1]) + float(value_line.bbox[3])) / 2.0
+    ux, uy = reading_direction(int(rotation) % 360)
+    rx, ry = row_direction(int(rotation) % 360)
+    along = (vx - lx) * ux + (vy - ly) * uy
+    down = (vx - lx) * rx + (vy - ly) * ry
+    row_height = max(
+        1.0,
+        min(
+            abs(float(label_line.bbox[3]) - float(label_line.bbox[1])),
+            abs(float(value_line.bbox[3]) - float(value_line.bbox[1])),
+        ),
+    )
+    if down > 0.25 * row_height:
+        return 1.0
+    if down < -0.25 * row_height:
+        return 0.0
+    # Same row: the value must follow the label along the reading direction.
+    if along > 0:
+        return 1.0
+    if along < 0:
+        return 0.0
+    return 0.5
+
+
 def _orientation_consistency(result: OcrResult) -> float:
     """Fraction of lines whose PDF bbox aspect matches the claimed orientation."""
 
@@ -1630,6 +1765,7 @@ def _result_score(
     # rotated candidate must win. Confidence and line count follow.
     return (
         round(_label_order_score(result, lookup), 3),
+        round(_label_geometry_score(result, lookup, rotation), 3),
         round(_orientation_consistency(result), 3),
         round(mean, 4),
         len(result.lines),
@@ -2036,7 +2172,13 @@ def _run_region_ocr(
                 )
                 if consensus_now is not None and _identity_consensus_conclusive(
                     consensus_now[3]
-                ):
+                ) and max(
+                    _orientation_consistency(item[2]) for item in results
+                ) >= ORIENTATION_CONSISTENT_MIN:
+                    # EV-15B-7: a sideways scan read at 0/180 returns tall boxes
+                    # under a horizontal claim (low consistency) even when both
+                    # turns agree on the text; the vertical turns then still
+                    # need to be read so the true reading direction is recorded.
                     break
             continue
         if position == 0 and _is_strong_result(results[-1][2], lookup):
@@ -3141,7 +3283,10 @@ def integrate_page_ocr(
     # (plus native text) may establish or compete for the printed drawing
     # identity. Body-tile OCR remains engineering evidence and can never
     # promote a filename, a stray page label or a tile-local number into the
-    # authoritative identity.
+    # authoritative identity. The one bounded exception (EV-15B-7, indexing.py
+    # `body_tile_fallback`) re-runs identity over all OCR text only when this
+    # title-block-role reading gave no qualified identity, under the same
+    # authority policy, and accepts only a block with several distinct field labels.
     identity_runs = list(native_runs)
     identity_observations = tuple(
         observation
@@ -3149,7 +3294,7 @@ def integrate_page_ocr(
         if str(getattr(observation, "role", "")) == RegionRole.TITLE_BLOCK.value
     )
     if identity_observations:
-        identity_fusion = fuse_native_and_ocr(
+        identity_fusion = _fuse_identity_observations(
             native_spans,
             identity_observations,
             profile=profile,

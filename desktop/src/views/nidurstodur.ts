@@ -2880,6 +2880,7 @@ function missingDrawingsSection(
         ocr: true,
       });
     } else {
+      toast(t("analysis.fallbackToBasic"), "info");
       await startAnalysis("grunn");
     }
   };

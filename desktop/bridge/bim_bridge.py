@@ -1936,6 +1936,19 @@ def cmd_ocr_status(args: argparse.Namespace) -> int:
         return _fail(f"{type(exc).__name__}: {exc}", 5)
 
 
+def cmd_services_status(args: argparse.Namespace) -> int:
+    """Report readiness of every local analysis service (probes only, no inference)."""
+
+    data_dir = _data_dir(args.data_dir) if getattr(args, "data_dir", None) else Path.cwd()
+    try:
+        cfg = _engine_config(data_dir, args)
+        from bim_engine.services_status import build_services_status
+
+        return _ok(build_services_status(cfg))
+    except Exception as exc:  # noqa: BLE001 - report the real local limitation
+        return _fail(f"{type(exc).__name__}: {exc}", 5)
+
+
 def cmd_local_vlm_status(args: argparse.Namespace) -> int:
     """Report local visual-assistance readiness without inference or network use."""
 
@@ -4301,6 +4314,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_ocs.add_argument("--offline-ocr", dest="offline_ocr", action="store_true")
     p_ocs.add_argument("--ocr-model-dir", dest="ocr_model_dir", default=None)
     p_ocs.set_defaults(func=cmd_ocr_status)
+
+    p_svs = sub.add_parser(
+        "services-status",
+        help="Report readiness of every local analysis service (no inference, no DB write).",
+    )
+    p_svs.add_argument("--data-dir", dest="data_dir", default=None)
+    p_svs.add_argument("--offline-full-review", dest="offline_full_review", action="store_true")
+    p_svs.add_argument("--offline-ocr", dest="offline_ocr", action="store_true")
+    p_svs.add_argument("--ocr-model-dir", dest="ocr_model_dir", default=None)
+    p_svs.set_defaults(func=cmd_services_status)
 
     p_lvs = sub.add_parser(
         "local-vlm-status",

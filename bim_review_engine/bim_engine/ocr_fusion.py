@@ -222,11 +222,83 @@ def stored_text_direction(
     return fallback
 
 
+def _applied_direction_contradicts_box(
+    observation: OcrObservation,
+    applied: tuple[float, float],
+    stored: tuple[float, float],
+) -> bool:
+    """True when a long text line's stored box is perpendicular to its claimed direction."""
+
+    # Only a claimed-horizontal line whose stored box is strongly vertical. A line
+    # applied at 90/270 with a horizontal stored box is the established
+    # applied-rotation projection and stays exactly as it was.
+    if abs(applied[0]) < abs(applied[1]) or abs(stored[1]) <= abs(stored[0]):
+        return False
+    width = max(1.0, float(observation.bbox[2]) - float(observation.bbox[0]))
+    height = max(1.0, float(observation.bbox[3]) - float(observation.bbox[1]))
+    long_edge, short_edge = max(width, height), min(width, height)
+    if len(str(observation.raw_text or "").strip()) < 3 or long_edge < 2.0 * short_edge:
+        return False
+    return height > width
+
+
+def _box_axis_is_ambiguous(observation: OcrObservation) -> bool:
+    width = max(1.0, float(observation.bbox[2]) - float(observation.bbox[0]))
+    height = max(1.0, float(observation.bbox[3]) - float(observation.bbox[1]))
+    return len(str(observation.raw_text or "").strip()) < 3 or max(width, height) < 2.0 * min(width, height)
+
+
+def _vertical_context_direction(
+    observations: Sequence[OcrObservation], vertical_sign: int | None
+) -> dict[str, tuple[float, float]]:
+    """Per OCR region: the shared vertical reading direction, when the region reads sideways.
+
+    A region qualifies only when at least two of its long lines are strongly
+    vertical under a horizontal claim AND they are the majority of its long
+    lines, so two vertical dimension strings inside an otherwise upright title
+    block never turn the short tokens of that block sideways.
+    """
+
+    long_lines: dict[str, int] = {}
+    contradicted: dict[str, list[float]] = {}
+    for observation in observations:
+        width = float(observation.bbox[2]) - float(observation.bbox[0])
+        height = float(observation.bbox[3]) - float(observation.bbox[1])
+        text = str(observation.raw_text or "").strip()
+        if len(text) < 3 or max(abs(width), abs(height)) < 2.0 * max(1.0, min(abs(width), abs(height))):
+            continue
+        key = str(observation.region_id)
+        long_lines[key] = long_lines.get(key, 0) + 1
+        if has_axis_contradiction(observation):
+            contradicted.setdefault(key, []).append(stored_text_direction(observation)[1])
+    result: dict[str, tuple[float, float]] = {}
+    for key, signs in contradicted.items():
+        if len(signs) < 2 or len(signs) * 2 <= long_lines.get(key, 0):
+            continue
+        if vertical_sign in (1, -1):
+            result[key] = (0.0, float(vertical_sign))
+        else:
+            result[key] = (0.0, 1.0 if sum(signs) >= 0 else -1.0)
+    return result
+
+
+def has_axis_contradiction(observation: OcrObservation) -> bool:
+    """Whether the stored box contradicts the applied-rotation reading direction."""
+
+    return _applied_direction_contradicts_box(
+        observation,
+        reading_direction(int(observation.orientation) % 360),
+        stored_text_direction(observation),
+    )
+
+
 def observation_to_span(
     observation: OcrObservation,
     index: int,
     *,
     stored_direction: bool = False,
+    vertical_sign: int | None = None,
+    context_direction: tuple[float, float] | None = None,
 ) -> SpanRef:
     """Project one OCR observation onto the native span contract.
 
@@ -240,11 +312,26 @@ def observation_to_span(
     retention correction cannot change drawing-identity parsing.
     """
 
-    direction = (
-        stored_text_direction(observation)
-        if stored_direction
-        else reading_direction(int(observation.orientation) % 360)
-    )
+    if stored_direction:
+        direction = stored_text_direction(observation)
+    else:
+        direction = reading_direction(int(observation.orientation) % 360)
+        stored = stored_text_direction(observation)
+        if _applied_direction_contradicts_box(observation, direction, stored):
+            # EV-15B-7: a rotation-tolerant recogniser can read quarter-turn text
+            # at applied rotation 0, so the claimed horizontal direction sits on a
+            # strongly vertical stored box (or the reverse). Label-to-value slot
+            # search in the wrong frame silently loses the identity of a rotated
+            # scan, so only that clear contradiction takes the stored axis.
+            direction = stored
+            if vertical_sign in (1, -1) and abs(stored[1]) > abs(stored[0]):
+                # The box fixes the axis but not which way the text reads; the
+                # caller resolves the sign from the title-block layout.
+                direction = (0.0, float(vertical_sign))
+        elif context_direction is not None and _box_axis_is_ambiguous(observation):
+            # A short or near-square token (a revision letter, a scale) has no
+            # reliable box axis; it reads the way the long lines around it read.
+            direction = context_direction
     return SpanRef(
         block_no=OCR_BLOCK_BASE + int(index),
         line_no=0,
@@ -669,6 +756,7 @@ def fuse_native_and_ocr(
     native_runs: Sequence[TextRun] | None = None,
     agreement_iou: float = 0.30,
     ambiguity_max_variants: int = 32,
+    vertical_sign: int | None = None,
 ) -> FusionResult:
     """Project native and OCR observations onto one canonical run list."""
 
@@ -686,8 +774,14 @@ def fuse_native_and_ocr(
     native_runs = tuple(native_runs)
 
     kept_observations, duplicates = dedupe_ocr_observations(observations)
+    vertical_context = _vertical_context_direction(kept_observations, vertical_sign)
     ocr_spans = [
-        observation_to_span(observation, index)
+        observation_to_span(
+            observation,
+            index,
+            vertical_sign=vertical_sign,
+            context_direction=vertical_context.get(str(observation.region_id)),
+        )
         for index, observation in enumerate(kept_observations)
     ]
     ocr_runs = tuple(group_text_runs(ocr_spans, resolved_profile)) if ocr_spans else ()
@@ -1036,4 +1130,5 @@ __all__ = [
     "dedupe_references",
     "fuse_native_and_ocr",
     "observation_to_span",
+    "has_axis_contradiction",
 ]

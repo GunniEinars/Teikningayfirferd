@@ -16,6 +16,7 @@ import type {
   FolderInspection,
   JobState,
   OcrStatus,
+  ServicesStatus,
   OrphanScan,
   Project,
   ProjectDraft,
@@ -245,6 +246,8 @@ export const api = {
   reconcileInterruptedRun: (projectId: string) =>
     call<Record<string, unknown>>("reconcile_interrupted_run", { projectId }),
   ocrStatus: (projectId: string) => call<OcrStatus>("ocr_status", { projectId }),
+  servicesStatus: (projectId?: string | null) =>
+    call<ServicesStatus>("services_status", { projectId: projectId ?? null }),
   setCloudAuthorization: (projectId: string, authorized: boolean) =>
     call<Project>("set_cloud_authorization", { projectId, authorized }),
   // Live V2 engineering analysis consent (DEV-only). Content-bound; never

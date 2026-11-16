@@ -30,17 +30,20 @@ from .drawing_identity import (
     APPLICABLE,
     INSUFFICIENT,
     NOT_APPLICABLE,
+    IDENTITY_AUTHORITY_OCR,
     build_identity,
     classify_identity_applicability,
 )
 from .extraction import page_frame_size
 from .index_store import IndexStore, stable_hash
+from .titleblock import label_key
 from .profiles import (
     CollectionIdentityHints,
     collection_hints_from_paths,
     detect_profile,
     find_identifier_candidates,
     get_profile,
+    titleblock_label_lookup,
 )
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
@@ -210,6 +213,35 @@ def _scale_evidence_origin(identity) -> str:
     return _field_evidence_origin(fields.get("scale"))
 
 
+
+FALLBACK_MIN_DISTINCT_LABELS = 2
+
+
+def fallback_block_is_title_block(evidence: dict, runs, profile) -> bool:
+    """Whether the labelled block of a body-tile identity fallback is a real title block.
+
+    A title block carries several different field labels (drawing number, revision,
+    scale, title ...) in one cluster; a notes line that happens to print "Drawing no."
+    carries one. The fallback therefore requires at least two distinct field labels (a partly read, degraded block may show only two)
+    inside the block the identity was read from, so a single labelled number anywhere
+    else on the sheet is never promoted to the sheet identity.
+    """
+
+    region = evidence.get("titleblock_region") or ()
+    if len(region) != 4:
+        return False
+    x0, y0, x1, y1 = (float(v) for v in region)
+    lookup = titleblock_label_lookup(profile)
+    keys = set()
+    for run in runs:
+        if not (x0 <= run.cx <= x1 and y0 <= run.cy <= y1):
+            continue
+        key = label_key(run.text.strip(), lookup)
+        if key:
+            keys.add(key)
+    return len(keys) >= FALLBACK_MIN_DISTINCT_LABELS
+
+
 class IndexingController:
     def __init__(self, db: Database, config: Config):
         self.db = db
@@ -360,6 +392,40 @@ class IndexingController:
             collection_hints=collection_hints,
             profile_selection=profile_selection,
         )
+        # EV-13C: bounded body-tile fallback. The fixed title-block priors can miss or
+        # clip a title block that sits elsewhere on a scanned sheet, while the body
+        # tiles read the same text. When the title-block-role reading did not produce
+        # a qualified identity, the whole fused page text is offered to the SAME
+        # authority policy (labelled field, single admitted candidate, field context,
+        # standalone value, OCR confidence). A body read can only win by passing every
+        # one of those checks; a stray number without its label never does.
+        if (
+            ocr_outcome is not None
+            and ocr_outcome.executed
+            and ocr_outcome.observations
+            and identity.identifier_authority != IDENTITY_AUTHORITY_OCR
+            and identity.identifier_authority != "native_printed"
+        ):
+            fallback = build_identity(
+                page_uid,
+                rel_path,
+                runs,
+                profile,
+                page_w,
+                page_h,
+                source_sha256=source_sha256,
+                page_index=page_index,
+                collection_hints=collection_hints,
+                profile_selection=profile_selection,
+            )
+            real_block = fallback_block_is_title_block(fallback.evidence, runs, profile)
+            if (
+                fallback.identifier_authority == IDENTITY_AUTHORITY_OCR
+                and fallback.full_identifier
+                and real_block
+            ):
+                fallback.evidence["identity_text_scope"] = "body_tile_fallback"
+                identity = fallback
         ocr_qualification_refusal = ocr_build_refusal_status(self.config)
         ocr_feature_on = ocr_fusion_enabled(self.config)
         ocr_required = bool(

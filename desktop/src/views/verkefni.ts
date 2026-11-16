@@ -62,6 +62,9 @@ function startLocalProjectReview(): void {
       ocr: true,
     });
   } else {
+    // Never fall back silently: the full local review (OCR and the engineering layer)
+    // is not available in this process, so say that Basic analysis is what runs.
+    toast(t("analysis.fallbackToBasic"), "info");
     void startAnalysis("grunn");
   }
 }

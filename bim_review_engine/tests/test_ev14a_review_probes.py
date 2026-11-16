@@ -802,7 +802,7 @@ def test_requeue_of_an_old_index_version_is_scoped_to_its_own_run(make_config):
         controller.index_run(run_a)
         controller.index_run(run_b)
         store = IndexStore(db)
-        assert INDEX_RULE_VERSION == "2.9.22"
+        assert INDEX_RULE_VERSION == "2.9.23"
         with db.conn:
             db.conn.execute(
                 "UPDATE index_states SET rule_version='2.9.21' WHERE run_id=?", (run_a,)

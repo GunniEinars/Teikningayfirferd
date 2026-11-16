@@ -499,6 +499,24 @@ export interface Settings {
 export type CredentialSource = "stored" | "env" | "none";
 
 /** Safe, non-secret view of the AI configuration (never carries the key). */
+/** One probed local analysis service (see bim_engine/services_status.py). */
+export interface ServiceStatusEntry {
+  key: string;
+  available: boolean;
+  state: "available" | "unavailable";
+  /** When the service is used: always, on the pages that need it, or only when opted in. */
+  role: "always" | "as_needed" | "optional";
+  version: string | null;
+  reason: string | null;
+  detail?: Record<string, unknown>;
+}
+
+export interface ServicesStatus {
+  version: string;
+  services: ServiceStatusEntry[];
+  all_core_available: boolean;
+}
+
 export interface AiSettings {
   provider: string;
   model: string;

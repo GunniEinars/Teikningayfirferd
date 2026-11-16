@@ -76,7 +76,7 @@ def _constant_file(make_config, run_id, pages_in_file=4, extra=()):
 
 def test_versions():
     assert identity_guard.IDENTITY_GUARD_VERSION == "1.0.0"
-    assert INDEX_RULE_VERSION == "2.9.22"
+    assert INDEX_RULE_VERSION == "2.9.23"
     assert COVERAGE_VERSION == "1.30.0"
 
 

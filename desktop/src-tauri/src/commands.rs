@@ -2779,6 +2779,27 @@ pub fn ocr_status(state: State<'_, AppState>, project_id: String) -> AppResult<V
     )
 }
 
+/// Readiness of every local analysis service (PDF reader, geometry, raster stack,
+/// OCR, raster dimension apparatus, local VLM) from real probes: no inference, no
+/// provider, no database write. The external AI provider is not part of this report.
+#[tauri::command]
+pub fn services_status(state: State<'_, AppState>, project_id: Option<String>) -> AppResult<Value> {
+    let data_dir = match project_id {
+        Some(id) => state.project(&id)?.engine_data_dir.clone(),
+        None => state.engine_data_root.display().to_string(),
+    };
+    state.bridge()?.call_with_timeout(
+        &[
+            "services-status",
+            "--data-dir",
+            &data_dir,
+            "--offline-full-review",
+        ],
+        Duration::from_secs(60),
+        "services-status",
+    )
+}
+
 #[derive(Debug, Deserialize)]
 pub struct StartAnalysisReq {
     pub project_id: String,
