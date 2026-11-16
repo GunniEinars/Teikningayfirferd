@@ -53,7 +53,10 @@ from .constants import (
     VCAT_REVISION_CHANGE,
 )
 from . import presentation_is
-from .messages import normalize_locale
+from .messages import EnglishResolver, Msg, join, normalize_locale
+from .messages import cat_report_limitations as RPL
+from .messages import cat_report_status as RPS
+from .messages import glossary as GL
 from .native_dimension_comparison import (
     CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN,
     CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
@@ -72,7 +75,11 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: (native-only runs emit no line) and carries the EV-9A-F rule versions.
 #: 1.5.39 (EV-11A) carries the `identity_low` coverage limitation, keyed on the
 #: contract identity state, into both report kinds.
-REPORT_VERSION = "1.5.41"
+#: 1.5.42 (EV-15B-3a) can produce the PDF in English: finding text through the
+#: stored message index, limitations and execution status from the catalogue, and
+#: one notice about findings that still render Icelandic. The Icelandic report text
+#: is unchanged.
+REPORT_VERSION = "1.5.42"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -347,6 +354,81 @@ class ReportResult:
 
 
 # ---------------------------------------------------------------------------
+# Localisation (EV-15B-3a)
+# ---------------------------------------------------------------------------
+
+#: The finding text fields the contract already resolves to English (EV-15B).
+_ENGLISH_FINDING_FIELDS = ("title", "summary", "detail", "uncertainty")
+
+
+def _locale_of(source) -> str:
+    """Report locale from a ReportOptions, a report data mapping or an execution dict."""
+    if isinstance(source, str):
+        return normalize_locale(source)
+    if isinstance(source, ReportOptions):
+        return normalize_locale(source.locale)
+    if isinstance(source, dict):
+        scope = source.get("scope")
+        if isinstance(scope, dict) and scope.get("locale"):
+            return normalize_locale(scope["locale"])
+        if source.get("locale"):
+            return normalize_locale(source["locale"])
+    return "is"
+
+
+def _t(source, message: Msg) -> str:
+    """Render a catalogue message in the locale of the report surface."""
+    return message.render(_locale_of(source))
+
+
+def _report_english_stats(items: list[dict]) -> dict[str, int]:
+    """Classify report findings exactly like the contract's ``english_text`` block."""
+    complete = partial = 0
+    for item in items:
+        present = translated = 0
+        for name in _ENGLISH_FINDING_FIELDS:
+            if item.get(f"{name}_is"):
+                present += 1
+                translated += 1 if item.get(f"{name}_en") else 0
+        if present and translated == present:
+            complete += 1
+        elif translated:
+            partial += 1
+    total = len(items)
+    return {
+        "findings": total,
+        "english_complete": complete,
+        "english_partial": partial,
+        "icelandic_only": total - complete - partial,
+    }
+
+
+def _finding_text(options: ReportOptions, item: dict, name: str) -> str | None:
+    """The finding text in the report locale, falling back to the Icelandic text."""
+    if normalize_locale(options.locale) == "en" and item.get(f"{name}_en"):
+        return item[f"{name}_en"]
+    return item.get(f"{name}_is")
+
+
+def _english_notice(data: dict) -> str | None:
+    """One honest line (English mode) about findings shown in Icelandic."""
+    if _locale_of(data) != "en":
+        return None
+    stats = data.get("english_text_included") or {}
+    total = int(stats.get("findings") or 0)
+    complete = int(stats.get("english_complete") or 0)
+    missing = int(stats.get("english_partial") or 0) + int(
+        stats.get("icelandic_only") or 0
+    )
+    if not total or not missing:
+        return None
+    return _t(
+        data,
+        RPS.ENGLISH_NOTICE(complete=complete, total=total, missing=missing),
+    )
+
+
+# ---------------------------------------------------------------------------
 # Data collection (deterministic; JSON-serializable)
 # ---------------------------------------------------------------------------
 
@@ -410,9 +492,12 @@ def _drawing_set_review(db: Database, run_id: str) -> dict:
 
 def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> dict:
     """Assemble the complete, deterministic report model from persisted data."""
-    contract = build_review_contract(db, run_id, options.visual_run_id)
+    contract = build_review_contract(
+        db, run_id, options.visual_run_id, locale=normalize_locale(options.locale)
+    )
     run = contract["run"]
     findings = contract.get("findings", [])
+    english_resolver = EnglishResolver(db.conn)
     group_by_key = {
         group.get("issue_key"): group
         for group in contract.get("finding_issue_groups") or []
@@ -447,6 +532,14 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             "summary_is": f.get("summary_is"),
             "detail_is": f.get("detail_is"),
             "uncertainty_is": f.get("uncertainty_is"),
+            # EV-15B-3a: the same English renderings the contract attaches, resolved
+            # through the stored message index (never a fabricated translation).
+            "title_en": f.get("title_en") or english_resolver.english(f.get("title_is")),
+            "summary_en": f.get("summary_en") or english_resolver.english(f.get("summary_is")),
+            "detail_en": f.get("detail_en") or english_resolver.english(f.get("detail_is")),
+            "uncertainty_en": f.get("uncertainty_en") or english_resolver.english(
+                f.get("uncertainty_is")
+            ),
             "fingerprint": f.get("fingerprint"),
             "source_identifier": _source_drawing_label(f),
             "issue_key": f.get("issue_key"),
@@ -640,6 +733,10 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         },
     }
     data["limitations"] = _limitations(data)
+    # EV-15B-3a: the contract's own English coverage block, plus the same
+    # classification restricted to the findings this report will show.
+    data["english_text"] = dict(contract.get("english_text") or {})
+    data["english_text_included"] = _report_english_stats(included)
     return data
 
 
@@ -697,7 +794,7 @@ def _drawing_set(db: Database, run_id: str) -> dict:
 
 
 def _v1_visual_limitation_lines(data: dict) -> list[str]:
-    """Icelandic engineering-gap lines for a failed/incomplete V1 visual pass."""
+    """Localised engineering-gap lines for a failed/incomplete V1 visual pass."""
     v1 = (data.get("analysis_mode") or {}).get("v1") or {}
     full = v1.get("full_visual") or {}
     if not full.get("available"):
@@ -709,63 +806,40 @@ def _v1_visual_limitation_lines(data: dict) -> list[str]:
     pages_failed = int(full.get("pages_failed") or 0)
     pages_not_full = int(full.get("pages_not_full") or 0)
     if status == "completed_with_failures":
-        detail = f"{tasks_failed} af {tasks_total} sjónrænum verkum mistókust"
+        detail = RPL.V1_DETAIL_TASKS(n=tasks_failed, m=tasks_total)
         if pages_failed:
-            detail += f" og {pages_failed} af {pages_total} blaðsíðum mistókust"
-        elif pages_not_full:
-            detail += (
-                f" og {pages_not_full} af {pages_total} blaðsíðum eru ekki "
-                "fullgreindar"
+            detail = join(
+                detail, RPL.V1_DETAIL_PAGES_FAILED(n=pages_failed, m=pages_total)
             )
-        return [
-            "VIÐVÖRUN: Sjónræn greining lauk með villum: "
-            + detail
-            + ". Verkfræðileg þekja er ekki full fyrir það umfang; fyrirliggjandi "
-            "V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar "
-            "yfirferðar."
-        ]
+        elif pages_not_full:
+            detail = join(
+                detail, RPL.V1_DETAIL_PAGES_NOT_FULL(n=pages_not_full, m=pages_total)
+            )
+        return [_t(data, RPL.V1_COMPLETED_WITH_FAILURES(detail=detail))]
     if status == "failed":
-        return [
-            "VIÐVÖRUN: Sjónræn greining mistókst. Verkfræðileg þekja er ekki full; "
-            "fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast "
-            "mannlegrar yfirferðar."
-        ]
+        return [_t(data, RPL.V1_FAILED())]
     if status == "stopped":
-        return [
-            "VIÐVÖRUN: Sjónræn greining stöðvaðist og er ekki full. Verkfræðileg "
-            "þekja er ekki full; hægt er að halda áfram og ljúka henni."
-        ]
+        return [_t(data, RPL.V1_STOPPED())]
     if status == "interrupted":
-        return [
-            "VIÐVÖRUN: Sjónræn greining rofnaði og er ekki full. Verkfræðileg "
-            "þekja er ekki full; hægt er að halda áfram og ljúka henni."
-        ]
+        return [_t(data, RPL.V1_INTERRUPTED())]
     if status == "paused":
-        return [
-            "VIÐVÖRUN: Sjónræn greining er í bið og er ekki full. Verkfræðileg "
-            "þekja er ekki full fyrr en henni er haldið áfram og henni lokið."
-        ]
+        return [_t(data, RPL.V1_PAUSED())]
     if status == "running":
-        return [
-            "VIÐVÖRUN: Sjónræn greining er enn í vinnslu. Verkfræðileg þekja er "
-            "ekki full fyrr en henni lýkur."
-        ]
+        return [_t(data, RPL.V1_RUNNING())]
     if status == "completed_with_limits":
         return [
-            "VIÐVÖRUN: Sjónræn greining kláraði ekki allar blaðsíður "
-            f"({pages_not_full} af {pages_total} eru ekki fullgreindar). "
-            "Verkfræðileg þekja er ekki full fyrir það umfang."
+            _t(
+                data,
+                RPL.V1_COMPLETED_WITH_LIMITS(n=pages_not_full, m=pages_total),
+            )
         ]
     if status == "unknown":
-        return [
-            "VIÐVÖRUN: Staða sjónrænnar greiningar er ekki staðfest í vistuðum "
-            "gögnum; ekki er hægt að fullyrða fulla verkfræðilega þekju."
-        ]
+        return [_t(data, RPL.V1_UNKNOWN())]
     return []
 
 
 def _provider_limitation_lines(data: dict) -> list[str]:
-    """Honest provider-usage statement: configured, attempted, used or unknown."""
+    """Honest, localised provider-usage statement: configured, attempted, used or unknown."""
     ai = data.get("ai") or {}
     analysis = data.get("analysis") or {}
     state = str(ai.get("provider_state") or "unknown")
@@ -776,64 +850,44 @@ def _provider_limitation_lines(data: dict) -> list[str]:
         if responses is None:
             live = int(ai.get("live_requests") or 0)
             lines = [
-                "Staðfest utanaðkomandi gervigreindarnotkun: "
-                f"{live} lifandi beiðni/beiðnir eru skráðar. Ekki er fullyrt að "
-                "hver beiðni hafi skilað nothæfri verkfræðiniðurstöðu."
+                _t(data, RPL.PROVIDER_EXTERNAL_REQUESTS(n=live))
             ]
         else:
             lines = [
-                "Staðfest utanaðkomandi gervigreindarnotkun: "
-                f"{int(responses)} svar/svör bárust frá "
-                + (names or "utanaðkomandi þjónustu")
-                + ". Það staðfestir samskipti; ekki er fullyrt að hvert svar hafi "
-                "skilað nothæfri verkfræðiniðurstöðu."
+                _t(
+                    data,
+                    RPL.PROVIDER_EXTERNAL_RESPONSES(
+                        n=int(responses),
+                        provider=names or RPL.EXTERNAL_SERVICE(),
+                    ),
+                )
             ]
         if model:
-            lines.append(f"Líkan: {model} (utanaðkomandi sjónræn greining).")
+            lines.append(_t(data, RPL.PROVIDER_MODEL_EXTERNAL(model=model)))
         return lines
     if state == "attempted_refused_locally":
         refusals = int(ai.get("local_refused_provider_responses") or 0)
         lines = [
-            "Tilraun var gerð að utanaðkomandi gervigreind en henni var hafnað "
-            f"staðbundið ({refusals} tilraun(ir)); ekkert utanaðkomandi svar barst."
+            _t(data, RPL.PROVIDER_ATTEMPTED_REFUSED(n=refusals))
         ]
         if model:
-            lines.append(f"Uppsett líkan: {model} (notkun ekki staðfest).")
+            lines.append(_t(data, RPL.PROVIDER_MODEL_CONFIGURED(model=model)))
         return lines
     if state == "scripted_local":
-        return [
-            "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
-            "raunveruleg sending átti sér stað og ekki er um líkan í beinni "
-            "notkun að ræða."
-        ]
+        return [_t(data, RPL.PROVIDER_SCRIPTED())]
     if state == "offline_local":
-        lines = [
-            "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; "
-            "allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar "
-            "tillögur sem skráðar eru sem slíkar."
-        ]
+        lines = [_t(data, RPL.PROVIDER_OFFLINE())]
         if model:
-            lines.append(f"Líkan: {model} (uppsett en ekki notað).")
+            lines.append(_t(data, RPL.PROVIDER_MODEL_INSTALLED_NOT_USED(model=model)))
         return lines
     if state == "configured_not_invoked":
-        lines = [
-            "Uppsett gervigreindarþjónusta var ekki kölluð: engin beiðni og ekkert "
-            "svar er skráð. Ekki er hægt að staðfesta að greiningin hafi verið "
-            "alfarið staðbundin."
-        ]
+        lines = [_t(data, RPL.PROVIDER_CONFIGURED_NOT_INVOKED())]
         if model:
-            lines.append(f"Uppsett líkan: {model} (notkun ekki staðfest).")
+            lines.append(_t(data, RPL.PROVIDER_MODEL_CONFIGURED(model=model)))
         return lines
     if state == "no_visual_pass":
-        return [
-            "Engin sjónræn gervigreindarkeyrsla er skráð í þessari lotu; skýrslan "
-            "fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu."
-        ]
-    return [
-        "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; "
-        "bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að "
-        "greiningin sé staðbundin."
-    ]
+        return [_t(data, RPL.PROVIDER_NO_VISUAL_PASS())]
+    return [_t(data, RPL.PROVIDER_UNKNOWN())]
 
 
 def _limitations(data: dict) -> list[str]:
@@ -845,26 +899,14 @@ def _limitations(data: dict) -> list[str]:
         # A provider-origin finding is a recorded model proposal, not a local
         # dimension calculation. Say both, and point to the origin section; do
         # not flatten every finding into one origin.
-        origin_line = (
-            "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum "
-            "málsetningargögnum, skráðum samböndum og skráðum líkantillögum þar "
-            "sem utanaðkomandi þjónusta var notuð; uppruni hverrar niðurstöðu "
-            "kemur fram í upprunahluta skýrslunnar. Þær verða aðeins staðfestar "
-            "mótsagnir eftir mannlega yfirferð."
-        )
+        origin_line = _t(data, RPL.BASE_ORIGIN_PROVIDER())
     else:
-        origin_line = (
-            "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum "
-            "málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar "
-            "mótsagnir eftir mannlega yfirferð."
-        )
+        origin_line = _t(data, RPL.BASE_ORIGIN_LOCAL())
     out: list[str] = [
-        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er "
-        "ekki óháð endurskoðun teikninganna.",
+        _t(data, RPL.BASE_RECORD_ONLY()),
         origin_line,
-        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
-        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
-        "aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+        _t(data, RPL.BASE_COVERAGE_NOT_EXHAUSTIVE()),
+        _t(data, RPL.BASE_EVIDENCE_LOCATIONS()),
     ]
     # CR29: a hard OCR inference timeout is a first-class reporting limitation.
     # The concise coverage section shows only its leading items; without this
@@ -930,56 +972,41 @@ def _limitations(data: dict) -> list[str]:
             "completed",
             "not_applicable",
         ):
+            reason_suffix = f" ({cross_view_reason})" if cross_view_reason else ""
             if cross_view_status == "failed":
                 out.append(
-                    "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu "
-                    "mistókst"
-                    + (f" ({cross_view_reason})" if cross_view_reason else "")
-                    + ". Verkfræðileg þekja er ekki full; samanburðir og "
-                    "niðurstöður sem vistaðar voru fyrir mistökin haldast sýnilegar "
-                    "en krefjast mannlegrar yfirferðar. Keyra þarf greininguna að "
-                    "nýju til að ljúka samanburðinum milli sjónarhorna."
+                    _t(data, RPL.CROSS_VIEW_FAILED(reason=reason_suffix))
                 )
             else:
                 status_label = {
-                    "stopped": "stöðvaðist",
-                    "interrupted": "rofnaði",
-                }.get(cross_view_status, f"lauk ekki (staða {cross_view_status})")
+                    "stopped": RPL.CROSS_VIEW_LABEL_STOPPED(),
+                    "interrupted": RPL.CROSS_VIEW_LABEL_INTERRUPTED(),
+                }.get(
+                    cross_view_status,
+                    RPL.CROSS_VIEW_LABEL_OTHER(status=cross_view_status),
+                )
                 out.append(
-                    "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu "
-                    + status_label
-                    + (f" ({cross_view_reason})" if cross_view_reason else "")
-                    + ". Verkfræðileg þekja er að hluta; halda þarf áfram eða "
-                    "endurkeyra greininguna áður en samanburðurinn telst lokinn."
+                    _t(
+                        data,
+                        RPL.CROSS_VIEW_NOT_COMPLETED(
+                            label=status_label, reason=reason_suffix
+                        ),
+                    )
                 )
         if native_cmp.get("status") == "completed":
-            out.append(
-                "V1 samanburður á skilgreindri gerð er vélrænn og byggir á "
-                "prentuðum texta og skráðum samböndum; hann staðfestir ekki "
-                "einstaka líkamlega einingu og munur er aðeins vísbending."
-            )
+            out.append(_t(data, RPL.NATIVE_MECHANICAL()))
             refused = sum(
                 int(v)
                 for v in (native_cmp.get("refusal_counts") or {}).values()
             )
             if refused:
-                out.append(
-                    f"{refused} möguleg samanburðarpör á skilgreindri gerð voru "
-                    "hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða "
-                    "gildandi uppruna). Hafnun er ekki samþykki og skilur "
-                    "verkfræðilega þekju óklára."
-                )
+                out.append(_t(data, RPL.NATIVE_REFUSED(n=refused)))
             quarantined = int(
                 native_cmp.get("cross_view_quarantined_candidates") or 0
             )
             if quarantined:
                 out.append(
-                    f"{quarantined} möguleg samanburðarpör milli sjónarhorna á "
-                    "sömu teikningu voru varðveitt en einangruð af keðjulesaranum "
-                    "(t.d. vantar prentaða flokksathugasemd eða skýra "
-                    "millimetratilkynningu). Einangruð gögn eru ekki borin saman "
-                    "og búa ekki til niðurstöðu; þau eru samt ekki fjarvera gagna "
-                    "og verkfræðileg þekja er ófull."
+                    _t(data, RPL.NATIVE_CROSS_VIEW_QUARANTINED(n=quarantined))
                 )
             if int(native_cmp.get("cross_view_refusal_events") or 0):
                 refusal_events = int(
@@ -988,29 +1015,19 @@ def _limitations(data: dict) -> list[str]:
                 other_refusals = max(0, refusal_events - quarantined)
                 if other_refusals:
                     out.append(
-                        f"{other_refusals} "
-                        "samanburðartilvik milli sjónarhorna á sömu teikningu gátu "
-                        "ekki verið staðfest (sjónarhorn, mælikvarði eða lestur "
-                        "vantaði eða var óskýr). Þau búa ekki til niðurstöðu og "
-                        "skilja verkfræðilega þekju óklára."
+                        _t(data, RPL.NATIVE_CROSS_VIEW_REFUSALS(n=other_refusals))
                     )
             suppressed = int(
                 native_cmp.get("pairs_suppressed_by_subject_anchor") or 0
             )
             if suppressed:
                 out.append(
-                    "Samanburður á skilgreindri gerð notar eitt ákvarðað "
-                    "viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir "
-                    f"endurteknar spurningar; {suppressed} óbeinum pörum var "
-                    "sleppt en öll greinanleg gildi viðfangsins eru varðveitt."
+                    _t(data, RPL.NATIVE_SUBJECT_ANCHOR_SUPPRESSED(n=suppressed))
                 )
             cross_revision_gap = cross_revision_engineering_gap(native_cmp)
             if cross_revision_gap:
                 out.append(
-                    "VIÐVÖRUN: Samanburður milli teikningaútgáfa lauk ekki "
-                    f"(staða: {cross_revision_gap}). Verkfræðileg þekja er ekki "
-                    "full; ekki er hægt að fullyrða að allar skýrt aðgreindar "
-                    "útgáfur hafi verið bornar saman."
+                    _t(data, RPL.NATIVE_CROSS_REVISION_GAP(gap=cross_revision_gap))
                 )
             cross_revision_admitted = int(
                 native_cmp.get("cross_revision_pairs_admitted") or 0
@@ -1020,15 +1037,18 @@ def _limitations(data: dict) -> list[str]:
             )
             if cross_revision_admitted:
                 out.append(
-                    f"{cross_revision_admitted} samanburðarpör milli skýrt "
-                    "aðgreindra útgáfa sömu grunnteikningar voru metin. "
-                    "Mismunandi gildi er flokkað sem breyting milli útgáfa, "
-                    "ekki sem staðfest hönnunarvilla; "
-                    + (
-                        f"{cross_revision_different} breyting(ar) krefjast "
-                        "mannlegrar yfirferðar."
-                        if cross_revision_different
-                        else "ekki fannst breyting í viðurkenndum pörum."
+                    _t(
+                        data,
+                        RPL.NATIVE_CROSS_REVISION_ADMITTED(
+                            n=cross_revision_admitted,
+                            tail=(
+                                RPL.NATIVE_CROSS_REVISION_CHANGES(
+                                    n=cross_revision_different
+                                )
+                                if cross_revision_different
+                                else RPL.NATIVE_CROSS_REVISION_NO_CHANGE()
+                            ),
+                        ),
                     )
                 )
             cross_revision_refused = int(
@@ -1036,11 +1056,7 @@ def _limitations(data: dict) -> list[str]:
             )
             if cross_revision_refused:
                 out.append(
-                    f"{cross_revision_refused} möguleg samanburðarpör milli "
-                    "teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar,"
-                    " útgáfuauðkennis, verkefnis, teikningarsamhengis eða "
-                    "gildandi uppruna. Hafnun er ekki samþykki og skilur "
-                    "verkfræðilega þekju óklára."
+                    _t(data, RPL.NATIVE_CROSS_REVISION_REFUSED(n=cross_revision_refused))
                 )
             refusal_counts = native_cmp.get("cross_revision_refusal_counts") or {}
             if isinstance(refusal_counts, dict):
@@ -1052,14 +1068,12 @@ def _limitations(data: dict) -> list[str]:
                 )
                 if subject_local_unproven:
                     out.append(
-                        f"Þar af voru {subject_local_unproven} möguleg "
-                        "samanburðarpör hafnað vegna þess að aðeins lá fyrir "
-                        "síðutengd prentuð tilvísun milli teikninga, en ekki "
-                        "staðbundin prentuð kallmerking sem bendir á eina "
-                        "skilgreinda skoðun og sannar að sama merkingaratriðið "
-                        "sé í báðum skoðunum. Síðutilvísun ein og sér er ekki "
-                        "auðkenni verkfræðilegs viðfangs og getur ekki heimilað "
-                        "samanburð; verkfræðileg þekja er ófull."
+                        _t(
+                            data,
+                            RPL.NATIVE_SUBJECT_LOCAL_UNPROVEN(
+                                n=subject_local_unproven
+                            ),
+                        )
                     )
                 ocr_or_unproven = sum(
                     int(refusal_counts.get(reason) or 0)
@@ -1071,91 +1085,72 @@ def _limitations(data: dict) -> list[str]:
                 )
                 if ocr_or_unproven:
                     out.append(
-                        f"Þar af voru {ocr_or_unproven} möguleg samanburðarpör "
-                        "milli teikningaútgáfa hafnað vegna þess að prentað "
-                        "teikningarauðkenni var aðeins lesið með OCR, uppruni "
-                        "auðkennis var ekki staðfestur sem native/fused, eða "
-                        "nauðsynlegt útgáfu-/verkefnasvið var ekki staðfest sem "
-                        "native. Skráarnafn er ekki sönnun og OCR-eingöngu "
-                        "auðkenni getur ekki heimilað útgáfubreytingu; "
-                        "verkfræðileg þekja er ófull."
+                        _t(data, RPL.NATIVE_OCR_OR_UNPROVEN(n=ocr_or_unproven))
                     )
             cross_revision_quarantined = int(
                 native_cmp.get("cross_revision_quarantined_candidates") or 0
             )
             if cross_revision_quarantined:
                 out.append(
-                    f"{cross_revision_quarantined} möguleg samanburðarpör milli "
-                    "teikningaútgáfa voru varðveitt en einangruð af "
-                    "keðjulesaranum. Þau voru ekki borin saman og búa ekki til "
-                    "niðurstöðu, en eru ekki fjarvera gagna; verkfræðileg þekja "
-                    "er ófull."
+                    _t(
+                        data,
+                        RPL.NATIVE_CROSS_REVISION_QUARANTINED(
+                            n=cross_revision_quarantined
+                        ),
+                    )
                 )
         else:
-            status = native_cmp.get("status") or "óþekkt"
+            status = native_cmp.get("status") or GL.UNKNOWN()
             reason = native_cmp.get("reason")
             out.append(
-                "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa "
-                f"greiningu (staða: {status}"
-                + (f", ástæða: {reason}" if reason else "")
-                + "); þekja verkfræðilegrar yfirferðar er því ekki full."
+                _t(
+                    data,
+                    RPL.NATIVE_NOT_COMPLETED(
+                        status=status,
+                        reason=(
+                            RPL.NATIVE_NOT_COMPLETED_REASON(reason=reason)
+                            if reason
+                            else ""
+                        ),
+                    ),
+                )
             )
     out.extend(_v1_visual_limitation_lines(data))
     analysis_cov = data.get("analysis_coverage") or {}
     if analysis_cov.get("overall_status") in ("partially_analyzed", "not_analyzed"):
-        out.append(
-            "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; "
-            "fjarvera niðurstaðna er ekki sönnun um hreina teikningu."
-        )
+        out.append(_t(data, RPL.OVERALL_PARTIAL()))
     if not data["review_history"].get("audit_events_available"):
-        out.append(
-            "Gagnagrunnurinn er eldri en v8 og var opnaður án uppfærslu; söguskrá yfirferðar "
-            "liggur ekki fyrir og engri sögulegri ákvörðun er búin til. Núverandi yfirferðarstaða "
-            "og skýring eru þó varðveitt."
-        )
+        out.append(_t(data, RPL.LEGACY_HISTORY()))
     freshness = data.get("source_freshness") or {}
     if freshness and freshness.get("stale"):
         changed = len(freshness.get("changed_files") or [])
         missing = len(freshness.get("missing_files") or [])
         unreadable = len(freshness.get("unreadable_files") or [])
         out.append(
-            "VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu "
-            f"({changed} breyttar, {missing} horfnar, {unreadable} ólæsilegar). "
-            "Niðurstöður sem byggja á þeim eru ekki staðfestar fyrir núverandi "
-            "skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt sem "
-            "söguleg ákvörðun; ný greining þarf að staðfesta núverandi gildi."
+            _t(
+                data,
+                RPL.FRESHNESS_STALE(
+                    changed=changed, missing=missing, unreadable=unreadable
+                ),
+            )
         )
         for item in freshness.get("limitations") or []:
             out.append(str(item))
     elif freshness and freshness.get("verification_limited"):
-        out.append(
-            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
-            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
-            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
-            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
-            "varðveitt."
-        )
+        out.append(_t(data, RPL.FRESHNESS_VERIFICATION_LIMITED()))
         for item in freshness.get("limitations") or []:
             out.append(str(item))
     v2 = (data.get("analysis_mode") or {}).get("v2")
     if v2 and not v2.get("engineering_complete"):
         unresolved = int(v2.get("unresolved_mandatory") or 0)
-        out.append(
-            "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða "
-            f"samanburðir lágu ekki fyrir ({unresolved} óleyst atriði). Niðurstöður "
-            "endurspegla ekki heildstæða yfirferð."
-        )
+        out.append(_t(data, RPL.V2_INCOMPLETE(n=unresolved)))
     comparison_data = data.get("comparisons") or {}
     comparison_states = _comparison_state_counts(comparison_data)
     comparable_count = int(comparison_states.get("comparable_equal", 0)) + int(
         comparison_states.get("comparable_different", 0)
     )
     if v2 and not comparable_count:
-        out.append(
-            "Enginn sambærilegur samanburður milli teikninga var vistaður. Það er "
-            "skortsstaða í yfirferðinni, ekki staðfesting á því að teikningarnar séu "
-            "samhljóða."
-        )
+        out.append(_t(data, RPL.V2_NO_COMPARISON()))
     review = data.get("drawing_set_review") or {}
     inventory = data.get("inventory") or {}
     total_pages = int(inventory.get("total_pages") or 0)
@@ -1165,16 +1160,19 @@ def _limitations(data: dict) -> list[str]:
     alternative_pages = int(inventory.get("alternative_required_pages") or 0)
     if total_pages and (incomplete_pages or failed_pages):
         out.append(
-            f"Útdráttur: {processed_pages} af {total_pages} blaðsíðum náðu tölfræðilegu "
-            f"lokastigi; {incomplete_pages} eru ókláraðar eða í bið "
-            f"(þar af {failed_pages} mistókust). Niðurstöður og pakkaathuganir ber að "
-            "lesa með þeim fyrirvara."
+            _t(
+                data,
+                RPL.INVENTORY_EXTRACTION_PARTIAL(
+                    processed=processed_pages,
+                    total=total_pages,
+                    incomplete=incomplete_pages,
+                    failed=failed_pages,
+                ),
+            )
         )
     if alternative_pages:
         out.append(
-            f"{alternative_pages} blaðsíður bera ekkert textalag og krefjast sjónræns "
-            "lestrar. Þær eru skráðar sem útdráttur lokið í tölfræðinni en eru ekki "
-            "fullgreindar fyrr en sjónræna lestrinum er lokið."
+            _t(data, RPL.INVENTORY_ALTERNATIVE_PAGES(n=alternative_pages))
         )
     inventory_files = inventory.get("files") or []
     occurrence_authoritative = bool(inventory.get("occurrence_authoritative"))
@@ -1194,9 +1192,12 @@ def _limitations(data: dict) -> list[str]:
         ]
     if inventory_files and unaccounted:
         out.append(
-            f"{len(unaccounted)} af {len(inventory_files)} skráðum inntökum luku ekki "
-            "fullri vinnslu, bera ekkert skráð teikningarauðkenni, eru óstudd eða "
-            "krefjast sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi."
+            _t(
+                data,
+                RPL.INVENTORY_UNACCOUNTED(
+                    n=len(unaccounted), m=len(inventory_files)
+                ),
+            )
         )
     if occurrence_authoritative:
         unsupported = int(inventory.get("reconciliation", {}).get("unsupported_inputs") or 0)
@@ -1207,32 +1208,15 @@ def _limitations(data: dict) -> list[str]:
             inventory.get("reconciliation", {}).get("duplicate_content_inputs") or 0
         )
         if unsupported:
-            out.append(
-                f"{unsupported} valin inntök eru ekki studdar PDF-teikningar og voru "
-                "ekki greind. Þau eru skráð með skýrri stöðu en ekki sem unnar teikningar."
-            )
+            out.append(_t(data, RPL.INVENTORY_UNSUPPORTED(n=unsupported)))
         if corrupt:
-            out.append(
-                f"{corrupt} valin PDF-inntök eru gölluð, ólæsileg, dulrituð eða án síðna. "
-                "Þau dragast ekki úr upptalningunni og eru ekki talin greind."
-            )
+            out.append(_t(data, RPL.INVENTORY_CORRUPT(n=corrupt)))
         if duplicates:
-            out.append(
-                f"{duplicates} valin inntök endurnýta sama efnissönnun og annað inntak. "
-                "Hvert tilvik heldur eigin auðkenni og stöðu; sönnunin er sameiginleg."
-            )
+            out.append(_t(data, RPL.INVENTORY_DUPLICATES(n=duplicates)))
     if review.get("available"):
-        out.append(
-            "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning "
-            "finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun "
-            "sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist."
-        )
+        out.append(_t(data, RPL.REVIEW_AVAILABLE()))
         if int(review.get("counts", {}).get("review_groups") or 0):
-            out.append(
-                "Þegar markteikning finnst ekki í safninu er það skráð sem "
-                "pakkaathugun; teikningalisti eða skilaskrá þarf til að staðfesta "
-                "hvort henni eigi að fylgja."
-            )
+            out.append(_t(data, RPL.REVIEW_MISSING_TARGET()))
     elif review.get("reason"):
         out.append(str(review["reason"]))
     out.extend(_provider_limitation_lines(data))
@@ -2359,130 +2343,147 @@ def _execution_status_projection(
     )
     if v2_failed:
         execution_status = "failed"
-        execution_label = "Mistókst - verkfræðilegri yfirferð lauk ekki"
+        execution_label = _t(data, RPS.EXEC_V2_FAILED())
     elif v2_interrupted:
         execution_status = "interrupted"
-        execution_label = "Rofið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_INTERRUPTED())
     elif v2_stopped:
         execution_status = "stopped"
-        execution_label = "Stöðvað - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_STOPPED())
     elif v2_paused:
         execution_status = "paused"
-        execution_label = "Í bið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_PAUSED())
     elif v2_running:
         execution_status = "running"
-        execution_label = "Í vinnslu"
+        execution_label = _t(data, RPS.EXEC_RUNNING())
     elif raw_run_status in {"failed", "error"}:
         execution_status = "failed"
-        execution_label = "Mistókst"
+        execution_label = _t(data, RPS.EXEC_FAILED())
     elif raw_run_status == "interrupted":
         execution_status = "interrupted"
-        execution_label = "Rofið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_INTERRUPTED())
     elif raw_run_status in {"stopped", "cancelled"}:
         execution_status = "stopped"
-        execution_label = "Stöðvað - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_STOPPED())
     elif raw_run_status in {"paused", "pausing"}:
         execution_status = "paused"
-        execution_label = "Í bið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_PAUSED())
     elif raw_run_status in {"running", "queued"}:
         execution_status = "running"
-        execution_label = "Í vinnslu"
+        execution_label = _t(data, RPS.EXEC_RUNNING())
     elif v1_failed:
         execution_status = "failed"
-        execution_label = "Mistókst - sjónræn greining tókst ekki"
+        execution_label = _t(data, RPS.EXEC_V1_FAILED())
     elif v1_interrupted:
         execution_status = "interrupted"
-        execution_label = "Rofið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_INTERRUPTED())
     elif v1_stopped:
         execution_status = "stopped"
-        execution_label = "Stöðvað - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_STOPPED())
     elif v1_paused:
         execution_status = "paused"
-        execution_label = "Í bið - hægt að halda áfram"
+        execution_label = _t(data, RPS.EXEC_PAUSED())
     elif v1_running:
         execution_status = "running"
-        execution_label = "Í vinnslu"
+        execution_label = _t(data, RPS.EXEC_RUNNING())
     elif v1_completed_with_failures:
         execution_status = "completed_with_failures"
-        detail = f"{v1_tasks_failed} af {v1_tasks_total} sjónrænum verkum mistókust"
+        detail = RPS.EXEC_DETAIL_TASKS(n=v1_tasks_failed, m=v1_tasks_total)
         if v1_pages_failed:
-            detail += f"; {v1_pages_failed} blaðsíður mistókust"
+            detail = join(detail, RPS.EXEC_DETAIL_PAGES_FAILED(n=v1_pages_failed))
         elif v1_pages_not_full:
-            detail += f"; {v1_pages_not_full} blaðsíður ekki fullgreindar"
-        execution_label = "Lokið með villum - " + detail
+            detail = join(
+                detail, RPS.EXEC_DETAIL_PAGES_NOT_FULL(n=v1_pages_not_full)
+            )
+        execution_label = _t(data, RPS.EXEC_COMPLETED_WITH_FAILURES(detail=detail))
     elif v1_unknown:
         execution_status = "unknown"
-        execution_label = "Óvíst - staða sjónrænnar greiningar ekki staðfest"
+        execution_label = _t(data, RPS.EXEC_V1_UNKNOWN())
     elif raw_run_status not in {"completed", "complete"}:
         execution_status = "incomplete"
-        execution_label = "Ólokið eða hluta"
+        execution_label = _t(data, RPS.EXEC_INCOMPLETE())
     elif v1_completed_with_limits:
         execution_status = "completed_with_limits"
-        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
+        execution_label = _t(data, RPS.EXEC_COMPLETED_WITH_LIMITS())
     elif engineering_complete or not v2:
         execution_status = "completed"
-        execution_label = "Lokið"
+        execution_label = _t(data, RPS.EXEC_COMPLETED())
     else:
         execution_status = "completed_with_limits"
-        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
+        execution_label = _t(data, RPS.EXEC_COMPLETED_WITH_LIMITS())
     analysis_cov = data.get("analysis_coverage") or {}
     coverage_status = str(analysis_cov.get("overall_status") or "")
+    # These describe the *applicable engineering rule set*, not a claim that
+    # every possible construction check was performed. A package can have
+    # complete reading coverage and still have very limited engineering
+    # coverage (for example no comparable subject), so the label must not say
+    # "full engineering coverage" for an ordinary V1 completion.
     coverage_labels = {
-        # These describe the *applicable engineering rule set*, not a claim that
-        # every possible construction check was performed. A package can have
-        # complete reading coverage and still have very limited engineering
-        # coverage (for example no comparable subject), so the label must not say
-        # "full engineering coverage" for an ordinary V1 completion.
-        "fully_analyzed": "Lesþekja og auðkenning full; verkfræðireglur keyrðar",
-        "analyzed_with_findings": "Verkfræðireglur keyrðar; niðurstöður til yfirferðar",
-        "analyzed_with_no_reportable_findings": "Verkfræðireglur keyrðar; engar tillögur",
-        "partially_analyzed": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
-        "not_analyzed": "Ógreint; engin verkfræðileg þekja",
-        "not_evaluated": "Þekja ekki metin",
+        "fully_analyzed": RPS.COVERAGE_FULLY_ANALYZED(),
+        "analyzed_with_findings": RPS.COVERAGE_WITH_FINDINGS(),
+        "analyzed_with_no_reportable_findings": RPS.COVERAGE_NO_FINDINGS(),
+        "partially_analyzed": RPS.COVERAGE_PARTIAL(),
+        "not_analyzed": RPS.COVERAGE_NOT_ANALYZED(),
+        "not_evaluated": RPS.COVERAGE_NOT_EVALUATED(),
     }
+    # ``coverage_partial`` mirrors the former ``coverage.startswith("Hlutaþekja")``
+    # test structurally, so the gap composition never branches on rendered text.
+    coverage_partial = True
     if v2.get("engineering_complete"):
-        coverage = "Full verkfræðileg þekja"
+        coverage = _t(data, RPS.COVERAGE_FULL())
+        coverage_partial = False
     elif v2_failed:
-        coverage = "Hlutaþekja - V2 keyrsla mistókst"
+        coverage = _t(data, RPS.COVERAGE_V2_FAILED())
     elif v2_interrupted:
-        coverage = "Hlutaþekja - V2 keyrsla rofnaði"
+        coverage = _t(data, RPS.COVERAGE_V2_INTERRUPTED())
     elif v2_stopped:
-        coverage = "Hlutaþekja - V2 keyrsla stöðvuð"
+        coverage = _t(data, RPS.COVERAGE_V2_STOPPED())
     elif v2_paused:
-        coverage = "Hlutaþekja - V2 keyrsla í bið"
+        coverage = _t(data, RPS.COVERAGE_V2_PAUSED())
     elif v2:
-        coverage = (
-            f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
+        coverage = _t(
+            data,
+            RPS.COVERAGE_V2_UNRESOLVED(
+                n=int(v2.get("unresolved_mandatory") or 0)
+            ),
         )
     elif v1_failed:
-        coverage = "Hlutaþekja - sjónræn greining mistókst"
+        coverage = _t(data, RPS.COVERAGE_V1_FAILED())
     elif v1_interrupted:
-        coverage = "Hlutaþekja - sjónræn greining rofnaði"
+        coverage = _t(data, RPS.COVERAGE_V1_INTERRUPTED())
     elif v1_stopped:
-        coverage = "Hlutaþekja - sjónræn greining stöðvaðist"
+        coverage = _t(data, RPS.COVERAGE_V1_STOPPED())
     elif v1_paused:
-        coverage = "Hlutaþekja - sjónræn greining í bið"
+        coverage = _t(data, RPS.COVERAGE_V1_PAUSED())
     elif v1_running:
-        coverage = "Hlutaþekja - sjónræn greining í vinnslu"
+        coverage = _t(data, RPS.COVERAGE_V1_RUNNING())
     elif v1_completed_with_failures:
-        coverage = (
-            f"Hlutaþekja - {v1_tasks_failed} af {v1_tasks_total} sjónrænum "
-            "verkum mistókust"
+        coverage = _t(
+            data,
+            RPS.COVERAGE_V1_FAILURES(
+                n=v1_tasks_failed,
+                m=v1_tasks_total,
+                pages=(
+                    RPS.EXEC_DETAIL_PAGES_FAILED(n=v1_pages_failed)
+                    if v1_pages_failed
+                    else ""
+                ),
+            ),
         )
-        if v1_pages_failed:
-            coverage += f"; {v1_pages_failed} blaðsíður mistókust"
     elif v1_completed_with_limits:
-        coverage = (
-            f"Hlutaþekja - {v1_pages_not_full} af {v1_pages_total} blaðsíðum "
-            "ekki fullgreindar"
+        coverage = _t(
+            data,
+            RPS.COVERAGE_V1_NOT_FULL(n=v1_pages_not_full, m=v1_pages_total),
         )
     elif v1_unknown:
-        coverage = "Hlutaþekja - staða sjónrænnar greiningar óþekkt"
+        coverage = _t(data, RPS.COVERAGE_V1_UNKNOWN())
     else:
-        coverage = coverage_labels.get(
-            coverage_status,
-            "Staðbundin greining; verkfræðileg þekja ekki mæld",
-        )
+        coverage_label = coverage_labels.get(coverage_status)
+        if coverage_label is None:
+            coverage = _t(data, RPS.COVERAGE_DEFAULT())
+        else:
+            coverage = _t(data, coverage_label)
+        coverage_partial = False
     # CORE 3A-F: a completed V2/V1 pass does not repair a failed/stopped same-sheet
     # cross-view pass. The cross-view gap takes precedence over any "complete"
     # claim on every PDF surface; when a V1 visual gap already explains partial
@@ -2492,21 +2493,25 @@ def _execution_status_projection(
     )
     if cross_view_gap:
         gap_label = {
-            "failed": "samanburður milli sjónarhorna mistókst",
-            "stopped": "samanburður milli sjónarhorna stöðvaðist",
-            "interrupted": "samanburður milli sjónarhorna rofnaði",
+            "failed": RPS.GAP_FAILED(),
+            "stopped": RPS.GAP_STOPPED(),
+            "interrupted": RPS.GAP_INTERRUPTED(),
         }.get(
             cross_view_gap,
-            f"samanburður milli sjónarhorna lauk ekki (staða {cross_view_gap})",
+            RPS.GAP_OTHER(status=cross_view_gap),
         )
-        if v1_visual_gap and coverage.startswith("Hlutaþekja"):
-            coverage = f"{coverage}; {gap_label}"
+        if v1_visual_gap and coverage_partial:
+            coverage = _t(
+                data,
+                RPS.COVERAGE_APPEND_GAP(coverage=coverage, label=gap_label),
+            )
         else:
-            coverage = f"Hlutaþekja - {gap_label}"
+            coverage = _t(data, RPS.COVERAGE_PARTIAL_PREFIX(label=gap_label))
     return {
         "execution_status": execution_status,
         "execution_label": execution_label,
         "coverage": coverage,
+        "locale": _locale_of(data),
         "completed": completed,
         "engineering_complete": engineering_complete,
         "v1": v1,
@@ -2523,7 +2528,7 @@ def _execution_status_projection(
 
 
 def _v1_visual_callout(execution: dict) -> str | None:
-    """Explicit V1 visual-execution statement for both report kinds."""
+    """Explicit, localised V1 visual-execution statement for both report kinds."""
     v1 = execution.get("v1") or {}
     full = v1.get("full_visual") or {}
     if not full.get("available"):
@@ -2534,61 +2539,43 @@ def _v1_visual_callout(execution: dict) -> str | None:
     pages_total = int(full.get("pages_total") or 0)
     pages_failed = int(full.get("pages_failed") or 0)
     pages_not_full = int(full.get("pages_not_full") or 0)
-    preserve = (
-        "Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast "
-        "mannlegrar yfirferðar."
-    )
+    preserve = _t(execution, RPS.CALLOUT_PRESERVE())
     if status == "completed_with_failures":
-        detail = f"{tasks_failed} af {tasks_total} sjónrænum verkum mistókust"
+        detail = RPL.V1_DETAIL_TASKS(n=tasks_failed, m=tasks_total)
         if pages_failed:
-            detail += f" og {pages_failed} af {pages_total} blaðsíðum mistókust"
-        elif pages_not_full:
-            detail += (
-                f" og {pages_not_full} af {pages_total} blaðsíðum eru ekki "
-                "fullgreindar"
+            detail = join(
+                detail, RPL.V1_DETAIL_PAGES_FAILED(n=pages_failed, m=pages_total)
             )
-        return "V1 SJÓNRÆN GREINING: Lokið með villum - " + detail + ". " + preserve
+        elif pages_not_full:
+            detail = join(
+                detail, RPL.V1_DETAIL_PAGES_NOT_FULL(n=pages_not_full, m=pages_total)
+            )
+        return _t(
+            execution,
+            RPS.CALLOUT_COMPLETED_WITH_FAILURES(detail=detail, preserve=preserve),
+        )
     if status == "failed":
-        return (
-            "V1 SJÓNRÆN GREINING: Mistókst. Verkfræðileg þekja er ekki full. "
-            + preserve
-        )
+        return _t(execution, RPS.CALLOUT_FAILED(preserve=preserve))
     if status == "stopped":
-        return (
-            "V1 SJÓNRÆN GREINING: Stöðvað. Verkfræðileg þekja er ekki full og hægt "
-            "er að halda áfram."
-        )
+        return _t(execution, RPS.CALLOUT_STOPPED())
     if status == "interrupted":
-        return (
-            "V1 SJÓNRÆN GREINING: Rofið. Verkfræðileg þekja er ekki full og hægt er "
-            "að halda áfram."
-        )
+        return _t(execution, RPS.CALLOUT_INTERRUPTED())
     if status == "paused":
-        return (
-            "V1 SJÓNRÆN GREINING: Í bið. Verkfræðileg þekja er ekki full fyrr en "
-            "henni er haldið áfram og henni lokið."
-        )
+        return _t(execution, RPS.CALLOUT_PAUSED())
     if status == "running":
-        return (
-            "V1 SJÓNRÆN GREINING: Enn í vinnslu. Verkfræðileg þekja er ekki full "
-            "fyrr en henni lýkur."
-        )
+        return _t(execution, RPS.CALLOUT_RUNNING())
     if status == "completed_with_limits":
-        return (
-            "V1 SJÓNRÆN GREINING: "
-            f"{pages_not_full} af {pages_total} blaðsíðum eru ekki fullgreindar. "
-            "Verkfræðileg þekja er ekki full fyrir það umfang."
+        return _t(
+            execution,
+            RPS.CALLOUT_COMPLETED_WITH_LIMITS(n=pages_not_full, m=pages_total),
         )
     if status == "unknown":
-        return (
-            "V1 SJÓNRÆN GREINING: Staða er ekki staðfest í vistuðum gögnum; ekki er "
-            "hægt að fullyrða fulla verkfræðilega þekju."
-        )
+        return _t(execution, RPS.CALLOUT_UNKNOWN())
     return None
 
 
-def _provider_mode_label(ai: dict) -> str:
-    """One Icelandic configured/attempted/used/unknown provider label."""
+def _provider_mode_label(ai: dict, source="is") -> str:
+    """One localised configured/attempted/used/unknown provider label."""
     state = str(ai.get("provider_state") or "unknown")
     responses = ai.get("external_provider_responses")
     if state == "external_confirmed":
@@ -2597,26 +2584,23 @@ def _provider_mode_label(ai: dict) -> str:
             if responses is not None
             else int(ai.get("live_requests") or 0)
         )
-        return f"Staðbundin greining + staðfest utanaðkomandi AI ({count})"
+        return _t(source, RPS.PROVIDER_MODE_EXTERNAL(n=count))
     if state == "attempted_refused_locally":
         count = int(ai.get("local_refused_provider_responses") or 0)
-        return (
-            "Staðbundin greining; utanaðkomandi AI-tilraun hafnað staðbundið "
-            f"({count})"
-        )
+        return _t(source, RPS.PROVIDER_MODE_ATTEMPTED_REFUSED(n=count))
     if state == "scripted_local":
-        return "Staðbundin greining (prófunarsvör)"
+        return _t(source, RPS.PROVIDER_MODE_SCRIPTED())
     if state == "offline_local":
-        return "Staðbundin greining (engin AI-sending)"
+        return _t(source, RPS.PROVIDER_MODE_OFFLINE())
     if state == "configured_not_invoked":
-        return "Staðbundin greining; AI uppsett en engin köllun skráð"
+        return _t(source, RPS.PROVIDER_MODE_CONFIGURED_NOT_INVOKED())
     if state == "no_visual_pass":
-        return "Staðbundin greining; engin sjónræn AI-keyrsla skráð"
-    return "Óvíst hvort utanaðkomandi AI var notuð"
+        return _t(source, RPS.PROVIDER_MODE_NO_VISUAL_PASS())
+    return _t(source, RPS.PROVIDER_MODE_UNKNOWN())
 
 
-def _source_verification_callout(freshness: dict) -> str | None:
-    """Truthful warning when current source content cannot be verified.
+def _source_verification_callout(freshness: dict, source="is") -> str | None:
+    """Truthful, localised warning when current source content cannot be verified.
 
     Never describes unavailability as proof that the drawing changed. The
     historical result and human review remain visible; only current machine
@@ -2625,17 +2609,10 @@ def _source_verification_callout(freshness: dict) -> str | None:
     if not freshness or not freshness.get("verification_limited"):
         return None
     if not freshness.get("source_root_available", True):
-        detail = "Upprunamappa greiningarinnar er ekki aðgengileg."
+        detail = _t(source, RPS.SOURCE_DETAIL_ROOT_UNAVAILABLE())
     else:
-        detail = "Sumar upprunaskrár er ekki hægt að sannreyna í núverandi stöðu."
-    return (
-        "VIÐVÖRUN — UPPRUNAGÖGN EKKI STAÐFEST: "
-        + detail
-        + " Ekki er hægt að staðfesta að skrárnar séu óbreyttar, svo núverandi "
-        "vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta er "
-        "ekki fullyrðing um að skrárnar hafi breyst; mannleg yfirferð og "
-        "sögulegar niðurstöður eru varðveittar."
-    )
+        detail = _t(source, RPS.SOURCE_DETAIL_PARTLY_UNVERIFIABLE())
+    return _t(source, RPS.SOURCE_CALLOUT(detail=detail))
 
 
 def render_report(data: dict, options: ReportOptions, fonts: Fonts,
@@ -2672,7 +2649,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
             "skrár. Keyra þarf nýja greiningu á breyttum skrám."
         )
-    unavailable_warning = _source_verification_callout(freshness)
+    unavailable_warning = _source_verification_callout(freshness, options)
     if unavailable_warning:
         w.callout(unavailable_warning)
     v2_detail = execution["v2"]
@@ -3359,6 +3336,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     # Niðurstöður eftir flokkum
     _issue_group_section(w, data, detailed=True)
     _issue_occurrence_index_section(w, data)
+
+    # EV-15B-3a: say once, before the finding groups, how many findings still
+    # render Icelandic (no stored English text exists for them).
+    english_notice = _english_notice(data)
+    if english_notice:
+        w.text(english_notice, size=8.4, color=MUTED, gap=6)
 
     any_included = False
     for key in GROUP_ORDER:
@@ -4591,7 +4574,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
             "skrár. Keyra þarf nýja greiningu á breyttum skrám."
         )
-    unavailable_warning = _source_verification_callout(freshness)
+    unavailable_warning = _source_verification_callout(freshness, options)
     if unavailable_warning:
         w.callout(unavailable_warning)
     w.table(
@@ -4604,7 +4587,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             ["Greiningarauðkenni", str(run.get("run_id") or data.get("run_id") or "—")],
             ["Greiningardagur", _format_date(str(run_detail.get("completed_at") or run_detail.get("created_at") or data.get("generated_at") or ""))],
             ["Vélarútgáfa", str(run_detail.get("engine_version") or "—")],
-            ["Greiningarhamur", _provider_mode_label(ai)],
+            ["Greiningarhamur", _provider_mode_label(ai, options)],
             ["Framkvæmdarstaða", execution_label],
             ["Verkfræðileg þekja", coverage],
         ],
@@ -5625,11 +5608,17 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
         (f"Gæði sönnunargagna - {origin_is}", conf),
         ("Yfirferðarstaða - mannleg", status),
     ])
-    w.text(item.get("title_is") or "—", size=11, bold=True, gap=2)
-    if item.get("summary_is"):
-        w.text(item["summary_is"], size=9.2, gap=3)
-    if item.get("detail_is"):
-        w.text(presentation_is.localize_finding_detail(item["detail_is"]), size=9.0, color=(0.2, 0.22, 0.26), gap=3)
+    w.text(_finding_text(options, item, "title") or "—", size=11, bold=True, gap=2)
+    summary = _finding_text(options, item, "summary")
+    if summary:
+        w.text(summary, size=9.2, gap=3)
+    detail = _finding_text(options, item, "detail")
+    if detail:
+        # ``localize_finding_detail`` localises an Icelandic marker token only; it
+        # must not be applied to the English rendering of the same text.
+        if detail == item.get("detail_is"):
+            detail = presentation_is.localize_finding_detail(detail)
+        w.text(detail, size=9.0, color=(0.2, 0.22, 0.26), gap=3)
     _cross_view_evidence_block(w, item)
     _chain_member_evidence_block(w, item)
     _revision_pair_evidence_block(w, item)
@@ -5640,8 +5629,9 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
             "sjálfstæð villa eða tvöföld niðurstaða.",
             size=8.4, color=MUTED, gap=3,
         )
-    if item.get("uncertainty_is"):
-        w.text("Óvissa: " + item["uncertainty_is"], size=8.6, color=MUTED, gap=4)
+    uncertainty = _finding_text(options, item, "uncertainty")
+    if uncertainty:
+        w.text("Óvissa: " + uncertainty, size=8.6, color=MUTED, gap=4)
 
     # Human review
     if item.get("reviewed_by") or item.get("reviewed_at") or item.get("review_note"):

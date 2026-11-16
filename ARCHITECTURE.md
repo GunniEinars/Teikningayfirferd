@@ -885,9 +885,20 @@ kinds render instead of failing. Fields that can now be `null` in
 
 **Report lines.** The detailed report prints only the source folder NAME in
 `Heimildamappa` (never a parent, drive letter or user directory; a drive root or
-UNC root prints `—`), and the final limitations section repeats every
+UNC root prints `â€”`), and the final limitations section repeats every
 `analysis_coverage` limitation, so a limitation beyond the concise section's
 first five is no longer dropped. `REPORT_VERSION` 1.5.41.
+
+**Report language.** `ReportOptions.locale` selects the report language. From
+EV-15B-3a the finding text is resolved through the stored message index (the same
+rule as the contract: English only when the stored message still renders the exact
+Icelandic text), and the limitation and execution-status sentences come from
+`messages/cat_report_limitations.py` and `cat_report_status.py`; a finding with no
+stored English text stays Icelandic and the detailed report counts such findings
+once before the finding groups. The module sets no PDF metadata, so no `/Lang`
+entry is added. Cover, summaries, comparison text, issue groups, package review,
+finding-block labels, the AI section and the assistant remain Icelandic until
+EV-15B-3b..3d. `REPORT_VERSION` 1.5.42.
 
 **Source lookup.** A drive-relative component (`sub/C:plan.pdf`) is rejected
 instead of normalising to `C:plan.pdf`, and a directory junction that resolves

@@ -1,0 +1,563 @@
+{
+ "callout_coverage_fully_analyzed": {
+  "callout": ""
+ },
+ "callout_coverage_no_findings": {
+  "callout": ""
+ },
+ "callout_coverage_not_analyzed": {
+  "callout": ""
+ },
+ "callout_coverage_not_evaluated": {
+  "callout": ""
+ },
+ "callout_coverage_partial": {
+  "callout": ""
+ },
+ "callout_coverage_unknown_status": {
+  "callout": ""
+ },
+ "callout_coverage_with_findings": {
+  "callout": ""
+ },
+ "callout_cross_view_gap_nonpartial": {
+  "callout": ""
+ },
+ "callout_cross_view_gap_other": {
+  "callout": ""
+ },
+ "callout_cross_view_gap_partial": {
+  "callout": "V1 SJÓNRÆN GREINING: Mistókst. Verkfræðileg þekja er ekki full. Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar."
+ },
+ "callout_plain_completed": {
+  "callout": ""
+ },
+ "callout_raw_failed": {
+  "callout": ""
+ },
+ "callout_raw_incomplete": {
+  "callout": ""
+ },
+ "callout_raw_interrupted": {
+  "callout": ""
+ },
+ "callout_raw_paused": {
+  "callout": ""
+ },
+ "callout_raw_running": {
+  "callout": ""
+ },
+ "callout_raw_stopped": {
+  "callout": ""
+ },
+ "callout_v1_completed_with_limits": {
+  "callout": "V1 SJÓNRÆN GREINING: 4 af 10 blaðsíðum eru ekki fullgreindar. Verkfræðileg þekja er ekki full fyrir það umfang."
+ },
+ "callout_v1_failed": {
+  "callout": "V1 SJÓNRÆN GREINING: Mistókst. Verkfræðileg þekja er ekki full. Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar."
+ },
+ "callout_v1_failures_not_full": {
+  "callout": "V1 SJÓNRÆN GREINING: Lokið með villum - 2 af 5 sjónrænum verkum mistókust og 3 af 10 blaðsíðum eru ekki fullgreindar. Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar."
+ },
+ "callout_v1_failures_pages_failed": {
+  "callout": "V1 SJÓNRÆN GREINING: Lokið með villum - 2 af 5 sjónrænum verkum mistókust og 1 af 10 blaðsíðum mistókust. Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar."
+ },
+ "callout_v1_interrupted": {
+  "callout": "V1 SJÓNRÆN GREINING: Rofið. Verkfræðileg þekja er ekki full og hægt er að halda áfram."
+ },
+ "callout_v1_paused": {
+  "callout": "V1 SJÓNRÆN GREINING: Í bið. Verkfræðileg þekja er ekki full fyrr en henni er haldið áfram og henni lokið."
+ },
+ "callout_v1_running": {
+  "callout": "V1 SJÓNRÆN GREINING: Enn í vinnslu. Verkfræðileg þekja er ekki full fyrr en henni lýkur."
+ },
+ "callout_v1_stopped": {
+  "callout": "V1 SJÓNRÆN GREINING: Stöðvað. Verkfræðileg þekja er ekki full og hægt er að halda áfram."
+ },
+ "callout_v1_unknown": {
+  "callout": "V1 SJÓNRÆN GREINING: Staða er ekki staðfest í vistuðum gögnum; ekki er hægt að fullyrða fulla verkfræðilega þekju."
+ },
+ "callout_v2_engineering_complete": {
+  "callout": ""
+ },
+ "callout_v2_failed": {
+  "callout": ""
+ },
+ "callout_v2_interrupted": {
+  "callout": ""
+ },
+ "callout_v2_partial_unresolved": {
+  "callout": ""
+ },
+ "callout_v2_paused": {
+  "callout": ""
+ },
+ "callout_v2_running": {
+  "callout": ""
+ },
+ "callout_v2_stopped": {
+  "callout": ""
+ },
+ "limitations_base": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_coverage_promoted": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "local OCR inference(s) exceeded the hard wall-clock limit on 3 pages",
+  "05": "R-D2 could not check the documentary references",
+  "06": "identity coverage is low",
+  "07": "another unrelated coverage sentence",
+  "08": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_coverage_timeout_first": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "OCR inference exceeded the limit on 1 page",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_cross_view_failed": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu mistókst (reader failed). Verkfræðileg þekja er ekki full; samanburðir og niðurstöður sem vistaðar voru fyrir mistökin haldast sýnilegar en krefjast mannlegrar yfirferðar. Keyra þarf greininguna að nýju til að ljúka samanburðinum milli sjónarhorna.",
+  "05": "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa greiningu (staða: óþekkt); þekja verkfræðilegrar yfirferðar er því ekki full.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_cross_view_other": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu rofnaði. Verkfræðileg þekja er að hluta; halda þarf áfram eða endurkeyra greininguna áður en samanburðurinn telst lokinn.",
+  "05": "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa greiningu (staða: óþekkt); þekja verkfræðilegrar yfirferðar er því ekki full.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_cross_view_stopped": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu stöðvaðist (operator stop). Verkfræðileg þekja er að hluta; halda þarf áfram eða endurkeyra greininguna áður en samanburðurinn telst lokinn.",
+  "05": "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa greiningu (staða: óþekkt); þekja verkfræðilegrar yfirferðar er því ekki full.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_extraction_partial": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Útdráttur: 8 af 10 blaðsíðum náðu tölfræðilegu lokastigi; 2 eru ókláraðar eða í bið (þar af 1 mistókust). Niðurstöður og pakkaathuganir ber að lesa með þeim fyrirvara.",
+  "05": "2 blaðsíður bera ekkert textalag og krefjast sjónræns lestrar. Þær eru skráðar sem útdráttur lokið í tölfræðinni en eru ekki fullgreindar fyrr en sjónræna lestrinum er lokið.",
+  "06": "1 af 2 skráðum inntökum luku ekki fullri vinnslu, bera ekkert skráð teikningarauðkenni, eru óstudd eða krefjast sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi.",
+  "07": "1 valin inntök eru ekki studdar PDF-teikningar og voru ekki greind. Þau eru skráð með skýrri stöðu en ekki sem unnar teikningar.",
+  "08": "1 valin PDF-inntök eru gölluð, ólæsileg, dulrituð eða án síðna. Þau dragast ekki úr upptalningunni og eru ekki talin greind.",
+  "09": "1 valin inntök endurnýta sama efnissönnun og annað inntak. Hvert tilvik heldur eigin auðkenni og stöðu; sönnunin er sameiginleg.",
+  "10": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_freshness_limited": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar (t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi vélræn staðfesting er felld niður þar til sannreyning tekst; þetta er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er varðveitt.",
+  "05": "a verification limitation",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_freshness_stale": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu (1 breyttar, 2 horfnar, 0 ólæsilegar). Niðurstöður sem byggja á þeim eru ekki staðfestar fyrir núverandi skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt sem söguleg ákvörðun; ný greining þarf að staðfesta núverandi gildi.",
+  "05": "a source limitation",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_inventory_non_authoritative": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "2 af 3 skráðum inntökum luku ekki fullri vinnslu, bera ekkert skráð teikningarauðkenni, eru óstudd eða krefjast sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_legacy_history": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Gagnagrunnurinn er eldri en v8 og var opnaður án uppfærslu; söguskrá yfirferðar liggur ekki fyrir og engri sögulegri ákvörðun er búin til. Núverandi yfirferðarstaða og skýring eru þó varðveitt.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_native_completed_no_difference": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+  "05": "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; ekki fannst breyting í viðurkenndum pörum.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_native_completed_refusals": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+  "05": "3 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+  "06": "2 möguleg samanburðarpör milli sjónarhorna á sömu teikningu voru varðveitt en einangruð af keðjulesaranum (t.d. vantar prentaða flokksathugasemd eða skýra millimetratilkynningu). Einangruð gögn eru ekki borin saman og búa ekki til niðurstöðu; þau eru samt ekki fjarvera gagna og verkfræðileg þekja er ófull.",
+  "07": "3 samanburðartilvik milli sjónarhorna á sömu teikningu gátu ekki verið staðfest (sjónarhorn, mælikvarði eða lestur vantaði eða var óskýr). Þau búa ekki til niðurstöðu og skilja verkfræðilega þekju óklára.",
+  "08": "Samanburður á skilgreindri gerð notar eitt ákvarðað viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir endurteknar spurningar; 3 óbeinum pörum var sleppt en öll greinanleg gildi viðfangsins eru varðveitt.",
+  "09": "3 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 2 breyting(ar) krefjast mannlegrar yfirferðar.",
+  "10": "4 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+  "11": "1 möguleg samanburðarpör milli teikningaútgáfa voru varðveitt en einangruð af keðjulesaranum. Þau voru ekki borin saman og búa ekki til niðurstöðu, en eru ekki fjarvera gagna; verkfræðileg þekja er ófull.",
+  "12": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_native_cross_revision_gap": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+  "05": "VIÐVÖRUN: Samanburður milli teikningaútgáfa lauk ekki (staða: failed). Verkfræðileg þekja er ekki full; ekki er hægt að fullyrða að allar skýrt aðgreindar útgáfur hafi verið bornar saman.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_native_not_completed": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa greiningu (staða: failed, ástæða: no pairs); þekja verkfræðilegrar yfirferðar er því ekki full.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_native_not_completed_no_reason": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa greiningu (staða: stopped); þekja verkfræðilegrar yfirferðar er því ekki full.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_overall_not_analyzed": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_overall_partial": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_provider_findings_only": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum, skráðum samböndum og skráðum líkantillögum þar sem utanaðkomandi þjónusta var notuð; uppruni hverrar niðurstöðu kemur fram í upprunahluta skýrslunnar. Þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_provider_origin": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum, skráðum samböndum og skráðum líkantillögum þar sem utanaðkomandi þjónusta var notuð; uppruni hverrar niðurstöðu kemur fram í upprunahluta skýrslunnar. Þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_review_available": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+  "05": "Þegar markteikning finnst ekki í safninu er það skráð sem pakkaathugun; teikningalisti eða skilaskrá þarf til að staðfesta hvort henni eigi að fylgja.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_review_reason": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "review could not load",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_v1_lines_completed_with_failures": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Sjónræn greining lauk með villum: 2 af 5 sjónrænum verkum mistókust. Verkfræðileg þekja er ekki full fyrir það umfang; fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_v1_lines_not_full": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "VIÐVÖRUN: Sjónræn greining lauk með villum: 2 af 5 sjónrænum verkum mistókust og 3 af 10 blaðsíðum eru ekki fullgreindar. Verkfræðileg þekja er ekki full fyrir það umfang; fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar.",
+  "05": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "limitations_v2_incomplete": {
+  "00": "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+  "01": "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+  "02": "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+  "03": "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
+  "04": "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+  "05": "Enginn sambærilegur samanburður milli teikninga var vistaður. Það er skortsstaða í yfirferðinni, ekki staðfesting á því að teikningarnar séu samhljóða.",
+  "06": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "provider_label_attempted_refused": {
+  "label": "Staðbundin greining; utanaðkomandi AI-tilraun hafnað staðbundið (2)"
+ },
+ "provider_label_configured_not_invoked": {
+  "label": "Staðbundin greining; AI uppsett en engin köllun skráð"
+ },
+ "provider_label_configured_not_invoked_no_model": {
+  "label": "Staðbundin greining; AI uppsett en engin köllun skráð"
+ },
+ "provider_label_external_requests_only": {
+  "label": "Staðbundin greining + staðfest utanaðkomandi AI (3)"
+ },
+ "provider_label_external_responses": {
+  "label": "Staðbundin greining + staðfest utanaðkomandi AI (4)"
+ },
+ "provider_label_no_visual_pass": {
+  "label": "Staðbundin greining; engin sjónræn AI-keyrsla skráð"
+ },
+ "provider_label_offline_local_model": {
+  "label": "Staðbundin greining (engin AI-sending)"
+ },
+ "provider_label_offline_local_no_model": {
+  "label": "Staðbundin greining (engin AI-sending)"
+ },
+ "provider_label_scripted_local": {
+  "label": "Staðbundin greining (prófunarsvör)"
+ },
+ "provider_label_unknown_state": {
+  "label": "Óvíst hvort utanaðkomandi AI var notuð"
+ },
+ "provider_lines_attempted_refused": {
+  "00": "Tilraun var gerð að utanaðkomandi gervigreind en henni var hafnað staðbundið (2 tilraun(ir)); ekkert utanaðkomandi svar barst.",
+  "01": "Uppsett líkan: model-y (notkun ekki staðfest)."
+ },
+ "provider_lines_configured_not_invoked": {
+  "00": "Uppsett gervigreindarþjónusta var ekki kölluð: engin beiðni og ekkert svar er skráð. Ekki er hægt að staðfesta að greiningin hafi verið alfarið staðbundin.",
+  "01": "Uppsett líkan: model-q (notkun ekki staðfest)."
+ },
+ "provider_lines_configured_not_invoked_no_model": {
+  "00": "Uppsett gervigreindarþjónusta var ekki kölluð: engin beiðni og ekkert svar er skráð. Ekki er hægt að staðfesta að greiningin hafi verið alfarið staðbundin."
+ },
+ "provider_lines_external_requests_only": {
+  "00": "Staðfest utanaðkomandi gervigreindarnotkun: 3 lifandi beiðni/beiðnir eru skráðar. Ekki er fullyrt að hver beiðni hafi skilað nothæfri verkfræðiniðurstöðu."
+ },
+ "provider_lines_external_responses": {
+  "00": "Staðfest utanaðkomandi gervigreindarnotkun: 4 svar/svör bárust frá Provider One, Provider Two. Það staðfestir samskipti; ekki er fullyrt að hvert svar hafi skilað nothæfri verkfræðiniðurstöðu.",
+  "01": "Líkan: model-x (utanaðkomandi sjónræn greining)."
+ },
+ "provider_lines_no_visual_pass": {
+  "00": "Engin sjónræn gervigreindarkeyrsla er skráð í þessari lotu; skýrslan fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu."
+ },
+ "provider_lines_offline_local_model": {
+  "00": "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar.",
+  "01": "Líkan: model-z (uppsett en ekki notað)."
+ },
+ "provider_lines_offline_local_no_model": {
+  "00": "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+ },
+ "provider_lines_scripted_local": {
+  "00": "Þessi keyrsla notaði prófunarsvör (offline fixture); engin raunveruleg sending átti sér stað og ekki er um líkan í beinni notkun að ræða."
+ },
+ "provider_lines_unknown_state": {
+  "00": "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að greiningin sé staðbundin."
+ },
+ "source_callout_empty": {
+  "callout": ""
+ },
+ "source_callout_not_limited": {
+  "callout": ""
+ },
+ "source_callout_partly_unverifiable": {
+  "callout": "VIÐVÖRUN — UPPRUNAGÖGN EKKI STAÐFEST: Sumar upprunaskrár er ekki hægt að sannreyna í núverandi stöðu. Ekki er hægt að staðfesta að skrárnar séu óbreyttar, svo núverandi vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta er ekki fullyrðing um að skrárnar hafi breyst; mannleg yfirferð og sögulegar niðurstöður eru varðveittar."
+ },
+ "source_callout_root_unavailable": {
+  "callout": "VIÐVÖRUN — UPPRUNAGÖGN EKKI STAÐFEST: Upprunamappa greiningarinnar er ekki aðgengileg. Ekki er hægt að staðfesta að skrárnar séu óbreyttar, svo núverandi vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta er ekki fullyrðing um að skrárnar hafi breyst; mannleg yfirferð og sögulegar niðurstöður eru varðveittar."
+ },
+ "status_coverage_fully_analyzed": {
+  "coverage": "Lesþekja og auðkenning full; verkfræðireglur keyrðar",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_no_findings": {
+  "coverage": "Verkfræðireglur keyrðar; engar tillögur",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_not_analyzed": {
+  "coverage": "Ógreint; engin verkfræðileg þekja",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_not_evaluated": {
+  "coverage": "Þekja ekki metin",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_partial": {
+  "coverage": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_unknown_status": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_coverage_with_findings": {
+  "coverage": "Verkfræðireglur keyrðar; niðurstöður til yfirferðar",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_cross_view_gap_nonpartial": {
+  "coverage": "Hlutaþekja - samanburður milli sjónarhorna stöðvaðist",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_cross_view_gap_other": {
+  "coverage": "Hlutaþekja - samanburður milli sjónarhorna lauk ekki (staða aborted)",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_cross_view_gap_partial": {
+  "coverage": "Hlutaþekja - sjónræn greining mistókst; samanburður milli sjónarhorna mistókst",
+  "execution_label": "Mistókst - sjónræn greining tókst ekki",
+  "execution_status": "failed"
+ },
+ "status_plain_completed": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Lokið",
+  "execution_status": "completed"
+ },
+ "status_raw_failed": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Mistókst",
+  "execution_status": "failed"
+ },
+ "status_raw_incomplete": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Ólokið eða hluta",
+  "execution_status": "incomplete"
+ },
+ "status_raw_interrupted": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Rofið - hægt að halda áfram",
+  "execution_status": "interrupted"
+ },
+ "status_raw_paused": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Í bið - hægt að halda áfram",
+  "execution_status": "paused"
+ },
+ "status_raw_running": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Í vinnslu",
+  "execution_status": "running"
+ },
+ "status_raw_stopped": {
+  "coverage": "Staðbundin greining; verkfræðileg þekja ekki mæld",
+  "execution_label": "Stöðvað - hægt að halda áfram",
+  "execution_status": "stopped"
+ },
+ "status_v1_completed_with_limits": {
+  "coverage": "Hlutaþekja - 4 af 10 blaðsíðum ekki fullgreindar",
+  "execution_label": "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta",
+  "execution_status": "completed_with_limits"
+ },
+ "status_v1_failed": {
+  "coverage": "Hlutaþekja - sjónræn greining mistókst",
+  "execution_label": "Mistókst - sjónræn greining tókst ekki",
+  "execution_status": "failed"
+ },
+ "status_v1_failures_not_full": {
+  "coverage": "Hlutaþekja - 2 af 5 sjónrænum verkum mistókust",
+  "execution_label": "Lokið með villum - 2 af 5 sjónrænum verkum mistókust; 3 blaðsíður ekki fullgreindar",
+  "execution_status": "completed_with_failures"
+ },
+ "status_v1_failures_pages_failed": {
+  "coverage": "Hlutaþekja - 2 af 5 sjónrænum verkum mistókust; 1 blaðsíður mistókust",
+  "execution_label": "Lokið með villum - 2 af 5 sjónrænum verkum mistókust; 1 blaðsíður mistókust",
+  "execution_status": "completed_with_failures"
+ },
+ "status_v1_interrupted": {
+  "coverage": "Hlutaþekja - sjónræn greining rofnaði",
+  "execution_label": "Rofið - hægt að halda áfram",
+  "execution_status": "interrupted"
+ },
+ "status_v1_paused": {
+  "coverage": "Hlutaþekja - sjónræn greining í bið",
+  "execution_label": "Í bið - hægt að halda áfram",
+  "execution_status": "paused"
+ },
+ "status_v1_running": {
+  "coverage": "Hlutaþekja - sjónræn greining í vinnslu",
+  "execution_label": "Í vinnslu",
+  "execution_status": "running"
+ },
+ "status_v1_stopped": {
+  "coverage": "Hlutaþekja - sjónræn greining stöðvaðist",
+  "execution_label": "Stöðvað - hægt að halda áfram",
+  "execution_status": "stopped"
+ },
+ "status_v1_unknown": {
+  "coverage": "Hlutaþekja - staða sjónrænnar greiningar óþekkt",
+  "execution_label": "Óvíst - staða sjónrænnar greiningar ekki staðfest",
+  "execution_status": "unknown"
+ },
+ "status_v2_engineering_complete": {
+  "coverage": "Full verkfræðileg þekja",
+  "execution_label": "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta",
+  "execution_status": "completed_with_limits"
+ },
+ "status_v2_failed": {
+  "coverage": "Hlutaþekja - V2 keyrsla mistókst",
+  "execution_label": "Mistókst - verkfræðilegri yfirferð lauk ekki",
+  "execution_status": "failed"
+ },
+ "status_v2_interrupted": {
+  "coverage": "Hlutaþekja - V2 keyrsla rofnaði",
+  "execution_label": "Rofið - hægt að halda áfram",
+  "execution_status": "interrupted"
+ },
+ "status_v2_partial_unresolved": {
+  "coverage": "Hlutaþekja - 4 óleyst atriði",
+  "execution_label": "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta",
+  "execution_status": "completed_with_limits"
+ },
+ "status_v2_paused": {
+  "coverage": "Hlutaþekja - V2 keyrsla í bið",
+  "execution_label": "Í bið - hægt að halda áfram",
+  "execution_status": "paused"
+ },
+ "status_v2_running": {
+  "coverage": "Hlutaþekja - 0 óleyst atriði",
+  "execution_label": "Í vinnslu",
+  "execution_status": "running"
+ },
+ "status_v2_stopped": {
+  "coverage": "Hlutaþekja - V2 keyrsla stöðvuð",
+  "execution_label": "Stöðvað - hægt að halda áfram",
+  "execution_status": "stopped"
+ }
+}
