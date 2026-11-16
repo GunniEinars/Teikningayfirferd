@@ -30,6 +30,7 @@ CATALOG_VERSION = "1.0.0"
 
 _SEQ = "_seq"
 _UNTRANSLATED = "_untranslated"
+_PAIR = "_pair"
 
 _REGISTRY: dict[str, "_Template"] = {}
 _LOCK = threading.Lock()
@@ -88,6 +89,8 @@ class Msg:
             return sep.join(_render_part(p, locale) for p in self.params["parts"])
         if self.key == _UNTRANSLATED:
             return str(self.params["text"])
+        if self.key == _PAIR:
+            return str(self.params["is" if locale == "is" else "en"])
         template = _REGISTRY.get(self.key)
         if template is None:
             raise MessageError(f"unknown message key {self.key!r}")
@@ -216,6 +219,15 @@ def join(*parts: "Msg | str", sep: str = "") -> Msg:
 def untranslated(text: str) -> Msg:
     """A literal Icelandic text with no English counterpart (a flagged gap)."""
     return Msg(_UNTRANSLATED, {"text": text})
+
+
+def locale_pair(is_text: str, en_text: str) -> Msg:
+    """A contract-supplied ``*_is``/``*_en`` pair: each side renders as given.
+
+    Used for text that a producer stores in both languages (for example the local-VLM
+    note) but whose message is no longer available in this process.
+    """
+    return Msg(_PAIR, {"is": is_text, "en": en_text})
 
 
 def known(text: str) -> Msg:

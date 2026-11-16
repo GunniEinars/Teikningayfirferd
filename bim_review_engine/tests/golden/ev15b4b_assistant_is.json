@@ -1,0 +1,389 @@
+{
+ "breakdown_default": {
+  "text": "jafnir: 2, mismunandi: 1"
+ },
+ "breakdown_empty": {
+  "text": "engir"
+ },
+ "breakdown_include_zero": {
+  "text": "jafnir: 1, mismunandi: 0, ekki sambærilegir: 0, óleystir: 0, ófullnægjandi gögn: 0, óskilgreindir: 0"
+ },
+ "fresh_limited": {
+  "text": " Ekki tókst að sannreyna óbreyttar upprunateikningar; vélræn staðfesting er felld niður."
+ },
+ "fresh_none": {
+  "text": ""
+ },
+ "fresh_stale": {
+  "text": " Upprunateikningar hafa breyst eftir greininguna; niðurstöðurnar staðfesta ekki núverandi skrár."
+ },
+ "gap_empty": {
+  "text": ""
+ },
+ "gap_unknown_generic": {
+  "text": "some other reason"
+ },
+ "gap_unknown_native": {
+  "text": "V1 staða: queued"
+ },
+ "label_analyzed_with_findings": {
+  "text": "greining lokið með athugasemdum"
+ },
+ "label_analyzed_with_no_reportable_findings": {
+  "text": "greining lokið án skýrsluhæfra athugasemda"
+ },
+ "label_completed": {
+  "text": "lokið"
+ },
+ "label_failed": {
+  "text": "greining mistókst"
+ },
+ "label_fully_analyzed": {
+  "text": "full greining"
+ },
+ "label_interrupted": {
+  "text": "rofinn"
+ },
+ "label_not_analyzed": {
+  "text": "ógreint"
+ },
+ "label_not_evaluated": {
+  "text": "þekja ekki metin"
+ },
+ "label_not_run": {
+  "text": "greining ekki keyrð"
+ },
+ "label_partially_analyzed": {
+  "text": "hlutaþekja — verkfræðilegri yfirferð er ekki lokið"
+ },
+ "label_paused": {
+  "text": "í bið"
+ },
+ "label_stopped": {
+  "text": "stöðvuð"
+ },
+ "label_unknown": {
+  "text": "weird_state"
+ },
+ "lim_alternative_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 3 síður þurftu aðra lestur (t.d. OCR) og voru ekki lesnar úr vektorgögnum PDF-skrárinnar. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_alternative_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 1 síða þurfti aðra lestur (t.d. OCR) og var ekki lesin úr vektorgögnum PDF-skrárinnar. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_ambiguous_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_ambiguous_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_closing_with_findings": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild."
+ },
+ "lim_closing_without_findings": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_documentary": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 4 OCR-ráðgefandi tilvísanir fundust á 2 síðum; 3 passa við þekkt auðkenni í safninu og 1 passa ekki við innflutt auðkenni. Þær eru ráðgefandi og búa ekki til niðurstöður eða staðfesta vöntun. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_documentary_qualified": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 2 OCR-tilvísun(ir) uppfylla endurtekna athugun á að minnsta kosti tveimur ólíkum skönnuðum blaðsíðum og eru lagðar fyrir yfirferð (R-D2). Þær staðfesta hvorki villu né vantaða teikningu. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_failed_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 4 síður mistókust í lestri. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_failed_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 1 síða mistókst í lestri. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_freshness": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust. Ekki tókst að sannreyna óbreyttar upprunateikningar; vélræn staðfesting er felld niður."
+ },
+ "lim_gap": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Verkfræðileg þekja er ekki full: V2 þekja er hlutlæg. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_identity_low": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Aðeins hluti teikninga hefur lesið auðkenni. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_identity_low_without_text": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_native_none": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). V1 samanburður fann engan samanburðarhæfan þátt; það er ekki staðfesting á því að teikningarnar stemmi. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_native_not_completed": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). V1 samanburður lauk ekki (staða: interrupted). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_ocr_annotations_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 3 málsetningartextar fundust; 2 fengu staðfesta rúmfræði og mælikvarða og 1 var notaður í samanburð. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_ocr_annotations_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 1 málsetningartexti fannst; 1 fékk staðfesta rúmfræði og mælikvarða og 1 var notaður í samanburð. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_ocr_pages": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). OCR: 2 af 3 síðum voru OCR-aðar. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_opening_property": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggaeiginleikar: 3 samanburðir á sama mæligrunni (2 ólík tegund/eiginleiki; 2 samræmast, 1 víkja frá). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_opening_property_basis": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggaeiginleikar: 3 samanburðir á sama mæligrunni (2 ólík tegund/eiginleiki; 2 samræmast, 1 víkja frá). 1 pör smíðamála og gatmála voru hafnað (1 ólík tegund/eiginleiki) sem ósamrýmanlegum mæligrunni; engin skjalfest umreikningsheimild var notuð og tölulegur munur er ekki staðfest ósamræmi. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_questions_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 2 opnar greiningarspurningar eru skráðar. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_questions_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). 1 opin greiningarspurning er skráð. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_refused_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Hafnað var 4 mögulegum samanburðum. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_refused_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Hafnað var 1 mögulegum samanburði. Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_unresolved_many": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_unresolved_one": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_vlm_not_used": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "lim_vlm_used": {
+  "answer_is": "Þekja: full greining (5 af 5 síðum metnar). Staðbundið VLM var notað (3 líkanköll) en samþykkti 1 verkfræðileg atriði. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "ocr_annotations_many": {
+  "answer_is": "Já, staðbundið OCR var notað: 2 af 2 síðum sem þurftu aðra lestur voru OCR-aðar. 3 málsetningartextar fundust með OCR. 2 þeirra fengu óháða sannreyningu úr vektorrúmfræði og mælikvarða og 1 var notaður í verkfræðilegan samanburð. OCR-texti einn og sér er ekki verkfræðileg sönnun."
+ },
+ "ocr_annotations_one": {
+  "answer_is": "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og var OCR-uð. 1 málsetningartexti fannst með OCR. 1 þeirra fékk óháða sannreyningu úr vektorrúmfræði og mælikvarða og 1 var notaður í verkfræðilegan samanburð. OCR-texti einn og sér er ekki verkfræðileg sönnun."
+ },
+ "ocr_annotations_zero": {
+  "answer_is": "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og var OCR-uð. Engir málsetningartextar fundust með OCR."
+ },
+ "ocr_documentary_qualified": {
+  "answer_is": "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og var OCR-uð. Engir málsetningartextar fundust með OCR. Auk þess uppfylla 2 OCR-tilvísun(ir) endurtekna athugun á a.m.k. tveimur ólíkum skönnuðum blaðsíðum og eru lagðar fyrir yfirferð (R-D2); þær staðfesta hvorki villu né vantaða teikningu."
+ },
+ "ocr_many": {
+  "answer_is": "Já, staðbundið OCR var notað: 2 af 3 síðum sem þurftu aðra lestur voru OCR-aðar. OCR var unnið á 4 af 10 svæðum. Engir málsetningartextar fundust með OCR."
+ },
+ "ocr_none": {
+  "answer_is": "Nei, staðbundið OCR var ekki notað í þessari yfirferð (engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar."
+ },
+ "ocr_one_one": {
+  "answer_is": "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og var OCR-uð. Engir málsetningartextar fundust með OCR."
+ },
+ "ocr_prior": {
+  "answer_is": "Engin síða þurfti OCR í þessari keyrslu, en OCR-textar eru skráðir frá fyrri vinnslu. 2 málsetningartextar fundust með OCR. 0 þeirra fengu óháða sannreyningu úr vektorrúmfræði og mælikvarða og 0 voru notaðir í verkfræðilegan samanburð. OCR-texti einn og sér er ekki verkfræðileg sönnun."
+ },
+ "ocr_required_zero_completed": {
+  "answer_is": "OCR var nauðsynlegt á 3 síðum en engin síða var OCR-uð. Því er ekki hægt að fullyrða að OCR hafi skilað texta.Engir málsetningartextar fundust með OCR."
+ },
+ "ov_caveat_no_equal": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráðir eru 2 samanburðir: engir. Þekja: full greining (5 af 5 síðum metnar). Engir jafnir samanburðir voru skráðir; því er ekki hægt að fullyrða að skráð mæligildi samsvari."
+ },
+ "ov_caveat_partial": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: hlutaþekja — verkfræðilegri yfirferð er ekki lokið (5 af 5 síðum metnar). Verkfræðileg þekja er ekki full. Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "ov_chain": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Samfelld víddarkeðja: 3 keðja athuguð; 2 samsvara nákvæmlega, 1 innan námundunarmarka. 1 þeirra bera samlagningarmun og eru rannsóknarathuganir, ekki staðfestir gallar. 1 þeirra eru rasterhæfðar úr skönnuðum teikningum og aðskildar frá native PDF-vektorheimild; þær eru ábendingar, ekki staðfesting. Keðjutengslin eru staðfest af víddarlínum, endamörkum, sýn og mælikvarða án notkunar prentaðra gilda. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_chain_clean": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Samfelld víddarkeðja: 2 keðja athuguð; 2 samsvara nákvæmlega, 0 innan námundunarmarka. Keðjutengslin eru staðfest af víddarlínum, endamörkum, sýn og mælikvarða án notkunar prentaðra gilda. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_chain_none": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Engin hæf samfelld víddarkeðja með samsíða heildarmáli fannst; það er ekki staðfesting á að víddir séu réttar. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_comparisons_stale": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Engir samanburðir eru skráðir í gildandi niðurstöðu. 2 eldri samanburðarfærslur eru varðveittar sem saga en teljast ekki með í gildandi niðurstöðu. Þekja: full greining (5 af 5 síðum metnar). Engir samanburðir voru gerðir; það er ekki staðfesting á því að teikningasafnið sé gallalaust."
+ },
+ "ov_empty": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Engir samanburðir eru skráðir í gildandi niðurstöðu. Þekja: full greining (5 af 5 síðum metnar). Engir samanburðir voru gerðir; það er ekki staðfesting á því að teikningasafnið sé gallalaust."
+ },
+ "ov_foundation": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Undirstöðugerð á grunnmynd: 4 samanburðir á 2 gerðum; 3 samræmast gerðarteikningu. 1 þeirra víkja frá gerð og eru rannsóknarathuganir, ekki staðfestir gallar. Pörun byggir á prentuðu gerðarmerki og lokuðu rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum, og fullyrðir ekki um sama líkamlega undirstöðu. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_foundation_clean": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Undirstöðugerð á grunnmynd: 3 samanburðir á 2 gerðum; 3 samræmast gerðarteikningu. Pörun byggir á prentuðu gerðarmerki og lokuðu rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum, og fullyrðir ekki um sama líkamlega undirstöðu. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_foundation_partial": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust en enginn samanburður var samþykktur; það er ekki staðfesting á að stærðir séu réttar. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_gap": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Verkfræðileg þekja er ekki full: sumar síður voru ekki lesnar úr vektorgögnum; OCR-gögn eru ráðgefandi; V1 samanburður mistókst; V1 samanburður er ófullnægjandi; fjölteikningssamanburður er takmarkaður; verkefnaskýrður eiginleikasamanburður er takmarkaður; verkfræðireglur lauk ekki; V2 þekja er hlutlæg; custom reason. Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "ov_gap_empty": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Verkfræðileg þekja er ekki full. Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "ov_grid_admitted": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráðir eru 2 samanburðir: jafnir: 2. Þekja: full greining (5 af 5 síðum metnar). Þar af eru 4 grid-ásviðföng skráð sem viðföng; 2 þeirra voru borin saman innan 1 gildisfrjálsra hnitnetssamsvarana. Samsvörunin þarf ekki jöfn mæld gildi; gildin eru borin saman eftir að samsvörunin er staðfest. 1 þeirra sýndu frábrugðið skráð gildi og eru rannsóknarathuganir, ekki staðfestir gallar. Önnur eru ekki borin saman. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_grid_systems": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráðir eru 2 samanburðir: jafnir: 2. Þekja: full greining (5 af 5 síðum metnar). Þar af eru 4 grid-ásviðföng skráð sem viðföng; 2 þeirra voru borin saman innan 2 staðfestra hnitnetssamsvarana. Samsvörunin þarf ekki jöfn mæld gildi; gildin eru borin saman eftir að samsvörunin er staðfest. Önnur eru ekki borin saman. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_grid_unadmitted": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráðir eru 2 samanburðir: jafnir: 2. Þekja: full greining (5 af 5 síðum metnar). Þar af eru 4 grid-ásviðföng (3 ólík ásauðkenni) skráð sem viðföng en ekki sem samanburðir. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_groups_compiled": {
+  "answer_is": "Í yfirferðinni eru 5 skráðar athugasemdir. Í gildandi niðurstöðu: 5. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 5 óyfirfarnar, 0 samþykktar, 0 hafnaðar. Þau byggja á 2 aðgreindum yfirferðarmálum; 5 tilvik eru endurtekin framsetning sömu atriða, ekki sjálfstæð hönnunarvilla hvert um sig. Að minnsta kosti ein upprunaskrá er líklega samantekt eða endurtekin framsetning og er ekki útilokuð sjálfkrafa. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_level": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). GK-hæðarsamræmi milli teikninga: 4 samanburðir á 3 blaðsíðum með hæðarsett; 3 samræmast. 1 þeirra víkja frá og eru rannsóknarathuganir milli teikninga, ekki staðfestir gallar. Hæðir eru paraðar eftir hækkandi röð innan hæðarsettsins í sama staðfesta verkefni og sömu teikningaseríu, ekki eftir nákvæmu tölugildi; þetta er töluleg röðunartenging, ekki sjálfstætt auðkennd hæð, og samanburðurinn fullyrðir ekki um útgáfuröð eða sama líkamlega ástand. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_level_partial": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn samanburður var samþykktur; það er ekki staðfesting á að hæðir séu réttar. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_opening": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggategundir: 5 prentuð opnunartákn athuguð á móti 3 skráðum tegundum; 4 eru skráð. 1 þeirra eru ekki skráð í hurða- og gluggateikningunni og eru rannsóknarathuganir um skráningarvöntun, ekki staðfestir gallar. Samsvörun byggir á prentuðu merki og teikningaseríu, ekki á jöfnum mældum gildum, og fullyrðir ekki um eina líkamlega hurð eða glugga. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_opening_partial": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggategundir: skráning fannst en engin hæf opnunartákn voru borin saman; það er ekki staðfesting á að merkingar séu réttar. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_opening_property": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggaeiginleikar: 3 samanburðir á 2 ólíkum tegundum/eiginleikum á sama mæligrunni (2 samræmast). 1 þeirra víkja frá innan sama mæligrunns og eru rannsóknarathuganir, ekki staðfestir gallar. 1 pör smíðamála og gatmála voru hafnað (1 ólík tegund/eiginleiki) sem ósamrýmanlegum mæligrunni; engin skjalfest umreikningsheimild var notuð og tölulegur munur er ekki staðfest ósamræmi. Sambandið byggir á prentuðu tegundarmerki, opnunarferningi og skýrri mælikvarða, ekki á jöfnum prentuðum gildum, og fullyrðir ekki um eina líkamlega opnun. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_opening_property_clean": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Hurða- og gluggaeiginleikar: 2 samanburðir á 1 ólíkum tegundum/eiginleikum á sama mæligrunni (2 samræmast). Sambandið byggir á prentuðu tegundarmerki, opnunarferningi og skýrri mælikvarða, ekki á jöfnum prentuðum gildum, og fullyrðir ekki um eina líkamlega opnun. Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_scope_drawing": {
+  "answer_is": "Fyrir teikningu C50.137: Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_scope_mark": {
+  "answer_is": "Fyrir auðkennið U2: Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_status_unknown": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Skráður er 1 samanburður: jafnir: 1. Þekja: weird_state (5 af 5 síðum metnar). Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+ },
+ "ov_total_many": {
+  "answer_is": "Í yfirferðinni eru 5 skráðar athugasemdir. Í gildandi niðurstöðu: 4. Eldri/úreltar: 1. Staða í gildandi niðurstöðu: 2 óyfirfarnar, 1 samþykktar, 1 hafnaðar. Skráðir eru 3 samanburðir: jafnir: 1, mismunandi: 2. Þekja: full greining (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "ov_total_one": {
+  "answer_is": "Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Skráður er 1 samanburður: jafnir: 1. Þekja: full greining (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "pages_legacy": {
+  "text": "116 síður skráðar; lestrarþekja þessarar keyrslu er ekki metin"
+ },
+ "pages_normal": {
+  "text": "5 af 5 síðum metnar"
+ },
+ "qualifier_distinct": {
+  "text": " Þær byggja á 2 ólíkum gildisviðföngum."
+ },
+ "qualifier_none": {
+  "text": ""
+ },
+ "qualifier_project_property": {
+  "text": " 2 þeirra eru skýrðir eiginleikar (hæðarmerki eða steypuhula) bornir saman innan sama skýrts verkefnisviðs. Þeir staðfesta tegundarlegt verkefnissamræmi, ekki líkamlega einingu."
+ },
+ "qualifier_type_level": {
+  "text": " Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama líkamlega einingu sé að ræða."
+ },
+ "std_ai6_ov": {
+  "answer_is": "Í yfirferðinni eru 5 skráðar athugasemdir. Í gildandi niðurstöðu: 4. Eldri/úreltar: 1. Staða í gildandi niðurstöðu: 2 óyfirfarnar, 1 samþykktar, 1 hafnaðar. Skráðir eru 3 samanburðir: jafnir: 1, mismunandi: 1, ekki sambærilegir: 1. Þekja: greining lokið með athugasemdum (2 af 2 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "std_coverage_limitations": {
+  "answer_is": "Þekja: greining lokið með athugasemdum (5 af 5 síðum metnar). Staðbundið VLM var ekki notað. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild."
+ },
+ "std_coverage_ocr": {
+  "answer_is": "Nei, staðbundið OCR var ekki notað í þessari yfirferð (engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar."
+ },
+ "std_ov_empty": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Engir samanburðir eru skráðir í gildandi niðurstöðu. Þekja: greining lokið með athugasemdum (5 af 5 síðum metnar). Engir samanburðir voru gerðir; það er ekki staðfesting á því að teikningasafnið sé gallalaust."
+ },
+ "std_ov_full": {
+  "answer_is": "Í yfirferðinni eru 3 skráðar athugasemdir. Í gildandi niðurstöðu: 3. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarnar, 1 samþykktar, 1 hafnaðar. Skráðir eru 2 samanburðir: jafnir: 1, mismunandi: 1. Þekja: greining lokið með athugasemdum (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "std_wp6_coverage_ocr": {
+  "answer_is": "Nei, staðbundið OCR var ekki notað í þessari yfirferð (engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar."
+ },
+ "std_wp6_ov_empty": {
+  "answer_is": "Engar athugasemdir eru skráðar í þessari yfirferð. Engir samanburðir eru skráðir í gildandi niðurstöðu. Þekja: greining lokið með athugasemdum (5 af 5 síðum metnar). Engir samanburðir voru gerðir; það er ekki staðfesting á því að teikningasafnið sé gallalaust."
+ },
+ "std_wp6_ov_full": {
+  "answer_is": "Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Skráður er 1 samanburður: jafnir: 1. Þekja: greining lokið með athugasemdum (5 af 5 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild."
+ },
+ "vlm_failed": {
+  "answer_is": "Staðbundið VLM var reynt en mistókst áður en líkan var kallað (staða: mistókst). 2 tillögur eru skráðar sem ráðgefandi."
+ },
+ "vlm_not_applicable": {
+  "answer_is": "Staðbundið VLM var ekki viðeigandi (staða: ekki viðeigandi)."
+ },
+ "vlm_not_used_other": {
+  "answer_is": "Staðbundið VLM var ekki notað (staða: í bið)."
+ },
+ "vlm_unavailable_no_note": {
+  "answer_is": "Staðbundin myndgervigreind (VLM) var ekki keyrð í þessari yfirferð."
+ },
+ "vlm_unavailable_note": {
+  "answer_is": "Staðbundin myndgreining var ekki keyrð (prófunartexti 4b)."
+ },
+ "vlm_used_admitted": {
+  "answer_is": "Já, staðbundið VLM var notað: 2 af 2 fyrirspurnum keyrðar (staða: lokið). 2 tillögur voru skráðar sem ráðgefandi. 1 tillögur voru samþykktar inn í verkfræðilega greiningu og leiddu til 1 samanburða og 1 athugasemda."
+ },
+ "vlm_used_not_completed": {
+  "answer_is": "Já, staðbundið VLM var notað: 1 af 2 fyrirspurnum keyrðar (staða: í bið). Passinu lauk ekki. Engin tillaga var samþykkt og VLM bætti engu við verkfræðilegar niðurstöður. Það er ráðgefandi og hefur enga verkfræðilega heimild."
+ },
+ "vlm_used_zero_admitted": {
+  "answer_is": "Já, staðbundið VLM var notað: 2 af 3 fyrirspurnum keyrðar (staða: lokið). 4 tillögur voru skráðar sem ráðgefandi. Engin tillaga var samþykkt og VLM bætti engu við verkfræðilegar niðurstöður. Það er ráðgefandi og hefur enga verkfræðilega heimild."
+ },
+ "warn_none": {
+  "warnings": []
+ },
+ "warn_run_status": {
+  "warnings": [
+   "Athugið: keyrslan er ekki í lokastöðu (staða: paused)."
+  ]
+ },
+ "warn_stale": {
+  "warnings": [
+   "ATHUGIÐ: upprunateikningar hafa breyst, horfið eða eru ekki læsilegar eftir greininguna. Niðurstöðurnar hér eru varðveittar sögulegar niðurstöður og staðfesta ekki núverandi skrár."
+  ]
+ },
+ "warn_verification": {
+  "warnings": [
+   "ATHUGIÐ: ekki tókst að sannreyna að upprunateikningar séu óbreyttar. Vélræn staðfesting er felld niður þar til sannreyning tekst."
+  ]
+ },
+ "wnc_alternative": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. 2 síður þurftu aðra lestur og höfðu ekki fulla vektorrúmfræði og mælikvarða."
+ },
+ "wnc_cross_revision": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. Útgáfusamanburður samþykkti 3 pör."
+ },
+ "wnc_cross_view": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. Fjölteikningssamanburður (sama blað, ólíkar séðar) samþykkti 2 pör."
+ },
+ "wnc_freshness": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. Upprunateikningar hafa breyst eftir greininguna; niðurstöðurnar staðfesta ekki núverandi skrár."
+ },
+ "wnc_gap": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. Verkfræðileg þekja er ekki full: V1 samanburður mistókst."
+ },
+ "wnc_grid_admitted": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. 4 grid-ásviðföng eru skráð sem viðföng; 2 þeirra voru borin saman innan 1 gildisfrjálsra hnitnetssamsvarana. Samsvörunin byggist á óháðum hnitnetssönnunargögnum, ekki á því að gildin séu jöfn; gildin eru borin saman eftir á. 1 þeirra sýndu frábrugðið skráð gildi; það er rannsóknarathugun, ekki staðfestur galli. Önnur eru ekki borin saman því milli-síðna grid-auðkenning er ekki staðfest; jöfn gildi eða sama ásmerking ein sér er ekki sama ás."
+ },
+ "wnc_grid_unadmitted": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. 4 grid-ásviðföng eru skráð sem viðföng, en milli-síðna grid-auðkenning er ekki staðfest og því voru þau ekki borin saman; jöfn gildi eða sama ásmerking ein sér er ekki sama ás."
+ },
+ "wnc_no_status": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 samanburðarstaða er ekki skráð; því er ekki hægt að fullyrða að leit hafi farið fram."
+ },
+ "wnc_none_found": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 samanburður lauk og fann engan samanburðarhæfan þátt (engar samanburðarhæfar málsetningar með sama auðkenni)."
+ },
+ "wnc_not_completed": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 samanburði lauk ekki (staða: failed); því er ekki hægt að fullyrða að enginn samanburðarhæfur þáttur hafi fundist."
+ },
+ "wnc_ocr": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. 5 OCR-textar fundust en aðeins 2 þeirra voru notaðir í samanburð; OCR-texti einn og sér er ráðgefandi."
+ },
+ "wnc_pair_not_eligible": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. 3 pör voru ekki gjaldgeng í samanburð."
+ },
+ "wnc_pairs": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 6 möguleg pör og hafnaði 4."
+ },
+ "wnc_refusals": {
+  "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 2 möguleg pör og hafnaði 0. Skráðar höfnunarástæður: ambiguous (2), stale (1)."
+ }
+}

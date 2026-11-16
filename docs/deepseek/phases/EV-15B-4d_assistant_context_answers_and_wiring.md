@@ -34,3 +34,7 @@ finding text that has no English message (the answer lists how many). Claim-bear
 what the review does not confirm, unsupported-question refusals, coverage statements) are listed by key for the reviewer;
 English must never sound more certain. Run `tests/test_wp6_review_assistant.py`, `tests/test_core_ai_6_context_assistant.py`
 and the assistant tests in `tests/test_ev14b_review_probes.py` before and after.
+
+
+## Test isolation (reviewer, from EV-15B-4b)
+The message registry is process-global (`known()` finds a text any earlier test rendered). A fixture that relies on an Icelandic text having NO English must use a text no other fixture or test supplies with an English pair (4b had to be fixed for this). Always run your new test file together with the earlier assistant test files, in both orders, before reporting.

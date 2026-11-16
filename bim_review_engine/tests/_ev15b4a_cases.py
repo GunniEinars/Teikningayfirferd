@@ -166,6 +166,7 @@ def contract(*, with_findings: bool = True) -> dict[str, Any]:
             "available": False,
             "status": "not_run",
             "note_is": "Staðbundin myndgervigreind var ekki keyrð.",
+            "note_en": "Local visual language model (VLM) analysis was not run.",
             "engineering_admitted": 0,
             "comparisons_created": 0,
             "findings_created": 0,

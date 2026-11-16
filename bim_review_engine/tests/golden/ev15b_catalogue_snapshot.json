@@ -1,4 +1,563 @@
 {
+ "acov.fresh.limited": {
+  "is_sha256": "69c7bd7b2ed3d7f03842eb4c097a0cb3bc6c2bbe86cd11b7e22a591926c1c944",
+  "placeholders": []
+ },
+ "acov.fresh.stale": {
+  "is_sha256": "d8e191f9a761ac79810bc9b194ade4d4852c69b571e2d0652ff3268acc12c0a0",
+  "placeholders": []
+ },
+ "acov.gap.alternative_read_required": {
+  "is_sha256": "3476b2af71d5fc4e5ee6a27543ed58edcef20c7d6f1f2e981d88be3e9204b0be",
+  "placeholders": []
+ },
+ "acov.gap.cross_comparison_limited": {
+  "is_sha256": "9afb58d914210a15d2c5e8a7a3b14abf30ab551d057e2b33e5b7ace619e65af5",
+  "placeholders": []
+ },
+ "acov.gap.engineering_rules": {
+  "is_sha256": "00523ca413187645cdfa783fee828380b1eb2c08ebe3a964f64f2ef51a26cee1",
+  "placeholders": []
+ },
+ "acov.gap.native_failed": {
+  "is_sha256": "9e6638a437933a49000aad7030b2a22c769346c2639d9f9912c224f0f3ffd0e0",
+  "placeholders": []
+ },
+ "acov.gap.native_incomplete": {
+  "is_sha256": "386e84e140c40779ac917ea391e90e14d40abfa69837b8e52aa65131ae8b453e",
+  "placeholders": []
+ },
+ "acov.gap.native_interrupted": {
+  "is_sha256": "5aa4366002e3f0de85f523e4acea225cc172e6e31d37df8584d65b8870d23f4f",
+  "placeholders": []
+ },
+ "acov.gap.native_other": {
+  "is_sha256": "a8b79d2f32fc9767c00a5f76fe7404cb1221b34d3d3e5645f3d22720ae63b24c",
+  "placeholders": [
+   "status"
+  ]
+ },
+ "acov.gap.native_paused": {
+  "is_sha256": "db050f8021a59c8cac5f7a3409b37f9d3a7c3f9827a07774ea39ff1ebf66ba05",
+  "placeholders": []
+ },
+ "acov.gap.native_stopped": {
+  "is_sha256": "e1c2c0450c031b1fca6c66e8afad345238ab5b67459d777ba031bab48aa313d0",
+  "placeholders": []
+ },
+ "acov.gap.ocr_evidence_advisory": {
+  "is_sha256": "b3b2ec4d25e4167badd0e1d4a28068c5dc53cbc2ce9f33d812e3534390fd0bc8",
+  "placeholders": []
+ },
+ "acov.gap.other": {
+  "is_sha256": "ada0db1bcc3bb7d19b34d0911e00ffde1acb4bb632f2f2d6b8b8ced3470ec673",
+  "placeholders": [
+   "text"
+  ]
+ },
+ "acov.gap.project_property_limited": {
+  "is_sha256": "daecff095c810c154d54cc1b2c81f116c10c6481966f0d8486c1da1e9d199671",
+  "placeholders": []
+ },
+ "acov.gap.v2_partial_coverage": {
+  "is_sha256": "221441015708913f9472dff879742d8305362979fdc29240012646e1b9dbe457",
+  "placeholders": []
+ },
+ "acov.label.analyzed_with_findings": {
+  "is_sha256": "5813586702fe5fdeb2e58c41acd8324df80a24e0217c3f1a5cc3387abf2d9ba6",
+  "placeholders": []
+ },
+ "acov.label.analyzed_with_no_reportable_findings": {
+  "is_sha256": "2194d4458af1748a2967ced0ea624083d842817d46ab9fe4cd4025e2c5188d95",
+  "placeholders": []
+ },
+ "acov.label.completed": {
+  "is_sha256": "9203948c8c7256720397c5abba3044ace1d1e10ad7a01d53a86daf73eff77bf2",
+  "placeholders": []
+ },
+ "acov.label.failed": {
+  "is_sha256": "5866ea4f56a62157ee0823e45f4f38f981e0dd922451b36ae313d369005ce3cf",
+  "placeholders": []
+ },
+ "acov.label.fully_analyzed": {
+  "is_sha256": "061f9e1297ec4a45a9490a15e44904c693c3714023ddf6a3d20d777c0bee3b90",
+  "placeholders": []
+ },
+ "acov.label.interrupted": {
+  "is_sha256": "638930262b3956264f06d26cb8a3acf19ce4cde4ec9bf7528c446cfc3530bead",
+  "placeholders": []
+ },
+ "acov.label.not_analyzed": {
+  "is_sha256": "69b11a83528001ebf8d4a2e73e6b4dc37e1e71f7313931ff4692fc6ade20230a",
+  "placeholders": []
+ },
+ "acov.label.not_evaluated": {
+  "is_sha256": "6c6e9948d1557eef3c5fefd685cc4a28bee9d873e38acb3574a55eb666662e56",
+  "placeholders": []
+ },
+ "acov.label.not_run": {
+  "is_sha256": "6e6f1c9f532f2e9252301d3c7cba8f1b93a1f6ca61d29ac97614d67d6b1c2ef5",
+  "placeholders": []
+ },
+ "acov.label.partially_analyzed": {
+  "is_sha256": "016b90d40e17ff5fea57a024f09c029624e3b3884de4d4b1e2ebd191ac4c723a",
+  "placeholders": []
+ },
+ "acov.label.paused": {
+  "is_sha256": "c3e6f8ebada26355409873dcb127db8fea618f52c396c09cfc4241bd91dd136e",
+  "placeholders": []
+ },
+ "acov.label.stopped": {
+  "is_sha256": "e16c05ecf7c74ad1bf62d176df794451eddc733203922fa0674b2db7e71b7987",
+  "placeholders": []
+ },
+ "acov.lim.alternative_many": {
+  "is_sha256": "1eec1ce79402ba16d5077ce8b2f77a497ea4cbeb00627f8ab1d3e218609b9d70",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.alternative_one": {
+  "is_sha256": "5b0fb20315ed24a111f0f3a75c50503bd3a19705f553115c8b8f8ba3c6fef425",
+  "placeholders": []
+ },
+ "acov.lim.ambiguous_many": {
+  "is_sha256": "bb0cc5ad4dbbafa967087181e36028412ab6ab1ba869ba3c760405b010c0ee73",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.ambiguous_one": {
+  "is_sha256": "d17c889835e3f1cc5d4a50d9c7f1e565b95cf9eb7ba4f3a334e3aa3bf208debd",
+  "placeholders": []
+ },
+ "acov.lim.closing_none": {
+  "is_sha256": "6ef5185dfa52f2f02b9fef143a89d98f521412393e6cc8b7e6d08a21a244016b",
+  "placeholders": []
+ },
+ "acov.lim.closing_with_findings": {
+  "is_sha256": "12d7be28f1552869261c4bf521a3f589d72d92c41c1c67d8b5ad7c68cb18f045",
+  "placeholders": []
+ },
+ "acov.lim.documentary": {
+  "is_sha256": "36b94c18ed283e2d7fe6313ed638ae06c10ecc8c9f15777d92022f48d7b6748b",
+  "placeholders": [
+   "candidates",
+   "corroborated",
+   "not_present",
+   "pages"
+  ]
+ },
+ "acov.lim.documentary_qualified": {
+  "is_sha256": "75080649feb72d57395398f6c7708ac724fdadfd80f8003dceb9421ce799d28e",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.failed_many": {
+  "is_sha256": "eda8eda3f7021acb94c83bae62a2734ed5b3265aeccec785259b2cb96a3f85f4",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.failed_one": {
+  "is_sha256": "e5e7fdfcdfeca8e6bd0ff4319e1b7dbef7b26f2f0f17e1aa4fa1a18498d05d9e",
+  "placeholders": []
+ },
+ "acov.lim.gap": {
+  "is_sha256": "7f839e85707736feec020a6cfbb700949abd393f2e0b51c37a9acf6e3482b3b4",
+  "placeholders": [
+   "gap"
+  ]
+ },
+ "acov.lim.native_none": {
+  "is_sha256": "3a0f0fca6487bef9db565292720453bd4554c8f54bae564bcd2488fc19b00f66",
+  "placeholders": []
+ },
+ "acov.lim.native_not_completed": {
+  "is_sha256": "718c95e6377503116d5ae6cbc23d55f19d83342e80293eef940ca33d842dfce0",
+  "placeholders": [
+   "status"
+  ]
+ },
+ "acov.lim.ocr_admit_many": {
+  "is_sha256": "17d14a2b4bbafd8a921b1134816beaf829370d1b155e940704c80c779c7db0ef",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.ocr_admit_one": {
+  "is_sha256": "cbc578b9348b94a9d4eff0f85b8647cc1bd0d41e6d209327c1be66da4bf3978c",
+  "placeholders": []
+ },
+ "acov.lim.ocr_ann_many": {
+  "is_sha256": "fdf8abf9a6827211f796163ffac4134facc89ecf920c8835c62acb7d75e90e25",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.ocr_ann_one": {
+  "is_sha256": "341f66d06f5e2e27cc1658d8f37f4ce537bce1387e1e9f0eb20c5f743120b868",
+  "placeholders": []
+ },
+ "acov.lim.ocr_corr_many": {
+  "is_sha256": "b37f9f51fce157f3f3cdd7002600822f82b911ee273b681d18fd80b14da142de",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.ocr_corr_one": {
+  "is_sha256": "fd668b8227a01b6ded16376b0df4795fd4407401f552ea647db993b83d269417",
+  "placeholders": []
+ },
+ "acov.lim.ocr_pages": {
+  "is_sha256": "c43154068b3931c597be82a91eb23c4537d7290618f9802a230f52f29d4d7e44",
+  "placeholders": [
+   "completed",
+   "required"
+  ]
+ },
+ "acov.lim.opening_property": {
+  "is_sha256": "e9bfce76076a281ce95d0094f02dbffa7029567310ca0498ef8349256aa086c8",
+  "placeholders": [
+   "checked",
+   "claims",
+   "consistent",
+   "inconsistent"
+  ]
+ },
+ "acov.lim.questions_many": {
+  "is_sha256": "463691a7d52f9ea216716fa39b3ba98aca3ebf64907a8ddf690cf56f47e11039",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.questions_one": {
+  "is_sha256": "0b6c58c054281fcfdc3d59877ccd8d9f60dfb61168854e5a78a16c26e547426e",
+  "placeholders": []
+ },
+ "acov.lim.refused_many": {
+  "is_sha256": "990b20c9832ce97b908410c3d543eceab896d18122c0e5c0ba2935f9e18db986",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.refused_one": {
+  "is_sha256": "47d5d746496450e61283a30ddac8cf22cbbe7d6faf1ca5a6c69e80b49666d6aa",
+  "placeholders": []
+ },
+ "acov.lim.unresolved_many": {
+  "is_sha256": "6cbf0a27743ba150e33f9e3d052aca30de4ce3407bba58957314c59e33a3b3be",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.lim.unresolved_one": {
+  "is_sha256": "145d7cf57f17dbab571dd2d18e87eea8cb0eecea0ed149541fc076aa42b16598",
+  "placeholders": []
+ },
+ "acov.lim.vlm_not_used": {
+  "is_sha256": "f75c1cc4354b96270e5ddeff8f0034deebb321756e17cf28483eb2e37302fcba",
+  "placeholders": []
+ },
+ "acov.lim.vlm_used": {
+  "is_sha256": "1f1625004988520c1ee981b190df7c4a82ba573c826303cc207601cd30efcb9e",
+  "placeholders": [
+   "admitted",
+   "calls"
+  ]
+ },
+ "acov.ocr.admitted_many": {
+  "is_sha256": "82bcc176d67cbacf60fa6feaae7f8c778cac19ec2671835c44fb6b87467a7bdf",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.ocr.admitted_one": {
+  "is_sha256": "7e4c182c6510c3e59afe3e2fbe3c94132c0d5f5063de3f8b5ca486f87d787a48",
+  "placeholders": []
+ },
+ "acov.ocr.annotations_many": {
+  "is_sha256": "17efd50d6d921c3a3528c06a3848c0d53621be34b643acf41f66f883b5dc3ff3",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.ocr.annotations_none": {
+  "is_sha256": "efacfa5331551ab29f42c99dfd6b9eb72caaea53ce0b55083287793610702433",
+  "placeholders": []
+ },
+ "acov.ocr.annotations_one": {
+  "is_sha256": "647e5317003abbf9ba21ae94371d2ff9349114baa9a32aad2782e13174e10c83",
+  "placeholders": []
+ },
+ "acov.ocr.corroborated_many": {
+  "is_sha256": "7b01024ab1d8922077826b2ebcf0220c9f070640b15a5df669d2198bc8cb0b1c",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.ocr.corroborated_one": {
+  "is_sha256": "183cb5d04442fed09d84ebc7377b0721afd0718f1bab673550baa50b09126183",
+  "placeholders": []
+ },
+ "acov.ocr.documentary_qualified": {
+  "is_sha256": "bff517de99816ca19c3a8d24fe29cf0c49dcb81e69da696b5b6faf4732a80aad",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.ocr.many": {
+  "is_sha256": "e44db4a508dba9fc50fe44265d20422453eac701cfe7f813d772f4f036f85498",
+  "placeholders": [
+   "completed",
+   "required"
+  ]
+ },
+ "acov.ocr.none": {
+  "is_sha256": "37ea0104551f96bdca0f457d6b1c4f203f8750b88aa4a3f9ea8e076f1c9aa980",
+  "placeholders": []
+ },
+ "acov.ocr.none_completed": {
+  "is_sha256": "e1e8fbf28e64f29992d2b7a9c9cddfa6e6821719395a450dc6025e27be70215e",
+  "placeholders": [
+   "required"
+  ]
+ },
+ "acov.ocr.one": {
+  "is_sha256": "4c69c10672ccf73baab5e9d8ce9a8b4842d85f76b08de93c124fc7acdcb5fa72",
+  "placeholders": []
+ },
+ "acov.ocr.prior": {
+  "is_sha256": "2332e85d95305d0a559375a4e7be78c48ba3b57b0351307a8bfe23ba77fca3ee",
+  "placeholders": []
+ },
+ "acov.ocr.regions": {
+  "is_sha256": "084d5d0a16e2eea4b37518e9c66574f3eb424b63d3310fba90d0bdf24632b02c",
+  "placeholders": [
+   "completed",
+   "total"
+  ]
+ },
+ "acov.ocr.summary": {
+  "is_sha256": "f52895cffc950ba7a0cab1fd77943c5dff5d96d4cb98eeaa986cb4b1d5e89066",
+  "placeholders": [
+   "admitted",
+   "corroborated"
+  ]
+ },
+ "acov.pages.count": {
+  "is_sha256": "53d0e67ce55da4f57ff02a6628e0b54e51f647e9c638178f2bff75ed61a67a90",
+  "placeholders": [
+   "evaluated",
+   "total"
+  ]
+ },
+ "acov.pages.legacy": {
+  "is_sha256": "a60704332c0cf7ccef02d4664d5402941046ae46fadd5c408041822de61df273",
+  "placeholders": [
+   "total"
+  ]
+ },
+ "acov.vlm.admitted": {
+  "is_sha256": "6c72933445697241d1d324cc9ffd9895398d05676584cb34e95d496153db47cb",
+  "placeholders": [
+   "admitted",
+   "comparisons",
+   "findings"
+  ]
+ },
+ "acov.vlm.candidates_advisory": {
+  "is_sha256": "7edc15f15c9d89a0533badd6bd0f256bfbdb1264b2c62532690bf0214542a617",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.vlm.candidates_were": {
+  "is_sha256": "2dfaf542b3234ccaec0ddea45368aed1bfb5779920b5ca1f9924f132437409b9",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.vlm.failed": {
+  "is_sha256": "cef01702842e7afbf5d3d727943688e7ba934f02f6fdf36b5700cbdefef3b36a",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "acov.vlm.none_admitted": {
+  "is_sha256": "73784b41fcdec5a4ac184856468f313f60e383d0bdea2801f90e2a844fd3e498",
+  "placeholders": []
+ },
+ "acov.vlm.not_applicable": {
+  "is_sha256": "510f32604229cd976c6029c8b7e0810993e66fe7ceed1eb5684145e41320671a",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "acov.vlm.not_completed": {
+  "is_sha256": "cce62329f44ac5854d1b975d1a0cef857c368f0de66618d88b9dd6b380c330c1",
+  "placeholders": []
+ },
+ "acov.vlm.not_used": {
+  "is_sha256": "b839a226f01c346c8dc7af5708d473bb64fffe9d04849e821aef46f647518f13",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "acov.vlm.unavailable": {
+  "is_sha256": "235ea1d8ff786afe62f1d6dcbd71bbbbbcb29a3a39bc779b25ce238169f7eb39",
+  "placeholders": []
+ },
+ "acov.vlm.used": {
+  "is_sha256": "8884f48f9a00414bbe6268ec8c1c2524dd435ae1240aee95d9a3c22ec5623e4e",
+  "placeholders": [
+   "calls",
+   "label",
+   "planned"
+  ]
+ },
+ "acov.vlm_status.available_unused": {
+  "is_sha256": "12bec6fa82faef6a5a244fa95a6b664569850434cfe9524510abb153aa8632bf",
+  "placeholders": []
+ },
+ "acov.vlm_status.completed": {
+  "is_sha256": "9203948c8c7256720397c5abba3044ace1d1e10ad7a01d53a86daf73eff77bf2",
+  "placeholders": []
+ },
+ "acov.vlm_status.failed": {
+  "is_sha256": "bd96435f9f3fe025f743a97dbc06ad8ae4b229e18234b4da9348171f43b12f24",
+  "placeholders": []
+ },
+ "acov.vlm_status.interrupted": {
+  "is_sha256": "638930262b3956264f06d26cb8a3acf19ce4cde4ec9bf7528c446cfc3530bead",
+  "placeholders": []
+ },
+ "acov.vlm_status.not_applicable": {
+  "is_sha256": "ce5301a761ccbc1323105cb7b17b51e9f49262b05bc9c088f70d16dfeaccb20d",
+  "placeholders": []
+ },
+ "acov.vlm_status.not_configured": {
+  "is_sha256": "9680ce6a946cf7809bdd9fc08c7e12e354fad365927ba527b70aa634b421f5d4",
+  "placeholders": []
+ },
+ "acov.vlm_status.not_requested": {
+  "is_sha256": "8e987c62f7ea051d7592036ab0c52ba7b8d9704c65bf7199c0043a5dcfe041f0",
+  "placeholders": []
+ },
+ "acov.vlm_status.not_run": {
+  "is_sha256": "f0c253b407d9b81f3b4694c3de8446f3fbec2d3d3a5298827569992ee96970b5",
+  "placeholders": []
+ },
+ "acov.vlm_status.paused": {
+  "is_sha256": "c3e6f8ebada26355409873dcb127db8fea618f52c396c09cfc4241bd91dd136e",
+  "placeholders": []
+ },
+ "acov.vlm_status.stopped": {
+  "is_sha256": "e16c05ecf7c74ad1bf62d176df794451eddc733203922fa0674b2db7e71b7987",
+  "placeholders": []
+ },
+ "acov.wnc.alternative": {
+  "is_sha256": "4a8c288bed125733ef8b5326c03865ea3b31124814709391248233ad655d5598",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.cross_revision": {
+  "is_sha256": "4a383e9bb379c6d629cbcb671cbaf4d7eb90348d10f043af02f8cea223a5c18b",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.cross_view": {
+  "is_sha256": "96b8938bd23632b4fc2601ca79efc593e2a25129087f7933815edb1b6e1dd17b",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.gap": {
+  "is_sha256": "7f839e85707736feec020a6cfbb700949abd393f2e0b51c37a9acf6e3482b3b4",
+  "placeholders": [
+   "gap"
+  ]
+ },
+ "acov.wnc.grid_admitted": {
+  "is_sha256": "7e2b2c583fc6b30f90c46741d29a3a26695700d11601936ecc214b9c9cc62d80",
+  "placeholders": [
+   "admitted",
+   "different",
+   "qualification",
+   "subjects"
+  ]
+ },
+ "acov.wnc.grid_different": {
+  "is_sha256": "046904f6544528fae6ef15bcd09c29751bbd6bb9e608a5525adc81f7d533fce9",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.grid_none": {
+  "is_sha256": "fd6ee00e9515ce97d37f298e96ccf928dca49771a31bbd9bc434d5dab52fca01",
+  "placeholders": [
+   "subjects"
+  ]
+ },
+ "acov.wnc.grid_qual_confirmed": {
+  "is_sha256": "3e95a7917f8daf77dc562ab2413d877208e90f860e6245024a66626b6e9363dc",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.grid_qual_independent": {
+  "is_sha256": "f734b9f95a977abee8e0ed0d1148ab57e0240ba63bcd304b77b9cc0e849bfa2b",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.intro": {
+  "is_sha256": "7c81bc56eda1ad02247a51d36ccb48ac2b33c1b37b2a186251923758fd31d570",
+  "placeholders": []
+ },
+ "acov.wnc.no_status": {
+  "is_sha256": "1fb1269d5c2572316181bc05f5bf9df723a673dbea45e53935bd639aef451ab4",
+  "placeholders": []
+ },
+ "acov.wnc.none_found": {
+  "is_sha256": "7b9df29590460b30363616d545a82c52db33dd684b2f8d2ce2b2ff7c1d907275",
+  "placeholders": []
+ },
+ "acov.wnc.not_completed": {
+  "is_sha256": "8b63434bd29febe6618044971600667e681d785ddca8fbf93f899a71a72ef2f9",
+  "placeholders": [
+   "status"
+  ]
+ },
+ "acov.wnc.not_eligible": {
+  "is_sha256": "20b808956ee90bad544d1efbe6a1d96fd1c116d56029483fe0d88cb5fe19e759",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "acov.wnc.ocr": {
+  "is_sha256": "f01e69ae50a5b772aaa37b2ba7d907ba4f05a7609ba03cc93939b3f63d6dd285",
+  "placeholders": [
+   "admitted",
+   "total"
+  ]
+ },
+ "acov.wnc.pairs": {
+  "is_sha256": "224ddba6fd6782ad02f041d8d55fa00176b0c126950ddd6548187cd3325c3fb9",
+  "placeholders": [
+   "pairs",
+   "refused"
+  ]
+ },
+ "acov.wnc.refusals": {
+  "is_sha256": "e45d9eb385a8a05a144cb21f4fe4c969e99f226347ad43c26efcd1eb812ccd2d",
+  "placeholders": [
+   "items"
+  ]
+ },
  "ad.fail.outcome": {
   "is_sha256": "ddf9fcd6a9fd3e88256861e7294fa2c5111824e945aecff072b7db14d441459d",
   "placeholders": [
@@ -51,6 +610,315 @@
    "raster",
    "unsupported"
   ]
+ },
+ "aov.breakdown.different": {
+  "is_sha256": "660d24e014cded597a1fec9abf893fab35080ca0d808d483c25324111c92b1fc",
+  "placeholders": []
+ },
+ "aov.breakdown.equal": {
+  "is_sha256": "bfb443bc50b1f80b768a48515395cf851d559b2260d37518a8831c5fe2e4c640",
+  "placeholders": []
+ },
+ "aov.breakdown.incomplete": {
+  "is_sha256": "89e4fc7b5fdeae392e69afd77d4ba0e5c18519e7f400b9a1275210d723403cb1",
+  "placeholders": []
+ },
+ "aov.breakdown.item": {
+  "is_sha256": "4421b37970270ddf9a0972946b1d8df59c6092447ec3ca3e67022e1837061121",
+  "placeholders": [
+   "label",
+   "n"
+  ]
+ },
+ "aov.breakdown.none": {
+  "is_sha256": "2fef1801031892d8bf88d31b792f112ff34ebef4b49dd249c44fcc0a2ba5ecb1",
+  "placeholders": []
+ },
+ "aov.breakdown.not_comparable": {
+  "is_sha256": "5d8220207c5cedd6759c0fe225fa50558ecc163b425604984ec5646cd9db8a36",
+  "placeholders": []
+ },
+ "aov.breakdown.unknown": {
+  "is_sha256": "06bcccbca739abcac348258de9ba97c4def46679c620c9cb7b75174d2201d285",
+  "placeholders": []
+ },
+ "aov.breakdown.unresolved": {
+  "is_sha256": "bddaaea53bae9e87d3980e2088f307477d7cf236a2a2be067f3d6a9f0c9189cb",
+  "placeholders": []
+ },
+ "aov.caveat.complete": {
+  "is_sha256": "a4651575dff3568564494cfa5e1b13bfa46c75e355acdb8523b9f8528c604a2a",
+  "placeholders": []
+ },
+ "aov.caveat.no_comparisons": {
+  "is_sha256": "2d56ccbb77c0384c1badb774c23ff6431e5816efa0484dff3aa231131a74514b",
+  "placeholders": []
+ },
+ "aov.caveat.no_equal": {
+  "is_sha256": "1edeae943adec16d6b68854e87f86a27c3ba6420f2d1c51d402cda9c6513d6a6",
+  "placeholders": []
+ },
+ "aov.caveat.partial": {
+  "is_sha256": "dc305dc7f95d7f5f4812c8858f28196ffde0de4a332c7e92b2c70c9f75aa0343",
+  "placeholders": []
+ },
+ "aov.chain": {
+  "is_sha256": "091a098661be70b42917403c22850449fe643fdd20772133030a19509cfd4544",
+  "placeholders": [
+   "chains",
+   "different",
+   "exact",
+   "raster",
+   "rounding"
+  ]
+ },
+ "aov.chain.different": {
+  "is_sha256": "ba2ef9b934d9f645c2f10b657b938aa7bb929126ed68625c797b3215005fcab6",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.chain.none": {
+  "is_sha256": "61662709135dde688e2f8f0d96242c1320f4d05e23d9e2be6a6063d4a83cc68c",
+  "placeholders": []
+ },
+ "aov.chain.raster": {
+  "is_sha256": "1bd1c670f021b6def2aa89b54702b95b4ea2e1d11172c4a89f515c2dc6dc4568",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.comparisons.many": {
+  "is_sha256": "d6655a9c7c67c2b30b8ba601fba719f04e978045f6bf40677b38285b46fe1019",
+  "placeholders": [
+   "breakdown",
+   "n"
+  ]
+ },
+ "aov.comparisons.none": {
+  "is_sha256": "e2ac31b1b40cc00c77e9be640fd0a35b0eaad9ea0d2c97e31381bdd0faea0342",
+  "placeholders": []
+ },
+ "aov.comparisons.one": {
+  "is_sha256": "e64ce37304df52c18c71f126556cb2ea92c2db53edc457d4909783b03e29279c",
+  "placeholders": [
+   "breakdown"
+  ]
+ },
+ "aov.comparisons.stale": {
+  "is_sha256": "e36f80007e4e73f7142f60eaabc1246b6390d7c29570af7b8a40808d98958240",
+  "placeholders": [
+   "stale"
+  ]
+ },
+ "aov.compiled": {
+  "is_sha256": "c5ff2c7bd3e25078c742fe1a800943586b6d42622d336d8852defdb835a30fe4",
+  "placeholders": []
+ },
+ "aov.coverage.line": {
+  "is_sha256": "e4c23d3254a4b74a1a5bef014aa3fa2d95d83a3aa8239225a8a6a02a1711f864",
+  "placeholders": [
+   "label",
+   "pages"
+  ]
+ },
+ "aov.foundation": {
+  "is_sha256": "9f8b17ddfa037dddf0953f5a9b334e186b723743ceebc4cb0bd4d92b50231dfb",
+  "placeholders": [
+   "checked",
+   "consistent",
+   "different",
+   "types"
+  ]
+ },
+ "aov.foundation.different": {
+  "is_sha256": "ec710c0b91d9f51a75f4e90a882ae9c781d5dd6a2e6c8256ec41f2d753c4e8e3",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.foundation.partial": {
+  "is_sha256": "21c30587caf3056ffd4d7c7928048346c3617964a311bc585200b472c11308d7",
+  "placeholders": []
+ },
+ "aov.gap": {
+  "is_sha256": "7f839e85707736feec020a6cfbb700949abd393f2e0b51c37a9acf6e3482b3b4",
+  "placeholders": [
+   "gap"
+  ]
+ },
+ "aov.gap.empty": {
+  "is_sha256": "04d17d10db1531fc57a373bcb5e45bdf005243933afd5379555aaf8dfcff20e0",
+  "placeholders": []
+ },
+ "aov.grid.admitted": {
+  "is_sha256": "083499f89ccd4282f7d39b7782b46bdda6f9874ef29f4a09b5e9b273ba718b71",
+  "placeholders": [
+   "admitted",
+   "different",
+   "qualification",
+   "subjects"
+  ]
+ },
+ "aov.grid.different": {
+  "is_sha256": "a0af2bf640d4093bf7fd784c51cb3d0b6da501125898f64815140fd6126ff4e2",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.grid.qual_confirmed": {
+  "is_sha256": "3e95a7917f8daf77dc562ab2413d877208e90f860e6245024a66626b6e9363dc",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.grid.qual_independent": {
+  "is_sha256": "f734b9f95a977abee8e0ed0d1148ab57e0240ba63bcd304b77b9cc0e849bfa2b",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.grid.uncompared": {
+  "is_sha256": "6ae46f35db3b0fe8e2e5101306c42896f1a78adb648fc39a07f34020b2f1707d",
+  "placeholders": [
+   "identities",
+   "subjects"
+  ]
+ },
+ "aov.groups": {
+  "is_sha256": "b80bfc5562b950dd6089afe6fde962caa3777c634d298d0c8a8f6714d2d7bf6b",
+  "placeholders": [
+   "distinct",
+   "total"
+  ]
+ },
+ "aov.level": {
+  "is_sha256": "9f1c9aaae1bf668800f3ffdbe91a15b9c9c2cc7a49a5e0f7f094db494930e68e",
+  "placeholders": [
+   "checked",
+   "consistent",
+   "different",
+   "pages"
+  ]
+ },
+ "aov.level.different": {
+  "is_sha256": "c54a28ebc06c44a8dd85eeb0c47b93fe577af0b55b743928ba101ae79d9adecc",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.level.partial": {
+  "is_sha256": "14d5734e84d28b293a8ed88b48986acb892beb96badcdce42d53be4817cdb850",
+  "placeholders": []
+ },
+ "aov.opening": {
+  "is_sha256": "b6c8c86f80bacba0c6031870fb5dc42c244474602e85c14cf87cf488dda908d7",
+  "placeholders": [
+   "checked",
+   "consistent",
+   "different",
+   "types"
+  ]
+ },
+ "aov.opening.different": {
+  "is_sha256": "0127a2a72c617d0040157b34fe04279200d49453259e74a762812b2e9fe6a0da",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.opening.partial": {
+  "is_sha256": "9555a3a5e5b2109a1d2110d71c959ef09010d1fd0c8ed746bc85d4cbed28f94b",
+  "placeholders": []
+ },
+ "aov.opening_property": {
+  "is_sha256": "d35a43d473acfce8738249ecbddf907a99cf7b91fc150bae2edfdf6761185727",
+  "placeholders": [
+   "basis",
+   "checked",
+   "claims",
+   "consistent",
+   "different"
+  ]
+ },
+ "aov.prefix.drawing": {
+  "is_sha256": "a5f1bd709e7d16bfe3303d44a2588b07158dbb4335b715a66def434df9bf5603",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "aov.prefix.mark": {
+  "is_sha256": "c118b2836f77aca76e4af6fc45f4a39edf62113c77ab634874ab6dc1ab14e091",
+  "placeholders": [
+   "label"
+  ]
+ },
+ "aov.property.basis": {
+  "is_sha256": "2be9c34224e0ad831a210e38fd4ce56b4c574875f3faaa6d93cb91b32da388b0",
+  "placeholders": [
+   "claims",
+   "pairs"
+  ]
+ },
+ "aov.property.different": {
+  "is_sha256": "8b412a73f3006032f6a888f1a81642261f1085dd8094f87c3c0ec877755677fc",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.qualifier.distinct": {
+  "is_sha256": "291fc8e730dcdc096617d072a83acdf1081ec99307000197cbad1cf989a4c635",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.qualifier.project_property": {
+  "is_sha256": "990a47492fcc1c4317dcff22b399dc5fbb72040c3261563433e091f519aa22d4",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "aov.qualifier.type_level": {
+  "is_sha256": "b71a99eec57482c43de032aa18dc64a3226008f880b488fb1d3a92b6a53132be",
+  "placeholders": []
+ },
+ "aov.total.many": {
+  "is_sha256": "152c7ffd718c28229b80e30996a1960ba574b1327f710eb47d2c1288d27a3c74",
+  "placeholders": [
+   "accepted",
+   "current",
+   "pending",
+   "rejected",
+   "stale",
+   "total"
+  ]
+ },
+ "aov.total.none": {
+  "is_sha256": "5a75a26ceee9d4a353f153bb294d4b8b13f02a725eeb5116f2c503c4f639f33f",
+  "placeholders": []
+ },
+ "aov.total.one": {
+  "is_sha256": "7ab489bcfd530ddb34e4758444662bde9dbefc0151cd33d54800ed546cb7c7e0",
+  "placeholders": [
+   "accepted",
+   "current",
+   "pending",
+   "rejected",
+   "stale"
+  ]
+ },
+ "aov.warn.run_status": {
+  "is_sha256": "3ebcd220bca60d19df529dde516c6935f87df752df9a53e497df9e170f3e6a0a",
+  "placeholders": [
+   "status"
+  ]
+ },
+ "aov.warn.stale": {
+  "is_sha256": "3a0e52f819f75437081103df72643b8f7e564edfc8116f2b50fb7b377d77061d",
+  "placeholders": []
+ },
+ "aov.warn.verification": {
+  "is_sha256": "df3fa7c6de003a7a983435eb88dd6f74d7d6c92c7e997a22db3e93d9e4c9b5bc",
+  "placeholders": []
  },
  "asst.clarify.drawing_absent": {
   "is_sha256": "4f83458e0fd481138cbd73269b48578c01d7d387f2473b799ce1beb0e01b0810",

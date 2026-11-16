@@ -25,8 +25,10 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from .messages import Msg, join, normalize_locale
+from .messages import Msg, join, known, locale_pair, normalize_locale
 from .messages import cat_assistant_core as AS
+from .messages import cat_assistant_coverage as AC
+from .messages import cat_assistant_overview as AO
 from .presentation_is import (
     comparison_group_key,
     comparison_group_label,
@@ -206,21 +208,6 @@ _REVIEW_STATUS_LABELS = {
     "rejected": "hafnað",
     "resolved": "leyst",
     "deferred": "frestað",
-}
-
-_COVERAGE_STATUS_LABELS = {
-    "fully_analyzed": "full greining",
-    "analyzed_with_findings": "greining lokið með athugasemdum",
-    "analyzed_with_no_reportable_findings": "greining lokið án skýrsluhæfra athugasemda",
-    "partially_analyzed": "hlutaþekja — verkfræðilegri yfirferð er ekki lokið",
-    "not_analyzed": "ógreint",
-    "not_evaluated": "þekja ekki metin",
-    "not_run": "greining ekki keyrð",
-    "failed": "greining mistókst",
-    "completed": "lokið",
-    "paused": "í bið",
-    "stopped": "stöðvuð",
-    "interrupted": "rofinn",
 }
 
 _VLM_STATUS_LABELS = {
@@ -1841,6 +1828,7 @@ def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
                 _text(local_vlm.get("status"), "not_run"),
             ),
             "note_is": _text(local_vlm.get("note_is")) or None,
+            "note_en": _text(local_vlm.get("note_en")) or None,
             "engineering_admitted": _int(local_vlm.get("engineering_admitted")),
             "comparisons_created": _int(local_vlm.get("comparisons_created")),
             "findings_created": _int(local_vlm.get("findings_created")),
@@ -2261,8 +2249,24 @@ def _n(value: Any) -> str:
     return f"{_int(value):,}".replace(",", ".")
 
 
+def _coverage_label_msg(status: str) -> Msg | str:
+    """The coverage-state label as a message (a raw state code is language neutral)."""
+
+    factory = AC.COVERAGE_STATUS_LABELS.get(status)
+    return factory() if factory else status
+
+
 def _coverage_label(status: str) -> str:
-    return _COVERAGE_STATUS_LABELS.get(status, status)
+    label = _coverage_label_msg(status)
+    return label.render("is") if isinstance(label, Msg) else label
+
+
+def _coverage_pages_phrase_msg(status: str, evaluated: int, total: int) -> Msg:
+    """Truthful page-coverage phrase for modern and legacy runs."""
+
+    if total > 0 and evaluated == 0 and status == "not_evaluated":
+        return AC.PAGES_LEGACY(total=_n(total))
+    return AC.PAGES_COUNT(evaluated=_n(evaluated), total=_n(total))
 
 
 def _coverage_pages_phrase(status: str, evaluated: int, total: int) -> str:
@@ -2273,11 +2277,7 @@ def _coverage_pages_phrase(status: str, evaluated: int, total: int) -> str:
     never read; the honest fact is that reading coverage was not recorded.
     """
 
-    if total > 0 and evaluated == 0 and status == "not_evaluated":
-        return (
-            f"{_n(total)} síður skráðar; lestrarþekja þessarar keyrslu er ekki metin"
-        )
-    return f"{_n(evaluated)} af {_n(total)} síðum metnar"
+    return _coverage_pages_phrase_msg(status, evaluated, total).render("is")
 
 
 def _review_status_is(status: str) -> str:
@@ -2328,57 +2328,64 @@ def _public_facts(facts: Mapping[str, Any]) -> dict[str, Any]:
     return public
 
 
-def _scope_prefix(facts: Mapping[str, Any]) -> str:
+def _vlm_status_label_msg(status: str) -> Msg | str:
+    """Local-VLM status label as a message (an unknown code is language neutral)."""
+
+    factory = AC.VLM_STATUS_LABELS.get(status)
+    return factory() if factory else status
+
+
+def _scope_prefix_msg(facts: Mapping[str, Any]) -> Msg | None:
     scoped = _mapping(facts.get("scope_applied"))
     label = _text(scoped.get("label"))
     if not label:
-        return ""
+        return None
     if _text(scoped.get("kind")) == "drawing":
-        return f"Fyrir teikningu {label}: "
-    return f"Fyrir auðkennið {label}: "
+        return AO.PREFIX_DRAWING(label=label)
+    return AO.PREFIX_MARK(label=label)
 
 
-def _scope_warnings(facts: Mapping[str, Any]) -> list[str]:
+def _scope_prefix(facts: Mapping[str, Any]) -> str:
+    message = _scope_prefix_msg(facts)
+    return message.render("is") if message else ""
+
+
+def _scope_warnings_msg(facts: Mapping[str, Any]) -> list[Msg]:
     scope = _mapping(facts.get("scope"))
     coverage = _mapping(facts.get("coverage"))
     freshness = _mapping(coverage.get("source_freshness"))
-    warnings: list[str] = []
+    warnings: list[Msg] = []
     if freshness.get("stale"):
-        warnings.append(
-            "ATHUGIÐ: upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
-            "eftir greininguna. Niðurstöðurnar hér eru varðveittar sögulegar "
-            "niðurstöður og staðfesta ekki núverandi skrár."
-        )
+        warnings.append(AO.WARN_STALE())
     elif freshness.get("verification_limited"):
-        warnings.append(
-            "ATHUGIÐ: ekki tókst að sannreyna að upprunateikningar séu óbreyttar. "
-            "Vélræn staðfesting er felld niður þar til sannreyning tekst."
-        )
+        warnings.append(AO.WARN_VERIFICATION())
     if _text(scope.get("run_status")) not in {"completed", ""}:
-        warnings.append(
-            f"Athugið: keyrslan er ekki í lokastöðu (staða: {_text(scope.get('run_status'))})."
-        )
+        warnings.append(AO.WARN_RUN_STATUS(status=_text(scope.get("run_status"))))
     return warnings
 
 
-def _comparison_breakdown_text(summary: Mapping[str, Any], *, include_zero: bool = False) -> str:
-    labels = (
-        ("equal", "jafnir"),
-        ("different", "mismunandi"),
-        ("not_comparable", "ekki sambærilegir"),
-        ("unresolved", "óleystir"),
-        ("incomplete", "ófullnægjandi gögn"),
-        ("unknown", "óskilgreindir"),
-    )
+def _scope_warnings(facts: Mapping[str, Any]) -> list[str]:
+    return [message.render("is") for message in _scope_warnings_msg(facts)]
+
+
+def _comparison_breakdown_msg(
+    summary: Mapping[str, Any], *, include_zero: bool = False
+) -> Msg:
     parts = [
-        f"{label}: {_n(summary.get(key))}"
-        for key, label in labels
+        AO.BREAKDOWN_ITEM(label=factory(), n=_n(summary.get(key)))
+        for key, factory in AO.BREAKDOWN_LABELS
         if include_zero or _int(summary.get(key))
     ]
-    return ", ".join(parts) if parts else "engir"
+    if not parts:
+        return AO.BREAKDOWN_NONE()
+    return join(*parts, sep=", ")
 
 
-def _comparison_claim_qualifier(summary: Mapping[str, Any]) -> str:
+def _comparison_breakdown_text(summary: Mapping[str, Any], *, include_zero: bool = False) -> str:
+    return _comparison_breakdown_msg(summary, include_zero=include_zero).render("is")
+
+
+def _comparison_claim_qualifier_msg(summary: Mapping[str, Any]) -> Msg | None:
     """Truthful scope note for a comparison count (GENERALIZATION-4H).
 
     A page-pair record is not necessarily a distinct engineering claim, and a
@@ -2389,57 +2396,73 @@ def _comparison_claim_qualifier(summary: Mapping[str, Any]) -> str:
     total = _int(summary.get("current"))
     distinct = _int(summary.get("distinct_claims"))
     scopes = _mapping(summary.get("by_scope"))
-    parts: list[str] = []
+    parts: list[Msg] = []
     if total and 0 < distinct < total:
-        parts.append(f"Þær byggja á {_n(distinct)} ólíkum gildisviðföngum.")
+        parts.append(AO.QUALIFIER_DISTINCT(n=_n(distinct)))
     if total and _int(scopes.get("type_level")) == total:
-        parts.append(
-            "Allir eru á gerðarstigi (type_level) og staðfesta ekki að um sama "
-            "líkamlega einingu sé að ræða."
-        )
+        parts.append(AO.QUALIFIER_TYPE_LEVEL())
     project_property = _int(scopes.get("project_scoped_explicit_property"))
     if project_property:
-        parts.append(
-            f"{_n(project_property)} þeirra eru skýrðir eiginleikar "
-            "(hæðarmerki eða steypuhula) bornir saman innan sama skýrts "
-            "verkefnisviðs. Þeir staðfesta tegundarlegt verkefnissamræmi, ekki "
-            "líkamlega einingu."
-        )
-    return (" " + " ".join(parts)) if parts else ""
+        parts.append(AO.QUALIFIER_PROJECT_PROPERTY(n=_n(project_property)))
+    if not parts:
+        return None
+    return join(" ", join(*parts, sep=" "))
 
 
-def _engineering_gap_text(reasons: Sequence[Any]) -> str:
-    labels = {
-        "alternative_read_required": "sumar síður voru ekki lesnar úr vektorgögnum",
-        "ocr_evidence_advisory": "OCR-gögn eru ráðgefandi",
-        "native_failed": "V1 samanburður mistókst",
-        "native_stopped": "V1 samanburður stöðvaðist",
-        "native_interrupted": "V1 samanburður rofnaði",
-        "native_paused": "V1 samanburður er í bið",
-        "native_incomplete": "V1 samanburður er ófullnægjandi",
-        "cross_comparison_limited": "fjölteikningssamanburður er takmarkaður",
-        "project_property_limited": (
-            "verkefnaskýrður eiginleikasamanburður er takmarkaður"
-        ),
-        "v2_partial_coverage": "V2 þekja er hlutlæg",
-    }
-    parts: list[str] = []
+def _comparison_claim_qualifier(summary: Mapping[str, Any]) -> str:
+    message = _comparison_claim_qualifier_msg(summary)
+    return message.render("is") if message else ""
+
+
+def _engineering_gap_msg(reasons: Sequence[Any]) -> Msg | None:
+    parts: list[Msg] = []
+    seen: set[str] = set()
     for reason in reasons:
         text = _text(reason)
         if not text:
             continue
         if text.startswith("native_"):
-            label = labels.get(text, f"V1 staða: {text[7:]}")
+            factory = AC.GAP_LABELS.get(text)
+            part = factory() if factory else AC.GAP_NATIVE_OTHER(status=text[7:])
         elif text.startswith("engineering_rules_"):
-            label = "verkfræðireglur lauk ekki"
+            part = AC.GAP_ENGINEERING_RULES()
         else:
-            label = labels.get(text, text.replace("_", " "))
-        if label not in parts:
-            parts.append(label)
-    return "; ".join(parts)
+            factory = AC.GAP_LABELS.get(text)
+            part = (
+                factory()
+                if factory
+                else AC.GAP_OTHER(text=text.replace("_", " "))
+            )
+        key = part.render("is")
+        if key in seen:
+            continue
+        seen.add(key)
+        parts.append(part)
+    if not parts:
+        return None
+    return join(*parts, sep="; ")
 
 
-def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _engineering_gap_text(reasons: Sequence[Any]) -> str:
+    message = _engineering_gap_msg(reasons)
+    return message.render("is") if message else ""
+
+
+def _freshness_suffix_msg(coverage: Mapping[str, Any]) -> Msg | None:
+    freshness = _mapping(coverage.get("source_freshness"))
+    if freshness.get("stale"):
+        return AC.FRESH_STALE()
+    if freshness.get("verification_limited"):
+        return AC.FRESH_LIMITED()
+    return None
+
+
+def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
+    message = _freshness_suffix_msg(coverage)
+    return message.render("is") if message else ""
+
+
+def _overview_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     findings = _mapping(facts.get("findings"))
     comparisons = _mapping(facts.get("comparisons"))
     coverage = _mapping(facts.get("coverage"))
@@ -2452,56 +2475,51 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     rejected = _int(findings.get("rejected_current"))
     equal = _int(comparisons.get("equal"))
     comparison_total = _int(comparisons.get("current"))
-    scope_prefix = _scope_prefix(facts)
 
     if total == 0:
-        first = "Engar athugasemdir eru skráðar í þessari yfirferð."
+        first = AO.TOTAL_NONE()
     elif total == 1:
-        first = (
-            "Í yfirferðinni er 1 skráð athugasemd. "
-            f"Í gildandi niðurstöðu: {_n(current)}. "
-            f"Eldri/úreltar: {_n(stale)}. "
-            f"Staða í gildandi niðurstöðu: {_n(pending)} óyfirfarin, "
-            f"{_n(accepted)} samþykkt, {_n(rejected)} hafnað."
+        first = AO.TOTAL_ONE(
+            current=_n(current),
+            stale=_n(stale),
+            pending=_n(pending),
+            accepted=_n(accepted),
+            rejected=_n(rejected),
         )
     else:
-        first = (
-            f"Í yfirferðinni eru {_n(total)} skráðar athugasemdir. "
-            f"Í gildandi niðurstöðu: {_n(current)}. "
-            f"Eldri/úreltar: {_n(stale)}. "
-            f"Staða í gildandi niðurstöðu: {_n(pending)} óyfirfarnar, "
-            f"{_n(accepted)} samþykktar, {_n(rejected)} hafnaðar."
+        first = AO.TOTAL_MANY(
+            total=_n(total),
+            current=_n(current),
+            stale=_n(stale),
+            pending=_n(pending),
+            accepted=_n(accepted),
+            rejected=_n(rejected),
         )
 
+    first_parts: list[Msg] = [first]
     groups = _mapping(facts.get("issue_groups"))
     distinct = _int(groups.get("distinct"))
     if distinct and total and distinct < total:
-        first += (
-            f" Þau byggja á {_n(distinct)} aðgreindum yfirferðarmálum; "
-            f"{_n(total)} tilvik eru endurtekin framsetning sömu atriða, ekki "
-            "sjálfstæð hönnunarvilla hvert um sig."
-        )
+        first_parts.append(AO.GROUPS(distinct=_n(distinct), total=_n(total)))
         if _int(groups.get("compiled_documents")):
-            first += (
-                " Að minnsta kosti ein upprunaskrá er líklega samantekt eða "
-                "endurtekin framsetning og er ekki útilokuð sjálfkrafa."
-            )
+            first_parts.append(AO.COMPILED())
 
     if comparison_total == 0:
-        second = "Engir samanburðir eru skráðir í gildandi niðurstöðu."
+        second_parts: list[Msg] = [AO.COMPARISONS_NONE()]
         stale_comparisons = _int(comparisons.get("stale"))
         if stale_comparisons:
-            second += (
-                f" {_n(stale_comparisons)} eldri samanburðarfærslur eru "
-                "varðveittar sem saga en teljast ekki með í gildandi niðurstöðu."
-            )
+            second_parts.append(AO.COMPARISONS_STALE(stale=_n(stale_comparisons)))
     elif comparison_total == 1:
-        second = f"Skráður er 1 samanburður: {_comparison_breakdown_text(comparisons)}."
+        second_parts = [
+            AO.COMPARISONS_ONE(breakdown=_comparison_breakdown_msg(comparisons))
+        ]
     else:
-        second = (
-            f"Skráðir eru {_n(comparison_total)} samanburðir: "
-            f"{_comparison_breakdown_text(comparisons)}."
-        )
+        second_parts = [
+            AO.COMPARISONS_MANY(
+                n=_n(comparison_total),
+                breakdown=_comparison_breakdown_msg(comparisons),
+            )
+        ]
 
     engineering_complete = bool(coverage.get("engineering_complete"))
     complete = (
@@ -2513,10 +2531,16 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         }
         and engineering_complete
     )
-    third = (
-        f"Þekja: {_coverage_label(coverage_status)} "
-        f"({_coverage_pages_phrase(coverage_status, _int(coverage.get('pages_evaluated')), _int(coverage.get('pages_total')))})."
-    )
+    third_parts: list[Msg] = [
+        AO.COVERAGE(
+            label=_coverage_label_msg(coverage_status),
+            pages=_coverage_pages_phrase_msg(
+                coverage_status,
+                _int(coverage.get("pages_evaluated")),
+                _int(coverage.get("pages_total")),
+            ),
+        )
+    ]
     measurement = _mapping(coverage.get("measurement_subjects"))
     grid_subjects = _int(measurement.get("grid_axis_span"))
     if grid_subjects:
@@ -2526,205 +2550,155 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         grid_value_independent = _int(
             native.get("grid_correspondence_value_independent_systems_confirmed")
         )
-        grid_value_independent_pairs = _int(
-            native.get("grid_correspondence_value_independent_pairs_admitted")
-        )
         grid_different = _int(
             native.get("grid_correspondence_different_comparisons")
         )
         if grid_admitted:
             qualification = (
-                f"{_n(grid_value_independent)} gildisfrjálsra hnitnetssamsvarana"
+                AO.GRID_QUAL_INDEPENDENT(n=_n(grid_value_independent))
                 if grid_value_independent
-                else f"{_n(grid_systems)} staðfestra hnitnetssamsvarana"
+                else AO.GRID_QUAL_CONFIRMED(n=_n(grid_systems))
             )
-            different_note = (
-                f" {_n(grid_different)} þeirra sýndu frábrugðið skráð gildi og "
-                "eru rannsóknarathuganir, ekki staðfestir gallar."
-                if grid_different
-                else ""
-            )
-            third += (
-                f" Þar af eru {_n(grid_subjects)} grid-ásviðföng skráð sem viðföng; "
-                f"{_n(grid_admitted)} þeirra voru borin saman innan "
-                f"{qualification}. Samsvörunin þarf ekki jöfn mæld gildi; gildin "
-                "eru borin saman eftir að samsvörunin er staðfest."
-                f"{different_note} Önnur eru ekki borin saman."
+            different = AO.GRID_DIFFERENT(n=_n(grid_different)) if grid_different else join()
+            third_parts.append(
+                AO.GRID_ADMITTED(
+                    subjects=_n(grid_subjects),
+                    admitted=_n(grid_admitted),
+                    qualification=qualification,
+                    different=different,
+                )
             )
         else:
-            third += (
-                f" Þar af eru {_n(grid_subjects)} grid-ásviðföng "
-                f"({_n(measurement.get('distinct_identities'))} ólík ásauðkenni) "
-                "skráð sem viðföng en ekki sem samanburðir."
+            third_parts.append(
+                AO.GRID_UNCOMPARED(
+                    subjects=_n(grid_subjects),
+                    identities=_n(measurement.get("distinct_identities")),
+                )
             )
     chain = _mapping(coverage.get("dimension_chain"))
     chain_checked = _int(chain.get("qualified_chains"))
     if chain_checked:
         chain_different = _int(chain.get("arithmetic_disagreements"))
-        chain_note = (
-            f" {_n(chain_different)} þeirra bera samlagningarmun og eru "
-            "rannsóknarathuganir, ekki staðfestir gallar."
-            if chain_different
-            else ""
-        )
         chain_raster = _int(chain.get("raster_qualified_chains"))
-        raster_note = (
-            f" {_n(chain_raster)} þeirra eru rasterhæfðar úr skönnuðum "
-            "teikningum og aðskildar frá native PDF-vektorheimild; þær eru "
-            "ábendingar, ekki staðfesting."
-            if chain_raster
-            else ""
-        )
-        third += (
-            f" Samfelld víddarkeðja: {_n(chain_checked)} keðja athuguð; "
-            f"{_n(chain.get('consistent_exact'))} samsvara nákvæmlega, "
-            f"{_n(chain.get('consistent_within_rounding'))} innan námundunarmarka."
-            f"{chain_note}{raster_note} Keðjutengslin eru staðfest af víddarlínum, "
-            "endamörkum, sýn og mælikvarða án notkunar prentaðra gilda."
+        third_parts.append(
+            AO.CHAIN(
+                chains=_n(chain_checked),
+                exact=_n(chain.get("consistent_exact")),
+                rounding=_n(chain.get("consistent_within_rounding")),
+                different=(
+                    AO.CHAIN_DIFFERENT(n=_n(chain_different))
+                    if chain_different
+                    else join()
+                ),
+                raster=(
+                    AO.CHAIN_RASTER(n=_n(chain_raster)) if chain_raster else join()
+                ),
+            )
         )
     elif _text(chain.get("status")) == "not_applicable":
-        third += (
-            " Engin hæf samfelld víddarkeðja með samsíða heildarmáli fannst; "
-            "það er ekki staðfesting á að víddir séu réttar."
-        )
+        third_parts.append(AO.CHAIN_NONE())
     foundation = _mapping(coverage.get("foundation_pad"))
     foundation_checked = _int(foundation.get("completed_checks"))
     foundation_consistent = _int(foundation.get("consistent"))
     if foundation_checked:
         foundation_different = _int(foundation.get("inconsistent"))
-        foundation_note = (
-            f" {_n(foundation_different)} þeirra víkja frá gerð og eru "
-            "rannsóknarathuganir, ekki staðfestir gallar."
-            if foundation_different
-            else ""
-        )
-        third += (
-            f" Undirstöðugerð á grunnmynd: {_n(foundation_checked)} "
-            f"samanburðir á {_n(foundation.get('type_definitions'))} gerðum; "
-            f"{_n(foundation.get('consistent'))} samræmast gerðarteikningu."
-            f"{foundation_note} Pörun byggir á prentuðu gerðarmerki og lokuðu "
-            "rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum, og "
-            "fullyrðir ekki um sama líkamlega undirstöðu."
+        third_parts.append(
+            AO.FOUNDATION(
+                checked=_n(foundation_checked),
+                types=_n(foundation.get("type_definitions")),
+                consistent=_n(foundation.get("consistent")),
+                different=(
+                    AO.FOUNDATION_DIFFERENT(n=_n(foundation_different))
+                    if foundation_different
+                    else join()
+                ),
+            )
         )
     elif _text(foundation.get("status")) == "partial":
-        third += (
-            " Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust "
-            "en enginn samanburður var samþykktur; það er ekki staðfesting á að "
-            "stærðir séu réttar."
-        )
+        third_parts.append(AO.FOUNDATION_PARTIAL())
     opening = _mapping(coverage.get("opening_schedule"))
     opening_checked = _int(opening.get("completed_checks"))
     if opening_checked:
         opening_different = _int(opening.get("inconsistent"))
-        opening_note = (
-            f" {_n(opening_different)} þeirra eru ekki skráð í hurða- og "
-            "gluggateikningunni og eru rannsóknarathuganir um skráningarvöntun, "
-            "ekki staðfestir gallar."
-            if opening_different
-            else ""
-        )
-        third += (
-            f" Hurða- og gluggategundir: {_n(opening_checked)} prentuð "
-            f"opnunartákn athuguð á móti "
-            f"{_n(opening.get('types_defined'))} skráðum tegundum; "
-            f"{_n(opening.get('consistent'))} eru skráð."
-            f"{opening_note} Samsvörun byggir á prentuðu merki og "
-            "teikningaseríu, ekki á jöfnum mældum gildum, og fullyrðir ekki um "
-            "eina líkamlega hurð eða glugga."
+        third_parts.append(
+            AO.OPENING(
+                checked=_n(opening_checked),
+                types=_n(opening.get("types_defined")),
+                consistent=_n(opening.get("consistent")),
+                different=(
+                    AO.OPENING_DIFFERENT(n=_n(opening_different))
+                    if opening_different
+                    else join()
+                ),
+            )
         )
     elif _text(opening.get("status")) == "partial":
-        third += (
-            " Hurða- og gluggategundir: skráning fannst en engin hæf "
-            "opnunartákn voru borin saman; það er ekki staðfesting á að "
-            "merkingar séu réttar."
-        )
+        third_parts.append(AO.OPENING_PARTIAL())
     opening_property = _mapping(coverage.get("opening_property"))
     property_checked = _int(opening_property.get("completed_checks"))
     property_claims = _int(opening_property.get("distinct_claims"))
     property_basis_refusals = _int(opening_property.get("incompatible_basis_pairs"))
     property_basis_claims = _int(opening_property.get("incompatible_basis_claims"))
     if property_checked or property_basis_refusals:
-        property_note = (
-            f" {_n(_int(opening_property.get('inconsistent')))} þeirra víkja frá "
-            "innan sama mæligrunns og eru rannsóknarathuganir, ekki staðfestir "
-            "gallar."
-            if _int(opening_property.get("inconsistent"))
-            else ""
-        )
-        basis_note = (
-            f" {_n(property_basis_refusals)} pör smíðamála og gatmála voru "
-            f"hafnað ({_n(property_basis_claims)} ólík tegund/eiginleiki) sem "
-            "ósamrýmanlegum mæligrunni; engin skjalfest "
-            "umreikningsheimild var notuð og tölulegur munur er ekki staðfest "
-            "ósamræmi."
-            if property_basis_refusals
-            else ""
-        )
-        third += (
-            f" Hurða- og gluggaeiginleikar: {_n(property_checked)} samanburðir "
-            f"á {_n(property_claims)} ólíkum tegundum/eiginleikum á sama "
-            "mæligrunni "
-            f"({_n(_int(opening_property.get('consistent')))} samræmast)."
-            f"{property_note}{basis_note} Sambandið byggir á prentuðu "
-            "tegundarmerki, opnunarferningi og skýrri mælikvarða, ekki á jöfnum "
-            "prentuðum gildum, og fullyrðir ekki um eina líkamlega opnun."
+        third_parts.append(
+            AO.OPENING_PROPERTY(
+                checked=_n(property_checked),
+                claims=_n(property_claims),
+                consistent=_n(_int(opening_property.get("consistent"))),
+                different=(
+                    AO.PROPERTY_DIFFERENT(
+                        n=_n(_int(opening_property.get("inconsistent")))
+                    )
+                    if _int(opening_property.get("inconsistent"))
+                    else join()
+                ),
+                basis=(
+                    AO.PROPERTY_BASIS(
+                        pairs=_n(property_basis_refusals),
+                        claims=_n(property_basis_claims),
+                    )
+                    if property_basis_refusals
+                    else join()
+                ),
+            )
         )
     level = _mapping(coverage.get("level_consistency"))
     level_checked = _int(level.get("completed_checks"))
     level_pages = _int(level.get("pages_with_level_sets"))
     if level_checked:
         level_different = _int(level.get("inconsistent"))
-        level_note = (
-            f" {_n(level_different)} þeirra víkja frá og eru "
-            "rannsóknarathuganir milli teikninga, ekki staðfestir gallar."
-            if level_different
-            else ""
-        )
-        third += (
-            f" GK-hæðarsamræmi milli teikninga: {_n(level_checked)} "
-            f"samanburðir á {_n(level_pages)} blaðsíðum með hæðarsett; "
-            f"{_n(level.get('consistent'))} samræmast."
-            f"{level_note} Hæðir eru paraðar eftir hækkandi röð innan "
-            "hæðarsettsins í sama staðfesta verkefni og sömu teikningaseríu, "
-            "ekki eftir nákvæmu tölugildi; þetta er töluleg röðunartenging, ekki "
-            "sjálfstætt auðkennd hæð, og samanburðurinn fullyrðir ekki um "
-            "útgáfuröð eða sama líkamlega ástand."
+        third_parts.append(
+            AO.LEVEL(
+                checked=_n(level_checked),
+                pages=_n(level_pages),
+                consistent=_n(level.get("consistent")),
+                different=(
+                    AO.LEVEL_DIFFERENT(n=_n(level_different))
+                    if level_different
+                    else join()
+                ),
+            )
         )
     elif level_pages:
-        third += (
-            " GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn "
-            "samanburður var samþykktur; það er ekki staðfesting á að hæðir séu "
-            "réttar."
-        )
+        third_parts.append(AO.LEVEL_PARTIAL())
     if not engineering_complete:
-        gap_text = _engineering_gap_text(
+        gap_text = _engineering_gap_msg(
             _sequence(coverage.get("engineering_gap_reasons"))
         )
-        third += " Verkfræðileg þekja er ekki full"
-        if gap_text:
-            third += f": {gap_text}"
-        third += "."
+        third_parts.append(
+            AO.GAP(gap=gap_text) if gap_text is not None else AO.GAP_EMPTY()
+        )
     if comparison_total == 0 and not foundation_checked:
-        caveat = (
-            "Engir samanburðir voru gerðir; það er ekki staðfesting á því að "
-            "teikningasafnið sé gallalaust."
-        )
+        caveat = AO.CAVEAT_NO_COMPARISONS()
     elif equal == 0 and not foundation_consistent:
-        caveat = (
-            "Engir jafnir samanburðir voru skráðir; því er ekki hægt að fullyrða "
-            "að skráð mæligildi samsvari."
-        )
+        caveat = AO.CAVEAT_NO_EQUAL()
     elif complete:
-        caveat = (
-            "Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; "
-            "þau staðfesta ekki hönnunina í heild."
-        )
+        caveat = AO.CAVEAT_COMPLETE()
     else:
-        caveat = (
-            "Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að "
-            "teikningasafnið sé gallalaust."
-        )
-    return scope_prefix + " ".join([first, second, third, caveat]), []
+        caveat = AO.CAVEAT_PARTIAL()
+    body = join(first_parts[0], *first_parts[1:], *second_parts, *third_parts, caveat, sep=" ")
+    prefix = _scope_prefix_msg(facts)
+    return (join(prefix, body) if prefix is not None else body), []
 
 
 def _chain_member_answer(
@@ -3133,7 +3107,7 @@ def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
     return ""
 
 
-def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str]]:
+def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[Msg, list[str]]:
     coverage = _mapping(facts.get("coverage"))
     status = _text(coverage.get("status"), "not_evaluated")
     pages_evaluated = _int(coverage.get("pages_evaluated"))
@@ -3154,78 +3128,72 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
         corroborated = _int(ocr.get("geometry_corroborated"))
         admitted = _int(ocr.get("comparison_admitted"))
         if required == 0 and annotations == 0:
-            return (
-                "Nei, staðbundið OCR var ekki notað í þessari yfirferð "
-                "(engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). "
-                "Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar.",
-                [],
-            )
+            return AC.OCR_NONE(), []
         if required == 0 and annotations:
-            text = (
-                "Engin síða þurfti OCR í þessari keyrslu, en OCR-textar eru "
-                "skráðir frá fyrri vinnslu. "
-            )
+            text = AC.OCR_PRIOR()
+            annotations_separator = " "
         elif completed == 0:
-            text = (
-                f"OCR var nauðsynlegt á {_n(required)} síðum en engin síða var "
-                "OCR-uð. Því er ekki hægt að fullyrða að OCR hafi skilað texta."
-            )
+            text = AC.OCR_NONE_COMPLETED(required=_n(required))
+            # The former string had no trailing space here; a missing separator
+            # is preserved byte for byte (Icelandic is the authority).
+            annotations_separator = ""
         else:
             if required == 1 and completed == 1:
-                text = (
-                    "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og "
-                    "var OCR-uð. "
-                )
+                text = AC.OCR_ONE()
             else:
-                text = (
-                    f"Já, staðbundið OCR var notað: {_n(completed)} af {_n(required)} "
-                    "síðum sem þurftu aðra lestur voru OCR-aðar. "
+                text = AC.OCR_MANY(
+                    completed=_n(completed), required=_n(required)
                 )
             if regions_total:
-                text += (
-                    f"OCR var unnið á {_n(regions_completed)} af "
-                    f"{_n(regions_total)} svæðum. "
+                text = join(
+                    text,
+                    AC.OCR_REGIONS(
+                        completed=_n(regions_completed), total=_n(regions_total)
+                    ),
+                    sep=" ",
                 )
+            annotations_separator = " "
         if annotations == 0:
-            text += "Engir málsetningartextar fundust með OCR."
+            annotations_msg = AC.OCR_ANNOTATIONS_NONE()
         elif annotations == 1:
-            text += "1 málsetningartexti fannst með OCR."
+            annotations_msg = AC.OCR_ANNOTATIONS_ONE()
         else:
-            text += f"{_n(annotations)} málsetningartextar fundust með OCR."
+            annotations_msg = AC.OCR_ANNOTATIONS_MANY(n=_n(annotations))
+        text = join(text, annotations_msg, sep=annotations_separator)
         if annotations:
-            corroborated_text = (
-                "1 þeirra fékk óháða sannreyningu"
+            corroborated_msg = (
+                AC.OCR_CORROBORATED_ONE()
                 if corroborated == 1
-                else f"{_n(corroborated)} þeirra fengu óháða sannreyningu"
+                else AC.OCR_CORROBORATED_MANY(n=_n(corroborated))
             )
-            admitted_text = (
-                "1 var notaður"
+            admitted_msg = (
+                AC.OCR_ADMITTED_ONE()
                 if admitted == 1
-                else f"{_n(admitted)} voru notaðir"
+                else AC.OCR_ADMITTED_MANY(n=_n(admitted))
             )
-            text += (
-                f" {corroborated_text} úr vektorrúmfræði og mælikvarða og "
-                f"{admitted_text} í verkfræðilegan samanburð. OCR-texti einn og "
-                "sér er ekki verkfræðileg sönnun."
+            text = join(
+                text,
+                AC.OCR_SUMMARY(
+                    corroborated=corroborated_msg, admitted=admitted_msg
+                ),
+                sep=" ",
             )
         documentary_qualified = _int(ocr.get("documentary_qualified"))
         if documentary_qualified:
-            text += (
-                f" Auk þess uppfylla {_n(documentary_qualified)} OCR-tilvísun(ir) "
-                "endurtekna athugun á a.m.k. tveimur ólíkum skönnuðum blaðsíðum "
-                "og eru lagðar fyrir yfirferð (R-D2); þær staðfesta hvorki villu "
-                "né vantaða teikningu."
+            text = join(
+                text,
+                AC.OCR_DOCUMENTARY_QUALIFIED(n=_n(documentary_qualified)),
+                sep=" ",
             )
         return text, []
 
     if mode == "vlm":
         if not vlm.get("available"):
-            note = _text(vlm.get("note_is"))
-            return (
-                note
-                or "Staðbundin myndgervigreind (VLM) var ekki keyrð í þessari yfirferð.",
-                [],
-            )
+            note_is = _text(vlm.get("note_is"))
+            note_en = _text(vlm.get("note_en"))
+            if note_is and note_en and note_en != note_is:
+                return locale_pair(note_is, note_en), []
+            return (known(note_is) if note_is else AC.VLM_UNAVAILABLE()), []
         admitted = _int(vlm.get("engineering_admitted"))
         comparisons_created = _int(vlm.get("comparisons_created"))
         findings_created = _int(vlm.get("findings_created"))
@@ -3233,39 +3201,42 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
         calls = _int(vlm.get("model_calls"))
         candidates = _int(vlm.get("visual_candidates"))
         status = _text(vlm.get("status"), "not_run")
-        status_label = _text(vlm.get("status_label"), status)
+        status_label = _vlm_status_label_msg(status)
         if calls == 0:
             if status in {"not_applicable", "not_requested", "not_configured"}:
-                text = f"Staðbundið VLM var ekki viðeigandi (staða: {status_label})."
+                text = AC.VLM_NOT_APPLICABLE(label=status_label)
             elif status == "failed":
-                text = (
-                    "Staðbundið VLM var reynt en mistókst áður en líkan var kallað "
-                    f"(staða: {status_label})."
-                )
+                text = AC.VLM_FAILED(label=status_label)
             else:
-                text = f"Staðbundið VLM var ekki notað (staða: {status_label})."
+                text = AC.VLM_NOT_USED(label=status_label)
             if candidates:
-                text += f" {_n(candidates)} tillögur eru skráðar sem ráðgefandi."
+                text = join(
+                    text,
+                    AC.VLM_CANDIDATES_ADVISORY(n=_n(candidates)),
+                    sep=" ",
+                )
             return text, []
-        text = (
-            f"Já, staðbundið VLM var notað: {_n(calls)} af {_n(planned)} "
-            f"fyrirspurnum keyrðar (staða: {status_label})."
+        text = AC.VLM_USED(
+            calls=_n(calls), planned=_n(planned), label=status_label
         )
         if status != "completed":
-            text += " Passinu lauk ekki."
+            text = join(text, AC.VLM_NOT_COMPLETED(), sep=" ")
         if candidates:
-            text += f" {_n(candidates)} tillögur voru skráðar sem ráðgefandi."
+            text = join(
+                text, AC.VLM_CANDIDATES_WERE(n=_n(candidates)), sep=" "
+            )
         if admitted or comparisons_created or findings_created:
-            text += (
-                f" {_n(admitted)} tillögur voru samþykktar inn í verkfræðilega "
-                f"greiningu og leiddu til {_n(comparisons_created)} samanburða og "
-                f"{_n(findings_created)} athugasemda."
+            text = join(
+                text,
+                AC.VLM_ADMITTED(
+                    admitted=_n(admitted),
+                    comparisons=_n(comparisons_created),
+                    findings=_n(findings_created),
+                ),
+                sep=" ",
             )
         else:
-            text += (
-                " Engin tillaga var samþykkt og VLM bætti engu við verkfræðilegar "
-                "niðurstöður. Það er ráðgefandi og hefur enga verkfræðilega heimild."
-            )
+            text = join(text, AC.VLM_NONE_ADMITTED(), sep=" ")
         return text, []
 
     if mode == "why_not_compared":
@@ -3275,42 +3246,25 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
         cross_view_admitted = _int(native.get("cross_view_pairs_admitted"))
         cross_revision_admitted = _int(native.get("cross_revision_pairs_admitted"))
         pair_coverage = _mapping(coverage.get("comparison_pair_coverage"))
-        parts = [
-            "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, "
-            "ekki úr ágiskun."
-        ]
+        parts: list[Msg] = [AC.WNC_INTRO()]
         if not native_status:
-            parts.append(
-                "V1 samanburðarstaða er ekki skráð; því er ekki hægt að fullyrða "
-                "að leit hafi farið fram."
-            )
+            parts.append(AC.WNC_NO_STATUS())
         elif native_status != "completed":
-            parts.append(
-                f"V1 samanburði lauk ekki (staða: {native_status}); því er ekki "
-                "hægt að fullyrða að enginn samanburðarhæfur þáttur hafi fundist."
-            )
+            parts.append(AC.WNC_NOT_COMPLETED(status=native_status))
         elif (
             native_pairs == 0
             and cross_view_admitted == 0
             and cross_revision_admitted == 0
         ):
-            parts.append(
-                "V1 samanburður lauk og fann engan samanburðarhæfan þátt "
-                "(engar samanburðarhæfar málsetningar með sama auðkenni)."
-            )
+            parts.append(AC.WNC_NONE_FOUND())
         else:
             parts.append(
-                f"V1 skoðaði {_n(native_pairs)} möguleg pör og hafnaði {_n(refused)}."
+                AC.WNC_PAIRS(pairs=_n(native_pairs), refused=_n(refused))
             )
         if cross_view_admitted:
-            parts.append(
-                f"Fjölteikningssamanburður (sama blað, ólíkar séðar) samþykkti "
-                f"{_n(cross_view_admitted)} pör."
-            )
+            parts.append(AC.WNC_CROSS_VIEW(n=_n(cross_view_admitted)))
         if cross_revision_admitted:
-            parts.append(
-                f"Útgáfusamanburður samþykkti {_n(cross_revision_admitted)} pör."
-            )
+            parts.append(AC.WNC_CROSS_REVISION(n=_n(cross_revision_admitted)))
         measurement = _mapping(coverage.get("measurement_subjects"))
         grid_subjects = _int(measurement.get("grid_axis_span"))
         if grid_subjects:
@@ -3324,176 +3278,162 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
             )
             if grid_admitted:
                 qualification = (
-                    f"{_n(grid_value_independent)} gildisfrjálsra "
-                    "hnitnetssamsvarana"
+                    AC.WNC_GRID_QUAL_INDEPENDENT(n=_n(grid_value_independent))
                     if grid_value_independent
-                    else f"{_n(grid_systems)} staðfestra hnitnetssamsvarana"
+                    else AC.WNC_GRID_QUAL_CONFIRMED(n=_n(grid_systems))
                 )
-                different_note = (
-                    f" {_n(grid_different)} þeirra sýndu frábrugðið skráð gildi; "
-                    "það er rannsóknarathugun, ekki staðfestur galli."
+                different = (
+                    AC.WNC_GRID_DIFFERENT(n=_n(grid_different))
                     if grid_different
-                    else ""
+                    else join()
                 )
                 parts.append(
-                    f"{_n(grid_subjects)} grid-ásviðföng eru skráð sem viðföng; "
-                    f"{_n(grid_admitted)} þeirra voru borin saman innan "
-                    f"{qualification}. Samsvörunin byggist á óháðum "
-                    "hnitnetssönnunargögnum, ekki á því að gildin séu jöfn; gildin "
-                    "eru borin saman eftir á."
-                    f"{different_note} Önnur eru ekki borin saman því "
-                    "milli-síðna grid-auðkenning er ekki staðfest; jöfn gildi eða "
-                    "sama ásmerking ein sér er ekki sama ás."
+                    AC.WNC_GRID_ADMITTED(
+                        subjects=_n(grid_subjects),
+                        admitted=_n(grid_admitted),
+                        qualification=qualification,
+                        different=different,
+                    )
                 )
             else:
-                parts.append(
-                    f"{_n(grid_subjects)} grid-ásviðföng eru skráð sem viðföng, en "
-                    "milli-síðna grid-auðkenning er ekki staðfest og því voru þau "
-                    "ekki borin saman; jöfn gildi eða sama ásmerking ein sér er ekki "
-                    "sama ás."
-                )
+                parts.append(AC.WNC_GRID_NONE(subjects=_n(grid_subjects)))
         if _int(pair_coverage.get("pairs_not_eligible")):
             parts.append(
-                f"{_n(pair_coverage.get('pairs_not_eligible'))} pör voru ekki "
-                "gjaldgeng í samanburð."
+                AC.WNC_NOT_ELIGIBLE(
+                    n=_n(pair_coverage.get("pairs_not_eligible"))
+                )
             )
         if _int(ocr.get("annotations_total")):
             parts.append(
-                f"{_n(ocr.get('annotations_total'))} OCR-textar fundust en "
-                f"aðeins {_n(ocr.get('comparison_admitted'))} þeirra voru notaðir "
-                "í samanburð; OCR-texti einn og sér er ráðgefandi."
+                AC.WNC_OCR(
+                    total=_n(ocr.get("annotations_total")),
+                    admitted=_n(ocr.get("comparison_admitted")),
+                )
             )
         refusal_counts = _mapping(native.get("refusal_counts"))
         if refusal_counts:
-            parts.append(
-                "Skráðar höfnunarástæður: "
-                + ", ".join(
-                    f"{key} ({_n(value)})" for key, value in sorted(refusal_counts.items())
-                )
-                + "."
+            items = ", ".join(
+                f"{key} ({_n(value)})" for key, value in sorted(refusal_counts.items())
             )
+            parts.append(AC.WNC_REFUSALS(items=items))
         if _int(extraction.get("alternative_required")):
             parts.append(
-                f"{_n(extraction.get('alternative_required'))} síður þurftu aðra "
-                "lestur og höfðu ekki fulla vektorrúmfræði og mælikvarða."
+                AC.WNC_ALTERNATIVE(
+                    n=_n(extraction.get("alternative_required"))
+                )
             )
         if not coverage.get("engineering_complete"):
-            gap_text = _engineering_gap_text(
+            gap_text = _engineering_gap_msg(
                 _sequence(coverage.get("engineering_gap_reasons"))
             )
-            if gap_text:
-                parts.append(f"Verkfræðileg þekja er ekki full: {gap_text}.")
-        return " ".join(parts) + _freshness_suffix(coverage), []
+            if gap_text is not None:
+                parts.append(AC.WNC_GAP(gap=gap_text))
+        body = join(*parts, sep=" ")
+        suffix = _freshness_suffix_msg(coverage)
+        return (join(body, suffix) if suffix is not None else body), []
 
     # coverage.limitations
-    parts = [
-        f"Þekja: {_coverage_label(status)} "
-        f"({_coverage_pages_phrase(status, pages_evaluated, pages_total)})."
+    parts: list[Msg] = [
+        AO.COVERAGE(
+            label=_coverage_label_msg(status),
+            pages=_coverage_pages_phrase_msg(status, pages_evaluated, pages_total),
+        )
     ]
     if _int(extraction.get("alternative_required")):
         alternative = _int(extraction.get("alternative_required"))
         parts.append(
-            (
-                "1 síða þurfti aðra lestur (t.d. OCR) og var ekki lesin úr "
-                "vektorgögnum PDF-skrárinnar."
-                if alternative == 1
-                else f"{_n(alternative)} síður þurftu aðra lestur (t.d. OCR) og "
-                "voru ekki lesnar úr vektorgögnum PDF-skrárinnar."
-            )
+            AC.LIM_ALTERNATIVE_ONE()
+            if alternative == 1
+            else AC.LIM_ALTERNATIVE_MANY(n=_n(alternative))
         )
     if _int(extraction.get("failed")):
         failed = _int(extraction.get("failed"))
         parts.append(
-            "1 síða mistókst í lestri."
-            if failed == 1
-            else f"{_n(failed)} síður mistókust í lestri."
+            AC.LIM_FAILED_ONE() if failed == 1 else AC.LIM_FAILED_MANY(n=_n(failed))
         )
     if _int(identity.get("ambiguous")):
         ambiguous = _int(identity.get("ambiguous"))
         parts.append(
-            "1 síða hefur tvíræða auðkenningu."
+            AC.LIM_AMBIGUOUS_ONE()
             if ambiguous == 1
-            else f"{_n(ambiguous)} síður hafa tvíræða auðkenningu."
+            else AC.LIM_AMBIGUOUS_MANY(n=_n(ambiguous))
         )
     if _int(identity.get("unresolved")):
         unresolved = _int(identity.get("unresolved"))
         parts.append(
-            "1 síða hefur óleyst auðkenni."
+            AC.LIM_UNRESOLVED_ONE()
             if unresolved == 1
-            else f"{_n(unresolved)} síður hafa óleyst auðkenni."
+            else AC.LIM_UNRESOLVED_MANY(n=_n(unresolved))
         )
     if _text(identity.get("state")) == "identity_low":
         limitation = _text(identity.get("limitation"))
         if limitation:
-            parts.append(limitation)
+            parts.append(known(limitation))
     if _int(ocr.get("required_pages")):
         ocr_required = _int(ocr.get("required_pages"))
         ocr_completed = _int(ocr.get("completed_pages"))
         parts.append(
-            f"OCR: {_n(ocr_completed)} af {_n(ocr_required)} síðum voru OCR-aðar."
+            AC.LIM_OCR_PAGES(completed=_n(ocr_completed), required=_n(ocr_required))
         )
     if _int(ocr.get("annotations_total")):
         annotations = _int(ocr.get("annotations_total"))
         corroborated = _int(ocr.get("geometry_corroborated"))
         admitted = _int(ocr.get("comparison_admitted"))
+        annotations_msg = (
+            AC.LIM_OCR_ANN_ONE()
+            if annotations == 1
+            else AC.LIM_OCR_ANN_MANY(n=_n(annotations))
+        )
+        corroborated_msg = (
+            AC.LIM_OCR_CORR_ONE()
+            if corroborated == 1
+            else AC.LIM_OCR_CORR_MANY(n=_n(corroborated))
+        )
+        admitted_msg = (
+            AC.LIM_OCR_ADMIT_ONE()
+            if admitted == 1
+            else AC.LIM_OCR_ADMIT_MANY(n=_n(admitted))
+        )
         parts.append(
-            (
-                "1 málsetningartexti fannst; "
-                if annotations == 1
-                else f"{_n(annotations)} málsetningartextar fundust; "
-            )
-            + (
-                "1 fékk staðfesta rúmfræði og mælikvarða"
-                if corroborated == 1
-                else f"{_n(corroborated)} fengu staðfesta rúmfræði og mælikvarða"
-            )
-            + (
-                " og 1 var notaður í samanburð."
-                if admitted == 1
-                else f" og {_n(admitted)} voru notaðir í samanburð."
+            join(
+                join(annotations_msg, corroborated_msg, sep=" "),
+                admitted_msg,
+                sep=" ",
             )
         )
     documentary_candidates = _int(ocr.get("documentary_candidates"))
     if documentary_candidates:
-        documentary_pages = _int(ocr.get("documentary_pages"))
-        corroborated = _int(ocr.get("documentary_corroborated"))
-        not_present = _int(ocr.get("documentary_not_present"))
         parts.append(
-            f"{_n(documentary_candidates)} OCR-ráðgefandi tilvísanir fundust á "
-            f"{_n(documentary_pages)} síðum; {_n(corroborated)} passa við þekkt "
-            "auðkenni í safninu og "
-            f"{_n(not_present)} passa ekki við innflutt auðkenni. Þær eru "
-            "ráðgefandi og búa ekki til niðurstöður eða staðfesta vöntun."
+            AC.LIM_DOCUMENTARY(
+                candidates=_n(documentary_candidates),
+                pages=_n(ocr.get("documentary_pages")),
+                corroborated=_n(ocr.get("documentary_corroborated")),
+                not_present=_n(ocr.get("documentary_not_present")),
+            )
         )
     documentary_qualified = _int(ocr.get("documentary_qualified"))
     if documentary_qualified:
         parts.append(
-            f"{_n(documentary_qualified)} OCR-tilvísun(ir) uppfylla endurtekna "
-            "athugun á að minnsta kosti tveimur ólíkum skönnuðum blaðsíðum og "
-            "eru lagðar fyrir yfirferð (R-D2). Þær staðfesta hvorki villu né "
-            "vantaða teikningu."
+            AC.LIM_DOCUMENTARY_QUALIFIED(n=_n(documentary_qualified))
         )
     native_status = _text(native.get("status"))
     cross_view_admitted = _int(native.get("cross_view_pairs_admitted"))
     cross_revision_admitted = _int(native.get("cross_revision_pairs_admitted"))
     if native_status and native_status != "completed":
-        parts.append(f"V1 samanburður lauk ekki (staða: {native_status}).")
+        parts.append(AC.LIM_NATIVE_NOT_COMPLETED(status=native_status))
     elif native_status == "completed":
         if (
             _int(native.get("pairs_considered")) == 0
             and cross_view_admitted == 0
             and cross_revision_admitted == 0
         ):
-            parts.append(
-                "V1 samanburður fann engan samanburðarhæfan þátt; það er ekki "
-                "staðfesting á því að teikningarnar stemmi."
-            )
+            parts.append(AC.LIM_NATIVE_NONE())
         refused_pairs = _int(native.get("pairs_refused"))
         if refused_pairs:
             parts.append(
-                "Hafnað var 1 mögulegum samanburði."
+                AC.LIM_REFUSED_ONE()
                 if refused_pairs == 1
-                else f"Hafnað var {_n(refused_pairs)} mögulegum samanburðum."
+                else AC.LIM_REFUSED_MANY(n=_n(refused_pairs))
             )
     opening_property = _mapping(coverage.get("opening_property"))
     property_checked = _int(opening_property.get("completed_checks"))
@@ -3501,47 +3441,51 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str
     property_basis_refusals = _int(opening_property.get("incompatible_basis_pairs"))
     property_basis_claims = _int(opening_property.get("incompatible_basis_claims"))
     if property_checked or property_basis_refusals:
-        parts.append(
-            f"Hurða- og gluggaeiginleikar: {_n(property_checked)} samanburðir á "
-            f"sama mæligrunni ({_n(property_claims)} ólík tegund/eiginleiki; "
-            f"{_n(_int(opening_property.get('consistent')))} "
-            f"samræmast, {_n(_int(opening_property.get('inconsistent')))} víkja frá)."
-            + (
-                f" {_n(property_basis_refusals)} pör smíðamála og gatmála voru "
-                f"hafnað ({_n(property_basis_claims)} ólík tegund/eiginleiki) sem "
-                "ósamrýmanlegum mæligrunni; engin skjalfest "
-                "umreikningsheimild var notuð og tölulegur munur er ekki staðfest "
-                "ósamræmi."
-                if property_basis_refusals
-                else ""
-            )
+        property_msg = AC.LIM_OPENING_PROPERTY(
+            checked=_n(property_checked),
+            claims=_n(property_claims),
+            consistent=_n(_int(opening_property.get("consistent"))),
+            inconsistent=_n(_int(opening_property.get("inconsistent"))),
         )
+        if property_basis_refusals:
+            property_msg = join(
+                property_msg,
+                AO.PROPERTY_BASIS(
+                    pairs=_n(property_basis_refusals),
+                    claims=_n(property_basis_claims),
+                ),
+                sep="",
+            )
+        parts.append(property_msg)
     if questions:
         parts.append(
-            "1 opin greiningarspurning er skráð."
+            AC.LIM_QUESTIONS_ONE()
             if questions == 1
-            else f"{_n(questions)} opnar greiningarspurningar eru skráðar."
+            else AC.LIM_QUESTIONS_MANY(n=_n(questions))
         )
     if vlm.get("available") and _int(vlm.get("model_calls")) > 0:
         parts.append(
-            f"Staðbundið VLM var notað ({_n(vlm.get('model_calls'))} líkanköll) "
-            f"en samþykkti {_n(vlm.get('engineering_admitted'))} verkfræðileg atriði."
+            AC.LIM_VLM_USED(
+                calls=_n(vlm.get("model_calls")),
+                admitted=_n(vlm.get("engineering_admitted")),
+            )
         )
     else:
-        parts.append("Staðbundið VLM var ekki notað.")
+        parts.append(AC.LIM_VLM_NOT_USED())
     if not coverage.get("engineering_complete"):
-        gap_text = _engineering_gap_text(
+        gap_text = _engineering_gap_msg(
             _sequence(coverage.get("engineering_gap_reasons"))
         )
-        if gap_text:
-            parts.append(f"Verkfræðileg þekja er ekki full: {gap_text}.")
+        if gap_text is not None:
+            parts.append(AC.LIM_GAP(gap=gap_text))
     parts.append(
-        "Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta "
-        "ekki hönnunina í heild."
+        AC.LIM_CLOSING_WITH_FINDINGS()
         if _int(_mapping(facts.get("findings")).get("total"))
-        else "Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+        else AC.LIM_CLOSING_NONE()
     )
-    return " ".join(parts) + _freshness_suffix(coverage), []
+    body = join(*parts, sep=" ")
+    suffix = _freshness_suffix_msg(coverage)
+    return (join(body, suffix) if suffix is not None else body), []
 
 
 def _finding_status_sentence(item: Mapping[str, Any]) -> str:
@@ -4152,7 +4096,9 @@ def answer_question(
         )
         text, items, links = _context_answer(context_resolution, context_mode)
         payload["answer_is"] = text
-        payload["warnings_is"] = _scope_warnings(facts)
+        warning_msgs = _scope_warnings_msg(facts)
+        payload["warnings_is"] = [warning.render("is") for warning in warning_msgs]
+        payload["warnings"] = [warning.render(locale_name) for warning in warning_msgs]
         payload["items"] = items
         payload["evidence_links"] = links
         payload["facts"] = _public_facts(facts)
@@ -4200,7 +4146,9 @@ def answer_question(
         return finish(payload)
 
     facts = retrieve_facts(contract, interpretation)
-    payload["warnings_is"] = _scope_warnings(facts)
+    warning_msgs = _scope_warnings_msg(facts)
+    payload["warnings_is"] = [warning.render("is") for warning in warning_msgs]
+    payload["warnings"] = [warning.render(locale_name) for warning in warning_msgs]
     coverage = _mapping(facts.get("coverage"))
 
     # A resolved reference in a run-level coverage question would be silently
@@ -4315,7 +4263,11 @@ def answer_question(
         return finish(payload)
 
     items, links = _items_for_intent(intent, facts)
-    payload["answer_is"] = text
+    if isinstance(text, Msg):
+        payload["answer_is"] = text.icelandic()
+        payload["answer"] = text.render(locale_name)
+    else:
+        payload["answer_is"] = text
     payload["items"] = items
     payload["evidence_links"] = links
     payload["facts"] = _public_facts(facts)
