@@ -39,8 +39,14 @@ def test_limitations_do_not_flatten_provider_findings_into_local_origin() -> Non
 
 
 def test_origin_section_heading_is_neutral() -> None:
+    from bim_engine.messages import cat_report_ai as RAI
+
     source = (
         Path(__file__).resolve().parents[1] / "bim_engine" / "report_pdf.py"
     ).read_text(encoding="utf-8")
-    assert 'w.heading("Uppruni niðurstaðna")' in source
+    # EV-15B-3d: the heading now comes from the catalogue; its Icelandic value is
+    # still the neutral "Uppruni niðurstaðna".
+    assert "w.heading(_msg(RAI.HEADING))" in source
     assert 'w.heading("Gervigreind og uppruni niðurstaðna")' not in source
+    assert RAI.HEADING().render("is") == "Uppruni niðurstaðna"
+    assert RAI.HEADING().render("en") == "Origin of results"

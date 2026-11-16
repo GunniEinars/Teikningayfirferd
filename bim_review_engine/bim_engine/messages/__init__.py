@@ -53,6 +53,8 @@ from . import cat_report_body  # noqa: F401,E402
 from . import cat_report_cover  # noqa: F401,E402
 from . import cat_report_findings  # noqa: F401,E402
 from . import cat_report_presentation  # noqa: F401,E402
+from . import cat_report_ai  # noqa: F401,E402
+from . import cat_report_management  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -82,4 +84,6 @@ CATALOGUE_MODULES = (
     "cat_report_cover",
     "cat_report_findings",
     "cat_report_presentation",
+    "cat_report_ai",
+    "cat_report_management",
 )

@@ -908,9 +908,20 @@ from `cat_report_cover.py`, `cat_report_findings.py` and
 `cat_report_presentation.py`; the last mirrors the interface vocabulary
 (`desktop/src/i18n_en.ts` for category/severity/confidence/review status/issue
 class) and the drawing-set labels of the presentation contracts, while the
-Icelandic path keeps the `*_IS` constants and `presentation_is`. The AI section,
-input accountability and the management narrative remain Icelandic until
-EV-15B-3d. The module sets no PDF metadata, so no `/Lang` entry is added.
+Icelandic path keeps the `*_IS` constants and `presentation_is`. From EV-15B-3d
+the AI/provider-origin section and the input-accountability section render from
+`cat_report_ai.py` and `cat_report_management.py`, and the whole management report
+(overview table, V2 execution line, the coverage paragraph and blocks, the
+comparison summary, the grid/project-property sentences, package and finding
+counts, subject/category tables, the R-J7 and cross-view sections, the package
+table, example captions and the limitations section) plus the report chrome
+(titles, Verkís meta labels, banners, footers and the `Bls.`/`Page` marker) render
+from `cat_report_management.py`; the drawing-set failure reason and the file-level
+report warnings are localised, and every management claim keeps the Icelandic
+strength. The only remaining Icelandic in an English report is text produced by
+unconverted modules (`detection.py`/`adaptive_analysis.py` coverage limitations,
+provider/VLM finding text) and stored finding text without an English message.
+The module sets no PDF metadata, so no `/Lang` entry is added.
 `REPORT_VERSION` 1.5.42.
 
 **Source lookup.** A drive-relative component (`sub/C:plan.pdf`) is rejected
