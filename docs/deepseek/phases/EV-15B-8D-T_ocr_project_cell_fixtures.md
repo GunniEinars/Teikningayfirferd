@@ -29,6 +29,18 @@ all three, so the fixes can be driven and regressions seen.
    below it. Assert the identity is the true drawing number or empty, never the project value (xfail strict if it is the project value).
 4. **Control.** A plain block with one project and one drawing number each: correct identity kept. Assert guard evidence is absent.
 
+5. **F1 shapes, end to end (added after the EV-15B-8A review).** EV-15B-8A proved at predicate level that five non-title-block shapes
+   become sheet identities through the body-tile fallback: a notes block printing `DRAWING NO.` + `REV`; a one-row drawing register;
+   a detail's mini-title block; a foreign-discipline stamp; a keynote legend printing `SHEET NO.` + `REV`. Read
+   `tests/test_ev15b8a_review_probes.py` for the exact label texts. Render each shape on a page whose REAL title block is either
+   (a) present and legible in the bottom-right, or (b) absent/unreadable (a blank bottom-right), and place the shape once in the right
+   half and once in the left half of the page. Run real OCR + the production indexing path exactly as in cases 1-4 and record the stored
+   `full_identifier`, `identity_text_scope` and `identifier_authority`. Assertion (the correct behaviour): the shape's number is NEVER
+   the page identity. Mark each (shape, real block, half) combination that currently yields the shape's number
+   `@pytest.mark.xfail(strict=True, reason="EV-15B-8D-T F1: <shape> adopted")`; passing combinations are plain tests. In (a) the real
+   block's own number must win or the page be silent; a shape number winning over a legible real block is the worst case: say so in the report.
+   Keep the case count small (5 shapes x 2 real-block states x 2 halves = 20 renders; use the same compact page size as stage 3).
+
 ## Report
 
 `docs/deepseek/reports/EV-15B-8D-T.md`: what each case returned (stored identity, effective identity, scope), which are xfail and why,
