@@ -59,6 +59,8 @@ from . import cat_report_management  # noqa: F401,E402
 from . import cat_assistant_core  # noqa: F401,E402
 from . import cat_assistant_overview  # noqa: F401,E402
 from . import cat_assistant_coverage  # noqa: F401,E402
+from . import cat_assistant_findings  # noqa: F401,E402
+from . import cat_assistant_comparisons  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -93,4 +95,6 @@ CATALOGUE_MODULES = (
     "cat_assistant_core",
     "cat_assistant_overview",
     "cat_assistant_coverage",
+    "cat_assistant_findings",
+    "cat_assistant_comparisons",
 )

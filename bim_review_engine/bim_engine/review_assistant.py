@@ -26,9 +26,12 @@ import re
 from typing import Any, Iterable, Mapping, Sequence
 
 from .messages import Msg, join, known, locale_pair, normalize_locale
+from .messages import cat_assistant_comparisons as ACP
 from .messages import cat_assistant_core as AS
 from .messages import cat_assistant_coverage as AC
+from .messages import cat_assistant_findings as AIF
 from .messages import cat_assistant_overview as AO
+from .messages import glossary as GL
 from .presentation_is import (
     comparison_group_key,
     comparison_group_label,
@@ -200,15 +203,6 @@ _REVISION_CHANGE = "revision_change"
 #: Human-review states that still need a decision, and states that are closed.
 _PENDING_STATUSES = {"unreviewed", "open"}
 _CLOSED_STATUSES = {"accepted", "rejected", "resolved"}
-
-_REVIEW_STATUS_LABELS = {
-    "unreviewed": "óyfirfarið",
-    "open": "opin",
-    "accepted": "samþykkt",
-    "rejected": "hafnað",
-    "resolved": "leyst",
-    "deferred": "frestað",
-}
 
 _VLM_STATUS_LABELS = {
     "not_configured": "ekki stillt",
@@ -1436,7 +1430,9 @@ def _localise_item_texts(item: dict[str, Any], locale: str) -> None:
 
     English uses the contract's ``*_en`` sibling when the producer has an English
     message; otherwise the Icelandic text is carried (a declared gap until the
-    producer is converted), never a fabricated translation.
+    producer is converted), never a fabricated translation. A drawing item's
+    placeholder label (``drawing_identifier_en``) is used only for the synthetic
+    "unknown drawing" sentinel, never for a real identifier.
     """
 
     for base in ("title", "summary", "uncertainty"):
@@ -1448,6 +1444,8 @@ def _localise_item_texts(item: dict[str, Any], locale: str) -> None:
             item[base] = english if isinstance(english, str) and english else item.get(is_key)
         else:
             item[base] = item.get(is_key)
+    if locale == "en" and item.get("drawing_identifier_en"):
+        item["drawing_identifier"] = item["drawing_identifier_en"]
 
 
 def _all_findings(contract: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -1946,13 +1944,18 @@ def _issue_groups_facts(
                 "category": _text(group.get("category")),
                 "issue_class": _text(group.get("issue_class")),
                 "title_is": _text(group.get("title_is")),
+                "title_en": _text(group.get("title_en")) or None,
+                "summary_is": _text(group.get("summary_is")),
+                "summary_en": _text(group.get("summary_en")) or None,
                 "subject_is": _text(group.get("subject_is")),
+                "subject_en": _text(group.get("subject_en")) or None,
                 "occurrences": len(overlap),
                 "total_occurrences": _int(group.get("occurrence_count")),
                 "affected_drawing_count": _int(group.get("affected_drawing_count")),
                 "review_state": _text(group.get("review_state")),
                 "severity": _text(group.get("severity")),
                 "package_context": _text(group.get("package_context")),
+                "package_context_en": _text(group.get("package_context_en")) or None,
                 "related_issue_keys": list(group.get("related_issue_keys") or ()),
             }
         )
@@ -2192,6 +2195,15 @@ def _comparison_summary(
         "group_labels": {
             key: comparison_group_label(key) for key in groups
         },
+        "group_labels_en": {
+            key: (
+                ACP.GROUP_LABELS_EN[key]().render("en")
+                if key in ACP.GROUP_LABELS_EN
+                else None
+            )
+            for key in groups
+        },
+
         "by_state": by_state,
         "by_scope": _count_by(comparisons, "scope"),
         "distinct_claims": len(claim_signatures),
@@ -2280,34 +2292,65 @@ def _coverage_pages_phrase(status: str, evaluated: int, total: int) -> str:
     return _coverage_pages_phrase_msg(status, evaluated, total).render("is")
 
 
+def _review_status_msg(status: str) -> Msg | str:
+    """The review-status word as a message (an unknown code is language neutral)."""
+
+    factory = AIF.STATUS_LABELS.get(status)
+    return factory() if factory else status
+
+
 def _review_status_is(status: str) -> str:
-    return _REVIEW_STATUS_LABELS.get(status, status)
+    message = _review_status_msg(status)
+    return message.render("is") if isinstance(message, Msg) else message
+
+
+def _finding_line_msg(item: Mapping[str, Any]) -> Msg:
+    identifier = f"#{_int(item.get('finding_id'))}"
+    title_is = _text(item.get("title_is"))
+    if title_is:
+        title: Any = locale_pair(title_is, _text(item.get("title_en")) or title_is)
+    else:
+        title = AIF.FINDING_FALLBACK_TITLE()
+    drawings: Any = ", ".join(item.get("drawings") or ())
+    if not drawings:
+        drawings = AIF.UNKNOWN_DRAWING()
+    status: Any = _review_status_msg(_text(item.get("review_status"), "unreviewed"))
+    factory = AIF.FINDING_LINE_STALE if item.get("machine_stale") else AIF.FINDING_LINE
+    return factory(
+        identifier=identifier, title=title, drawings=drawings, status=status
+    )
 
 
 def _finding_line(item: Mapping[str, Any]) -> str:
-    identifier = f"#{_int(item.get('finding_id'))}"
-    title = _text(item.get("title_is"), "Athugasemd")
-    drawings = ", ".join(item.get("drawings") or ()) or "óþekkt teikning"
-    status = _review_status_is(_text(item.get("review_status"), "unreviewed"))
-    stale = " · eldri niðurstaða" if item.get("machine_stale") else ""
-    return f"{identifier} {title} ({drawings}; {status}{stale})"
+    return _finding_line_msg(item).render("is")
 
 
-def _comparison_line(item: Mapping[str, Any]) -> str:
-    subject = (
+def _comparison_line_msg(item: Mapping[str, Any]) -> Msg:
+    subject: Any = (
         _text(item.get("element_identifier"))
         or _text(item.get("source_identifier"))
-        or "óþekkt auðkenni"
+        or ACP.UNKNOWN_IDENTIFIER()
     )
-    property_name = _text(item.get("property_name"), "eiginleiki")
+    property_name: Any = _text(item.get("property_name")) or GL.PROPERTY_GENERIC()
     unit = _text(item.get("unit"))
     source = _text(item.get("source_value"), "?")
     target = _text(item.get("target_value"), "?")
-    return (
-        f"{subject} · {property_name}: {source}{(' ' + unit) if unit else ''} "
-        f"á móti {target}{(' ' + unit) if unit else ''} "
-        f"({_text(item.get('source_drawing'), '?')} / {_text(item.get('target_drawing'), '?')})"
+    if unit:
+        source = f"{source} {unit}"
+        target = f"{target} {unit}"
+    return ACP.COMPARISON_LINE(
+        subject=subject,
+        property_name=property_name,
+        source=source,
+        target=target,
+        source_drawing=_text(item.get("source_drawing"), "?"),
+        target_drawing=_text(item.get("target_drawing"), "?"),
     )
+
+
+def _comparison_line(item: Mapping[str, Any]) -> str:
+    return _comparison_line_msg(item).render("is")
+
 
 
 def _public_facts(facts: Mapping[str, Any]) -> dict[str, Any]:
@@ -2348,6 +2391,11 @@ def _scope_prefix_msg(facts: Mapping[str, Any]) -> Msg | None:
 def _scope_prefix(facts: Mapping[str, Any]) -> str:
     message = _scope_prefix_msg(facts)
     return message.render("is") if message else ""
+
+
+def _with_scope(facts: Mapping[str, Any], text: Msg) -> Msg:
+    prefix = _scope_prefix_msg(facts)
+    return join(prefix, text) if prefix is not None else text
 
 
 def _scope_warnings_msg(facts: Mapping[str, Any]) -> list[Msg]:
@@ -2701,9 +2749,25 @@ def _overview_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     return (join(prefix, body) if prefix is not None else body), []
 
 
+def _quoted_finding_text(finding: Mapping[str, Any]) -> tuple[Msg | str, bool]:
+    """The quoted finding text and whether its English rendering is missing."""
+
+    summary_is = _text(finding.get("summary_is"))
+    title_is = _text(finding.get("title_is"))
+    if summary_is:
+        english = _text(finding.get("summary_en"))
+        icelandic = summary_is
+    elif title_is:
+        english = _text(finding.get("title_en"))
+        icelandic = title_is
+    else:
+        return "", False
+    return locale_pair(icelandic, english or icelandic), not english
+
+
 def _chain_member_answer(
     facts: Mapping[str, Any],
-) -> tuple[str, list[str]]:
+) -> tuple[Msg, list[str]]:
     """R-J7: what the chain-member check is, what it examined and what it found.
 
     The answer restates persisted counts and finding summaries. It never states
@@ -2730,66 +2794,61 @@ def _chain_member_answer(
         + _int(block.get("members_lost_millimetre_qualification"))
         + _int(block.get("gated_out"))
     )
-    intro = (
-        "R-J7 ber hvert hlutmál í samfelldri víddarkeðju saman við teiknaða "
-        "lengd sína úr endamörkum víddarlínunnar. Keðjan, sýnin, stefnan og "
-        "mælikvarðinn eru skilgreind án þess að nota prentuðu gildin. Ef "
-        "nákvæmlega eitt hlutmál víkur á meðan önnur hlutmál og heildarmálið "
-        "stemma er búin til vélræn ábending fyrir yfirferðarmann; hún er ekki "
-        "staðfest hönnunarvilla og segir ekki til um hvort talan eða teiknuð "
-        "lengd er rétt."
-    )
+    intro = AIF.CHAIN_INTRO()
     if not block or _text(block.get("status")) in {"", "not_applicable"}:
-        return (
-            intro
-            + " Engin hæf samfelld víddarkeðja með samsíða heildarmáli fannst í "
-            "þessari yfirferð, svo athugunin var ekki beitt. Það er ekki "
-            "staðfesting á að víddir séu réttar.",
-            [],
-        )
-    parts = [intro]
+        return join(intro, AIF.CHAIN_NO_CHAIN()), []
+    parts: list[Msg] = [intro]
     if qualified:
-        inquiry_text = (
-            "1 ábending R-J7 er skráð í gildandi niðurstöðu."
+        inquiry_message = (
+            AIF.CHAIN_INQUIRY_ONE()
             if inquiries == 1
-            else f"{_n(inquiries)} ábendingar R-J7 eru skráðar í gildandi niðurstöðu."
+            else AIF.CHAIN_INQUIRY_MANY(n=_n(inquiries))
         )
         parts.append(
-            f" Athuguð voru {_n(qualified)} víddarkeðja; {inquiry_text}"
+            AIF.CHAIN_QUALIFIED_ONE(inquiry=inquiry_message)
+            if qualified == 1
+            else AIF.CHAIN_QUALIFIED(n=_n(qualified), inquiry=inquiry_message)
         )
     else:
-        parts.append(
-            " Athugunin fann enga hæfa víddarkeðju í þessari keyrslu; það er "
-            "ekki staðfesting á að víddir séu réttar."
-        )
+        parts.append(AIF.CHAIN_NONE_QUALIFIED())
     if skipped:
         parts.append(
-            f" {_n(skipped)} hlutmál eða keðja var ekki metin vegna "
-            "valskilyrða, ófullnægjandi endamarka eða einingar; núll ábendingar "
-            "þýða því ekki hreina niðurstöðu fyrir þau."
+            AIF.CHAIN_SKIPPED_ONE()
+            if skipped == 1
+            else AIF.CHAIN_SKIPPED(n=_n(skipped))
         )
     if stale_count:
-        parts.append(
-            f" {_n(stale_count)} eldri R-J7 ábending(ar) eru varðveittar en "
-            "teljast ekki með í gildandi niðurstöðu."
-        )
+        parts.append(AIF.CHAIN_STALE(n=_n(stale_count)))
+    missing_english = 0
     if current:
-        parts.append(" Eftirfarandi hlutmál stangast á við heildarmál keðjunnar:")
+        parts.append(AIF.CHAIN_LIST_HEADER())
         for finding in current[:10]:
+            quoted, missing = _quoted_finding_text(finding)
+            missing_english += 1 if missing else 0
             parts.append(
-                f" #{_int(finding.get('finding_id'))} "
-                f"{_text(finding.get('summary_is'), _text(finding.get('title_is')))}"
+                AIF.CHAIN_LIST_ITEM(
+                    identifier=_int(finding.get("finding_id")), text=quoted
+                )
             )
     else:
-        parts.append(
-            " Engin R-J7 ábending er í gildandi niðurstöðu. Það þýðir að ekki "
-            "fannst eitt hlutmál sem víkur á meðan önnur hlutmál og "
-            "heildarmálið stemma, ekki að allar víddir hafi verið bornar saman."
+        parts.append(AIF.CHAIN_NONE_CURRENT())
+    text = join(*parts, sep=" ")
+    if missing_english:
+        # English-only note: the Icelandic answer is unchanged by contract, so
+        # its Icelandic side renders empty (the count is stated once). The note's
+        # English side carries its own leading space, so the empty Icelandic side
+        # adds nothing.
+        text = join(
+            text,
+            locale_pair(
+                "",
+                AIF.CHAIN_MISSING_ENGLISH(n=_n(missing_english)).render("en"),
+            ),
         )
-    return " ".join(parts), []
+    return text, []
 
 
-def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _findings_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     findings = _mapping(facts.get("findings"))
     total = _int(findings.get("total"))
     current = _int(findings.get("current"))
@@ -2798,57 +2857,54 @@ def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
     groups = _mapping(facts.get("issue_groups"))
     distinct = _int(groups.get("distinct"))
     if total == 0:
-        text = "Engar athugasemdir eru skráðar."
+        text: Msg = AIF.FINDINGS_NONE()
     elif distinct and distinct < total:
-        text = (
-            f"Samtals eru {_n(distinct)} aðgreind yfirferðarmál sem byggja á "
-            f"{_n(total)} skráðum tilvikum. Endurtekin tilvik eru sama atriði í "
-            "mörgum skrám, ekki sjálfstæð hönnunarvilla hvert um sig."
-        )
+        text = AIF.FINDINGS_DISTINCT(distinct=_n(distinct), total=_n(total))
     elif total == 1:
-        text = "Samtals er 1 athugasemd skráð."
+        text = AIF.FINDINGS_ONE()
     else:
-        text = f"Samtals eru {_n(total)} athugasemdir skráðar."
-    text += (
-        f" Í gildandi niðurstöðu: {_n(current)}. "
-        f"Eldri/úreltar: {_n(stale)}."
+        text = AIF.FINDINGS_MANY(total=_n(total))
+    text = join(
+        text,
+        AIF.FINDINGS_CURRENT_STALE(current=_n(current), stale=_n(stale)),
     )
     if _int(groups.get("compiled_documents")):
-        text += (
-            " Að minnsta kosti ein upprunaskrá er líklega samantekt eða "
-            "endurtekin framsetning; hún er ekki útilokuð og öll tilvik hennar "
-            "eru varðveitt."
-        )
+        text = join(text, AIF.FINDINGS_COMPILED())
     if counts:
-        parts = ", ".join(
-            f"{_review_status_is(status)}: {_n(count)}"
-            for status, count in sorted(counts.items())
+        parts = join(
+            *(
+                AIF.STATUS_ITEM(status=_review_status_msg(status), n=_n(count))
+                for status, count in sorted(counts.items())
+            ),
+            sep=", ",
         )
-        text += f" Staða í gildandi niðurstöðu: {parts}."
-    return _scope_prefix(facts) + text, []
+        text = join(text, AIF.FINDINGS_STATUS_BREAKDOWN(parts=parts))
+    return _with_scope(facts, text), []
 
 
-def _pending_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _pending_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     findings = _mapping(facts.get("findings"))
     pending = _int(findings.get("pending_current"))
     stale_pending = _int(findings.get("pending_stale"))
     if pending == 0:
-        text = "Engar athugasemdir í gildandi niðurstöðu bíða yfirferðar."
+        text: Msg = AIF.PENDING_NONE()
     elif pending == 1:
-        text = "1 athugasemd í gildandi niðurstöðu bíður yfirferðar."
+        text = AIF.PENDING_ONE()
     else:
-        text = f"{_n(pending)} athugasemdir í gildandi niðurstöðu bíða yfirferðar."
+        text = AIF.PENDING_MANY(n=_n(pending))
     if stale_pending:
-        text += (
-            f" Auk þess eru {_n(stale_pending)} eldri athugasemdir óyfirfarnar; "
-            "þær eru varðveittar sem saga en teljast ekki með í gildandi niðurstöðu."
+        text = join(
+            text,
+            AIF.PENDING_STALE_ONE()
+            if stale_pending == 1
+            else AIF.PENDING_STALE(n=_n(stale_pending)),
         )
-    return _scope_prefix(facts) + text, []
+    return _with_scope(facts, text), []
 
 
 def _review_status_answer(
     facts: Mapping[str, Any], status: str, label: str
-) -> tuple[str, list[str]]:
+) -> tuple[Msg, list[str]]:
     findings = _mapping(facts.get("findings"))
     rejected = _int(findings.get("rejected"))
     accepted = _int(findings.get("accepted"))
@@ -2860,70 +2916,58 @@ def _review_status_answer(
     )
     if status == "rejected":
         text = (
-            (
-                "1 athugasemd hefur verið hafnað. Hafnaðar athugasemdir "
-                if count == 1
-                else f"{_n(count)} athugasemdum hefur verið hafnað. Hafnaðar athugasemdir "
-            )
-            + "eru varðveittar í yfirferðarsögunni og eru ekki taldar með í "
-            "sjálfgefna virka listanum."
+            AIF.REVIEW_REJECTED_ONE()
+            if count == 1
+            else AIF.REVIEW_REJECTED_MANY(n=_n(count))
         )
     else:
         text = (
-            (
-                "1 athugasemd hefur verið samþykkt. Samþykkt er "
-                if count == 1
-                else f"{_n(count)} athugasemdir hafa verið samþykktar. Samþykkt er "
-            )
-            + "mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun "
-            "vélarinnar."
+            AIF.REVIEW_ACCEPTED_ONE()
+            if count == 1
+            else AIF.REVIEW_ACCEPTED_MANY(n=_n(count))
         )
     if current != count:
-        text += (
-            f" Þar af eru {_n(current)} í gildandi niðurstöðu; "
-            f"{_n(count - current)} eru eldri eða úreltar."
+        text = join(
+            text,
+            AIF.REVIEW_CURRENT_SPLIT(
+                current=_n(current), older=_n(count - current)
+            ),
         )
-    return _scope_prefix(facts) + text, []
+    return _with_scope(facts, text), []
 
 
-def _drawing_findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _drawing_findings_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     scoped = _mapping(facts.get("scope_applied"))
     label = _text(scoped.get("label"))
     kind = _text(scoped.get("kind"))
-    if kind == "mark":
-        subject = f"auðkennið {label}"
-    else:
-        subject = f"teikningu {label}"
+    subject: Msg = (
+        AIF.DRAWING_SUBJECT_MARK(label=label)
+        if kind == "mark"
+        else AIF.DRAWING_SUBJECT_DRAWING(label=label)
+    )
     data = _mapping(facts.get("data"))
     items = list(data.get("findings") or ())
     current = [item for item in items if not item.get("machine_stale")]
     comparisons = list(data.get("comparisons") or ())
     if not items:
-        text = (
-            f"Engar athugasemdir eru skráðar fyrir {subject}. "
-            "Það staðfestir ekki að hún sé rétt."
-        )
+        text: Msg = AIF.DRAWING_NONE(subject=subject)
+    elif len(items) == 1:
+        text = AIF.DRAWING_ONE(subject=subject, current=_n(len(current)))
     else:
-        if len(items) == 1:
-            text = (
-                f"Fyrir {subject} er 1 athugasemd skráð; "
-                f"{_n(len(current))} í gildandi niðurstöðu."
-            )
-        else:
-            text = (
-                f"Fyrir {subject} eru {_n(len(items))} athugasemdir skráðar; "
-                f"{_n(len(current))} þeirra eru í gildandi niðurstöðu."
-            )
+        text = AIF.DRAWING_MANY(
+            subject=subject, total=_n(len(items)), current=_n(len(current))
+        )
     if comparisons:
-        text += (
-            " Auk þess er 1 samanburður skráður fyrir hana."
+        text = join(
+            text,
+            AIF.DRAWING_COMPARISONS_ONE()
             if len(comparisons) == 1
-            else f" Auk þess eru {_n(len(comparisons))} samanburðir skráðir fyrir hana."
+            else AIF.DRAWING_COMPARISONS_MANY(n=_n(len(comparisons))),
         )
     return text, []
 
 
-def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[Msg, list[str]]:
     current = list(_mapping(facts.get("data")).get("current_findings") or ())
     open_findings = [
         finding
@@ -2932,27 +2976,31 @@ def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         not in _CLOSED_STATUSES
     ]
     grouped: dict[str, int] = {}
+    unknown_drawing = AIF.UNKNOWN_DRAWING().render("is")
     for finding in open_findings:
-        drawings = finding.get("drawings") or ["óþekkt teikning"]
+        drawings = finding.get("drawings") or [unknown_drawing]
         for drawing in drawings:
             grouped[drawing] = grouped.get(drawing, 0) + 1
     questions = _int(_mapping(facts.get("coverage")).get("questions_open"))
     if not grouped:
-        text = "Engar teikningar hafa opin eða óyfirfarin atriði í gildandi niðurstöðu."
+        text: Msg = AIF.UNRESOLVED_NONE()
     elif len(grouped) == 1:
-        text = (
-            "1 teikning er með opin eða óyfirfarin atriði "
-            f"({_n(len(open_findings))} atriði samtals)."
+        text = AIF.UNRESOLVED_ONE(
+            n=_n(len(open_findings)),
+            unit=AIF.ITEM_ONE() if len(open_findings) == 1 else AIF.ITEM_MANY(),
         )
     else:
-        text = (
-            f"{_n(len(grouped))} teikningar eru með opin eða óyfirfarin atriði "
-            f"({_n(len(open_findings))} atriði samtals)."
+        text = AIF.UNRESOLVED_MANY(
+            drawings=_n(len(grouped)),
+            n=_n(len(open_findings)),
+            unit=AIF.ITEM_ONE() if len(open_findings) == 1 else AIF.ITEM_MANY(),
         )
     if questions:
-        text += (
-            f" Auk þess eru {_n(questions)} opin greiningarspurningar skráðar; "
-            "þær eru ekki athugasemdir og eru ekki staðfesting á villu."
+        text = join(
+            text,
+            AIF.UNRESOLVED_QUESTIONS_ONE()
+            if questions == 1
+            else AIF.UNRESOLVED_QUESTIONS(n=_n(questions)),
         )
     document_completeness = sum(
         1
@@ -2966,22 +3014,25 @@ def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
         and _text(finding.get("issue_class")) != "document_completeness"
     )
     if document_completeness:
-        text += (
-            f" {_n(document_completeness)} atriði eru skjalleg lok: tilvísun í "
-            "teikningu sem er ekki í afhenta teikningasafninu. Það er ekki "
-            "staðfest hönnunarvilla og ekki merki um að tilvísunin sé röng."
+        text = join(
+            text,
+            AIF.UNRESOLVED_DOCUMENT_ONE()
+            if document_completeness == 1
+            else AIF.UNRESOLVED_DOCUMENT(n=_n(document_completeness)),
         )
     if reference_quality:
-        text += (
-            f" {_n(reference_quality)} atriði eru skjallegar gæðaspurningar "
-            "(stytt/ógilt auðkenni eða tilvísun í annað verkefni)."
+        text = join(
+            text,
+            AIF.UNRESOLVED_REFERENCE_ONE()
+            if reference_quality == 1
+            else AIF.UNRESOLVED_REFERENCE(n=_n(reference_quality)),
         )
-    return _scope_prefix(facts) + text, []
+    return _with_scope(facts, text), []
 
 
 def _comparison_answer(
     facts: Mapping[str, Any], mode: str
-) -> tuple[str, list[str]]:
+) -> tuple[Msg, list[str]]:
     comparisons = _mapping(facts.get("comparisons"))
     total = _int(comparisons.get("current"))
     equal = _int(comparisons.get("equal"))
@@ -2991,105 +3042,97 @@ def _comparison_answer(
     property_cov = _mapping(coverage.get("opening_property"))
     property_checks = _int(property_cov.get("completed_checks"))
     property_claims = _int(property_cov.get("distinct_claims"))
-    prefix = _scope_prefix(facts)
+    prefix = _scope_prefix_msg(facts)
 
-    def opening_note() -> str:
+    def opening_note() -> Msg | None:
         if not property_checks:
-            return ""
-        return (
-            f" Auk þess luku {_n(property_checks)} samanburðir á "
-            f"opnunareiginleikum ({_n(property_claims)} ólík tegund/eiginleiki) "
-            "á sama mæligrunni; þeir eru þekjuathuganir en ekki vistaðir "
-            "teikningasamanburðir."
+            return None
+        if property_checks == 1:
+            return ACP.OPENING_NOTE_ONE(claims=_n(property_claims))
+        return ACP.OPENING_NOTE(
+            checks=_n(property_checks), claims=_n(property_claims)
         )
 
-    def scope(sentence: str) -> str:
-        if not prefix:
+    def scope(sentence: Msg) -> Msg:
+        if prefix is None:
             return sentence
-        return f"{prefix}{sentence[0].lower()}{sentence[1:]}"
+        # The scoped sentence starts lower-case after the prefix, in each language.
+        def compose(locale: str) -> str:
+            text = sentence.render(locale)
+            body = f"{text[0].lower()}{text[1:]}" if text else text
+            return f"{prefix.render(locale)}{body}"
+
+        return locale_pair(compose("is"), compose("en"))
+
+    def with_opening(text: Msg) -> Msg:
+        note = opening_note()
+        return join(text, note) if note is not None else text
 
     if total == 0:
-        sentence = (
-            "Engir samanburðir eru skráðir í gildandi niðurstöðu. "
-            "Það staðfestir ekki að teikningasafnið sé gallalaust."
-        )
+        sentence = ACP.NONE()
         stale = _int(comparisons.get("stale"))
         if stale:
-            sentence += (
-                f" {_n(stale)} eldri samanburðarfærslur eru varðveittar sem "
-                "saga en teljast ekki með í gildandi niðurstöðu. Ný yfirferð á "
-                "sömu teikningum getur endurreist gilda samanburði."
+            sentence = join(
+                sentence,
+                ACP.NONE_STALE_ONE()
+                if stale == 1
+                else ACP.NONE_STALE(n=_n(stale)),
             )
-        return scope(sentence) + opening_note(), []
+        return with_opening(scope(sentence)), []
     if mode == "count":
         if total == 1:
-            sentence = (
-                "Skráður er 1 samanburður í gildandi niðurstöðu: "
-                f"{_comparison_breakdown_text(comparisons)}."
+            sentence = ACP.COUNT_ONE(
+                breakdown=_comparison_breakdown_msg(comparisons)
             )
         else:
-            sentence = (
-                f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
-                f"{_comparison_breakdown_text(comparisons)}."
+            sentence = ACP.COUNT_MANY(
+                n=_n(total), breakdown=_comparison_breakdown_msg(comparisons)
             )
-        return (
-            scope(sentence + _comparison_claim_qualifier(comparisons))
-            + opening_note(),
-            [],
-        )
+        qualifier = _comparison_claim_qualifier_msg(comparisons)
+        if qualifier is not None:
+            sentence = join(sentence, qualifier)
+        return with_opening(scope(sentence)), []
     if mode == "equal":
         if equal == 0:
-            sentence = "Engir jafnir samanburðir eru skráðir."
+            sentence = ACP.EQUAL_NONE()
         elif equal == 1:
-            sentence = "1 samanburður er jafn."
+            sentence = ACP.EQUAL_ONE()
         else:
-            sentence = f"{_n(equal)} samanburðir eru jafnir."
-        text = scope(sentence) + (
-            " Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir "
-            "ekki hönnunina í heild."
-        ) + _comparison_claim_qualifier(comparisons)
-        return text + opening_note(), []
+            sentence = ACP.EQUAL_MANY(n=_n(equal))
+        text = join(scope(sentence), ACP.EQUAL_NOTE())
+        qualifier = _comparison_claim_qualifier_msg(comparisons)
+        if qualifier is not None:
+            text = join(text, qualifier)
+        return with_opening(text), []
     if mode == "different":
         if different == 0:
-            text = scope(
-                "Engir mismunandi eða ósamræmdir samanburðir eru skráðir í "
-                "gildandi niðurstöðu. Það þýðir aðeins að þau gildi sem voru borin "
-                "saman stemma, ekki að allar teikningar séu réttar."
-            )
+            text = scope(ACP.DIFFERENT_NONE())
         else:
-            if different == 1:
-                sentence = "1 samanburður sýnir mismunandi eða ósamræmt gildi."
-            else:
-                sentence = (
-                    f"{_n(different)} samanburðir sýna mismunandi eða ósamræmd gildi."
-                )
+            sentence = (
+                ACP.DIFFERENT_ONE()
+                if different == 1
+                else ACP.DIFFERENT_MANY(n=_n(different))
+            )
             text = scope(
-                sentence
-                + (
-                    " Það er vélræn ábending"
+                join(
+                    sentence,
+                    ACP.DIFFERENT_ADVISORY_ONE()
                     if different == 1
-                    else " Þau eru vélrænar ábendingar"
+                    else ACP.DIFFERENT_ADVISORY_MANY(),
                 )
-                + " sem krefst yfirferðar, ekki staðfest hönnunarvilla."
             )
             if revision_change:
-                text += (
-                    f" Þar af eru {_n(revision_change)} skráðar breytingar milli "
-                    "útgáfa (revision_change), sem eru venjuleg þróun teikningar "
-                    "en ekki misræmi."
-                )
-        return text + opening_note(), []
+                text = join(text, ACP.DIFFERENT_REVISION(n=_n(revision_change)))
+        return with_opening(text), []
     if total == 1:
-        sentence = (
-            "Skráður er 1 samanburður í gildandi niðurstöðu: "
-            f"{_comparison_breakdown_text(comparisons)}."
+        sentence = ACP.COUNT_ONE(
+            breakdown=_comparison_breakdown_msg(comparisons)
         )
     else:
-        sentence = (
-            f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
-            f"{_comparison_breakdown_text(comparisons)}."
+        sentence = ACP.COUNT_MANY(
+            n=_n(total), breakdown=_comparison_breakdown_msg(comparisons)
         )
-    return scope(sentence) + opening_note(), []
+    return with_opening(scope(sentence)), []
 
 
 def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
@@ -4324,10 +4367,11 @@ def _items_for_intent(
         )[:50]
     elif intent == "drawings.unresolved":
         grouped: dict[str, dict[str, Any]] = {}
+        unknown_drawing = AIF.UNKNOWN_DRAWING().render("is")
         for finding in current:
             if _text(finding.get("review_status"), "unreviewed") in _CLOSED_STATUSES:
                 continue
-            for drawing in finding.get("drawings") or ["óþekkt teikning"]:
+            for drawing in finding.get("drawings") or [unknown_drawing]:
                 entry = grouped.setdefault(
                     drawing,
                     {"kind": "drawing", "drawing_identifier": drawing, "finding_count": 0,
@@ -4336,6 +4380,9 @@ def _items_for_intent(
                 entry["finding_count"] += 1
                 if _text(finding.get("review_status"), "unreviewed") in _PENDING_STATUSES:
                     entry["unreviewed"] += 1
+        for drawing, entry in grouped.items():
+            if drawing == unknown_drawing:
+                entry["drawing_identifier_en"] = AIF.UNKNOWN_DRAWING().render("en")
         items = sorted(grouped.values(), key=lambda item: item["drawing_identifier"])
     elif intent == "comparisons.count":
         items = [
