@@ -12,7 +12,12 @@ A review that finds nothing must say exactly what was attacked, not "no issues".
 ## Review target isolation (read first)
 
 The working tree may contain later, uncommitted reviewer changes. Do not review or run against it. Create a pinned copy and work only there:
-`git worktree add "%TEMP%\kilo\EV-15B-8A\src" a62bce5` (then run the venv Python from the main repo against that copy, e.g. `cd %TEMP%\kilo\EV-15B-8A\srcim_review_engine` and `..\..\..\..\..\...` is NOT needed: use the absolute path of `.venv-ocr\Scripts\python.exe`). Your two new files are written into the main repo paths named below, not into the copy. Remove the copy with `git worktree remove --force` when done.
+
+```
+git worktree add "%TEMP%\kilo\EV-15B-8A\src" a62bce5
+```
+
+Run the main repository's `.venv-ocr\Scripts\python.exe` (absolute path) with the current directory set to `%TEMP%\kilo\EV-15B-8A\src\bim_review_engine`, so imports resolve to the pinned copy. Your two new files are written into the main repository paths named below, not into the copy. When finished, `git worktree remove --force "%TEMP%\kilo\EV-15B-8A\src"`.
 
 ## Data rules
 
