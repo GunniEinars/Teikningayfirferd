@@ -13,6 +13,7 @@ import {
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
 import { engineText } from "../engine_text";
+import { jobMessageLabel, jobPhaseLabel } from "../job_labels";
 import { displayPath, formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
 import {
   emit,
@@ -295,7 +296,7 @@ function effectiveOutcome(): string | null {
 function projectCounts(project: Project): HTMLElement | null {
   if (state.selectedProjectId !== project.id) return null;
   const job = state.job;
-  if (job && job.active) return badge(job.phase, "status-open");
+  if (job && job.active) return badge(jobPhaseLabel(job.phase), "status-open");
   const outcome = effectiveOutcome();
   if (outcome && ["failed", "stopped", "interrupted", "partial", "paused", "completed_with_failures"].includes(outcome)) {
     return runStatusBadge(outcome);
@@ -1762,11 +1763,21 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
   if (reconciliation) {
     const required = Number(reconciliation.pages_requiring_ocr ?? 0);
     if (required > 0) {
+      const completed = Number(reconciliation.pages_ocr_completed ?? 0);
+      const partial = Math.max(0, required - completed);
+      const regions = Number(reconciliation.ocr_unread_regions ?? 0);
       readingDetailParts.push(
-        t("analysis.stage.localOcrDetail", {
-          required: formatNumber(required),
-          completed: formatNumber(Number(reconciliation.pages_ocr_completed ?? 0)),
-        }),
+        partial > 0
+          ? t("analysis.stage.localOcrDetailPartial", {
+              required: formatNumber(required),
+              completed: formatNumber(completed),
+              partial: formatNumber(partial),
+              regions: formatNumber(regions),
+            })
+          : t("analysis.stage.localOcrDetail", {
+              required: formatNumber(required),
+              completed: formatNumber(completed),
+            }),
       );
     }
   }
@@ -1864,7 +1875,7 @@ function analysisProgressCard(): HTMLElement {
   if (job) {
     const phasePartial = job.phase === "Lokið með takmörkunum";
     const phaseComplete = job.phase === "Lokið";
-    let label = job.phase;
+    let label = jobPhaseLabel(job.phase);
     let iconName = job.active
       ? "layers"
       : phaseComplete && !job.visual_incomplete
@@ -1892,7 +1903,7 @@ function analysisProgressCard(): HTMLElement {
         "div",
         { class: "row", style: { justifyContent: "space-between" } },
         h("div", { class: "row" }, icon(iconName, 16), h("b", { text: label })),
-        h("span", { class: "hint", text: job.message }),
+        h("span", { class: "hint", text: jobMessageLabel(job.message) }),
       ),
     );
     // A genuine stage failure is actionable information, not a generic crash.

@@ -1625,7 +1625,7 @@ version changes with it.
   `SiblingBase<T>`) and falls back to the Icelandic `*_is` text when no English was stored, never
   translating in the desktop; Results counts such findings from the contract's `english_text` and
   Review hints at them. What is persisted or sent to the engine (review notes, bulk reasons,
-  the selected-record context, `generated_by`) still uses `tIs`/`*_is`. English dates drop the
+  the selected-record context) still uses `tIs`/`*_is`; the report's `generated_by` (printed only, never stored) follows the interface language since the EV-15B-6 native check. English dates drop the
   Icelandic ordinal dot (`formatDate*`); the persisted `formatDateIcelandic` form never changes.
 - **Switching.** The Settings control flushes a pending review draft through
   `flushPendingReviewDraft()`, saves the locale, applies the language and reloads

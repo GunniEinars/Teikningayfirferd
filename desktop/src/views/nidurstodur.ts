@@ -1,7 +1,7 @@
 /** Niðurstöður — engineering analysis dashboard for the selected project. */
 
 import { clear, h, icon } from "../dom";
-import { t, tIs, vocab } from "../i18n.ts";
+import { t, vocab } from "../i18n.ts";
 import { assistantChips } from "../assistant_examples";
 import {
   engineList,
@@ -5788,7 +5788,8 @@ async function runReport(): Promise<void> {
       include_history: reportIncludeHistory,
       include_evidence: reportIncludeEvidence,
       include_approximate_evidence: true,
-      generated_by: tIs("report.generatedBy"),
+      // Only printed on the PDF (never stored), so it follows the interface language.
+      generated_by: t("report.generatedBy"),
       template: reportTemplate,
       report_kind: reportKind,
     };

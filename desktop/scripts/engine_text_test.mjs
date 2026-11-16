@@ -25,6 +25,7 @@ import {
   fallsBackToIcelandic,
   pickText,
 } from "../src/engine_text.ts";
+import { jobMessageLabel, jobPhaseLabel } from "../src/job_labels.ts";
 import { en } from "../src/i18n_en.ts";
 import { is } from "../src/i18n.ts";
 
@@ -122,4 +123,17 @@ assert.ok(/0\.10\.1/.test(is["settings.language.notice"]) && /utanaðkomandi lí
 assert.ok(!/remain Icelandic in this release/.test(src("presentation_en.json")), "presentation note is current");
 assert.ok(!/stays Icelandic and is not translated here/.test(src("i18n_en.ts")), "dictionary header is current");
 
+
+// -- job phase labels (EV-15B-6): the Rust phase strings stay logic keys, only the display changes --
+setLang("is");
+assert.equal(jobPhaseLabel("Lokið"), "Lokið");
+assert.equal(jobPhaseLabel("Eitthvað óþekkt"), "Eitthvað óþekkt", "an unknown phase is shown as received");
+setLang("en");
+for (const [phase, label] of [["Undirbúningur", "Preparing"], ["Lestur og greining", "Reading and analysis"], ["Greining teikninga og vensla", "Drawing and relationship analysis"], ["Ákvörðunarbundin greining", "Decision-bound analysis"], ["Myndgreining og samanburður teikninga", "Image analysis and drawing comparison"], ["Lokið", "Completed"], ["Lokið með takmörkunum", "Completed with limitations"], ["Í bið", "Paused"], ["Stöðvað", "Stopped"], ["Villa", "Error"]]) {
+  assert.equal(jobPhaseLabel(phase), label, phase);
+}
+assert.equal(jobPhaseLabel("Eitthvað óþekkt"), "Eitthvað óþekkt");
+assert.equal(jobMessageLabel("Greining hefst…"), "Starting analysis…");
+assert.equal(jobMessageLabel("Dynamic Icelandic message 3/7"), "Dynamic Icelandic message 3/7");
+setLang("is");
 console.log("Engine text selection OK: English only when it exists, honest Icelandic fallback, stored text untouched.");

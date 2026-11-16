@@ -15,6 +15,25 @@ from __future__ import annotations
 
 from .core import define
 
+# -- OCR was not part of this analysis (EV-15B-6) ----------------------------
+# Never "disabled" / "not available": local OCR is part of the application and
+# is started by the full drawing review on the pages that need it. This sentence
+# only states that this particular analysis did not run it.
+OCR_NOT_RUN = define(
+    "cov.ocr.not_run",
+    is_=(
+        "OCR var ekki keyrð í þessari greiningu (grunngreining). Staðbundin OCR er "
+        "tiltæk og full yfirferð ræsir hana sjálfkrafa á þeim blöðum sem þurfa "
+        "hana; blöð án læsilegs texta í PDF-skránni voru því ekki lesin með OCR hér."
+    ),
+    en=(
+        "OCR was not run in this analysis (Basic analysis). Local OCR is available "
+        "and the full drawing review starts it automatically on the sheets that need "
+        "it; sheets without a readable text layer in the PDF were therefore not read "
+        "with OCR here."
+    ),
+)
+
 # -- identity coverage (EV-11A / EV-9F) --------------------------------------
 IDENTITY_LOW_WITH_GUARD = define(
     "cov.identity.low_with_guard",

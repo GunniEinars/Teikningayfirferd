@@ -2193,6 +2193,10 @@
    "n"
   ]
  },
+ "cov.ocr.not_run": {
+  "is_sha256": "6e76303dea7fd5809ee3c2c95d33153da0ce022d01489f94962d1bbd19ea168b",
+  "placeholders": []
+ },
  "cov.opening_property.examined": {
   "is_sha256": "cb411f9b84057b50f59a0fbf9eafd3a82d6df3962c1c5f3eb857014e2b897f5f",
   "placeholders": [

@@ -732,7 +732,7 @@ def build_coverage_summary(
 
     limitations: list[str] = []
     if feature_enabled is False:
-        limitations.append("experimental OCR fusion is disabled for this run")
+        limitations.append(CVM.OCR_NOT_RUN().render(locale))
     if extraction.get(PAGE_FAILED, 0):
         limitations.append(f"{extraction[PAGE_FAILED]} page(s) failed native extraction")
     if extraction.get(PAGE_ALTERNATIVE_REQUIRED, 0):

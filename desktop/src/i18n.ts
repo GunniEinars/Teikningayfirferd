@@ -359,6 +359,18 @@ export const is: Record<string, string> = {
   "analysis.uncertainNotice":
     "Ein eða fleiri utanaðkomandi beiðnir eru óvissar: þær gætu hafa verið sendar án þess að svar hafi verið vistað. Þær eru ekki endurteknar sjálfkrafa og niðurstaðan er því ekki tæmandi.",
   "analysis.state.lokid": "Greiningu lokið",
+  "job.phase.preparing": "Undirbúningur",
+  "job.phase.reading": "Lestur og greining",
+  "job.phase.relations": "Greining teikninga og vensla",
+  "job.phase.decision": "Ákvörðunarbundin greining",
+  "job.phase.visualCompare": "Myndgreining og samanburður teikninga",
+  "job.phase.visual": "Myndgreining",
+  "job.phase.stopped": "Stöðvað",
+  "job.phase.paused": "Í bið",
+  "job.phase.error": "Villa",
+  "job.phase.done": "Lokið",
+  "job.phase.doneLimited": "Lokið með takmörkunum",
+  "job.phase.starting": "Greining hefst…",
   "analysis.state.lokidAdHluta": "Lokið með takmörkunum",
   "analysis.state.stodvad": "Stöðvað",
   "analysis.state.villa": "Villa",
@@ -1557,7 +1569,8 @@ export const is: Record<string, string> = {
   "analysis.ocr.title": "Staðbundin OCR",
   "analysis.ocr.available":
     "Staðbundin OCR er tiltæk: pinned líkön og keyrsla á þessari vél, án nettengingar.",
-  "analysis.ocr.disabled": "Staðbundin OCR er ekki virk í þessari yfirferð.",
+  "analysis.ocr.disabled":
+    "Staðbundin OCR er hluti af forritinu og tiltæk. Hún er ekki notuð í grunngreiningu; full yfirferð ræsir hana sjálfkrafa á þeim síðum sem þurfa hana.",
   "analysis.ocr.unavailable": "Staðbundin OCR er ekki tiltæk: {reason}",
   "analysis.ocr.unknown": "Staðbundin OCR: staða ekki þekkt.",
   "analysis.ocr.loading": "Staðbundin OCR: sæki stöðu…",
@@ -1661,7 +1674,9 @@ export const is: Record<string, string> = {
   "analysis.stage.readingDetail": "{done} / {total} síður lesnar",
   "analysis.stage.localOcr": "Staðbundinn lestur og OCR",
   "analysis.stage.localOcrDetail":
-    "{required} síður þurftu OCR; {completed} kláruðust með nothæfum texta.",
+    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu.",
+  "analysis.stage.localOcrDetailPartial":
+    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu, {partial} að hluta ({regions} svæði án læsilegs texta, til dæmis hrein myndgögn).",
   "analysis.stage.engineeringComplete": "Allur skipulagður staðbundinn samanburður lauk.",
   "analysis.stage.engineeringLimited":
     "Verkfræðilegri yfirferð lauk með takmörkunum; {n} skilyrt atriði eru óleyst.",
