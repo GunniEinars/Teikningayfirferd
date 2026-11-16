@@ -262,14 +262,6 @@ def test_two_vertical_dimension_strings_do_not_turn_short_tokens_sideways():
     assert fields.get("scale") == "1:50"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-15B-8A F2: when vertical dimension strings are the majority of the "
-        "long lines in a shared OCR region, the short revision token inherits the "
-        "vertical direction and the issue field is lost on an upright title block"
-    ),
-)
 def test_mixed_crop_with_a_vertical_majority_keeps_an_upright_revision():
     boxes = [
         ("DRAWING NO.", (520, 800, 620, 812)),
@@ -561,14 +553,6 @@ def test_native_only_fusion_is_unchanged_by_the_ocr_projection_rule():
     ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "EV-15B-8A F3: the shared stored-axis rule changes the fusion of a scanned "
-        "body line and a cue/target reference split across two OCR lines is lost "
-        "(the two boxes merge into one run with no separator)"
-    ),
-)
 def test_a_sideways_reference_split_across_two_ocr_lines_is_still_extracted():
     _fusion, references, _markers = _references_for(_split_sideways_reference_observations())
     assert any(ref.normalized_identifier == "C50.101" for ref in references)

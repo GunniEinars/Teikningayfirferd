@@ -251,34 +251,53 @@ def _box_axis_is_ambiguous(observation: OcrObservation) -> bool:
 def _vertical_context_direction(
     observations: Sequence[OcrObservation], vertical_sign: int | None
 ) -> dict[str, tuple[float, float]]:
-    """Per OCR region: the shared vertical reading direction, when the region reads sideways.
+    """``observation_id -> direction`` for short tokens whose nearest long line reads sideways.
 
     A region qualifies only when at least two of its long lines are strongly
-    vertical under a horizontal claim AND they are the majority of its long
-    lines, so two vertical dimension strings inside an otherwise upright title
-    block never turn the short tokens of that block sideways.
+    vertical under a horizontal claim. EV-15B-8A F2: inside a qualifying region a
+    short token (a revision letter, a scale) takes the vertical direction only when
+    its NEAREST long line in the same region is one of those contradicted lines, so
+    an upright title block that shares a crop with a majority of vertical
+    dimension strings keeps its own short tokens upright.
     """
 
-    long_lines: dict[str, int] = {}
-    contradicted: dict[str, list[float]] = {}
+    long_lines: dict[str, list[tuple[float, float, bool, float]]] = {}
     for observation in observations:
         width = float(observation.bbox[2]) - float(observation.bbox[0])
         height = float(observation.bbox[3]) - float(observation.bbox[1])
         text = str(observation.raw_text or "").strip()
         if len(text) < 3 or max(abs(width), abs(height)) < 2.0 * max(1.0, min(abs(width), abs(height))):
             continue
-        key = str(observation.region_id)
-        long_lines[key] = long_lines.get(key, 0) + 1
-        if has_axis_contradiction(observation):
-            contradicted.setdefault(key, []).append(stored_text_direction(observation)[1])
+        contradicted = has_axis_contradiction(observation)
+        sign = stored_text_direction(observation)[1] if contradicted else 0.0
+        long_lines.setdefault(str(observation.region_id), []).append(
+            (
+                (float(observation.bbox[0]) + float(observation.bbox[2])) / 2.0,
+                (float(observation.bbox[1]) + float(observation.bbox[3])) / 2.0,
+                contradicted,
+                sign,
+            )
+        )
+    qualifying = {
+        key: lines
+        for key, lines in long_lines.items()
+        if sum(1 for line in lines if line[2]) >= 2
+    }
     result: dict[str, tuple[float, float]] = {}
-    for key, signs in contradicted.items():
-        if len(signs) < 2 or len(signs) * 2 <= long_lines.get(key, 0):
+    for observation in observations:
+        lines = qualifying.get(str(observation.region_id))
+        if not lines or not _box_axis_is_ambiguous(observation):
+            continue
+        cx = (float(observation.bbox[0]) + float(observation.bbox[2])) / 2.0
+        cy = (float(observation.bbox[1]) + float(observation.bbox[3])) / 2.0
+        nearest = min(lines, key=lambda line: (line[0] - cx) ** 2 + (line[1] - cy) ** 2)
+        if not nearest[2]:
             continue
         if vertical_sign in (1, -1):
-            result[key] = (0.0, float(vertical_sign))
+            result[str(observation.observation_id)] = (0.0, float(vertical_sign))
         else:
-            result[key] = (0.0, 1.0 if sum(signs) >= 0 else -1.0)
+            signs = sum(line[3] for line in lines if line[2])
+            result[str(observation.observation_id)] = (0.0, 1.0 if signs >= 0 else -1.0)
     return result
 
 
@@ -780,7 +799,7 @@ def fuse_native_and_ocr(
             observation,
             index,
             vertical_sign=vertical_sign,
-            context_direction=vertical_context.get(str(observation.region_id)),
+            context_direction=vertical_context.get(str(observation.observation_id)),
         )
         for index, observation in enumerate(kept_observations)
     ]

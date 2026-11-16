@@ -328,10 +328,25 @@ def _make_run(run_id: int, members: Sequence[SpanRef]) -> TextRun:
     text_parts: list[str] = []
     char_map: list[tuple[int, int, SpanRef]] = []
     pos = 0
+    previous: SpanRef | None = None
     for m in members:
         t = m.text
         if t == "":
             continue
+        # EV-15B-8A F3: two different OCR lines that abut within the merge gap are two
+        # words, not one: a separator keeps a cue ("SEE DWG") and its target apart.
+        if (
+            previous is not None
+            and previous.evidence_origin == "ocr"
+            and m.evidence_origin == "ocr"
+            and previous.observation_id
+            and m.observation_id
+            and previous.observation_id != m.observation_id
+            and not text_parts[-1][-1:].isspace()
+            and not t[:1].isspace()
+        ):
+            t = " " + t
+        previous = m
         start = pos
         text_parts.append(t)
         pos += len(t)
