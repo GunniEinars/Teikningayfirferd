@@ -46,6 +46,8 @@ from .constants import (
 )
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, make_candidate
 from .index_store import stable_hash
+from .messages import cat_foundation as FP
+from .messages import glossary as GL
 from .spatial_geometry import SpatialIndex
 
 FOUNDATION_PAD_VERSION = "1.0.0"
@@ -1243,51 +1245,41 @@ class FoundationPadTypeConsistency(Rule):
                 ordinal=3,
             ),
         ]
-        summary = (
-            f"Á blaðinu {occurrence_id or occurrence_rel or occurrence_page} er "
-            f"undirstaða {occurrence.mark} teiknuð "
-            f"{occurrence.width_mm:.0f} × {occurrence.height_mm:.0f} mm, en "
-            f"gerðarteikningin {type_id or type_rel or type_page} skilgreinir "
-            f"{type_definition.width_mm:.0f} × "
-            f"{type_definition.height_mm:.0f} mm."
-        )
-        detail = (
-            f"Gerð {type_definition.mark} er skilgreind í sérstakri gerðarsýn "
-            f"„{type_definition.heading}“ á blaðinu {type_rel or type_page} "
-            f"(auðkenni {type_id or 'óþekkt'}) á mælikvarða "
-            f"1:{type_definition.scale_denominator}. Lokað þversnið "
-            f"{type_definition.width_mm:.0f} × {type_definition.height_mm:.0f} mm "
-            "er stutt af skráðum víddum á báðum ásum. Á blaðinu "
-            f"{occurrence_rel or occurrence_page} (auðkenni "
-            f"{occurrence_id or 'óþekkt'}) er sama merki "
-            f"({occurrence.mark}) næst lokuðu þversniði sem mælist "
-            f"{occurrence.width_mm:.0f} × {occurrence.height_mm:.0f} mm á "
-            f"mælikvarða 1:{occurrence.scale_denominator}. Munur: "
-            f"{item.difference_width_mm:+.0f} × "
-            f"{item.difference_height_mm:+.0f} mm; leyfður "
-            f"námunarmunur {item.tolerance_mm:.0f} mm. Pörunin byggir á "
-            "prentuðu gerðarmerki og rúmfræði, ekki á því að prentuðu "
-            "mæligildin séu jöfn. Þetta er vélræn ábending um stærðarósamræmi "
-            "milli gerðar og grunnmyndar; ekki er fullyrt að um hönnunarvillu "
-            "sé að ræða, hvor stærðin er rétt, eða að um sama líkamlega "
-            "undirstöðu sé að ræða."
-        )
+        summary = FP.FP_SUMMARY(
+            occurrence_page=occurrence_id or occurrence_rel or occurrence_page,
+            mark=occurrence.mark,
+            occurrence_width=occurrence.width_mm,
+            occurrence_height=occurrence.height_mm,
+            type_page=type_id or type_rel or type_page,
+            type_width=type_definition.width_mm,
+            type_height=type_definition.height_mm,
+        ).icelandic()
+        detail = FP.FP_DETAIL(
+            mark=type_definition.mark,
+            heading=type_definition.heading,
+            type_page=type_rel or type_page,
+            type_id=type_id or GL.UNKNOWN(),
+            type_scale=type_definition.scale_denominator,
+            type_width=type_definition.width_mm,
+            type_height=type_definition.height_mm,
+            occurrence_page=occurrence_rel or occurrence_page,
+            occurrence_id=occurrence_id or GL.UNKNOWN(),
+            occurrence_width=occurrence.width_mm,
+            occurrence_height=occurrence.height_mm,
+            occurrence_scale=occurrence.scale_denominator,
+            difference_width=item.difference_width_mm,
+            difference_height=item.difference_height_mm,
+            tolerance=item.tolerance_mm,
+        ).icelandic()
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
+            title_is=FP.FP_TITLE().icelandic(),
             summary_is=summary,
             detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman stærð undirstöðunnar á grunnmyndinni og "
-                "gerðarteikninguna og staðfestu hvort merkið, stærðin eða "
-                "gerðin er rétt."
-            ),
-            uncertainty_is=(
-                "Sama gerð getur verið notuð við ólíkar aðstæður; stærðarósamræmi "
-                "er rannsóknaratriði, ekki staðfest villa."
-            ),
+            reviewer_action_is=FP.FP_ACTION().icelandic(),
+            uncertainty_is=FP.FP_UNCERTAINTY().icelandic(),
             source_identifier=occurrence_id,
             target_identifiers=[occurrence.mark, type_id or type_definition.heading],
             comparison={

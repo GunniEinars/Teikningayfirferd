@@ -39,6 +39,8 @@ from .constants import (
     TARGET_ABSENT,
 )
 from .profiles import identifier_parts, norm_identifier
+from .messages import cat_drawing_set_review as DSRM
+from .messages import glossary as GL
 from .view_references import (
     REVISION_RELATION_DIFFERENT_DRAWINGS,
     TARGET_VIEW_NOT_APPLICABLE,
@@ -502,24 +504,21 @@ def _reason_is(technical: Any, basis: Any = None) -> str:
     basis_text = str(basis or "").strip()
     for key in (basis_text, text):
         if key in _REASON_IS:
-            return _REASON_IS[key]
-        for map_key, value in _REASON_IS.items():
+            return DSRM.DSR_REASON[key]().icelandic()
+        for map_key in _REASON_IS:
             if map_key in key:
-                return value
+                return DSRM.DSR_REASON[map_key]().icelandic()
     if not text and not basis_text:
-        return "Nákvæm ástæða er ekki skráð."
+        return DSRM.DSR_REASON_EMPTY().icelandic()
     if "not present in this collection" in text:
-        return "Auðkennið er ekki meðal skráðra teikninga í pakkanum."
+        return DSRM.DSR_REASON["target_drawing_absent"]().icelandic()
     if "matches multiple" in text:
-        return "Auðkennið passar við fleiri en eina skráða teikningu."
+        return DSRM.DSR_REASON["target_drawing_ambiguous"]().icelandic()
     if "no printed target view heading" in text:
-        return "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna."
+        return DSRM.DSR_REASON["no_printed_view_label_match"]().icelandic()
     if "source callout could not be assigned" in text:
-        return (
-            "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki "
-            "tengd með fjarlægðarágiskun."
-        )
-    return "Nákvæm tæknileg ástæða er skráð í reitnum hér fyrir neðan."
+        return DSRM.DSR_REASON["source_view_unresolved"]().icelandic()
+    return DSRM.DSR_REASON_UNKNOWN().icelandic()
 
 
 def _preferred_variant(
@@ -580,29 +579,31 @@ def _group_title_is(
     variants: Sequence[Mapping[str, Any]],
     labels: Sequence[str],
 ) -> str:
-    target = _display_identifier(link) or "óþekkt"
-    source = _source_identifier(link) or "óþekkt"
+    target = _display_identifier(link) or GL.UNKNOWN()
+    source = _source_identifier(link) or GL.UNKNOWN()
     if category in {CATEGORY_NOT_SUPPLIED, CATEGORY_OUTSIDE_PROJECT}:
-        return target
+        return DSRM.DSR_TITLE_PLAIN(target=target).icelandic()
     if category == CATEGORY_IDENTIFIER_VARIANT:
         preferred = _preferred_variant(variants)
         variant = preferred["identifier"] if preferred else "?"
-        return f"{target} -> {variant}"
+        return DSRM.DSR_TITLE_VARIANT(target=target, variant=variant).icelandic()
     if category == CATEGORY_INCOMPLETE_IDENTIFIER:
-        return f"Ófullnægjandi auðkenni: {target}"
+        return DSRM.DSR_TITLE_INCOMPLETE(target=target).icelandic()
     if category == CATEGORY_AMBIGUOUS_TARGET:
-        return f"Tvírætt mark: {target}"
+        return DSRM.DSR_TITLE_AMBIGUOUS(target=target).icelandic()
     if category == CATEGORY_TARGET_RESOLUTION_INCOMPLETE:
-        return f"Markaupplausn ófullnægjandi: {target}"
+        return DSRM.DSR_TITLE_TARGET_RESOLUTION(target=target).icelandic()
     if category == CATEGORY_TARGET_VIEW_NOT_LOCATED:
-        return f"{target} · hringmerki {_labels_text(labels)}"
+        return DSRM.DSR_TITLE_TARGET_VIEW(
+            target=target, labels=_labels_text(labels)
+        ).icelandic()
     if category == CATEGORY_SOURCE_VIEW_NOT_GROUNDED:
-        return f"Uppruni: {source}"
+        return DSRM.DSR_TITLE_SOURCE(source=source).icelandic()
     if category == CATEGORY_REVISION_UNRESOLVED:
-        return f"{target} · útgáfa"
+        return DSRM.DSR_TITLE_REVISION(target=target).icelandic()
     if category == CATEGORY_AMBIGUOUS_VIEW:
-        return f"{target} · tvíræð sýn"
-    return f"{target} · óleyst"
+        return DSRM.DSR_TITLE_AMBIGUOUS_VIEW(target=target).icelandic()
+    return DSRM.DSR_TITLE_UNRESOLVED(target=target).icelandic()
 
 
 def _summary_is(
@@ -616,174 +617,109 @@ def _summary_is(
     target_count: int = 1,
     target_name: str | None = None,
 ) -> str:
-    target = target_name or _display_identifier(link) or "óþekkt"
-    source = _source_identifier(link) or "óþekkt"
+    target = target_name or _display_identifier(link) or GL.UNKNOWN()
+    source = _source_identifier(link) or GL.UNKNOWN()
     if category == CATEGORY_NOT_SUPPLIED:
-        return (
-            f"Prentuð tilvísun bendir á {target}. Engin skráð teikning í "
-            f"pakkanum ber þetta auðkenni. {occurrence_count} tilvísun(ar) frá "
-            f"{source_count} upprunateikningu(m). Þetta er pakkaathugun, ekki "
-            "fullyrðing um að skjalið vanti eða að hönnun sé röng."
-        )
+        return DSRM.DSR_SUMMARY_NOT_SUPPLIED(
+            target=target,
+            occurrences=occurrence_count,
+            sources=source_count,
+        ).icelandic()
     if category == CATEGORY_IDENTIFIER_VARIANT:
         preferred = _preferred_variant(variants)
-        variant = preferred["identifier"] if preferred else "óþekkt"
+        variant = preferred["identifier"] if preferred else GL.UNKNOWN()
         multiple = (
-            ("eitt eða fleiri skráð eintök", "eru")
+            DSRM.DSR_VARIANT_MULTIPLE()
             if len(variants) > 1
-            else ("eitt skráð eintak", "er")
+            else DSRM.DSR_VARIANT_ONE()
         )
-        return (
-            f"Prentuð tilvísun bendir á {target}. Þetta nákvæma auðkenni er "
-            f"ekki í pakkanum, en {multiple[0]} {multiple[1]} til; {variant} "
-            "er að öllu leyti eins nema einn hluti. Staðfesta þarf hvort um "
-            "sama skjal er að ræða."
-        )
+        return DSRM.DSR_SUMMARY_VARIANT(
+            target=target, multiple=multiple, variant=variant
+        ).icelandic()
     if category == CATEGORY_OUTSIDE_PROJECT:
         preferred = _preferred_variant(variants, project_prefix=True)
-        variant = preferred["identifier"] if preferred else "óþekkt"
-        return (
-            f"Prentuð tilvísun bendir á {target}, sem ber annað verk- eða "
-            f"lotuauðkenni en aðalteikningar pakkans. {variant} er til með "
-            "sama endingarhluta, en ekki er hægt að fullyrða að um sama skjal "
-            "eða skylt fylgiskjal sé að ræða."
-        )
+        variant = preferred["identifier"] if preferred else GL.UNKNOWN()
+        return DSRM.DSR_SUMMARY_OUTSIDE(target=target, variant=variant).icelandic()
     if category == CATEGORY_INCOMPLETE_IDENTIFIER:
-        return (
-            f"Prentaða auðkennið {target} er of stutt til að vera einkvæmt. "
-            "Það passar við fleiri en eitt skráð auðkenni og ekkert mark er "
-            "valið án frekari sönnunar."
-        )
+        return DSRM.DSR_SUMMARY_INCOMPLETE(target=target).icelandic()
     if category == CATEGORY_AMBIGUOUS_TARGET:
-        return (
-            f"Prentaða auðkennið {target} passar við fleiri en eina skráða "
-            "teikningu. Ekkert mark er valið án frekari sönnunar."
-        )
+        return DSRM.DSR_SUMMARY_AMBIGUOUS(target=target).icelandic()
     if category == CATEGORY_TARGET_RESOLUTION_INCOMPLETE:
-        return (
-            f"Upplausn markteikningar fyrir {target} er ófullnægjandi eða "
-            f"ókláruð. {occurrence_count} tilvísun(ar) frá {source_count} "
-            "upprunateikningu(m) eru varðveittar sem opin rýnispurning. Ekki "
-            "er hægt að fullyrða að markið sé í pakkanum eða utan hans."
-        )
+        return DSRM.DSR_SUMMARY_TARGET_RESOLUTION(
+            target=target,
+            occurrences=occurrence_count,
+            sources=source_count,
+        ).icelandic()
     if category == CATEGORY_TARGET_VIEW_NOT_LOCATED:
-        return (
-            f"Markteikningin {target} er í pakkanum. Engin einkvæm prentuð sýn "
-            f"passaði við hringmerki {_labels_text(labels)}. {occurrence_count} "
-            f"tilvísun(ar) frá {source_count} upprunateikningu(m). Þetta er "
-            "ekki sönnun um að sýnin vanti."
-        )
+        return DSRM.DSR_SUMMARY_TARGET_VIEW(
+            target=target,
+            labels=_labels_text(labels),
+            occurrences=occurrence_count,
+            sources=source_count,
+        ).icelandic()
     if category == CATEGORY_SOURCE_VIEW_NOT_GROUNDED:
         targets = (
-            f" {target_count} markteikningar koma við sögu."
+            DSRM.DSR_TARGETS_MULTI(target_count=target_count)
             if target_count > 1
             else ""
         )
-        return (
-            f"Hringtenging á {source} fannst, en ekki tókst að tengja hana "
-            f"afmarkaðri sýn á upprunablaðinu.{targets} {occurrence_count} "
-            "tilvísun(ar) eru varðveittar sem opnar rýnispurningar."
-        )
+        return DSRM.DSR_SUMMARY_SOURCE_VIEW(
+            source=source,
+            targets=targets,
+            occurrences=occurrence_count,
+        ).icelandic()
     if category == CATEGORY_REVISION_UNRESOLVED:
-        return (
-            f"Ekki tókst að staðfesta útgáfusamræmi fyrir {target}. "
-            "Útgáfuheimild þarf úr prentuðum gögnum eða teikningalista."
-        )
+        return DSRM.DSR_SUMMARY_REVISION(target=target).icelandic()
     if category == CATEGORY_AMBIGUOUS_VIEW:
-        return (
-            f"Sýnartenging fyrir {target} passar við fleiri en eina mögulega "
-            "sýn eða merking hennar er ófullnægjandi."
-        )
-    return (
-        f"Sýnartenging fyrir {target} var ekki leyst með núverandi "
-        "sönnunargögnum og er varðveitt sem opin rýnispurning."
-    )
+        return DSRM.DSR_SUMMARY_AMBIGUOUS_VIEW(target=target).icelandic()
+    return DSRM.DSR_SUMMARY_UNRESOLVED(target=target).icelandic()
 
 
 def _checked_is(category: str, link: Any, variants: Sequence[Mapping[str, Any]]) -> str:
-    target = _display_identifier(link) or "óþekkt"
+    target = _display_identifier(link) or GL.UNKNOWN()
     if category in {CATEGORY_NOT_SUPPLIED, CATEGORY_IDENTIFIER_VARIANT, CATEGORY_OUTSIDE_PROJECT}:
-        return (
-            f"Borið saman við skráð auðkenni allra teikninga í pakkanum; "
-            f"nákvæmt auðkenni {target} fannst ekki."
-        )
+        return DSRM.DSR_CHECKED_IDENTIFIERS(target=target).icelandic()
     if category == CATEGORY_INCOMPLETE_IDENTIFIER:
-        return (
-            f"Talið að auðkennið hafi {_segment_count(target)} hluta en full "
-            "auðkenni pakkans hafa fleiri; leitað var að samsvarandi forskeyti."
-        )
+        return DSRM.DSR_CHECKED_INCOMPLETE(
+            segments=_segment_count(_display_identifier(link))
+        ).icelandic()
     if category == CATEGORY_AMBIGUOUS_TARGET:
-        return (
-            "Leitað var að einkvæmu auðkenni í skráðum teikningum pakkans; "
-            "fleiri en ein teikning passar."
-        )
+        return DSRM.DSR_CHECKED_AMBIGUOUS().icelandic()
     if category == CATEGORY_TARGET_RESOLUTION_INCOMPLETE:
-        return (
-            "Reynt var að leysa prentaða auðkennið í skráðum teikningum "
-            "pakkans, en upplausnin er ófullnægjandi eða ókláruð."
-        )
+        return DSRM.DSR_CHECKED_TARGET_RESOLUTION().icelandic()
     if category == CATEGORY_TARGET_VIEW_NOT_LOCATED:
-        return (
-            "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem "
-            "passar við hringmerkinguna; engin einkvæm fyrirsögn fannst."
-        )
+        return DSRM.DSR_CHECKED_TARGET_VIEW().icelandic()
     if category == CATEGORY_SOURCE_VIEW_NOT_GROUNDED:
-        return (
-            "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á "
-            "upprunablaðinu; engin ótvíræð sýn fannst."
-        )
+        return DSRM.DSR_CHECKED_SOURCE_VIEW().icelandic()
     if category == CATEGORY_REVISION_UNRESOLVED:
-        return "Bornar voru saman prentaðar útgáfur uppruna og marks."
+        return DSRM.DSR_CHECKED_REVISION().icelandic()
     if category == CATEGORY_AMBIGUOUS_VIEW:
-        return "Bornar voru saman allar mögulegar prentaðar sýnir á markblaðinu."
-    return "Reynt var að leysa sýnartenginguna úr vistuðum sönnunargögnum."
+        return DSRM.DSR_CHECKED_AMBIGUOUS_VIEW().icelandic()
+    return DSRM.DSR_CHECKED_UNRESOLVED().icelandic()
 
 
 def _resolve_with_is(category: str, link: Any, variants: Sequence[Mapping[str, Any]]) -> str:
-    target = _display_identifier(link) or "óþekkt"
+    target = _display_identifier(link) or GL.UNKNOWN()
     if category == CATEGORY_NOT_SUPPLIED:
-        return (
-            f"Viðeigandi teikning úr skilaskrá eða staðfesting á að {target} sé "
-            "utan pakkans. Teikningalisti eða útsendingarskrá þarf til að "
-            "ákvarða hvort hún sé skilyrt fylgiskjal."
-        )
+        return DSRM.DSR_RESOLVE_NOT_SUPPLIED(target=target).icelandic()
     if category == CATEGORY_IDENTIFIER_VARIANT:
-        variant = variants[0]["identifier"] if variants else "mögulegt eintak"
-        return (
-            f"Staðfesting á réttu auðkenni úr teikningalisti eða skilaskrá; "
-            f"bera saman prentaða tilvísun og {variant}."
-        )
+        variant = variants[0]["identifier"] if variants else DSRM.DSR_VARIANT_FALLBACK()
+        return DSRM.DSR_RESOLVE_VARIANT(variant=variant).icelandic()
     if category == CATEGORY_OUTSIDE_PROJECT:
-        return (
-            "Teikningalisti eða skilaskrá sem staðfestir verk- og lotuauðkenni. "
-            "Ekkert skjal er sjálfgefið talið utan pakkans án slíkrar heimildar."
-        )
+        return DSRM.DSR_RESOLVE_OUTSIDE().icelandic()
     if category == CATEGORY_INCOMPLETE_IDENTIFIER:
-        return (
-            "Heildarauðkenni teikningar (verk-, lotu- og blaðnúmer) eða "
-            "teikningalisti sem leysir hvaða skjal er átt við."
-        )
+        return DSRM.DSR_RESOLVE_INCOMPLETE().icelandic()
     if category == CATEGORY_AMBIGUOUS_TARGET:
-        return "Teikningalisti eða skýrara prentað auðkenni sem velur eitt mark."
+        return DSRM.DSR_RESOLVE_AMBIGUOUS().icelandic()
     if category == CATEGORY_TARGET_RESOLUTION_INCOMPLETE:
-        return (
-            "Heildarauðkenni og áreiðanleg upplausn markteikningar úr "
-            "teikningalista eða skilaskrá."
-        )
+        return DSRM.DSR_RESOLVE_TARGET_RESOLUTION().icelandic()
     if category == CATEGORY_TARGET_VIEW_NOT_LOCATED:
-        return (
-            "Staðfesting á því hvar deilið er prentað (blað og sýn) eða "
-            "skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur "
-            "einnig leyst hvort sýnin er á öðru blaði."
-        )
+        return DSRM.DSR_RESOLVE_TARGET_VIEW().icelandic()
     if category == CATEGORY_SOURCE_VIEW_NOT_GROUNDED:
-        return (
-            "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn "
-            "hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð."
-        )
+        return DSRM.DSR_RESOLVE_SOURCE_VIEW().icelandic()
     if category == CATEGORY_REVISION_UNRESOLVED:
-        return "Prentuð útgáfumerking beggja blaða eða útgáfulisti verkefnisins."
-    return "Viðbótarsönnun úr teikningalista, prentaðri sýn eða skilaskrá."
+        return DSRM.DSR_RESOLVE_REVISION().icelandic()
+    return DSRM.DSR_RESOLVE_UNRESOLVED().icelandic()
 
 
 def _category_group(

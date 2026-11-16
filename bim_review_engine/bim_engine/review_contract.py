@@ -178,7 +178,8 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: 1.69.0 (EV-15B) adds `title_en`/`summary_en`/`detail_en`/`uncertainty_en` next to each
 #: finding's `*_is` text (None when the finding was analysed before English messages existed
 #: or no message is stored) and the top-level `english_text` coverage block. `*_is` fields are
-#: unchanged and remain the authority.
+#: unchanged and remain the authority. EV-15B-1c adds the comparison-level
+#: `type_level_scope_note_en` sibling; it is additive and no stored field changed.
 CONTRACT_VERSION = "1.69.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
@@ -1963,6 +1964,7 @@ def _visual_findings(
     phases = dict(phases or {})
     evidence_state = dict(evidence_state or {})
     v2_signatures = set(current_v2_signatures or ())
+    scope_note_resolver = EnglishResolver(db.conn)
     for vrid in vrids:
         phase = phases.get(vrid, "")
         is_native_comparison = phase == NATIVE_DIMENSION_COMPARISON_PHASE
@@ -2122,6 +2124,11 @@ def _visual_findings(
                 ),
                 "duplicate_submission": comparison.get("duplicate_submission"),
                 "grid_correspondence": comparison.get("grid_correspondence"),
+                # EV-15B-1c: the stored type-level scope note stays Icelandic in
+                # comparison_json; this is its English sibling (None before 0.10.1).
+                "type_level_scope_note_en": scope_note_resolver.english(
+                    comparison.get("type_level_scope_note_is")
+                ),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -2619,6 +2626,7 @@ def _comparisons(
             int(row["comparison_id"]),
         )
 
+    resolver = EnglishResolver(db.conn)
     for comparison_key in group_order:
         group = groups[comparison_key]
         group.sort(key=_comparison_rank, reverse=True)
@@ -2846,6 +2854,12 @@ def _comparisons(
                 "attempted": bool(completeness.get("attempted", True)),
                 "provenance_kinds": provenance_kinds,
                 "provenance_variants": provenance_variants,
+                # EV-15B-1c: the stored type-level scope note is Icelandic in the
+                # comparison payload; its English sibling is resolved from the
+                # message index (None for a comparison analysed before 0.10.1).
+                "type_level_scope_note_en": resolver.english(
+                    deterministic.get("type_level_scope_note_is")
+                ),
             }
         )
     # Pair coverage is derived from *every* persisted comparison row, including a

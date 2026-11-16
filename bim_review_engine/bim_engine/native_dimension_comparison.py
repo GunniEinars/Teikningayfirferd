@@ -4022,18 +4022,12 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             ),
             "relationship": record.get("relationship"),
             "type_level_scope_note_is": (
-                "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
-                "skýrt aðgreindra útgáfa sömu grunnteikningar, ekki einstakri "
-                "steypu, súlu eða öðrum líkamlegum eintaki. Breyting milli "
-                "útgáfa getur verið viljandi hönnunarbreyting."
+                NC.SCOPE_NOTE_CROSS_REVISION()
                 if cross_revision_scope
-                else "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
-                "sjónarhorna á sömu teikningu, ekki einstakri steypu, súlu eða "
-                "öðrum líkamlegum eintaki."
+                else NC.SCOPE_NOTE_CROSS_VIEW()
                 if cross_view_scope
-                else "Samanburður á skilgreindri gerð (t.d. S2) milli teikninga, "
-                "ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki."
-            ),
+                else NC.SCOPE_NOTE_CROSS_DRAWING()
+            ).icelandic(),
             "source_value": (record.get("source") or {}).get("value"),
             "target_value": (record.get("target") or {}).get("value"),
             "source_unit": (record.get("source") or {}).get("unit"),

@@ -66,6 +66,8 @@ from .constants import (
 )
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, make_candidate
 from .index_store import stable_hash
+from .messages import cat_opening_schedule as OSCHED
+from .messages import glossary as GL
 
 #: Version of the opening-schedule coverage method. A behavioural change to the
 #: admission rules is a new version recorded in every finding and coverage row.
@@ -1136,37 +1138,26 @@ class OpeningScheduleCoverage(Rule):
                 )
             )
 
-        summary = (
-            f"Á blaðinu {occurrence_id or occurrence_rel or token.page_uid} er "
-            f"opnunartáknið {token.mark} notað, en hurða- og gluggateikningin "
-            f"{schedule_id or schedule_rel or 'óþekkt'} skilgreinir það ekki."
-        )
-        detail = (
-            f"Merkið {token.mark} ({token.family}) er prentað á arkitektúrteikningu "
-            f"í teikningaseríunni {token.series}. Sérstök hurða- og "
-            f"gluggateikning ({schedule_id or schedule_rel or 'óþekkt'}) skráir "
-            "þær opnunartegundir sem verkefnið notar; merkið fannst ekki meðal "
-            "þeirra. Samsvörunin byggir á prentuðu merki og teikningsnúmeri, ekki "
-            "á jöfnum mældum gildum. Þetta er ábending um að merkið eða skráningu "
-            "þess vanti; ekki er fullyrt að um hönnunarvillu sé að ræða, að merkið "
-            "hafi aðra merkingu á þessari teikningu eða að um eina líkamlega hurð "
-            "eða glugga sé að ræða."
-        )
+        summary = OSCHED.OS_SUMMARY(
+            page=occurrence_id or occurrence_rel or token.page_uid,
+            mark=token.mark,
+            schedule=schedule_id or schedule_rel or GL.UNKNOWN(),
+        ).icelandic()
+        detail = OSCHED.OS_DETAIL(
+            mark=token.mark,
+            family=token.family,
+            series=token.series,
+            schedule=schedule_id or schedule_rel or GL.UNKNOWN(),
+        ).icelandic()
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
+            title_is=OSCHED.OS_TITLE().icelandic(),
             summary_is=summary,
             detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman merkið á teikningunni og skráningu þess í hurða- og "
-                "gluggateikningunni og staðfestu hvort merkið eða skráningin vantar."
-            ),
-            uncertainty_is=(
-                "Merkið er túlkað sem opnunartegund út frá skráningarsíðunni. Ef "
-                "merkið hefur aðra merkingu á þessari teikningu á athugunin ekki við."
-            ),
+            reviewer_action_is=OSCHED.OS_ACTION().icelandic(),
+            uncertainty_is=OSCHED.OS_UNCERTAINTY().icelandic(),
             source_identifier=schedule_id or (schedule_rel if schedule else None),
             target_identifiers=[token.mark],
             comparison={

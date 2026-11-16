@@ -48,6 +48,7 @@ from .constants import (
     VCAT_REVISION_CHANGE,
 )
 from .index_store import stable_hash
+from .messages import cat_bulk_review as BR
 
 FINDING_ISSUE_GROUPING_VERSION = "1.0.0"
 SOURCE_DOCUMENT_ROLE_VERSION = "1.0.0"
@@ -633,40 +634,51 @@ def _group_sort_key(group: _MutableGroup) -> tuple[Any, ...]:
     )
 
 
-def _plural_is(value: Any, singular: str, plural: str) -> str:
+def _plural_msg(value: Any, one, other):
     try:
-        return singular if int(value) == 1 else plural
+        return one() if int(value) == 1 else other()
     except (TypeError, ValueError):
-        return plural
+        return other()
 
 
 def _subject_text(subject: Mapping[str, Any]) -> str:
     kind = _text(subject.get("kind"))
     if kind == "ambiguous_reference":
         count = subject.get("exact_target_count")
-        return (
-            f"„{subject.get('identifier')}“ → {count} "
-            f"{_plural_is(count, 'nákvæmt markblað', 'nákvæm markblöð')}"
-        )
+        return BR.BR_SUBJECT_AMBIGUOUS(
+            identifier=subject.get("identifier"),
+            count=count,
+            target=_plural_msg(
+                count, BR.BR_SUBJECT_EXACT_ONE, BR.BR_SUBJECT_EXACT_OTHER
+            ),
+        ).icelandic()
     if kind == "duplicate_identifier":
         count = subject.get("page_count")
-        return (
-            f"auðkennið „{subject.get('identifier')}“ á {count} "
-            f"{_plural_is(count, 'blaði', 'blöðum')}"
-        )
+        return BR.BR_SUBJECT_DUPLICATE(
+            identifier=subject.get("identifier"),
+            count=count,
+            sheet=_plural_msg(count, BR.BR_SHEET_ONE, BR.BR_SHEET_OTHER),
+        ).icelandic()
     if kind == "duplicate_submission_context":
         count = subject.get("source_document_count")
-        return (
-            f"endurtekin framsetning sama skjals "
-            f"({count} {_plural_is(count, 'upprunaskrá', 'upprunaskrár')})"
-        )
+        return BR.BR_SUBJECT_DUPLICATE_SUBMISSION(
+            count=count,
+            source=_plural_msg(
+                count, BR.BR_SUBJECT_SOURCE_ONE, BR.BR_SUBJECT_SOURCE_OTHER
+            ),
+        ).icelandic()
     if kind == "document_completeness":
-        return "teikningar utan afhents safns (skjalleg lok)"
+        return BR.BR_SUBJECT_DOCUMENT_COMPLETENESS().icelandic()
     if kind == "foundation_type":
-        return f"undirstöðugerð {subject.get('mark')} í verkefni {subject.get('project_number')}"
+        return BR.BR_SUBJECT_FOUNDATION(
+            mark=subject.get("mark"),
+            project=subject.get("project_number"),
+        ).icelandic()
     if kind == "rule_group":
-        return f"regluhópur {str(subject.get('group_key') or '')[:10]}"
-    return "einstakt atriði"
+        return BR.BR_SUBJECT_RULE_GROUP(
+            key=str(subject.get("group_key") or "")[:10]
+        ).icelandic()
+    return BR.BR_SUBJECT_SINGLETON().icelandic()
 
 
 def build_issue_groups(
@@ -775,7 +787,8 @@ def build_issue_groups(
                 grouping_method=method,
                 scope=scope,
                 subject=subject,
-                title_is=_text(finding.get("title_is")) or "Yfirferðaratriði",
+                title_is=_text(finding.get("title_is"))
+                or BR.BR_GROUP_FALLBACK_TITLE().icelandic(),
                 summary_is=_text(finding.get("summary_is")),
             )
             groups[issue_key] = group
@@ -869,33 +882,31 @@ def build_issue_groups(
         subject = group.subject
         if subject.get("kind") == "ambiguous_reference":
             count = subject.get("exact_target_count")
-            summary_is = (
-                f"Auðkennið „{subject.get('identifier')}“ passar nákvæmlega við "
-                f"{count} {_plural_is(count, 'markblað', 'markblöð')}; "
-                f"{len(group.member_ids)} tilvik í safninu vísa í það."
-            )
+            summary_is = BR.BR_AMBIGUOUS(
+                identifier=subject.get("identifier"),
+                count=count,
+                target=_plural_msg(
+                    count, BR.BR_TARGET_SHEET_ONE, BR.BR_TARGET_SHEET_OTHER
+                ),
+                members=len(group.member_ids),
+            ).icelandic()
         elif subject.get("kind") == "duplicate_identifier":
             count = subject.get("page_count")
-            summary_is = (
-                f"Auðkennið „{subject.get('identifier')}“ kemur fyrir á "
-                f"{count} {_plural_is(count, 'blaði', 'blöðum')}; "
-                f"{len(group.member_ids)} tilvik í safninu."
-            )
+            summary_is = BR.BR_DUPLICATE(
+                identifier=subject.get("identifier"),
+                count=count,
+                sheet=_plural_msg(count, BR.BR_SHEET_ONE, BR.BR_SHEET_OTHER),
+                members=len(group.member_ids),
+            ).icelandic()
         elif subject.get("kind") == "duplicate_submission_context":
-            summary_is = (
-                "Endurtekin framsetning sama skjals: "
-                f"{len(group.member_ids)} auðkenni í "
-                f"{subject.get('source_document_count')} "
-                "upprunaskrám eru eitt skjallegt atriði, ekki mörg sjálfstæð "
-                "verkfræðileg atvik."
-            )
+            summary_is = BR.BR_DUPLICATE_SUBMISSION(
+                members=len(group.member_ids),
+                documents=subject.get("source_document_count"),
+            ).icelandic()
         elif subject.get("kind") == "document_completeness":
-            summary_is = (
-                f"{len(group.member_ids)} tilvísun/-ir vísa á teikningar sem "
-                "eru ekki í afhenta teikningasafninu. Þetta er eitt skjallegt "
-                "lokaatriði vegna afhendingar, ekki verkfræðileg villa og ekki "
-                "staðfesting á að tilvísunin sé röng."
-            )
+            summary_is = BR.BR_DOCUMENT_COMPLETENESS(
+                members=len(group.member_ids),
+            ).icelandic()
         out_groups.append(
             {
                 "issue_key": group.issue_key,

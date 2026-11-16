@@ -471,3 +471,42 @@ DS_LABEL_DATE = define(
     is_=", innsending {date}",
     en=", submission {date}",
 )
+
+# --- stored type-level scope note (comparison_json, EV-15B-1c) -----------------
+SCOPE_NOTE_CROSS_DRAWING = define(
+    "nc.scope_note.cross_drawing",
+    is_=(
+        "Samanburður á skilgreindri gerð (t.d. S2) milli teikninga, ekki einstakri "
+        "steypu, súlu eða öðrum líkamlegum eintaki."
+    ),
+    en=(
+        "A comparison of a defined type (for example S2) between drawings, not of an "
+        "individual concrete pour, column or other physical instance."
+    ),
+)
+SCOPE_NOTE_CROSS_VIEW = define(
+    "nc.scope_note.cross_view",
+    is_=(
+        "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja sjónarhorna á sömu "
+        "teikningu, ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki."
+    ),
+    en=(
+        "A comparison of a defined type (for example S2) between two views on the same "
+        "drawing, not of an individual concrete pour, column or other physical "
+        "instance."
+    ),
+)
+SCOPE_NOTE_CROSS_REVISION = define(
+    "nc.scope_note.cross_revision",
+    is_=(
+        "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja skýrt aðgreindra "
+        "útgáfa sömu grunnteikningar, ekki einstakri steypu, súlu eða öðrum líkamlegum "
+        "eintaki. Breyting milli útgáfa getur verið viljandi hönnunarbreyting."
+    ),
+    en=(
+        "A comparison of a defined type (for example S2) between two clearly distinct "
+        "revisions of the same base drawing, not of an individual concrete pour, "
+        "column or other physical instance. A change between revisions can be an "
+        "intentional design change."
+    ),
+)

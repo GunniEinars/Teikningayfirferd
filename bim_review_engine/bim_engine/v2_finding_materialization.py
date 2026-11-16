@@ -39,6 +39,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from .constants import CONF_POSSIBLE, SEV_INQUIRY
+from .messages import cat_v2_materialization as V2M
+from .messages import join, known
 from .v2_evidence_materialization import materialized_visual_run_id
 from .visual_store import VisualStore
 
@@ -177,22 +179,19 @@ def _materialize_candidate_findings_pass(
                 response_schema_version=response_schema_version, is_live=is_live,
             )
             run_created = True
-        title_is = _text(payload, "title_is") or "Mögulegt ósamræmi í málsetningu"
+        title_is = _text(payload, "title_is") or V2M.V2M_TITLE_FALLBACK().icelandic()
         uncertainty_is = _text(payload, "uncertainty_is")
         if deterministic_native:
             # The generic dimension-skill title says "Sjónrænt" (visual), which is
             # false for a native-verified type-level comparison. Keep the
             # operator-facing wording mechanical and scope-explicit.
-            title_is = (
-                "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)"
-            )
+            title_is = V2M.V2M_TITLE_DETERMINISTIC().icelandic()
             if not uncertainty_is or "skilgreindri gerð" not in uncertainty_is:
-                uncertainty_is = (
-                    (uncertainty_is or "")
-                    + " Samanburðurinn er á skilgreindri gerð, ekki einstakri "
-                    "einingu; hann staðfestir ekki hönnunarvillu og er aðeins "
-                    "vísbending sem þarf verkfræðilega yfirferð."
-                ).strip()
+                parts = []
+                if uncertainty_is:
+                    parts += [known(uncertainty_is), " "]
+                parts.append(V2M.V2M_SCOPE_SENTENCE())
+                uncertainty_is = join(*parts).icelandic()
         vid, is_new = store.upsert_visual_finding(
             vrid,
             run_id,

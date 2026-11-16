@@ -64,6 +64,9 @@ from .constants import (
 )
 from .findings import EvidenceRef, Rule, RuleContext, RuleResult, join_is, make_candidate
 from .index_store import stable_hash
+from .messages import cat_dimension_chain as DC
+from .messages import glossary as GL
+from .messages import join
 
 DIMENSION_CHAIN_VERSION = "1.1.0"
 DIMENSION_CHAIN_RULE_ID = "R-J1"
@@ -1160,67 +1163,49 @@ class DimensionChainClosure(Rule):
                 ordinal=len(chain.segments),
             )
         )
-        segment_phrase = join_is([f"{value:g} mm" for value in segment_values])
+        segment_phrase = GL.list_and([f"{value:g} mm" for value in segment_values])
         raster = chain.evidence_authority == AUTHORITY_RASTER
-        authority_phrase = (
-            "Greiningin byggir á skönnuðu rastamynd og OCR-texta sem var "
-            "sérstaklega hæfður af víddarlínum, endamörkum, skráðum mælikvarða "
-            "og einingu; hún er ekki upprunaleg PDF-vektorleg heimild. "
-            if raster
-            else ""
-        )
-        summary = (
-            f"Á teikningunni {drawing_identifier or rel_path or page_uid} er "
-            f"samfelld víddarkeðja með {len(segment_values)} hlutmálum "
-            f"({segment_phrase}) samtals {chain.total_value:g} mm, en samsíða "
-            f"heildarmál er {chain.overall_value:g} mm; munur "
-            f"{chain.difference_mm:+g} mm. {authority_phrase}"
-        )
-        detail = (
-            f"Blað {rel_path or page_uid} (auðkenni {drawing_identifier or 'óþekkt'}) "
-            f"ber {len(chain.segments)} studdar, samfelldar víddarmerkingar í sömu "
-            f"sýn, sömu stefnu ({chain.orientation}) og sama skráða mælikvarða "
-            f"(1:{chain.scale_denominator}). Keðjan er skilgreind af raunverulegum "
-            f"víddarlínum og endamörkum á bilinu "
-            f"[{chain.chain_low:.3f}, {chain.chain_high:.3f}] (PDF-punktar); "
-            f"heildarmálið liggur á samsíða víddarlínu "
-            f"[{chain.overall.boundary_low:.3f}, {chain.overall.boundary_high:.3f}]. "
-            f"Prentuð hlutmál: {segment_phrase}. Samtala: "
-            f"{chain.total_value:g} mm. Prentað heildarmál: "
-            f"{chain.overall_value:g} mm. Munur: {chain.difference_mm:+g} mm. "
-            f"Leyfður námundunarmunur vegna heiltölumillimetra: "
-            f"{chain.rounding_allowance_mm:g} mm. "
-            "Keðjutengslin voru staðfest án þess að nota prentuðu gildin; aðeins "
-            "eftir það var summuyfirferðin gerð. "
-            + (
-                "Rastarheimildin er aðskilin frá native PDF-vektorheimild: hún "
-                "krefst staðfestrar víddarlínu, tveggja raunverulegra endamarka, "
-                "eins skráðs mælikvarða, skýrrar einingar og að textinn hafi verið "
-                "tengdur bilinu án þess að prentað gildi stýri valinu. "
-                if raster
-                else ""
+        authority_phrase = DC.DC_AUTHORITY_RASTER() if raster else join()
+        summary = DC.DC_SUMMARY(
+            drawing=drawing_identifier or rel_path or page_uid,
+            count=len(segment_values),
+            segments=segment_phrase,
+            total=chain.total_value,
+            overall=chain.overall_value,
+            difference=chain.difference_mm,
+            authority=authority_phrase,
+        ).icelandic()
+        detail_parts = [
+            DC.DC_DETAIL_HEAD(
+                page=rel_path or page_uid,
+                drawing=drawing_identifier or GL.UNKNOWN(),
+                count=len(chain.segments),
+                orientation=chain.orientation,
+                scale=chain.scale_denominator,
+                chain_low=chain.chain_low,
+                chain_high=chain.chain_high,
+                overall_low=chain.overall.boundary_low,
+                overall_high=chain.overall.boundary_high,
+                segments=segment_phrase,
+                total=chain.total_value,
+                overall=chain.overall_value,
+                difference=chain.difference_mm,
+                rounding=chain.rounding_allowance_mm,
             )
-            + "Þetta er vélræn ábending um "
-            "innra ósamræmi í víddarmerkingum; ekki er fullyrt að um hönnunarvillu "
-            "sé að ræða og ekki er tekið afstöðu til þess hvort hlutmál eða "
-            "heildarmál er rétt."
-        )
+        ]
+        if raster:
+            detail_parts.append(DC.DC_DETAIL_RASTER())
+        detail_parts.append(DC.DC_DETAIL_TAIL())
+        detail = join(*detail_parts, sep=" ").icelandic()
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
+            title_is=DC.DC_TITLE().icelandic(),
             summary_is=summary,
             detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman hlutmálin og heildarmálið á blaðinu og staðfestu hvort "
-                "eitt þeirra er rangt prentað eða hvort um námundun/dráttarvenju er "
-                "að ræða."
-            ),
-            uncertainty_is=(
-                "Lítill munur getur stafað af námundun prentaðra millimetratölna; "
-                "því er niðurstaðan ábending, ekki staðfest villa."
-            ),
+            reviewer_action_is=DC.DC_ACTION().icelandic(),
+            uncertainty_is=DC.DC_UNCERTAINTY().icelandic(),
             source_identifier=drawing_identifier,
             target_identifiers=[f"{value:g}" for value in segment_values]
             + [f"{chain.overall_value:g}"],

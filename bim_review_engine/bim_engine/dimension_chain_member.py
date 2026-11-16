@@ -65,6 +65,8 @@ from .findings import (
     make_candidate,
 )
 from .index_store import stable_hash
+from .messages import cat_chain_member as CM
+from .messages import glossary as GL
 from .dimension_chain import (
     MIN_CHAIN_SEGMENTS,
     REFUSAL_AMBIGUOUS_OVERALL,
@@ -1259,50 +1261,36 @@ class ChainMemberContradiction(Rule):
         member_printed = record.member_printed_text or f"{record.member_printed_mm:g}"
         overall_printed = record.overall_printed_text or f"{record.overall_printed_mm:g}"
         anchor_phrase = (
-            "endamörk víddarlínunnar"
+            CM.CM_ANCHOR_ENDS()
             if record.member_anchor_source == ANCHOR_ENDS
-            else "valin mörk (endamörk ekki tiltæk)"
+            else CM.CM_ANCHOR_SELECTED()
         )
-        summary = (
-            f"Á teikningunni {label} stemmir hlutmálið {member_printed} mm ekki "
-            f"við teiknaða lengd sína ({format_mm(record.member_geometric_mm)} mm), en "
-            "önnur hlutmál keðjunnar og heildarmálið "
-            f"{overall_printed} mm stemma við teiknaða rúmfræði. Vinsamlegast "
-            "staðfestið hvort hlutmálið eða teiknuð lengd er rétt."
-        )
-        detail = (
-            f"Blað {rel_path or page_uid} (auðkenni "
-            f"{drawing_identifier or 'óþekkt'}) ber samfellda víddarkeðju í sömu "
-            f"sýn, sömu stefnu ({record.orientation}) og sama skráða mælikvarða "
-            f"(1:{record.scale_denominator}). Keðjan er skilgreind af "
-            "raunverulegum víddarlínum og endamörkum; hlutmálið sem víkur er "
-            f"prentað {member_printed} mm en teiknuð lengd þess er "
-            f"{format_mm(record.member_geometric_mm)} mm. Önnur hlutmál og heildarmálið "
-            f"({overall_printed} mm) stemma við teiknaða rúmfræði; samtala "
-            f"teiknaðra hlutmála er {format_mm(record.geometric_sum_mm)} mm. Rúmfræði "
-            f"hlutmálsins er tekin úr {anchor_phrase}, og skilyrðin um eitt "
-            "líklegt rúmfræðilegt val og stöðuga rúmfræði eru uppfyllt. Þetta er "
-            "vélræn ábending um innra ósamræmi í víddarmerkingum; ekki er "
-            "fullyrt hvor talan er rétt og ekki er tekið afstöðu til þess hvort "
-            "hlutmálið eða heildarmálið á að breytast."
-        )
+        summary = CM.CM_SUMMARY(
+            label=label,
+            member=member_printed,
+            geometric=format_mm(record.member_geometric_mm),
+            overall=overall_printed,
+        ).icelandic()
+        detail = CM.CM_DETAIL(
+            page=rel_path or page_uid,
+            drawing=drawing_identifier or GL.UNKNOWN(),
+            orientation=record.orientation,
+            scale=record.scale_denominator,
+            member=member_printed,
+            geometric=format_mm(record.member_geometric_mm),
+            overall=overall_printed,
+            geometric_sum=format_mm(record.geometric_sum_mm),
+            anchor=anchor_phrase,
+        ).icelandic()
         return make_candidate(
             self,
             confidence=CONF_STRONG,
             severity=SEV_INQUIRY,
-            title_is=self.title_is,
+            title_is=CM.CM_TITLE().icelandic(),
             summary_is=summary,
             detail_is=detail,
-            reviewer_action_is=(
-                "Berðu saman hlutmálið og teiknaða lengd þess á blaðinu og "
-                "staðfestu hvort hlutmálið, teiknuð lengd eða merking er rétt."
-            ),
-            uncertainty_is=(
-                "Rúmfræðin kemur úr endamörkum víddarlínunnar, ekki úr prentuðu "
-                "gildi; ef endamörk vantar er valin mörk notuð og þá getur "
-                "lengdin verið ónákvæm. Ábendingin segir ekki til um hvor talan "
-                "er rétt og er ekki staðfest hönnunarvilla."
-            ),
+            reviewer_action_is=CM.CM_ACTION().icelandic(),
+            uncertainty_is=CM.CM_UNCERTAINTY().icelandic(),
             source_identifier=drawing_identifier,
             target_identifiers=[member_printed, overall_printed],
             comparison={

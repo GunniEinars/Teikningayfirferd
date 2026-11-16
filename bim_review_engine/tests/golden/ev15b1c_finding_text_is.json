@@ -1,0 +1,184 @@
+{
+ "bulk_all": {
+  "ambiguous": {
+   "summary_is": "Auðkennið „X1“ passar nákvæmlega við 2 markblöð; 1 tilvik í safninu vísa í það.",
+   "title_is": "Titill"
+  },
+  "document_completeness": {
+   "summary_is": "1 tilvísun/-ir vísa á teikningar sem eru ekki í afhenta teikningasafninu. Þetta er eitt skjallegt lokaatriði vegna afhendingar, ekki verkfræðileg villa og ekki staðfesting á að tilvísunin sé röng.",
+   "title_is": "Titill"
+  },
+  "duplicate_identifier": {
+   "summary_is": "Auðkennið „X2“ kemur fyrir á 2 blöðum; 1 tilvik í safninu.",
+   "title_is": "Titill"
+  },
+  "duplicate_submission": {
+   "summary_is": "Endurtekin framsetning sama skjals: 1 auðkenni í 2 upprunaskrám eru eitt skjallegt atriði, ekki mörg sjálfstæð verkfræðileg atvik.",
+   "title_is": "Titill"
+  },
+  "fallback_title": {
+   "summary_is": "Samantekt E.",
+   "title_is": "Yfirferðaratriði"
+  }
+ },
+ "cm_ends": {
+  "detail_is": "Blað plan.pdf (auðkenni A-101) ber samfellda víddarkeðju í sömu sýn, sömu stefnu (horizontal) og sama skráða mælikvarða (1:50). Keðjan er skilgreind af raunverulegum víddarlínum og endamörkum; hlutmálið sem víkur er prentað 300 mm en teiknuð lengd þess er 320 mm. Önnur hlutmál og heildarmálið (900 mm) stemma við teiknaða rúmfræði; samtala teiknaðra hlutmála er 900 mm. Rúmfræði hlutmálsins er tekin úr endamörk víddarlínunnar, og skilyrðin um eitt líklegt rúmfræðilegt val og stöðuga rúmfræði eru uppfyllt. Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; ekki er fullyrt hvor talan er rétt og ekki er tekið afstöðu til þess hvort hlutmálið eða heildarmálið á að breytast.",
+  "reviewer_action_is": "Berðu saman hlutmálið og teiknaða lengd þess á blaðinu og staðfestu hvort hlutmálið, teiknuð lengd eða merking er rétt.",
+  "rule_title_is": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+  "summary_is": "Á teikningunni A-101 stemmir hlutmálið 300 mm ekki við teiknaða lengd sína (320 mm), en önnur hlutmál keðjunnar og heildarmálið 900 mm stemma við teiknaða rúmfræði. Vinsamlegast staðfestið hvort hlutmálið eða teiknuð lengd er rétt.",
+  "title_is": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+  "uncertainty_is": "Rúmfræðin kemur úr endamörkum víddarlínunnar, ekki úr prentuðu gildi; ef endamörk vantar er valin mörk notuð og þá getur lengdin verið ónákvæm. Ábendingin segir ekki til um hvor talan er rétt og er ekki staðfest hönnunarvilla."
+ },
+ "cm_selected": {
+  "detail_is": "Blað plan.pdf (auðkenni A-101) ber samfellda víddarkeðju í sömu sýn, sömu stefnu (horizontal) og sama skráða mælikvarða (1:50). Keðjan er skilgreind af raunverulegum víddarlínum og endamörkum; hlutmálið sem víkur er prentað 300 mm en teiknuð lengd þess er 320 mm. Önnur hlutmál og heildarmálið (900 mm) stemma við teiknaða rúmfræði; samtala teiknaðra hlutmála er 900 mm. Rúmfræði hlutmálsins er tekin úr valin mörk (endamörk ekki tiltæk), og skilyrðin um eitt líklegt rúmfræðilegt val og stöðuga rúmfræði eru uppfyllt. Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; ekki er fullyrt hvor talan er rétt og ekki er tekið afstöðu til þess hvort hlutmálið eða heildarmálið á að breytast.",
+  "reviewer_action_is": "Berðu saman hlutmálið og teiknaða lengd þess á blaðinu og staðfestu hvort hlutmálið, teiknuð lengd eða merking er rétt.",
+  "rule_title_is": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+  "summary_is": "Á teikningunni A-101 stemmir hlutmálið 300 mm ekki við teiknaða lengd sína (320 mm), en önnur hlutmál keðjunnar og heildarmálið 900 mm stemma við teiknaða rúmfræði. Vinsamlegast staðfestið hvort hlutmálið eða teiknuð lengd er rétt.",
+  "title_is": "Hlutmál í víddarkeðju stemmir ekki við teiknaða lengd sína",
+  "uncertainty_is": "Rúmfræðin kemur úr endamörkum víddarlínunnar, ekki úr prentuðu gildi; ef endamörk vantar er valin mörk notuð og þá getur lengdin verið ónákvæm. Ábendingin segir ekki til um hvor talan er rétt og er ekki staðfest hönnunarvilla."
+ },
+ "dc_native": {
+  "detail_is": "Blað plan.pdf (auðkenni A-101) ber 2 studdar, samfelldar víddarmerkingar í sömu sýn, sömu stefnu (horizontal) og sama skráða mælikvarða (1:50). Keðjan er skilgreind af raunverulegum víddarlínum og endamörkum á bilinu [0.000, 166.000] (PDF-punktar); heildarmálið liggur á samsíða víddarlínu [0.000, 200.000]. Prentuð hlutmál: 300 mm og 200 mm. Samtala: 500 mm. Prentað heildarmál: 600 mm. Munur: +100 mm. Leyfður námundunarmunur vegna heiltölumillimetra: 2 mm. Keðjutengslin voru staðfest án þess að nota prentuðu gildin; aðeins eftir það var summuyfirferðin gerð. Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; ekki er fullyrt að um hönnunarvillu sé að ræða og ekki er tekið afstöðu til þess hvort hlutmál eða heildarmál er rétt.",
+  "reviewer_action_is": "Berðu saman hlutmálin og heildarmálið á blaðinu og staðfestu hvort eitt þeirra er rangt prentað eða hvort um námundun/dráttarvenju er að ræða.",
+  "rule_title_is": "Samfelld víddarkeðja stenst ekki samlagningu",
+  "summary_is": "Á teikningunni A-101 er samfelld víddarkeðja með 2 hlutmálum (300 mm og 200 mm) samtals 500 mm, en samsíða heildarmál er 600 mm; munur +100 mm. ",
+  "title_is": "Samfelld víddarkeðja stenst ekki samlagningu",
+  "uncertainty_is": "Lítill munur getur stafað af námundun prentaðra millimetratölna; því er niðurstaðan ábending, ekki staðfest villa."
+ },
+ "dc_raster": {
+  "detail_is": "Blað plan.pdf (auðkenni A-101) ber 2 studdar, samfelldar víddarmerkingar í sömu sýn, sömu stefnu (horizontal) og sama skráða mælikvarða (1:50). Keðjan er skilgreind af raunverulegum víddarlínum og endamörkum á bilinu [0.000, 166.000] (PDF-punktar); heildarmálið liggur á samsíða víddarlínu [0.000, 200.000]. Prentuð hlutmál: 300 mm og 200 mm. Samtala: 500 mm. Prentað heildarmál: 600 mm. Munur: +100 mm. Leyfður námundunarmunur vegna heiltölumillimetra: 2 mm. Keðjutengslin voru staðfest án þess að nota prentuðu gildin; aðeins eftir það var summuyfirferðin gerð. Rastarheimildin er aðskilin frá native PDF-vektorheimild: hún krefst staðfestrar víddarlínu, tveggja raunverulegra endamarka, eins skráðs mælikvarða, skýrrar einingar og að textinn hafi verið tengdur bilinu án þess að prentað gildi stýri valinu. Þetta er vélræn ábending um innra ósamræmi í víddarmerkingum; ekki er fullyrt að um hönnunarvillu sé að ræða og ekki er tekið afstöðu til þess hvort hlutmál eða heildarmál er rétt.",
+  "reviewer_action_is": "Berðu saman hlutmálin og heildarmálið á blaðinu og staðfestu hvort eitt þeirra er rangt prentað eða hvort um námundun/dráttarvenju er að ræða.",
+  "rule_title_is": "Samfelld víddarkeðja stenst ekki samlagningu",
+  "summary_is": "Á teikningunni A-101 er samfelld víddarkeðja með 2 hlutmálum (300 mm og 200 mm) samtals 500 mm, en samsíða heildarmál er 600 mm; munur +100 mm. Greiningin byggir á skönnuðu rastamynd og OCR-texta sem var sérstaklega hæfður af víddarlínum, endamörkum, skráðum mælikvarða og einingu; hún er ekki upprunaleg PDF-vektorleg heimild. ",
+  "title_is": "Samfelld víddarkeðja stenst ekki samlagningu",
+  "uncertainty_is": "Lítill munur getur stafað af námundun prentaðra millimetratölna; því er niðurstaðan ábending, ekki staðfest villa."
+ },
+ "dsr_all": {
+  "checked::ambiguous_target_drawing": "Leitað var að einkvæmu auðkenni í skráðum teikningum pakkans; fleiri en ein teikning passar.",
+  "checked::ambiguous_view_relationship": "Bornar voru saman allar mögulegar prentaðar sýnir á markblaðinu.",
+  "checked::incomplete_reference_identifier": "Talið að auðkennið hafi 3 hluta en full auðkenni pakkans hafa fleiri; leitað var að samsvarandi forskeyti.",
+  "checked::referenced_identifier_variant_supplied": "Borið saman við skráð auðkenni allra teikninga í pakkanum; nákvæmt auðkenni 17184-A-101 fannst ekki.",
+  "checked::referenced_outside_project_series": "Borið saman við skráð auðkenni allra teikninga í pakkanum; nákvæmt auðkenni 17184-A-101 fannst ekki.",
+  "checked::referenced_target_not_supplied": "Borið saman við skráð auðkenni allra teikninga í pakkanum; nákvæmt auðkenni 17184-A-101 fannst ekki.",
+  "checked::revision_authority_unresolved": "Bornar voru saman prentaðar útgáfur uppruna og marks.",
+  "checked::source_view_not_grounded": "Reynt var að tengja hringtenginguna við afmarkaða prentaða sýn á upprunablaðinu; engin ótvíræð sýn fannst.",
+  "checked::target_resolution_incomplete": "Reynt var að leysa prentaða auðkennið í skráðum teikningum pakkans, en upplausnin er ófullnægjandi eða ókláruð.",
+  "checked::target_view_not_located": "Markteikning fannst. Leitað var að prentaðri sýnarfyrirsögn sem passar við hringmerkinguna; engin einkvæm fyrirsögn fannst.",
+  "checked::unresolved_view_relationship": "Reynt var að leysa sýnartenginguna úr vistuðum sönnunargögnum.",
+  "reason::bare_target_marker_bubble": "Fyrirsögnin er aðeins hringmerki án nálægrar prentaðrar titils eða stærðartákningar; hún getur verið hringtenging, ekki deilifyrirsögn.",
+  "reason::empty": "Nákvæm ástæða er ekki skráð.",
+  "reason::no_printed_view_label_match": "Engin prentuð fyrirsögn á markblaðinu passar við hringmerkinguna.",
+  "reason::not_a_printed_callout": "Textinn er ekki prentuð hringtenging með markteikningu.",
+  "reason::source_target_revision_mismatch": "Prentuð útgáfa uppruna og marks er ekki sú sama.",
+  "reason::source_view_unresolved": "Hringtengingin liggur ekki innan afmarkaðrar sýnar og var ekki tengd með fjarlægðarágiskun.",
+  "reason::target_drawing_absent": "Auðkennið er ekki meðal skráðra teikninga í pakkanum.",
+  "reason::target_drawing_ambiguous": "Auðkennið passar við fleiri en eina skráða teikningu.",
+  "reason::target_drawing_unresolved": "Markteikningin var ekki leyst úr vistuðum gögnum.",
+  "reason::target_heading_bbox_missing": "Fyrirsögn marksýnar hefur ekki staðfestan texta-hólf og er því ekki notuð sem staðbundin sönnun.",
+  "reason::target_view_ambiguous": "Fleiri en ein marksýn passar við hringmerkinguna.",
+  "reason::target_view_unresolved": "Marksýn var ekki leyst með öruggum hætti.",
+  "reason::unknown": "Nákvæm tæknileg ástæða er skráð í reitnum hér fyrir neðan.",
+  "resolve::ambiguous_target_drawing": "Teikningalisti eða skýrara prentað auðkenni sem velur eitt mark.",
+  "resolve::ambiguous_view_relationship": "Viðbótarsönnun úr teikningalista, prentaðri sýn eða skilaskrá.",
+  "resolve::incomplete_reference_identifier": "Heildarauðkenni teikningar (verk-, lotu- og blaðnúmer) eða teikningalisti sem leysir hvaða skjal er átt við.",
+  "resolve::referenced_identifier_variant_supplied": "Staðfesting á réttu auðkenni úr teikningalisti eða skilaskrá; bera saman prentaða tilvísun og 17184-A-102.",
+  "resolve::referenced_outside_project_series": "Teikningalisti eða skilaskrá sem staðfestir verk- og lotuauðkenni. Ekkert skjal er sjálfgefið talið utan pakkans án slíkrar heimildar.",
+  "resolve::referenced_target_not_supplied": "Viðeigandi teikning úr skilaskrá eða staðfesting á að 17184-A-101 sé utan pakkans. Teikningalisti eða útsendingarskrá þarf til að ákvarða hvort hún sé skilyrt fylgiskjal.",
+  "resolve::revision_authority_unresolved": "Prentuð útgáfumerking beggja blaða eða útgáfulisti verkefnisins.",
+  "resolve::source_view_not_grounded": "Stækkun eða skoðun upprunateikningar sem sýnir hvaða prentaða sýn hringtengingin tilheyrir; engin fjarlægðarágiskun er notuð.",
+  "resolve::target_resolution_incomplete": "Heildarauðkenni og áreiðanleg upplausn markteikningar úr teikningalista eða skilaskrá.",
+  "resolve::target_view_not_located": "Staðfesting á því hvar deilið er prentað (blað og sýn) eða skýrari fyrirsögn á markblaðinu. Deilaskrá eða teikningalisti getur einnig leyst hvort sýnin er á öðru blaði.",
+  "resolve::unresolved_view_relationship": "Viðbótarsönnun úr teikningalista, prentaðri sýn eða skilaskrá.",
+  "summary::ambiguous_target_drawing": "Prentaða auðkennið 17184-A-101 passar við fleiri en eina skráða teikningu. Ekkert mark er valið án frekari sönnunar.",
+  "summary::ambiguous_view_relationship": "Sýnartenging fyrir 17184-A-101 passar við fleiri en eina mögulega sýn eða merking hennar er ófullnægjandi.",
+  "summary::incomplete_reference_identifier": "Prentaða auðkennið 17184-A-101 er of stutt til að vera einkvæmt. Það passar við fleiri en eitt skráð auðkenni og ekkert mark er valið án frekari sönnunar.",
+  "summary::referenced_identifier_variant_supplied": "Prentuð tilvísun bendir á 17184-A-101. Þetta nákvæma auðkenni er ekki í pakkanum, en eitt skráð eintak er til; 17184-A-102 er að öllu leyti eins nema einn hluti. Staðfesta þarf hvort um sama skjal er að ræða.",
+  "summary::referenced_outside_project_series": "Prentuð tilvísun bendir á 17184-A-101, sem ber annað verk- eða lotuauðkenni en aðalteikningar pakkans. 17184-A-102 er til með sama endingarhluta, en ekki er hægt að fullyrða að um sama skjal eða skylt fylgiskjal sé að ræða.",
+  "summary::referenced_target_not_supplied": "Prentuð tilvísun bendir á 17184-A-101. Engin skráð teikning í pakkanum ber þetta auðkenni. 2 tilvísun(ar) frá 1 upprunateikningu(m). Þetta er pakkaathugun, ekki fullyrðing um að skjalið vanti eða að hönnun sé röng.",
+  "summary::revision_authority_unresolved": "Ekki tókst að staðfesta útgáfusamræmi fyrir 17184-A-101. Útgáfuheimild þarf úr prentuðum gögnum eða teikningalista.",
+  "summary::source_view_not_grounded": "Hringtenging á 17184-A-100 fannst, en ekki tókst að tengja hana afmarkaðri sýn á upprunablaðinu. 2 markteikningar koma við sögu. 2 tilvísun(ar) eru varðveittar sem opnar rýnispurningar.",
+  "summary::target_resolution_incomplete": "Upplausn markteikningar fyrir 17184-A-101 er ófullnægjandi eða ókláruð. 2 tilvísun(ar) frá 1 upprunateikningu(m) eru varðveittar sem opin rýnispurning. Ekki er hægt að fullyrða að markið sé í pakkanum eða utan hans.",
+  "summary::target_view_not_located": "Markteikningin 17184-A-101 er í pakkanum. Engin einkvæm prentuð sýn passaði við hringmerki 1, 2. 2 tilvísun(ar) frá 1 upprunateikningu(m). Þetta er ekki sönnun um að sýnin vanti.",
+  "summary::unresolved_view_relationship": "Sýnartenging fyrir 17184-A-101 var ekki leyst með núverandi sönnunargögnum og er varðveitt sem opin rýnispurning.",
+  "title::ambiguous_target_drawing": "Tvírætt mark: 17184-A-101",
+  "title::ambiguous_view_relationship": "17184-A-101 · tvíræð sýn",
+  "title::incomplete_reference_identifier": "Ófullnægjandi auðkenni: 17184-A-101",
+  "title::referenced_identifier_variant_supplied": "17184-A-101 -> 17184-A-102",
+  "title::referenced_outside_project_series": "17184-A-101",
+  "title::referenced_target_not_supplied": "17184-A-101",
+  "title::revision_authority_unresolved": "17184-A-101 · útgáfa",
+  "title::source_view_not_grounded": "Uppruni: 17184-A-100",
+  "title::target_resolution_incomplete": "Markaupplausn ófullnægjandi: 17184-A-101",
+  "title::target_view_not_located": "17184-A-101 · hringmerki 1, 2",
+  "title::unresolved_view_relationship": "17184-A-101 · óleyst"
+ },
+ "fp_missing_identifiers": {
+  "detail_is": "Gerð F1 er skilgreind í sérstakri gerðarsýn „Grunnsteypa F1“ á blaðinu types.pdf (auðkenni óþekkt) á mælikvarða 1:50. Lokað þversnið 1200 × 900 mm er stutt af skráðum víddum á báðum ásum. Á blaðinu plan.pdf (auðkenni óþekkt) er sama merki (F1) næst lokuðu þversniði sem mælist 1300 × 1000 mm á mælikvarða 1:100. Munur: +100 × +100 mm; leyfður námunarmunur 10 mm. Pörunin byggir á prentuðu gerðarmerki og rúmfræði, ekki á því að prentuðu mæligildin séu jöfn. Þetta er vélræn ábending um stærðarósamræmi milli gerðar og grunnmyndar; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor stærðin er rétt, eða að um sama líkamlega undirstöðu sé að ræða.",
+  "reviewer_action_is": "Berðu saman stærð undirstöðunnar á grunnmyndinni og gerðarteikninguna og staðfestu hvort merkið, stærðin eða gerðin er rétt.",
+  "rule_title_is": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+  "summary_is": "Á blaðinu plan.pdf er undirstaða F1 teiknuð 1300 × 1000 mm, en gerðarteikningin types.pdf skilgreinir 1200 × 900 mm.",
+  "title_is": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+  "uncertainty_is": "Sama gerð getur verið notuð við ólíkar aðstæður; stærðarósamræmi er rannsóknaratriði, ekki staðfest villa."
+ },
+ "fp_with_identifiers": {
+  "detail_is": "Gerð F1 er skilgreind í sérstakri gerðarsýn „Grunnsteypa F1“ á blaðinu types.pdf (auðkenni A-301) á mælikvarða 1:50. Lokað þversnið 1200 × 900 mm er stutt af skráðum víddum á báðum ásum. Á blaðinu plan.pdf (auðkenni A-101) er sama merki (F1) næst lokuðu þversniði sem mælist 1300 × 1000 mm á mælikvarða 1:100. Munur: +100 × +100 mm; leyfður námunarmunur 10 mm. Pörunin byggir á prentuðu gerðarmerki og rúmfræði, ekki á því að prentuðu mæligildin séu jöfn. Þetta er vélræn ábending um stærðarósamræmi milli gerðar og grunnmyndar; ekki er fullyrt að um hönnunarvillu sé að ræða, hvor stærðin er rétt, eða að um sama líkamlega undirstöðu sé að ræða.",
+  "reviewer_action_is": "Berðu saman stærð undirstöðunnar á grunnmyndinni og gerðarteikninguna og staðfestu hvort merkið, stærðin eða gerðin er rétt.",
+  "rule_title_is": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+  "summary_is": "Á blaðinu A-101 er undirstaða F1 teiknuð 1300 × 1000 mm, en gerðarteikningin A-301 skilgreinir 1200 × 900 mm.",
+  "title_is": "Undirstaða á grunnmynd passar ekki við gerðarteikningu",
+  "uncertainty_is": "Sama gerð getur verið notuð við ólíkar aðstæður; stærðarósamræmi er rannsóknaratriði, ekki staðfest villa."
+ },
+ "os_no_schedule": {
+  "detail_is": "Merkið H7 (door) er prentað á arkitektúrteikningu í teikningaseríunni 17184-A. Sérstök hurða- og gluggateikning (óþekkt) skráir þær opnunartegundir sem verkefnið notar; merkið fannst ekki meðal þeirra. Samsvörunin byggir á prentuðu merki og teikningsnúmeri, ekki á jöfnum mældum gildum. Þetta er ábending um að merkið eða skráningu þess vanti; ekki er fullyrt að um hönnunarvillu sé að ræða, að merkið hafi aðra merkingu á þessari teikningu eða að um eina líkamlega hurð eða glugga sé að ræða.",
+  "reviewer_action_is": "Berðu saman merkið á teikningunni og skráningu þess í hurða- og gluggateikningunni og staðfestu hvort merkið eða skráningin vantar.",
+  "rule_title_is": "Opnunartákn vísar í tegund sem hurða- og gluggateikning skilgreinir ekki",
+  "summary_is": "Á blaðinu A-101 er opnunartáknið H7 notað, en hurða- og gluggateikningin óþekkt skilgreinir það ekki.",
+  "title_is": "Opnunartákn vísar í tegund sem hurða- og gluggateikning skilgreinir ekki",
+  "uncertainty_is": "Merkið er túlkað sem opnunartegund út frá skráningarsíðunni. Ef merkið hefur aðra merkingu á þessari teikningu á athugunin ekki við."
+ },
+ "os_with_schedule": {
+  "detail_is": "Merkið H7 (door) er prentað á arkitektúrteikningu í teikningaseríunni 17184-A. Sérstök hurða- og gluggateikning (A-201) skráir þær opnunartegundir sem verkefnið notar; merkið fannst ekki meðal þeirra. Samsvörunin byggir á prentuðu merki og teikningsnúmeri, ekki á jöfnum mældum gildum. Þetta er ábending um að merkið eða skráningu þess vanti; ekki er fullyrt að um hönnunarvillu sé að ræða, að merkið hafi aðra merkingu á þessari teikningu eða að um eina líkamlega hurð eða glugga sé að ræða.",
+  "reviewer_action_is": "Berðu saman merkið á teikningunni og skráningu þess í hurða- og gluggateikningunni og staðfestu hvort merkið eða skráningin vantar.",
+  "rule_title_is": "Opnunartákn vísar í tegund sem hurða- og gluggateikning skilgreinir ekki",
+  "summary_is": "Á blaðinu A-101 er opnunartáknið H7 notað, en hurða- og gluggateikningin A-201 skilgreinir það ekki.",
+  "title_is": "Opnunartákn vísar í tegund sem hurða- og gluggateikning skilgreinir ekki",
+  "uncertainty_is": "Merkið er túlkað sem opnunartegund út frá skráningarsíðunni. Ef merkið hefur aðra merkingu á þessari teikningu á athugunin ekki við."
+ },
+ "scope_cross_drawing": {
+  "type_level_scope_note_is": "Samanburður á skilgreindri gerð (t.d. S2) milli teikninga, ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki."
+ },
+ "scope_cross_revision": {
+  "type_level_scope_note_is": "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja skýrt aðgreindra útgáfa sömu grunnteikningar, ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki. Breyting milli útgáfa getur verið viljandi hönnunarbreyting."
+ },
+ "scope_cross_view": {
+  "type_level_scope_note_is": "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja sjónarhorna á sömu teikningu, ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki."
+ },
+ "v2_append_known_base": {
+  "detail_is": "Upplýsingar.",
+  "reviewer_action_is": "Aðgerð.",
+  "summary_is": "Samantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)",
+  "uncertainty_is": "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn niðurstaða úr native málsetningargögnum; hún staðfestir ekki hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og krefst mannlegrar verkfræðilegrar yfirferðar."
+ },
+ "v2_append_missing_base": {
+  "detail_is": "Upplýsingar.",
+  "reviewer_action_is": "Aðgerð.",
+  "summary_is": "Samantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)",
+  "uncertainty_is": "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð."
+ },
+ "v2_deterministic_title": {
+  "detail_is": "Upplýsingar.",
+  "reviewer_action_is": "Aðgerð.",
+  "summary_is": "Samantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)",
+  "uncertainty_is": "Grunnóvissa. Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð."
+ },
+ "v2_generic_fallback": {
+  "detail_is": "Upplýsingar.",
+  "reviewer_action_is": "Aðgerð.",
+  "summary_is": "Samantekt.",
+  "title_is": "Mögulegt ósamræmi í málsetningu",
+  "uncertainty_is": ""
+ }
+}

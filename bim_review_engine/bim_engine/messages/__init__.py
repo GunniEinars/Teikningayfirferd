@@ -34,6 +34,13 @@ from . import cat_duplicate_dimension  # noqa: F401,E402
 from . import cat_skill_dimension  # noqa: F401,E402
 from . import cat_project_property  # noqa: F401,E402
 from . import cat_opening_property  # noqa: F401,E402
+from . import cat_opening_schedule  # noqa: F401,E402
+from . import cat_foundation  # noqa: F401,E402
+from . import cat_dimension_chain  # noqa: F401,E402
+from . import cat_chain_member  # noqa: F401,E402
+from . import cat_bulk_review  # noqa: F401,E402
+from . import cat_drawing_set_review  # noqa: F401,E402
+from . import cat_v2_materialization  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -44,4 +51,11 @@ CATALOGUE_MODULES = (
     "cat_skill_dimension",
     "cat_project_property",
     "cat_opening_property",
+    "cat_opening_schedule",
+    "cat_foundation",
+    "cat_dimension_chain",
+    "cat_chain_member",
+    "cat_bulk_review",
+    "cat_drawing_set_review",
+    "cat_v2_materialization",
 )
