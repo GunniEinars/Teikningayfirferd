@@ -1,0 +1,430 @@
+{
+ "basis_datum_none": {
+  "text": "Frá: skráð · eining: mælikvarði blaðs · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: –"
+ },
+ "basis_full": {
+  "text": "Frá: mælt · eining: sama skjal · viðmið: verkefnisviðmið 77031 · Til: reiknað · eining: óskráð · viðmið: ekki skráð"
+ },
+ "basis_missing": {
+  "text": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð"
+ },
+ "coverage_normal": {
+  "text": "10 af 12 blaðsíðum metnar"
+ },
+ "coverage_not_evaluated": {
+  "text": "12 blaðsíður skráðar; lestrarþekja þessarar keyrslu er ekki metin"
+ },
+ "detail_approximate": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild. · Lesningin er að hluta líkanstudd (source) og ekki staðfest með staðbundnum texta; hún krefst yfirferðar verkfræðings.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_conflicting_source": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Misræmi í upprunagögnum — krefst yfirferðar · Misræmi í upprunagögnum · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Upprunagögnin gefa misvísandi mynd af sama viðfangi. Niðurstaðan er varðveitt sem ábending um misræmi í gögnum og krefst yfirferðar verkfræðings; hún er ekki staðfest hönnunarvilla.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=conflicting_source_observations · outcome=source_conflict · evidence_authority=verified_native",
+  "Vélræn skýring": "Upprunagögnin gefa misvísandi mynd af sama viðfangi."
+ },
+ "detail_different_identifier": {
+  "Eining / þáttur": "E-1",
+  "Gildi": "hrá A-101 · staðlað 40  →  hrá A-102 · staðlað 40",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Tilgreint mark",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Skráð auðkenni eða tilvísanir víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum. Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest villa, og krefst yfirferðar verkfræðings.",
+  "Tæknileg skráning": "property_name=referenced_target · comparison_type=drawing_view_identifier · comparison_state=comparable_different · outcome=different_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Skráð auðkenni víkja frá hvoru öðru innan samanburðargrunns; tillaga að misræmi."
+ },
+ "detail_different_measurement": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 50 mm · staðlað 50 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Mælingarnar vísa á sama einingar- og eiginleikarammann, en vélræna reglan hafnaði samanburðinum vegna ósamræmis í viðmiði, einingu eða samanburðarskilyrðum.",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum. Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg villa, og krefst yfirferðar verkfræðings.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_different · outcome=different_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi."
+ },
+ "detail_direction_not_applicable": {
+  "Eining / þáttur": "E-1",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining og eiginleiki innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_duplicate_authoritative": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "a.pdf · bls. 1 · innsending 2026-01-01 → b.pdf · bls. 2",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "a.pdf · bls. 1 · innsending 2026-01-01 · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "b.pdf · bls. 2 · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tvítekin innsending": "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og mælikvarði (1:50) eru prentuð native-gögn; innsendingardagsetningar (2026-01-01 og óþekkt) og upprunaskrár eru ólíkar. Blaðbyggingarlíking 0.9876 (viðmið 0.80). Samsvörunin byggir á nákvæmlega sömu native málsetningarlínu og afmörkun, ekki á tölugildinu. Prentað teikninganúmer A-101 er þegar staðfest native á báðum skjölum; samsvörunin er samt skráð sem tvítekin innsending og bætir ekki nýju teikninganúmeri. Þetta er ekki staðfest hönnunarvilla.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_duplicate_minimal": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt skrá · blaðsíða óþekkt → óþekkt skrá · blaðsíða óþekkt",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt skrá · blaðsíða óþekkt · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt skrá · blaðsíða óþekkt · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tvítekin innsending": "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og mælikvarði (óþekktur) eru prentuð native-gögn; innsendingardagsetningar (óþekkt og óþekkt) og upprunaskrár eru ólíkar. Blaðbyggingarlíking er ekki skráð. Samsvörunin byggir á nákvæmlega sömu native málsetningarlínu og afmörkun, ekki á tölugildinu. Prentað teikninganúmer er ekki staðfest; þetta er tvítekin innsending, ekki teikninganúmer. Þetta er ekki staðfest hönnunarvilla.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_equal_identifier": {
+  "Eining / þáttur": "E-1",
+  "Gildi": "hrá A-101 · staðlað —  →  hrá A-101 · staðlað —",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Tilgreint mark",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Skráð auðkenni eða tilvísun samsvarar samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild.",
+  "Tæknileg skráning": "property_name=referenced_target · comparison_type=drawing_view_identifier · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama skráða auðkenni innan sambærilegs samanburðargrunns."
+ },
+ "detail_equal_measurement": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_grid": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Hnitnetssamsvörun": "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. Ásapör B8-B9 (lárétt); prentuð gildi 7380.0 mm og 5820.0 mm; mæld hnitlínubil 7379.5 mm og óskráð mm. Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki.",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_icelandic_reason": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Skýring á íslensku",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_incomplete": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Ófullnægjandi eða mistókst — mat ekki lokið · Villa í mati · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Vinnsla var ófullnægjandi eða mistókst. Ekki er hægt að meta hvort gildin samsvara; niðurstaðan er ekki jákvæð staðfesting.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=incomplete_or_failed · outcome=evaluation_error · evidence_authority=verified_native",
+  "Vélræn skýring": "Vinnsla var ófullnægjandi eða mistókst."
+ },
+ "detail_insufficient": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Sönnun ekki næg — mat ekki lokið · Ófullnægjandi gögn · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Ekki liggja næg gögn til að ljúka matinu. Niðurstaðan er ekki jákvæð staðfesting á samræmi.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=insufficient_evidence · outcome=insufficient_evidence · evidence_authority=verified_native",
+  "Vélræn skýring": "Ekki liggja næg gögn til að meta samræmi."
+ },
+ "detail_no_evidence": {
+  "Eining / þáttur": "E-1",
+  "Gildi": "hrá — · staðlað —  →  hrá — · staðlað —",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · — · heimild: —",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "—",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · engin hnit skráð · staðsetning: óþekkt",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · engin hnit skráð · staðsetning: óþekkt",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_state=comparable_equal",
+  "Vélræn skýring": "Sama eining og eiginleiki innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_not_comparable": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Ekki sambærilegt — samanburði hafnað · Ekki sambærilegt · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=not_comparable · outcome=not_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Ekki var hægt að bera saman með skráðum gögnum."
+ },
+ "detail_property_label": {
+  "Eining / þáttur": "cross_section_width (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Þverbreidd",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=cross_section_width · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_specification": {
+  "Eining / þáttur": "E-1 / Steypuhula (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: staðbundin textaskýring · eining: óskráð · viðmið: ekki skráð · Til: staðbundin textaskýring · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_stale": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staða gagnanna": "ÚRELDT — ekki staðfest í núverandi greiningu (source_content_changed)",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_stale_reason_fallback": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.",
+  "Skýring einingar": "Steypuhula",
+  "Staða gagnanna": "ÚRELDT — ekki staðfest í núverandi greiningu (source content changed)",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native · reason=source content changed",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_unmapped_reason": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Samanburði lokið — gildi samsvara · Samsvarandi gildi · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=comparable_equal · outcome=equal_comparable · evidence_authority=verified_native · reason=a future engine explanation about source and target values",
+  "Vélræn skýring": "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+ },
+ "detail_unresolved_model": {
+  "Eining / þáttur": "E-1 (lárétt)",
+  "Gildi": "hrá 40 mm · staðlað 40 mm  →  hrá 40 mm · staðlað 40 mm",
+  "Grundvöllur og viðmið": "Frá: óskráð · eining: óskráð · viðmið: ekki skráð · Til: óskráð · eining: óskráð · viðmið: ekki skráð",
+  "Niðurstaða og heimild": "Niðurstaða líkans stangast á við sönnun — krefst yfirferðar · Óleyst · heimild: Staðfest staðbundin textagreining",
+  "Samanburður": "óþekkt teikning → óþekkt teikning",
+  "Skráð skýring": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+  "Skýring einingar": "Steypuhula",
+  "Staðsetning frá": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (1.5, 2.5) pt · staðsetning: nákvæm",
+  "Staðsetning til": "óþekkt teikning · PDF óþekkt · blaðsíða óþekkt · (3.5, 4.5) pt · staðsetning: nákvæm",
+  "Takmarkanir og yfirferð verkfræðings": "Niðurstaða líkans og vélræn sönnun stangast á. Hvor tveggja er varðveitt og málið krefst yfirferðar verkfræðings; þetta er ekki staðfest hönnunarvilla.",
+  "Tæknileg skráning": "property_name=concrete_cover · comparison_type=numeric_measurement · comparison_state=model_verdict_conflicts_with_evidence · outcome=unresolved · evidence_authority=verified_native",
+  "Vélræn skýring": "Niðurstaða líkans og vélræn sönnun stangast á."
+ },
+ "duplicate_absent": {
+  "text": ""
+ },
+ "duplicate_full": {
+  "text": "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og mælikvarði (1:50) eru prentuð native-gögn; innsendingardagsetningar (2026-01-01 og 2026-02-02) og upprunaskrár eru ólíkar. Blaðbyggingarlíking 0.9876 (viðmið 0.80). Samsvörunin byggir á nákvæmlega sömu native málsetningarlínu og afmörkun, ekki á tölugildinu. Prentað teikninganúmer A-101 er þegar staðfest native á báðum skjölum; samsvörunin er samt skráð sem tvítekin innsending og bætir ekki nýju teikninganúmeri. Þetta er ekki staðfest hönnunarvilla."
+ },
+ "duplicate_no_jaccard": {
+  "text": "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og mælikvarði (1:50) eru prentuð native-gögn; innsendingardagsetningar (óþekkt og óþekkt) og upprunaskrár eru ólíkar. Blaðbyggingarlíking er ekki skráð. Samsvörunin byggir á nákvæmlega sömu native málsetningarlínu og afmörkun, ekki á tölugildinu. Prentað teikninganúmer er ekki staðfest; þetta er tvítekin innsending, ekki teikninganúmer. Þetta er ekki staðfest hönnunarvilla."
+ },
+ "duplicate_no_printed": {
+  "text": "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og mælikvarði (óþekktur) eru prentuð native-gögn; innsendingardagsetningar (óþekkt og óþekkt) og upprunaskrár eru ólíkar. Blaðbyggingarlíking er ekki skráð. Samsvörunin byggir á nákvæmlega sömu native málsetningarlínu og afmörkun, ekki á tölugildinu. Prentað teikninganúmer er ekki staðfest; þetta er tvítekin innsending, ekki teikninganúmer. Þetta er ekki staðfest hönnunarvilla."
+ },
+ "grid_absent": {
+  "text": ""
+ },
+ "grid_full": {
+  "text": "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. Ásapör B8-B9 (lárétt); prentuð gildi 7380.0 mm og 5820.0 mm; mæld hnitlínubil 7379.5 mm og óskráð mm. Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki."
+ },
+ "grid_minimal": {
+  "text": ""
+ },
+ "grid_other_orientation": {
+  "text": "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. Ásapör 1-2 (óskráð stefna); prentuð gildi óskráð mm og óskráð mm; mæld hnitlínubil óskráð mm og óskráð mm. Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki."
+ },
+ "grid_vertical": {
+  "text": "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. Ásapör óþekkt ásapör (lóðrétt); prentuð gildi óskráð mm og óskráð mm; mæld hnitlínubil óskráð mm og óskráð mm. Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki."
+ },
+ "incl_no": {
+  "value": "Nei"
+ },
+ "incl_yes": {
+  "value": "Já"
+ },
+ "location_invalid_point": {
+  "text": "A-101 · PDF óþekkt · bls. 1 · hnit ógilt · staðsetning: nákvæm"
+ },
+ "location_no_page": {
+  "text": "A-101 · PDF óþekkt · blaðsíða óþekkt · (1.0, 2.0) pt · staðsetning: áætluð"
+ },
+ "location_no_pdf": {
+  "text": "A-101 · PDF óþekkt · bls. 1 · engin hnit skráð · staðsetning: óþekkt"
+ },
+ "location_none": {
+  "text": "A-101 · PDF óþekkt · blaðsíða óþekkt · engin hnit skráð · staðsetning: aðeins teikning"
+ },
+ "location_point": {
+  "text": "A-101 · a.pdf · bls. 1 · (1.5, 2.5) pt · staðsetning: nákvæm"
+ },
+ "location_rect": {
+  "text": "puid-1 · PDF óþekkt · bls. 5 · (2.0, 3.0) pt · staðsetning: óþekkt"
+ },
+ "location_unknown_status": {
+  "text": "A-101 · PDF óþekkt · bls. 1 · engin hnit skráð · staðsetning: future_state"
+ },
+ "reading_empty": {
+  "reading": "hrá — · staðlað —"
+ },
+ "reading_label_raw": {
+  "reading": "hrá about 40 · staðlað —"
+ },
+ "reading_nested_normalized": {
+  "reading": "hrá 40 mm · staðlað 40 mm"
+ },
+ "reading_no_unit": {
+  "reading": "hrá 40 · staðlað 40"
+ },
+ "reading_non_integer": {
+  "reading": "hrá 1.25 m · staðlað 1250.5 mm"
+ },
+ "reading_stored_normalized": {
+  "reading": "hrá 40 mm · staðlað —"
+ },
+ "reading_stored_raw": {
+  "reading": "hrá 40 mm · staðlað 40"
+ },
+ "reading_unit": {
+  "reading": "hrá 40 mm · staðlað 40 mm"
+ },
+ "scope_all": {
+  "label": "allar niðurstöður"
+ },
+ "scope_confirmed": {
+  "label": "staðfestar niðurstöður"
+ },
+ "scope_refined": {
+  "label": "staðfestar niðurstöður, niðurstöður til frekari rannsóknar"
+ },
+ "scope_refined_stale": {
+  "label": "yfirfarnar niðurstöður, þ.m.t. úreltar"
+ },
+ "scope_reviewed": {
+  "label": "yfirfarnar niðurstöður"
+ },
+ "scope_reviewed_incl_stale": {
+  "label": "yfirfarnar niðurstöður, þ.m.t. úreltar"
+ },
+ "side_duplicate": {
+  "label": "a.pdf · bls. 1 · innsending 2026-01-01"
+ },
+ "side_duplicate_no_date": {
+  "label": "a.pdf · bls. 2"
+ },
+ "side_duplicate_unknown_file": {
+  "label": "óþekkt skrá · blaðsíða óþekkt"
+ },
+ "side_identifier": {
+  "label": "A-101"
+ },
+ "side_page_uid": {
+  "label": "puid-1"
+ },
+ "side_unknown": {
+  "label": "óþekkt teikning"
+ }
+}

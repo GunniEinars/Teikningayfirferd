@@ -895,10 +895,16 @@ rule as the contract: English only when the stored message still renders the exa
 Icelandic text), and the limitation and execution-status sentences come from
 `messages/cat_report_limitations.py` and `cat_report_status.py`; a finding with no
 stored English text stays Icelandic and the detailed report counts such findings
-once before the finding groups. The module sets no PDF metadata, so no `/Lang`
-entry is added. Cover, summaries, comparison text, issue groups, package review,
+once before the finding groups. From EV-15B-3b the comparison helpers and the
+technical body rendered by `render_report` also take the locale: shared labels
+(state, outcome, authority, value basis, property, direction, comparison type and
+notes) render English from `cat_report_comparison.py`, which mirrors the values of
+`desktop/src/presentation_is.json`/`presentation_en.json`, and the body sentences
+come from `cat_report_body.py`; the Icelandic path still reads `presentation_is`
+and the `*_IS` constants unchanged. The module sets no PDF metadata, so no
+`/Lang` entry is added. Cover, summaries/issue groups, package review,
 finding-block labels, the AI section and the assistant remain Icelandic until
-EV-15B-3b..3d. `REPORT_VERSION` 1.5.42.
+EV-15B-3c/3d. `REPORT_VERSION` 1.5.42.
 
 **Source lookup.** A drive-relative component (`sub/C:plan.pdf`) is rejected
 instead of normalising to `C:plan.pdf`, and a directory junction that resolves

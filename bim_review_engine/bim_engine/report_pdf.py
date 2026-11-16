@@ -56,6 +56,8 @@ from . import presentation_is
 from .messages import EnglishResolver, Msg, join, normalize_locale
 from .messages import cat_report_limitations as RPL
 from .messages import cat_report_status as RPS
+from .messages import cat_report_comparison as RCM
+from .messages import cat_report_body as RBD
 from .messages import glossary as GL
 from .native_dimension_comparison import (
     CROSS_DRAWING_REFUSAL_SUBJECT_LOCAL_UNPROVEN,
@@ -221,6 +223,40 @@ DISCLAIMER_IS = (
     "Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. "
     "Hún er ekki formleg verkfræðileg samþykkt, vottun eða hönnunaryfirlýsing."
 )
+
+#: English report titles/subtitles, drawing-set statuses and finding-group text
+#: (EV-15B-3b). Icelandic keeps reading the ``*_IS`` constants above unchanged.
+_REPORT_TITLES_EN = {
+    REPORT_KIND_MANAGEMENT: RBD.TITLE_MANAGEMENT,
+    REPORT_KIND_DETAILED: RBD.TITLE_DETAILED,
+}
+_REPORT_SUBTITLES_EN = {
+    REPORT_KIND_MANAGEMENT: RBD.SUBTITLE_MANAGEMENT,
+    REPORT_KIND_DETAILED: RBD.SUBTITLE_DETAILED,
+}
+_FILE_STATUS_EN = {
+    "extracted": RBD.FILESTATUS_EXTRACTED,
+    "alternative_required": RBD.FILESTATUS_ALTERNATIVE_REQUIRED,
+    "failed": RBD.FILESTATUS_FAILED,
+    "pending": RBD.FILESTATUS_PENDING,
+    "processing": RBD.FILESTATUS_PROCESSING,
+    "changed": RBD.FILESTATUS_CHANGED,
+    "unreadable": RBD.FILESTATUS_UNREADABLE,
+}
+_GROUP_TITLES_EN = {
+    "confirmed": RBD.GROUP_CONFIRMED,
+    "investigation": RBD.GROUP_INVESTIGATION,
+    "unreviewed": RBD.GROUP_UNREVIEWED,
+    "rejected": RBD.GROUP_REJECTED,
+    "stale": RBD.GROUP_STALE,
+}
+_GROUP_NOTES_EN = {
+    "confirmed": RBD.GROUP_CONFIRMED_NOTE,
+    "investigation": RBD.GROUP_INVESTIGATION_NOTE,
+    "unreviewed": RBD.GROUP_UNREVIEWED_NOTE,
+    "rejected": RBD.GROUP_REJECTED_NOTE,
+    "stale": RBD.GROUP_STALE_NOTE,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -426,6 +462,144 @@ def _english_notice(data: dict) -> str | None:
         data,
         RPS.ENGLISH_NOTICE(complete=complete, total=total, missing=missing),
     )
+
+
+# ---------------------------------------------------------------------------
+# Shared presentation labels in the report locale (EV-15B-3b)
+# ---------------------------------------------------------------------------
+
+#: Icelandic labels keep coming from ``presentation_is`` (byte-identical output);
+#: English comes from the mirrored catalogue, never from a translated string.
+_PRESENTATION_IS = {
+    "state": presentation_is.comparison_state_label,
+    "outcome": presentation_is.comparison_outcome_label,
+    "authority": presentation_is.comparison_authority_label,
+    "value": presentation_is.comparison_value_label,
+    "ctype": presentation_is.comparison_type_label,
+    "direction": presentation_is.direction_label,
+    "property": presentation_is.property_label,
+    "groupnote": presentation_is.comparison_group_note,
+}
+
+_GROUP_NOTE_KEY = {
+    "equal": "equal",
+    "different": "different",
+    "notComparable": "notComparable",
+    "unresolved": "unresolved",
+    "incomplete": "incomplete",
+}
+
+
+def _label(labels: dict, value: str, fallback: str) -> str:
+    factory = labels.get(value)
+    return factory().render("en") if factory is not None else fallback
+
+
+def _pres(
+    locale: str,
+    section: str,
+    value=None,
+    *,
+    measurement: bool = True,
+) -> str:
+    """One shared presentation label in ``locale`` (``is`` delegates unchanged)."""
+    if normalize_locale(locale) != "en":
+        if section == "note":
+            return presentation_is.comparison_note(value, measurement=measurement)
+        return _PRESENTATION_IS[section](value)
+    text = "" if value is None else str(value)
+    labels = RCM.LABELS[section]
+    if section == "state":
+        canonical = presentation_is._canonical_state(text) or ""
+        if not canonical:
+            return labels["unknown"]().render("en")
+        return _label(labels, canonical, RCM.STATE_UNKNOWN_CODE(value=text).render("en"))
+    if section == "note":
+        return _english_comparison_note(text, measurement)
+    if section in ("outcome", "authority"):
+        if not text:
+            return "—"
+        return _label(labels, text, text)
+    if section == "value":
+        if not text or text == "-":
+            return "–"
+        if text.startswith("project:"):
+            return RCM.VALUE_PROJECT(value=text.split(":", 1)[1]).render("en")
+        return _label(labels, text, text)
+    if section in ("ctype", "property"):
+        if not text:
+            return "–"
+        return _label(labels, text, text)
+    if section == "direction":
+        if not text:
+            return ""
+        return _label(labels, text, text)
+    # groupnote
+    return _label(labels, text, labels["unknown"]().render("en"))
+
+
+def _english_comparison_note(state: str, measurement: bool) -> str:
+    labels = RCM.LABELS["note"]
+    if state == "model_claim_unsupported":
+        return labels["modelClaim"]().render("en")
+    if state == "model_verdict_conflicts_with_evidence":
+        return labels["modelConflict"]().render("en")
+    if state in ("conflicting_source_observations", "source_conflict"):
+        return labels["conflictingSource"]().render("en")
+    if state in ("incomplete_or_failed", "evaluation_error"):
+        return labels["incompleteFailed"]().render("en")
+    group = presentation_is.comparison_group_key(state)
+    if group == "equal":
+        key = "equal" if measurement else "equalIdentifier"
+    elif group == "different":
+        key = "different" if measurement else "differentIdentifier"
+    else:
+        key = _GROUP_NOTE_KEY.get(group, "unknown")
+    return _label(labels, key, labels["unknown"]().render("en"))
+
+
+def _cmp_reason(locale: str, value) -> str:
+    """The recorded reason in the report locale (English is catalogue-only)."""
+    if normalize_locale(locale) != "en":
+        return presentation_is.localize_reason(value)
+    if value is None:
+        return "—"
+    text = str(value).strip()
+    if not text:
+        return "—"
+    factory = RCM.REASON_KEYS.get(text)
+    if factory is not None:
+        return factory().render("en")
+    for pattern, template in RCM.REASON_PATTERNS:
+        match = pattern.match(text)
+        if match:
+            return template(value=match.group(1)).render("en")
+    return RCM.REASON_FALLBACK().render("en")
+
+
+def _cmp_reason_or_none(locale: str, value) -> str | None:
+    """Localize only when a faithful mapping exists; otherwise ``None``."""
+    if normalize_locale(locale) != "en":
+        return presentation_is.localize_reason_or_none(value)
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    factory = RCM.REASON_KEYS.get(text)
+    if factory is not None:
+        return factory().render("en")
+    for pattern, template in RCM.REASON_PATTERNS:
+        match = pattern.match(text)
+        if match:
+            return template(value=match.group(1)).render("en")
+    return None
+
+
+def _cmp_page(locale: str, page_index) -> str:
+    if page_index is None:
+        return GL.PAGE_UNKNOWN().render(normalize_locale(locale))
+    return RCM.SIDE_PAGE(page=int(page_index) + 1).render(normalize_locale(locale))
 
 
 # ---------------------------------------------------------------------------
@@ -1893,7 +2067,7 @@ def _cmp_text(value) -> str:
     return "" if value is None else str(value)
 
 
-def _coverage_page_text(analysis_cov: dict) -> str:
+def _coverage_page_text(analysis_cov: dict, locale: str = "is") -> str:
     """Truthful page coverage text for modern and legacy runs.
 
     A legacy run can predate pass-scoped coverage rows. "0 of N" would falsely
@@ -1906,11 +2080,8 @@ def _coverage_page_text(analysis_cov: dict) -> str:
     total = int(analysis_cov.get("pages_total") or 0)
     evaluated = int(analysis_cov.get("pages_evaluated") or 0)
     if total > 0 and evaluated == 0 and status == "not_evaluated":
-        return (
-            f"{total} blaðsíður skráðar; lestrarþekja þessarar keyrslu er ekki "
-            "metin"
-        )
-    return f"{evaluated} af {total} blaðsíðum metnar"
+        return _t(locale, RBD.COV_PAGE_NOT_EVALUATED(total=total))
+    return _t(locale, RBD.COV_PAGE_NORMAL(evaluated=evaluated, total=total))
 
 
 def _cmp_number(value) -> str | None:
@@ -1931,7 +2102,7 @@ def _numeric(value) -> float | int | None:
     return value
 
 
-def _cmp_reading(anchor: dict, stored_raw, stored_normalized) -> str:
+def _cmp_reading(anchor: dict, stored_raw, stored_normalized, locale: str = "is") -> str:
     """One side's raw and normalised reading with its unit."""
     anchor = anchor or {}
     raw = anchor.get("raw_value")
@@ -1958,32 +2129,34 @@ def _cmp_reading(anchor: dict, stored_raw, stored_normalized) -> str:
     if norm_text is None:
         norm_text = "—"
     if unit:
-        return f"hrá {raw_text} · staðlað {norm_text} {unit}"
-    return f"hrá {raw_text} · staðlað {norm_text}"
+        return _t(locale, RCM.READING_UNIT(raw=raw_text, norm=norm_text, unit=unit))
+    return _t(locale, RCM.READING_NO_UNIT(raw=raw_text, norm=norm_text))
 
 
-def _cmp_side_label(item: dict, side: str) -> str:
+def _cmp_side_label(item: dict, side: str, locale: str = "is") -> str:
     duplicate = item.get("duplicate_submission") or {}
     if duplicate:
         submission = duplicate.get(side) or {}
         rel_path = submission.get("rel_path")
-        file_name = _basename(rel_path) if rel_path else "óþekkt skrá"
+        file_name = (
+            _basename(rel_path)
+            if rel_path
+            else GL.UNKNOWN_FILE().render(normalize_locale(locale))
+        )
         date = str(submission.get("submission_date") or "").strip()
         page_index = submission.get("page_index")
-        page = (
-            f"bls. {int(page_index) + 1}"
-            if isinstance(page_index, int)
-            else "blaðsíða óþekkt"
-        )
-        date_text = f" · innsending {date}" if date else ""
+        page = _cmp_page(locale, page_index if isinstance(page_index, int) else None)
+        date_text = _t(locale, RCM.SIDE_SUBMITTED(date=date)) if date else ""
         return _cmp_text(f"{file_name} · {page}{date_text}")
     ident = item.get(f"{side}_identifier")
     if not ident:
-        ident = item.get(f"{side}_page_uid") or "óþekkt teikning"
+        ident = item.get(f"{side}_page_uid") or RCM.SIDE_UNKNOWN_DRAWING().render(
+            normalize_locale(locale)
+        )
     return _cmp_text(ident)
 
 
-def _cmp_duplicate_submission(item: dict) -> str | None:
+def _cmp_duplicate_submission(item: dict, locale: str = "is") -> str | None:
     duplicate = item.get("duplicate_submission") or {}
     if not duplicate:
         return None
@@ -1993,41 +2166,54 @@ def _cmp_duplicate_submission(item: dict) -> str | None:
     jaccard = identity.get("page_structure_jaccard")
     floor = identity.get("structural_floor")
     jaccard_text = (
-        f"Blaðbyggingarlíking {float(jaccard):.4f} (viðmið {float(floor):.2f})."
+        _t(
+            locale,
+            RCM.DUP_JACCARD(jaccard=float(jaccard), floor=float(floor)),
+        )
         if isinstance(jaccard, (int, float)) and isinstance(floor, (int, float))
-        else "Blaðbyggingarlíking er ekki skráð."
+        else _t(locale, RCM.DUP_JACCARD_MISSING())
     )
-    source_date = str(source.get("submission_date") or "").strip() or "óþekkt"
-    target_date = str(target.get("submission_date") or "").strip() or "óþekkt"
-    scale = identity.get("scale") or "óþekktur"
+    unknown = GL.UNKNOWN().render(normalize_locale(locale))
+    source_date = str(source.get("submission_date") or "").strip() or unknown
+    target_date = str(target.get("submission_date") or "").strip() or unknown
+    scale = identity.get("scale") or RCM.DUP_SCALE_UNKNOWN().render(
+        normalize_locale(locale)
+    )
     printed = str(duplicate.get("printed_sheet_identifier") or "").strip()
     identity_text = (
-        f"Prentað teikninganúmer {printed} er þegar staðfest native á báðum "
-        "skjölum; samsvörunin er samt skráð sem tvítekin innsending og bætir "
-        "ekki nýju teikninganúmeri."
+        _t(locale, RCM.DUP_IDENTITY_AUTHORITATIVE(printed=printed))
         if duplicate.get("authoritative_drawing_number") and printed
-        else "Prentað teikninganúmer er ekki staðfest; þetta er tvítekin "
-        "innsending, ekki teikninganúmer."
+        else _t(locale, RCM.DUP_IDENTITY_UNCONFIRMED())
     )
-    return (
-        "Tvítekin innsending sama teikningshluta. Verkefni, teikningaheiti og "
-        f"mælikvarði ({scale}) eru prentuð native-gögn; innsendingardagsetningar "
-        f"({source_date} og {target_date}) og upprunaskrár eru ólíkar. "
-        f"{jaccard_text} Samsvörunin byggir á nákvæmlega sömu native "
-        "málsetningarlínu og afmörkun, ekki á tölugildinu. "
-        f"{identity_text} Þetta er ekki staðfest hönnunarvilla."
+    return _t(
+        locale,
+        RCM.DUP_TEXT(
+            scale=scale,
+            source_date=source_date,
+            target_date=target_date,
+            jaccard=jaccard_text,
+            identity=identity_text,
+        ),
     )
 
 
-def _cmp_grid_correspondence(item: dict) -> str | None:
+def _cmp_grid_correspondence(item: dict, locale: str = "is") -> str | None:
     grid = item.get("grid_correspondence") or {}
     if not grid:
         return None
     axis = grid.get("axis_pair") or []
-    axis_text = "-".join(str(value) for value in axis) if axis else "óþekkt ásapör"
+    axis_text = (
+        "-".join(str(value) for value in axis)
+        if axis
+        else _t(locale, RCM.GRID_AXIS_MISSING())
+    )
     orientation = str(grid.get("orientation") or "").strip().upper()
     orientation_text = (
-        "lárétt" if orientation == "H" else "lóðrétt" if orientation == "V" else "óskráð stefna"
+        _t(locale, RCM.GRID_ORIENTATION_H())
+        if orientation == "H"
+        else _t(locale, RCM.GRID_ORIENTATION_V())
+        if orientation == "V"
+        else _t(locale, RCM.GRID_ORIENTATION_UNKNOWN())
     )
     source = grid.get("source") or {}
     target = grid.get("target") or {}
@@ -2036,21 +2222,22 @@ def _cmp_grid_correspondence(item: dict) -> str | None:
         value = side.get(key)
         if isinstance(value, (int, float)):
             return f"{float(value):.1f}"
-        return "óskráð"
+        return _t(locale, RCM.GRID_VALUE_MISSING())
 
-    return (
-        "Hnitnetssamsvörun tveggja blaða í sama staðfesta hnitneti. "
-        f"Ásapör {axis_text} ({orientation_text}); prentuð gildi "
-        f"{_value(source, 'printed_value_mm')} mm og "
-        f"{_value(target, 'printed_value_mm')} mm; mæld hnitlínubil "
-        f"{_value(source, 'grid_line_span_mm')} mm og "
-        f"{_value(target, 'grid_line_span_mm')} mm. "
-        "Þetta er tegundarlegt samræmi innan staðfestrar hnitnetssamsvörunar, "
-        "ekki staðfest líkamleg hnitlína og ekki verkfræðilegt samþykki."
+    return _t(
+        locale,
+        RCM.GRID_TEXT(
+            axis=axis_text,
+            orientation=orientation_text,
+            source_value=_value(source, "printed_value_mm"),
+            target_value=_value(target, "printed_value_mm"),
+            source_span=_value(source, "grid_line_span_mm"),
+            target_span=_value(target, "grid_line_span_mm"),
+        ),
     )
 
 
-def _cmp_location(item: dict, side: str) -> str:
+def _cmp_location(item: dict, side: str, locale: str = "is") -> str:
     side_obj = item.get(f"{side}_side") or {}
     rel_path = item.get(f"{side}_pdf_rel_path") or (side_obj.get("pdf") or {}).get("rel_path")
     page_index = item.get(f"{side}_page_index")
@@ -2066,44 +2253,80 @@ def _cmp_location(item: dict, side: str) -> str:
         }
     # No anchor fallback: a canonical sheet_only side means the exact point was
     # not stored, even when the underlying observation carries an anchor.
-    drawing = _cmp_side_label(item, side)
-    page = (
-        f"bls. {int(page_index) + 1}"
-        if page_index is not None else "blaðsíða óþekkt"
-    )
+    drawing = _cmp_side_label(item, side, locale)
+    page = _cmp_page(locale, page_index)
     if point is None:
-        coords = "engin hnit skráð"
+        coords = _t(locale, RCM.LOC_NO_COORDS())
     else:
         try:
             coords = f"({float(point['x']):.1f}, {float(point['y']):.1f}) pt"
         except (KeyError, TypeError, ValueError):
-            coords = "hnit ógilt"
+            coords = _t(locale, RCM.LOC_INVALID_COORDS())
     status = _cmp_text(location.get("status"))
-    status_label = {
-        "exact": "nákvæm",
-        "approximate": "áætluð",
-        "sheet_only": "aðeins teikning",
-    }.get(status, status or "óþekkt")
-    pdf = _basename(rel_path) if rel_path else "PDF óþekkt"
-    return f"{drawing} · {pdf} · {page} · {coords} · staðsetning: {status_label}"
+    factory = {
+        "exact": RCM.LOC_STATUS_EXACT,
+        "approximate": RCM.LOC_STATUS_APPROXIMATE,
+        "sheet_only": RCM.LOC_STATUS_SHEET_ONLY,
+    }.get(status)
+    if factory is not None:
+        status_label = factory().render(normalize_locale(locale))
+    else:
+        status_label = status or GL.UNKNOWN().render(normalize_locale(locale))
+    pdf = (
+        _basename(rel_path)
+        if rel_path
+        else RCM.LOC_PDF_UNKNOWN().render(normalize_locale(locale))
+    )
+    return _t(
+        locale,
+        RCM.LOC_TEXT(
+            drawing=drawing,
+            pdf=pdf,
+            page=page,
+            coords=coords,
+            status=status_label,
+        ),
+    )
 
 
-def _cmp_basis(item: dict) -> str:
+def _cmp_basis(item: dict, locale: str = "is") -> str:
     parts = []
-    for side, label in (("source", "Frá"), ("target", "Til")):
+    for side in ("source", "target"):
         anchor = item.get(f"{side}_evidence") or {}
         basis = (item.get("basis") or {}).get(side) or anchor.get("basis")
         unit_basis = (item.get("unit_basis") or {}).get(side) or anchor.get("unit_basis")
         datum = (item.get("datum") or {}).get(side) or anchor.get("datum")
         parts.append(
-            f"{label}: {presentation_is.comparison_value_label(basis) if basis else 'óskráð'} · "
-            f"eining: {presentation_is.comparison_value_label(unit_basis) if unit_basis else 'óskráð'} · "
-            f"viðmið: {presentation_is.comparison_value_label(datum) if datum else 'ekki skráð'}"
+            _t(
+                locale,
+                RCM.BASIS_TEXT(
+                    label=(
+                        RCM.BASIS_SIDE_SOURCE()
+                        if side == "source"
+                        else RCM.BASIS_SIDE_TARGET()
+                    ),
+                    basis=(
+                        _pres(locale, "value", basis)
+                        if basis
+                        else _t(locale, RCM.BASIS_UNRECORDED())
+                    ),
+                    unit=(
+                        _pres(locale, "value", unit_basis)
+                        if unit_basis
+                        else _t(locale, RCM.BASIS_UNRECORDED())
+                    ),
+                    datum=(
+                        _pres(locale, "value", datum)
+                        if datum
+                        else _t(locale, RCM.BASIS_DATUM_MISSING())
+                    ),
+                ),
+            )
         )
     return " · ".join(parts)
 
 
-def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
+def _cmp_detail_pairs(item: dict, locale: str = "is") -> list[tuple[str, str]]:
     state = _cmp_text(item.get("comparison_state"))
     outcome = _cmp_text(item.get("outcome"))
     authority = _cmp_text(item.get("evidence_authority"))
@@ -2116,13 +2339,13 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         item.get("property_name")
         or source_anchor.get("property_name")
     )
-    property_label = presentation_is.property_label(_cmp_text(property_name))
+    property_label = _pres(locale, "property", property_name)
     # Keep the canonical stored identifiers in the technical appendix; the
     # localized label is shown alongside them, never instead of them.
     element = (
         _cmp_text(element_id)
         or _cmp_text(property_name)
-        or presentation_is.comparison_type_label(_cmp_text(item.get("comparison_type")))
+        or _pres(locale, "ctype", _cmp_text(item.get("comparison_type")))
         or "—"
     )
     # A scalar specification (concrete cover) has an element-class identity and
@@ -2138,83 +2361,98 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     direction = _cmp_text(item.get("direction"))
     has_direction = bool(direction and direction not in ("not_applicable", "none"))
     if has_direction:
-        element = f"{element} ({presentation_is.direction_label(direction)})"
+        element = f"{element} ({_pres(locale, 'direction', direction)})"
     group = _comparison_group_key(state)
     comparison_type = _cmp_text(item.get("comparison_type"))
     measurement = presentation_is.is_measurement_comparison(comparison_type, _cmp_text(property_name))
     approximate = [
-        side for side, label in (("source", "frá"), ("target", "til"))
+        side for side in ("source", "target")
         if (item.get("approximate") or {}).get(side)
         or ((item.get(f"{side}_evidence") or {}).get("approximate"))
     ]
-    caveat = presentation_is.comparison_note(state, measurement=measurement)
-    mechanical = {
-        "conflicting_source_observations": "Upprunagögnin gefa misvísandi mynd af sama viðfangi.",
-        "model_verdict_conflicts_with_evidence": "Niðurstaða líkans og vélræn sönnun stangast á.",
-        "incomplete_or_failed": "Vinnsla var ófullnægjandi eða mistókst.",
-        "insufficient_evidence": "Ekki liggja næg gögn til að meta samræmi.",
-        "model_claim_unsupported": "Fullyrðing líkans uppfyllti ekki skilyrði vélrænnar sönnunar.",
+    caveat = _pres(locale, "note", state, measurement=measurement)
+    mechanical_factory = {
+        "conflicting_source_observations": RCM.MECH_CONFLICTING_SOURCE,
+        "model_verdict_conflicts_with_evidence": RCM.MECH_MODEL_CONFLICT,
+        "incomplete_or_failed": RCM.MECH_INCOMPLETE,
+        "insufficient_evidence": RCM.MECH_INSUFFICIENT,
+        "model_claim_unsupported": RCM.MECH_MODEL_CLAIM,
     }.get(state)
+    mechanical = (
+        _t(locale, mechanical_factory())
+        if mechanical_factory is not None
+        else _t(locale, RCM.MECH_EQUAL_DIRECTION())
+        if group == "comparable_equal" and measurement and has_direction
+        else _t(locale, RCM.MECH_EQUAL_MEASUREMENT())
+        if group == "comparable_equal" and measurement
+        else _t(locale, RCM.MECH_EQUAL_IDENTIFIER())
+        if group == "comparable_equal"
+        else _t(locale, RCM.MECH_DIFFERENT_MEASUREMENT())
+        if group == "comparable_different" and measurement
+        else _t(locale, RCM.MECH_DIFFERENT_IDENTIFIER())
+        if group == "comparable_different"
+        else _t(locale, RCM.MECH_CANNOT_COMPARE())
+    )
+    duplicate_text = _cmp_duplicate_submission(item, locale)
+    grid_text = _cmp_grid_correspondence(item, locale)
+    state_label = _pres(locale, "state", state)
+    outcome_label = _pres(locale, "outcome", outcome)
+    authority_label = _pres(locale, "authority", authority)
+    reason = _cmp_text(item.get("reason"))
     rows = [
-        ("Samanburður", f"{_cmp_side_label(item, 'source')} → {_cmp_side_label(item, 'target')}"),
-        ("Eining / þáttur", _cmp_text(element)),
         (
-            "Gildi",
-            f"{_cmp_reading(item.get('source_evidence') or {}, item.get('source_value_raw'), item.get('source_value_normalized'))}"
+            _t(locale, RCM.ROW_COMPARISON()),
+            f"{_cmp_side_label(item, 'source', locale)} → {_cmp_side_label(item, 'target', locale)}",
+        ),
+        (_t(locale, RCM.ROW_ELEMENT()), _cmp_text(element)),
+        (
+            _t(locale, RCM.ROW_VALUES()),
+            f"{_cmp_reading(item.get('source_evidence') or {}, item.get('source_value_raw'), item.get('source_value_normalized'), locale)}"
             "  →  "
-            f"{_cmp_reading(item.get('target_evidence') or {}, item.get('target_value_raw'), item.get('target_value_normalized'))}",
+            f"{_cmp_reading(item.get('target_evidence') or {}, item.get('target_value_raw'), item.get('target_value_normalized'), locale)}",
         ),
-        ("Grundvöllur og viðmið", _cmp_basis(item)),
+        (_t(locale, RCM.ROW_BASIS()), _cmp_basis(item, locale)),
         *(
-            [("Tvítekin innsending", _cmp_duplicate_submission(item))]
-            if _cmp_duplicate_submission(item)
+            [(_t(locale, RCM.ROW_DUPLICATE()), duplicate_text)]
+            if duplicate_text
             else []
         ),
         *(
-            [("Hnitnetssamsvörun", _cmp_grid_correspondence(item))]
-            if _cmp_grid_correspondence(item)
+            [(_t(locale, RCM.ROW_GRID()), grid_text)]
+            if grid_text
             else []
         ),
-        ("Staðsetning frá", _cmp_location(item, "source")),
-        ("Staðsetning til", _cmp_location(item, "target")),
+        (_t(locale, RCM.ROW_LOCATION_SOURCE()), _cmp_location(item, "source", locale)),
+        (_t(locale, RCM.ROW_LOCATION_TARGET()), _cmp_location(item, "target", locale)),
         (
-            "Niðurstaða og heimild",
-            f"{presentation_is.comparison_state_label(state)}"
-            f" · {presentation_is.comparison_outcome_label(outcome)}"
-            f" · heimild: {presentation_is.comparison_authority_label(authority)}",
-        ),
-        (
-            "Vélræn skýring",
-            mechanical
-            or (
-                "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
-                if group == "comparable_equal" and measurement and has_direction
-                else "Sama eining og eiginleiki innan sambærilegs einingar- og viðmiðsgrunns."
-                if group == "comparable_equal" and measurement
-                else "Sama skráða auðkenni innan sambærilegs samanburðargrunns."
-                if group == "comparable_equal"
-                else "Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi."
-                if group == "comparable_different" and measurement
-                else "Skráð auðkenni víkja frá hvoru öðru innan samanburðargrunns; tillaga að misræmi."
-                if group == "comparable_different"
-                else "Ekki var hægt að bera saman með skráðum gögnum."
+            _t(locale, RCM.ROW_RESULT()),
+            _t(
+                locale,
+                RCM.RESULT_TEXT(
+                    state=state_label,
+                    outcome=outcome_label,
+                    authority=authority_label,
+                ),
             ),
         ),
+        (_t(locale, RCM.ROW_MECHANICAL()), mechanical),
         (
-            "Skráð skýring",
-            presentation_is.localize_reason(_cmp_text(item.get("reason"))),
+            _t(locale, RCM.ROW_REASON()),
+            _cmp_reason(locale, item.get("reason")),
         ),
         (
-            presentation_is.human_review_heading(),
+            _t(locale, RCM.HUMAN_REVIEW_HEADING()),
             caveat
             + (
-                f" · Lesningin er að hluta líkanstudd ({', '.join(approximate)}) og "
-                "ekki staðfest með staðbundnum texta; hún krefst yfirferðar verkfræðings."
+                _t(
+                    locale,
+                    RCM.CAVEAT_APPROXIMATE(sides=", ".join(approximate)),
+                )
                 if approximate else ""
             ),
         ),
         (
-            presentation_is.technical_label(),
+            _t(locale, RCM.TECHNICAL()),
             " · ".join(
                 f"{label}={value}"
                 for label, value in (
@@ -2225,10 +2463,8 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
                     ("evidence_authority", authority),
                     (
                         "reason",
-                        _cmp_text(item.get("reason"))
-                        if presentation_is.localize_reason_or_none(
-                            _cmp_text(item.get("reason"))
-                        )
+                        reason
+                        if _cmp_reason_or_none(locale, reason)
                         is None
                         else None,
                     ),
@@ -2238,25 +2474,27 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         ),
     ]
     if property_label and property_label != _cmp_text(property_name):
-        rows.insert(2, ("Skýring einingar", property_label))
+        rows.insert(2, (_t(locale, RCM.ROW_PROPERTY_LABEL()), property_label))
     if item.get("machine_stale"):
-        reason = _cmp_text(item.get("machine_stale_reason")) or _cmp_text(
+        stale_reason = _cmp_text(item.get("machine_stale_reason")) or _cmp_text(
             item.get("reason")
         )
         result_index = next(
             (
                 index
                 for index, (label, _value) in enumerate(rows)
-                if label == "Niðurstaða og heimild"
+                if label == _t(locale, RCM.ROW_RESULT())
             ),
             len(rows) - 1,
         )
+        stale_status = _t(locale, RCM.STATUS_STALE())
         rows.insert(
             result_index + 1,
             (
-                "Staða gagnanna",
-                "ÚRELDT — ekki staðfest í núverandi greiningu"
-                + (f" ({reason})" if reason else ""),
+                _t(locale, RCM.ROW_DATA_STATUS()),
+                _t(locale, RCM.STATUS_STALE_WITH_REASON(status=stale_status, reason=stale_reason))
+                if stale_reason
+                else stale_status,
             ),
         )
     return rows
@@ -2624,8 +2862,18 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     revision = options.report_revision or "01"
     total_included = len(data["included"])
     report_kind = normalize_report_kind(options.report_kind)
-    title = options.report_title or REPORT_KIND_TITLES_IS[report_kind]
-    subtitle = REPORT_KIND_SUBTITLES_IS[report_kind]
+    locale = _locale_of(data)
+    english = locale == "en"
+    title = options.report_title or (
+        _t(data, _REPORT_TITLES_EN[report_kind]())
+        if english
+        else REPORT_KIND_TITLES_IS[report_kind]
+    )
+    subtitle = (
+        _t(data, _REPORT_SUBTITLES_EN[report_kind]())
+        if english
+        else REPORT_KIND_SUBTITLES_IS[report_kind]
+    )
     execution = _execution_status_projection(
         data, run, data.get("run_detail") or {}
     )
@@ -2639,43 +2887,78 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
 
     # Samantekt
     w.new_page()
-    w.heading("Samantekt", space_before=0)
-    w.callout(DISCLAIMER_IS)
+    w.heading(_t(data, RBD.HEADING_SUMMARY()), space_before=0)
+    w.callout(_t(data, RBD.DISCLAIMER()))
     freshness = data.get("source_freshness") or {}
     if freshness and freshness.get("stale"):
-        w.callout(
-            "VIÐVÖRUN — UPPRUNAGÖGN BREYTT: Upprunateikningar hafa breyst, horfið "
-            "eða eru ekki læsilegar eftir að greiningin var gerð. Niðurstöður í "
-            "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
-            "skrár. Keyra þarf nýja greiningu á breyttum skrám."
-        )
+        w.callout(_t(data, RBD.WARNING_STALE()))
     unavailable_warning = _source_verification_callout(freshness, options)
     if unavailable_warning:
         w.callout(unavailable_warning)
     v2_detail = execution["v2"]
     if execution["v2_failed"]:
         w.callout(
-            "V2 VERKFRÆÐILEG KEYRSLA MISTÓKST: "
-            + str(v2_detail.get("failure_reason") or "ástæða ekki skráð")
-            + f". Opin skilyrðisatriði: {int(v2_detail.get('unresolved_mandatory') or 0)}. "
-            "Þessi skýrsla er ekki staðfesting á fullri verkfræðilegri yfirferð."
+            _t(
+                data,
+                RBD.WARNING_V2_FAILED(
+                    reason=str(
+                        v2_detail.get("failure_reason")
+                        or _t(data, RBD.REASON_NOT_RECORDED())
+                    ),
+                    n=int(v2_detail.get("unresolved_mandatory") or 0),
+                ),
+            )
         )
     buckets = data["groups"]
     counts = data["counts"] or {}
     summary_rows = [
-        ["Staðfestar - samþykktar", str(len(buckets["confirmed"])), "Yfirfarnar af manni"],
-        ["Þarfnast frekari rannsóknar", str(len(buckets["investigation"])), "Opin/frestuð"],
-        ["Óyfirfarnar niðurstöður", str(len(buckets["unreviewed"])), "Engin mannleg ákvörðun"],
-        ["Hafnaðar eða leystar", str(len(buckets["rejected"])), "Hafnað/leyst"],
-        ["Úreltar - ekki staðfestar", str(len(buckets["stale"])), "Ekki staðfest í nýjustu greiningu"],
-        ["Samtals í skýrslu", str(total_included), "Valið umfang"],
-        ["Allar skráðar niðurstöður", str(counts.get("total", total_included)), "Gagnagrunnur"],
+        [
+            _t(data, RBD.SUMMARY_CONFIRMED()),
+            str(len(buckets["confirmed"])),
+            _t(data, RBD.SUMMARY_CONFIRMED_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_INVESTIGATION()),
+            str(len(buckets["investigation"])),
+            _t(data, RBD.SUMMARY_INVESTIGATION_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_UNREVIEWED()),
+            str(len(buckets["unreviewed"])),
+            _t(data, RBD.SUMMARY_UNREVIEWED_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_REJECTED()),
+            str(len(buckets["rejected"])),
+            _t(data, RBD.SUMMARY_REJECTED_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_STALE()),
+            str(len(buckets["stale"])),
+            _t(data, RBD.SUMMARY_STALE_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_TOTAL()),
+            str(total_included),
+            _t(data, RBD.SUMMARY_TOTAL_NOTE()),
+        ],
+        [
+            _t(data, RBD.SUMMARY_ALL()),
+            str(counts.get("total", total_included)),
+            _t(data, RBD.SUMMARY_ALL_NOTE()),
+        ],
     ]
-    w.table(["Flokkur", "Fjöldi", "Athugasemd"], summary_rows, [0.42, 0.12, 0.46])
+    w.table(
+        [
+            _t(data, RBD.TABLE_CATEGORY()),
+            _t(data, RBD.TABLE_COUNT()),
+            _t(data, RBD.TABLE_NOTE()),
+        ],
+        summary_rows,
+        [0.42, 0.12, 0.46],
+    )
     w.text(
-        "Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. "
-        "Óyfirfarnar niðurstöður eru aðeins vísbendingar og eru ekki staðfestar; "
-        "uppruni þeirra kemur fram í upprunahluta skýrslunnar.",
+        _t(data, RBD.SUMMARY_INTRO()),
         size=8.6, color=MUTED, gap=6,
     )
     _input_accountability_section(w, data)
@@ -2684,132 +2967,140 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     identity_cov = analysis_cov.get("identity_coverage") or {}
     extraction_cov = analysis_cov.get("extraction") or {}
     if analysis_cov:
-        w.heading("Lesþekja og verkfræðileg mæligögn", size=11)
+        w.heading(_t(data, RBD.HEADING_COVERAGE()), size=11)
         w.text(
-            f"Metnar síður: {_coverage_page_text(analysis_cov)}. "
-            f"Innbyggður native-texti: "
-            f"{max(0, int(extraction_cov.get('extracted') or 0) - int(extraction_cov.get('alternative_required') or 0))} "
-            f"síður; aðra lestur þurftu "
-            f"{int(extraction_cov.get('alternative_required') or 0)} síður. "
-            f"Auðkenning: {int(identity_cov.get('resolved_pages') or 0)} leyst, "
-            f"{int(identity_cov.get('ambiguous_pages') or 0)} tvíræð, "
-            f"{int(identity_cov.get('unresolved_pages') or 0)} óleyst. "
-            f"Víddarákvarðanir: {int(engineering_cov.get('annotations_total') or 0)} "
-            f"skráðar; {int(engineering_cov.get('annotations_supported') or 0)} studdar, "
-            f"{int(engineering_cov.get('annotations_ambiguous') or 0)} tvíræðar, "
-            f"{int(engineering_cov.get('annotations_observed') or 0)} áhorfsgögn, "
-            f"{int(engineering_cov.get('annotations_refused') or 0)} hafnaðar og "
-            f"{int(engineering_cov.get('annotations_partial') or 0)} að hluta. "
-            f"Rúmfræðileg viðföng stigs D eða hærra: "
-            f"{int(engineering_cov.get('qualified_geometric_spans') or 0)} á "
-            f"{int(engineering_cov.get('pages_with_qualified_geometric_span') or 0)} síðum; "
-            f"merkingarleg viðföng stigs E: "
-            f"{int(engineering_cov.get('qualified_semantic_subjects') or 0)}. "
-            f"Þar af grid-ásviðföng: "
-            f"{int(((analysis_cov.get('measurement_subject_coverage') or {}).get('subject_class_counts') or {}).get('grid_axis_span') or 0)}; "
-            "samanburðir úr þeim eru ekki skráðir þar sem milli-síðna grid-auðkenning er ekki staðfest. "
-            f"{_measurement_subject_note(analysis_cov)} "
-            "Núll tillögur er ekki hrein verkfræðileg yfirferð.",
+            _t(
+                data,
+                RBD.COV_PAGES(
+                    text=_coverage_page_text(analysis_cov, locale),
+                    native=max(
+                        0,
+                        int(extraction_cov.get("extracted") or 0)
+                        - int(extraction_cov.get("alternative_required") or 0),
+                    ),
+                    alt=int(extraction_cov.get("alternative_required") or 0),
+                    resolved=int(identity_cov.get("resolved_pages") or 0),
+                    ambiguous=int(identity_cov.get("ambiguous_pages") or 0),
+                    unresolved=int(identity_cov.get("unresolved_pages") or 0),
+                    total=int(engineering_cov.get("annotations_total") or 0),
+                    supported=int(engineering_cov.get("annotations_supported") or 0),
+                    ambiguous_ann=int(engineering_cov.get("annotations_ambiguous") or 0),
+                    observed=int(engineering_cov.get("annotations_observed") or 0),
+                    refused=int(engineering_cov.get("annotations_refused") or 0),
+                    partial=int(engineering_cov.get("annotations_partial") or 0),
+                    geometry=int(engineering_cov.get("qualified_geometric_spans") or 0),
+                    geometry_pages=int(
+                        engineering_cov.get("pages_with_qualified_geometric_span") or 0
+                    ),
+                    semantic=int(engineering_cov.get("qualified_semantic_subjects") or 0),
+                    grid=int(
+                        (
+                            (analysis_cov.get("measurement_subject_coverage") or {}).get(
+                                "subject_class_counts"
+                            )
+                            or {}
+                        ).get("grid_axis_span")
+                        or 0
+                    ),
+                    subject_note=_measurement_subject_note(analysis_cov, locale),
+                ),
+            ),
             size=8.6, color=MUTED, gap=6,
         )
         doc_cov = analysis_cov.get("ocr_documentary_coverage") or {}
         if int(doc_cov.get("candidates_total") or 0):
             w.text(
-                "OCR-ráðgefandi tilvísanir í teikningatexta: "
-                f"{int(doc_cov.get('candidates_total') or 0)} á "
-                f"{int(doc_cov.get('pages_with_candidates') or 0)} síðum; "
-                f"{int(doc_cov.get('corroborated_total') or 0)} passa við þekkt "
-                "auðkenni í safninu og "
-                f"{int(doc_cov.get('not_present_total') or 0)} passa ekki við "
-                "innflutt auðkenni. Þær eru ráðgefandi og búa ekki til tilvísanir, "
-                "niðurstöður eða staðfesta vöntun.",
+                _t(
+                    data,
+                    RBD.COV_OCR_REFS(
+                        total=int(doc_cov.get("candidates_total") or 0),
+                        pages=int(doc_cov.get("pages_with_candidates") or 0),
+                        corroborated=int(doc_cov.get("corroborated_total") or 0),
+                        not_present=int(doc_cov.get("not_present_total") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         doc_qual = analysis_cov.get("ocr_documentary_qualification") or {}
         if int(doc_qual.get("qualified_total") or 0):
             w.text(
-                "OCR-tilvísanir sem uppfylla endurtekna athugun: "
-                f"{int(doc_qual.get('qualified_total') or 0)} á "
-                f"{int(doc_qual.get('qualified_observations') or 0)} athugunum. "
-                "Þær eru aðeins yfirferðarbeiðnir (R-D2) og staðfesta hvorki "
-                "villu né vantaða teikningu.",
+                _t(
+                    data,
+                    RBD.COV_OCR_QUALIFIED(
+                        qualified=int(doc_qual.get("qualified_total") or 0),
+                        observations=int(doc_qual.get("qualified_observations") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         chain_cov = analysis_cov.get("dimension_chain_coverage") or {}
         if int(chain_cov.get("qualified_chains") or 0):
             w.text(
-                "Samfelld víddarkeðja: "
-                f"{int(chain_cov.get('qualified_chains') or 0)} keðja athuguð á "
-                f"{int(chain_cov.get('pages_applicable') or 0)} blaðsíðum; "
-                f"{int(chain_cov.get('consistent_exact') or 0)} samsvara nákvæmlega, "
-                f"{int(chain_cov.get('consistent_within_rounding') or 0)} innan "
-                f"námundunarmarka og "
-                f"{int(chain_cov.get('arithmetic_disagreements') or 0)} með "
-                "samlagningarmun. Keðjutengslin eru staðfest af víddarlínum, "
-                "endamörkum, sýn og mælikvarða án notkunar prentaðra gilda; "
-                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla.",
+                _t(
+                    data,
+                    RBD.COV_CHAIN(
+                        chains=int(chain_cov.get("qualified_chains") or 0),
+                        pages=int(chain_cov.get("pages_applicable") or 0),
+                        exact=int(chain_cov.get("consistent_exact") or 0),
+                        rounding=int(chain_cov.get("consistent_within_rounding") or 0),
+                        disagreements=int(chain_cov.get("arithmetic_disagreements") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
             if int(chain_cov.get("raster_qualified_chains") or 0):
                 w.text(
-                    "Þar af eru "
-                    f"{int(chain_cov.get('raster_qualified_chains') or 0)} keðjur "
-                    "rasterhæfðar úr skönnuðum teikningum: OCR-texti studdur af "
-                    "raunverulegum víddarlínum, endamörkum, skráðum mælikvarða og "
-                    "einingu. Þær eru aðskildar frá native PDF-vektorheimild og eru "
-                    "ábendingar, ekki staðfesting.",
+                    _t(
+                        data,
+                        RBD.COV_CHAIN_RASTER(
+                            chains=int(chain_cov.get("raster_qualified_chains") or 0)
+                        ),
+                    ),
                     size=8.6, color=MUTED, gap=6,
                 )
         elif str(chain_cov.get("status") or "") == "not_applicable":
             w.text(
-                "Samfelld víddarkeðja: engin hæf samfelld keðja með samsíða "
-                "heildarmáli fannst í þessari keyrslu; það er ekki jákvæð "
-                "staðfesting á að víddir séu réttar.",
+                _t(data, RBD.COV_CHAIN_NONE()),
                 size=8.6, color=MUTED, gap=6,
             )
         foundation_cov = analysis_cov.get("foundation_pad_coverage") or {}
         if int(foundation_cov.get("completed_checks") or 0):
             w.text(
-                "Undirstöðugerð á grunnmynd: "
-                f"{int(foundation_cov.get('type_definitions') or 0)} gerðir og "
-                f"{int(foundation_cov.get('occurrences') or 0)} staðsetningar "
-                f"skilgreindar; {int(foundation_cov.get('completed_checks') or 0)} "
-                f"samanburðir, {int(foundation_cov.get('consistent') or 0)} "
-                f"samræmast og {int(foundation_cov.get('inconsistent') or 0)} "
-                "víkja frá gerð. Pörun byggir á prentuðu gerðarmerki og lokuðu "
-                "rúmfræðilegu þversniði, ekki á jöfnum prentuðum gildum; "
-                "mismunur er vélræn ábending, ekki staðfest hönnunarvilla og "
-                "ekki fullyrðing um sama líkamlega undirstöðu.",
+                _t(
+                    data,
+                    RBD.COV_FOUNDATION(
+                        types=int(foundation_cov.get("type_definitions") or 0),
+                        occurrences=int(foundation_cov.get("occurrences") or 0),
+                        checks=int(foundation_cov.get("completed_checks") or 0),
+                        consistent=int(foundation_cov.get("consistent") or 0),
+                        inconsistent=int(foundation_cov.get("inconsistent") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         elif str(foundation_cov.get("status") or "") == "partial":
             w.text(
-                "Undirstöðugerð á grunnmynd: gerðar- eða grunnmyndargögn fundust "
-                "en enginn samanburður var samþykktur; það er ekki staðfesting á "
-                "að stærðir séu réttar.",
+                _t(data, RBD.COV_FOUNDATION_PARTIAL()),
                 size=8.6, color=MUTED, gap=6,
             )
         opening_cov = analysis_cov.get("opening_schedule_coverage") or {}
         if int(opening_cov.get("completed_checks") or 0):
             w.text(
-                "Hurða- og gluggategundir: "
-                f"{int(opening_cov.get('schedule_pages') or 0)} skráningarsíða og "
-                f"{int(opening_cov.get('types_defined') or 0)} skráðar tegundir; "
-                f"{int(opening_cov.get('completed_checks') or 0)} prentuð "
-                "opnunartákn athuguð, "
-                f"{int(opening_cov.get('consistent') or 0)} skráð og "
-                f"{int(opening_cov.get('inconsistent') or 0)} ekki skráð. "
-                "Samsvörun byggir á prentuðu merki og teikningaseríu, ekki á "
-                "jöfnum mældum gildum; óskráð merki er rannsóknarathugun um "
-                "skráningarvöntun, ekki staðfest hönnunarvilla og ekki fullyrðing "
-                "um eina líkamlega hurð eða glugga.",
+                _t(
+                    data,
+                    RBD.COV_OPENING(
+                        schedule_pages=int(opening_cov.get("schedule_pages") or 0),
+                        types=int(opening_cov.get("types_defined") or 0),
+                        checks=int(opening_cov.get("completed_checks") or 0),
+                        consistent=int(opening_cov.get("consistent") or 0),
+                        inconsistent=int(opening_cov.get("inconsistent") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         elif str(opening_cov.get("status") or "") == "partial":
             w.text(
-                "Hurða- og gluggategundir: skráning fannst en engin hæf "
-                "opnunartákn voru borin saman; það er ekki staðfesting á að "
-                "merkingar séu réttar.",
+                _t(data, RBD.COV_OPENING_PARTIAL()),
                 size=8.6, color=MUTED, gap=6,
             )
         property_cov = analysis_cov.get("opening_property_coverage") or {}
@@ -2817,49 +3108,48 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             property_cov.get("incompatible_basis_pairs") or 0
         ):
             w.text(
-                "Hurða- og gluggaeiginleikar: "
-                f"{int(property_cov.get('observations') or 0)} mælingar á "
-                f"{int(property_cov.get('schedule_pages') or 0)} skráningarsíðu og "
-                f"{int(property_cov.get('hole_pages') or 0)} gatmálsblaði; "
-                f"{int(property_cov.get('completed_checks') or 0)} samanburðir á sama "
-                f"mæligrunni ({int(property_cov.get('distinct_claims') or 0)} ólík "
-                f"tegund/eiginleiki), {int(property_cov.get('consistent') or 0)} samræmast og "
-                f"{int(property_cov.get('inconsistent') or 0)} víkja frá. "
-                f"{int(property_cov.get('incompatible_basis_pairs') or 0)} pör "
-                "smíðamála og gatmála voru hafnað sem ósamrýmanlegum mæligrunni "
-                f"({int(property_cov.get('incompatible_basis_claims') or 0)} ólík "
-                "tegund/eiginleiki); "
-                "engin skjalfest umreikningsheimild var notuð og tölulegur munur "
-                "er ekki staðfest ósamræmi.",
+                _t(
+                    data,
+                    RBD.COV_OPENING_PROPERTY(
+                        observations=int(property_cov.get("observations") or 0),
+                        schedule_pages=int(property_cov.get("schedule_pages") or 0),
+                        hole_pages=int(property_cov.get("hole_pages") or 0),
+                        checks=int(property_cov.get("completed_checks") or 0),
+                        claims=int(property_cov.get("distinct_claims") or 0),
+                        consistent=int(property_cov.get("consistent") or 0),
+                        inconsistent=int(property_cov.get("inconsistent") or 0),
+                        incompatible=int(
+                            property_cov.get("incompatible_basis_pairs") or 0
+                        ),
+                        incompatible_claims=int(
+                            property_cov.get("incompatible_basis_claims") or 0
+                        ),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         elif str(property_cov.get("status") or "") == "partial":
             w.text(
-                "Hurða- og gluggaeiginleikar: opnunargögn fundust en enginn "
-                "samanburður var samþykktur á sama mæligrunni; það er ekki "
-                "staðfesting á að stærðir séu réttar.",
+                _t(data, RBD.COV_OPENING_PROPERTY_PARTIAL()),
                 size=8.6, color=MUTED, gap=6,
             )
         level_cov = analysis_cov.get("level_consistency_coverage") or {}
         if int(level_cov.get("completed_checks") or 0):
             w.text(
-                "GK-hæðarsamræmi milli teikninga: "
-                f"{int(level_cov.get('pages_with_level_sets') or 0)} blaðsíður "
-                "með GK-hæðarsett; "
-                f"{int(level_cov.get('completed_checks') or 0)} samanburðir, "
-                f"{int(level_cov.get('consistent') or 0)} samræmast og "
-                f"{int(level_cov.get('inconsistent') or 0)} víkja frá. "
-                "Hæðir eru paraðar eftir hækkandi röð innan settsins, ekki eftir "
-                "tölugildinu; mismunur er vélræn ábending milli teikninga, ekki "
-                "staðfest hönnunarvilla, ekki útgáfuröð og ekki fullyrðing um "
-                "sama líkamlega ástand.",
+                _t(
+                    data,
+                    RBD.COV_LEVEL(
+                        pages=int(level_cov.get("pages_with_level_sets") or 0),
+                        checks=int(level_cov.get("completed_checks") or 0),
+                        consistent=int(level_cov.get("consistent") or 0),
+                        inconsistent=int(level_cov.get("inconsistent") or 0),
+                    ),
+                ),
                 size=8.6, color=MUTED, gap=6,
             )
         elif int(level_cov.get("pages_with_level_sets") or 0):
             w.text(
-                "GK-hæðarsamræmi milli teikninga: hæðarsett fundust en enginn "
-                "samanburður var samþykktur; það er ekki staðfesting á að hæðir "
-                "séu réttar.",
+                _t(data, RBD.COV_LEVEL_PARTIAL()),
                 size=8.6, color=MUTED, gap=6,
             )
         cov_limitations = analysis_cov.get("limitations") or []
@@ -2868,87 +3158,116 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 str(item).strip().rstrip(".") for item in cov_limitations[:5]
             )
             extra = max(0, len(cov_limitations) - 5)
-            note = f" og {extra} til viðbótar" if extra else ""
+            note = (
+                _t(data, RBD.COV_LIMITATIONS_EXTRA(extra=extra)) if extra else ""
+            )
             w.text(
-                f"Takmarkanir greiningar: {shown}{note}.",
+                _t(data, RBD.COV_LIMITATIONS(shown=shown, note=note)),
                 size=8.6, color=MUTED, gap=6,
             )
 
     # Skýrslugerð og afmörkun
-    w.heading("Skýrslugerð og afmörkun")
+    w.heading(_t(data, RBD.HEADING_SCOPE()))
     groups = options.resolved_groups()
     scope_rows = [
-        ["Staðfestar niðurstöður", _incl(groups["confirmed"])],
-        ["Niðurstöður til frekari rannsóknar", _incl(groups["investigation"])],
-        ["Óyfirfarnar niðurstöður greiningarvélarinnar", _incl(groups["unreviewed"])],
-        ["Hafnaðar/leystar niðurstöður", _incl(groups["rejected"])],
-        ["Úreltar niðurstöður", _incl(groups["stale"])],
-        ["Söguskrá yfirferðar - review history", _incl(options.include_history)],
-        ["Myndræn sönnunargögn - úrklippur", _incl(options.include_evidence)],
+        [_t(data, RBD.SCOPE_CONFIRMED()), _incl(groups["confirmed"], locale)],
+        [_t(data, RBD.SCOPE_INVESTIGATION()), _incl(groups["investigation"], locale)],
+        [_t(data, RBD.SCOPE_UNREVIEWED()), _incl(groups["unreviewed"], locale)],
+        [_t(data, RBD.SCOPE_REJECTED()), _incl(groups["rejected"], locale)],
+        [_t(data, RBD.SCOPE_STALE()), _incl(groups["stale"], locale)],
+        [_t(data, RBD.SCOPE_HISTORY()), _incl(options.include_history, locale)],
+        [_t(data, RBD.SCOPE_EVIDENCE()), _incl(options.include_evidence, locale)],
     ]
-    w.table(["Þáttur", "Innifalið"], scope_rows, [0.72, 0.28])
-    w.text(f"Umfang: {_scope_label(options)}. {DISCLAIMER_IS}", size=8.6, color=MUTED, gap=6)
+    w.table(
+        [_t(data, RBD.TABLE_ITEM()), _t(data, RBD.TABLE_INCLUDED())],
+        scope_rows,
+        [0.72, 0.28],
+    )
+    w.text(
+        _t(
+            data,
+            RBD.SCOPE_LINE(
+                scope=_scope_label(options),
+                disclaimer=_t(data, RBD.DISCLAIMER()),
+            ),
+        ),
+        size=8.6, color=MUTED, gap=6,
+    )
 
     # Verkefna- og greiningarupplýsingar
-    w.heading("Verkefni og greining")
+    w.heading(_t(data, RBD.HEADING_PROJECT()))
     w.key_values([
-        ("Verkefni", project.get("name") or "—"),
-        ("Verknúmer", project.get("number") or "—"),
-        ("Fagsvið", project.get("discipline") or "—"),
-        ("Verkkaupi", project.get("client") or "—"),
-        ("Verkefnastig", project.get("stage") or "—"),
-        ("Verkhluti", project.get("work_package") or "—"),
-        ("Skýrsluútgáfa", revision),
-        ("Skýrsludagur", generated_at),
-        ("Skýrslugerðaraðili", options.generated_by or "—"),
-        ("Greiningarauðkenni (keyrsla)", run.get("run_id") or "—"),
-        ("Greiningarstaða", execution["execution_label"]),
-        ("Vélarútgáfa", (data.get("run_detail") or {}).get("engine_version") or "—"),
-        ("Heimildamappa", _source_folder_label(project.get("origin")) or "—"),
+        (_t(data, RBD.PROJECT_NAME()), project.get("name") or "—"),
+        (_t(data, RBD.PROJECT_NUMBER()), project.get("number") or "—"),
+        (_t(data, RBD.PROJECT_DISCIPLINE()), project.get("discipline") or "—"),
+        (_t(data, RBD.PROJECT_CLIENT()), project.get("client") or "—"),
+        (_t(data, RBD.PROJECT_STAGE()), project.get("stage") or "—"),
+        (_t(data, RBD.PROJECT_WORK_PACKAGE()), project.get("work_package") or "—"),
+        (_t(data, RBD.PROJECT_REVISION()), revision),
+        (_t(data, RBD.PROJECT_DATE()), generated_at),
+        (_t(data, RBD.PROJECT_AUTHOR()), options.generated_by or "—"),
+        (_t(data, RBD.PROJECT_RUN_ID()), run.get("run_id") or "—"),
+        (_t(data, RBD.PROJECT_STATUS()), execution["execution_label"]),
+        (
+            _t(data, RBD.PROJECT_ENGINE()),
+            (data.get("run_detail") or {}).get("engine_version") or "—",
+        ),
+        (
+            _t(data, RBD.PROJECT_SOURCE_FOLDER()),
+            _source_folder_label(project.get("origin")) or "—",
+        ),
     ])
     analysis = data.get("analysis") or {}
     ai = data.get("ai") or {}
     if analysis:
         provider_state = str(ai.get("provider_state") or "")
         if ai.get("provider_used"):
-            live_label = "já"
+            live_label = _t(data, RBD.LIVE_YES())
         elif provider_state == "unknown":
-            live_label = "óvíst"
+            live_label = _t(data, RBD.LIVE_UNKNOWN())
         elif provider_state == "attempted_refused_locally":
-            live_label = "nei (tilraun hafnað staðbundið)"
+            live_label = _t(data, RBD.LIVE_REFUSED())
         elif provider_state == "scripted_local":
-            live_label = "nei (prófunarsvör)"
+            live_label = _t(data, RBD.LIVE_SCRIPTED())
         elif provider_state == "configured_not_invoked":
-            live_label = "nei (engin köllun skráð)"
+            live_label = _t(data, RBD.LIVE_CONFIGURED())
         else:
-            live_label = "nei"
+            live_label = _t(data, RBD.LIVE_NO())
         w.key_values([
-            ("Greiningarlíkan", analysis.get("model") or "—"),
-            ("Líkan í beinni notkun", live_label),
+            (_t(data, RBD.PROJECT_ANALYSIS_MODEL()), analysis.get("model") or "—"),
+            (_t(data, RBD.PROJECT_LIVE_MODEL()), live_label),
         ])
     ds = data["drawing_set"]
     w.key_values([
-        ("Fjöldi skráa", str(ds["file_count"])),
-        ("Fjöldi blaðsíðna", str(ds["page_count"])),
+        (_t(data, RBD.PROJECT_FILES()), str(ds["file_count"])),
+        (_t(data, RBD.PROJECT_PAGES()), str(ds["page_count"])),
     ])
     v2_detail = execution["v2"]
     if v2_detail:
         w.key_values([
-            ("Tölvuvinnsla", execution["execution_label"]),
-            ("Verkfræðileg þekja", execution["coverage"]),
-            ("Opinna fyrirspurna", str(len(v2_detail.get("open_questions") or []))),
+            (_t(data, RBD.PROJECT_PROCESSING()), execution["execution_label"]),
+            (_t(data, RBD.PROJECT_COVERAGE()), execution["coverage"]),
+            (
+                _t(data, RBD.PROJECT_OPEN_QUESTIONS()),
+                str(len(v2_detail.get("open_questions") or [])),
+            ),
         ])
     v1_detail = execution["v1"]
     v1_full = v1_detail.get("full_visual") or {}
     if v1_full.get("available"):
         w.key_values([
-            ("V1 sjónræn greining", execution["execution_label"]),
-            ("Verkfræðileg þekja", execution["coverage"]),
+            (_t(data, RBD.PROJECT_V1_VISUAL()), execution["execution_label"]),
+            (_t(data, RBD.PROJECT_COVERAGE()), execution["coverage"]),
             (
-                "Sjónræn verk",
-                f"{int(v1_full.get('tasks_completed') or 0)} lokið · "
-                f"{int(v1_full.get('tasks_failed') or 0)} mistókust · "
-                f"{int(v1_full.get('tasks_total') or 0)} samtals",
+                _t(data, RBD.PROJECT_VISUAL_TASKS()),
+                _t(
+                    data,
+                    RBD.PROJECT_VISUAL_TASKS_VALUE(
+                        done=int(v1_full.get("tasks_completed") or 0),
+                        failed=int(v1_full.get("tasks_failed") or 0),
+                        total=int(v1_full.get("tasks_total") or 0),
+                    ),
+                ),
             ),
         ])
     visual_callout = _v1_visual_callout(execution)
@@ -2957,25 +3276,41 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
 
     # Teikningasafn
     if ds["files"]:
-        w.heading("Teikningasafn og endurskoðanir")
+        w.heading(_t(data, RBD.HEADING_DRAWINGSET()))
         rows = []
         for f in ds["files"]:
+            status_key = (
+                "alternative_required"
+                if f.get("needs_alternative")
+                else str(f.get("status") or "")
+            )
+            if english:
+                factory = _FILE_STATUS_EN.get(status_key)
+                status_text = (
+                    factory().render("en")
+                    if factory is not None
+                    else (status_key or "—")
+                )
+            else:
+                status_text = _FILE_STATUS_IS.get(status_key, status_key or "—")
             rows.append([
                 _basename(f["rel_path"]),
                 ", ".join(f["identifiers"]) or "—",
                 ", ".join(f["revisions"]) or "—",
                 ", ".join(f["scales"]) or "—",
-                (
-                    _FILE_STATUS_IS["alternative_required"]
-                    if f.get("needs_alternative")
-                    else _FILE_STATUS_IS.get(
-                        str(f.get("status") or ""), str(f.get("status") or "—")
-                    )
-                ),
+                status_text,
                 str(f["page_count"] or "—"),
             ])
-        w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Staða", "Síður"],
-                rows, [0.24, 0.30, 0.10, 0.12, 0.14, 0.10], size=7.6)
+        w.table(
+            [
+                _t(data, RBD.TABLE_FILE()),
+                _t(data, RBD.TABLE_DRAWING()),
+                _t(data, RBD.TABLE_REVISION()),
+                _t(data, RBD.TABLE_SCALE()),
+                _t(data, RBD.TABLE_STATUS()),
+                _t(data, RBD.TABLE_PAGES()),
+            ],
+            rows, [0.24, 0.30, 0.10, 0.12, 0.14, 0.10], size=7.6)
 
     # Samanburðir (aðskilið frá niðurstöðum)
     comparisons = data.get("comparisons") or {}
@@ -2989,24 +3324,31 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         )
     )
     if comparisons.get("count") or observations.get("count") or coverage_present:
-        w.heading("Samanburðir og sjónræn sönnunargögn")
+        w.heading(_t(data, RBD.HEADING_COMPARISONS()))
         w.text(
-            "Samanburðir eru aðskildir frá niðurstöðum: „Samanburði lokið — gildi "
-            "samsvara“ þýðir að skráð gildi samsvara samkvæmt staðfestum "
-            "samanburðarforsendum, en ekki að hönnunin í heild sé rétt. Munur er "
-            "tillaga sem krefst yfirferðar verkfræðings, og óleyst eða ófullnægjandi "
-            "mat er aldrei jákvæð staðfesting. Sjónrænar lesningar eru ekki "
-            "sjálfkrafa staðfesting.",
+            _t(data, RBD.CMP_INTRO()),
             size=8.4, color=MUTED, gap=6,
         )
         if observations.get("count"):
             rows = [
-                ["Sjónrænar athuganir", str(observations.get("count", 0)), "Líkanlesningar"],
-                ["Þar af krefjast frekari skoðunar", str(
-                    observations.get("requires_further_inspection", 0)
-                ), "Óstaðfest"],
+                [
+                    _t(data, RBD.CMP_VISUAL_OBSERVATIONS()),
+                    str(observations.get("count", 0)),
+                    _t(data, RBD.CMP_MODEL_READINGS()),
+                ],
+                [
+                    _t(data, RBD.CMP_REQUIRES_INSPECTION()),
+                    str(observations.get("requires_further_inspection", 0)),
+                    _t(data, RBD.CMP_UNCONFIRMED()),
+                ],
             ]
-            w.table(["Þáttur", "Fjöldi", "Athugasemd"], rows, [0.56, 0.14, 0.30])
+            w.table(
+                [
+                    _t(data, RBD.TABLE_ITEM()),
+                    _t(data, RBD.TABLE_COUNT()),
+                    _t(data, RBD.TABLE_NOTE()),
+                ],
+                rows, [0.56, 0.14, 0.30])
         rows = []
         if comparisons.get("count"):
             current_items = [
@@ -3027,28 +3369,49 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     _comparison_group_key(_cmp_text(item.get("comparison_state")))
                 ] += 1
             rows.extend([
-                ["Núverandi samanburðir", str(len(current_items)), "Virkir fyrir núverandi heimildir"],
-                ["Samanburði lokið — gildi samsvara", str(group_counts["comparable_equal"]),
-                 "Gildi samsvara"],
-                ["Mögulegur munur", str(group_counts["comparable_different"]),
-                 "Tillaga — ekki staðfesting"],
-                ["Ekki sambærilegt", str(group_counts["not_comparable"]),
-                 "Hafnað vegna skilyrða"],
-                ["Óleyst", str(group_counts["unresolved"]),
-                 "Nauðsynleg tenging eða gögn liggja ekki fyrir"],
-                ["Ófullnægjandi gögn", str(group_counts["incomplete"]),
-                 "Mat ekki lokið"],
+                [
+                    _t(data, RBD.CMP_CURRENT()),
+                    str(len(current_items)),
+                    _t(data, RBD.CMP_CURRENT_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_EQUAL()),
+                    str(group_counts["comparable_equal"]),
+                    _t(data, RBD.CMP_EQUAL_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_DIFFERENT()),
+                    str(group_counts["comparable_different"]),
+                    _t(data, RBD.CMP_DIFFERENT_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_NOT_COMPARABLE()),
+                    str(group_counts["not_comparable"]),
+                    _t(data, RBD.CMP_NOT_COMPARABLE_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_UNRESOLVED()),
+                    str(group_counts["unresolved"]),
+                    _t(data, RBD.CMP_UNRESOLVED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_INCOMPLETE()),
+                    str(group_counts["incomplete"]),
+                    _t(data, RBD.CMP_INCOMPLETE_NOTE()),
+                ],
             ])
             if group_counts["other"]:
                 rows.append([
-                    "Óskilgreind niðurstaða", str(group_counts["other"]),
-                    "Sjá einstaka samanburði",
+                    _t(data, RBD.CMP_OTHER()),
+                    str(group_counts["other"]),
+                    _t(data, RBD.CMP_OTHER_NOTE()),
                 ])
             stale_count = int(comparisons.get("stale_count") or 0)
             if stale_count:
                 rows.append([
-                    "Eldri samanburðir (saga)", str(stale_count),
-                    "Varðveittir; ekki taldir með í núverandi tölum",
+                    _t(data, RBD.CMP_STALE()),
+                    str(stale_count),
+                    _t(data, RBD.CMP_STALE_NOTE()),
                 ])
         native_cmp = data.get("native_dimension_comparison") or {}
         if native_cmp:
@@ -3069,37 +3432,61 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 )
                 == 0
             )
-            coverage_note = "Staða: " + str(native_cmp.get("status") or "óþekkt")
+            coverage_note = _t(
+                data,
+                RBD.CMP_STATUS_NOTE(
+                    status=str(
+                        native_cmp.get("status")
+                        or GL.UNKNOWN().render(locale)
+                    )
+                ),
+            )
             if native_gap:
-                coverage_note = f"Samanburður milli sjónarhorna: {native_gap}"
+                coverage_note = _t(data, RBD.CMP_CROSS_VIEW(gap=native_gap))
             cross_revision_gap = cross_revision_engineering_gap(native_cmp)
             if cross_revision_gap and not native_gap:
-                coverage_note = f"Samanburður milli útgáfa: {cross_revision_gap}"
+                coverage_note = _t(
+                    data, RBD.CMP_CROSS_REVISION(gap=cross_revision_gap)
+                )
             rows.extend([
-                ["V1 gerðarstigur — pör metin",
-                 str(native_cmp.get("pairs_admitted", 0)),
-                 "Samanburði lokið eða vísað"],
-                ["V1 gerðarstigur — pör hafnuð",
-                 str(native_cmp.get("pairs_refused", 0)),
-                 "Skilyrði uppfyllt ekki — ekki samþykki"],
-                ["V1 gerðarstigur — viðfangsheild",
-                 str(native_cmp.get("subject_pages_covered", 0)),
-                 "Blaðsíður með sameiginlegt skilgreint viðfang"],
-                ["V1 gerðarstigur — þekja",
-                 ("Full" if native_complete else "Hluta"),
-                 coverage_note],
+                [
+                    _t(data, RBD.CMP_V1_PAIRS()),
+                    str(native_cmp.get("pairs_admitted", 0)),
+                    _t(data, RBD.CMP_V1_PAIRS_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_V1_REFUSED()),
+                    str(native_cmp.get("pairs_refused", 0)),
+                    _t(data, RBD.CMP_REFUSED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_V1_SUBJECTS()),
+                    str(native_cmp.get("subject_pages_covered", 0)),
+                    _t(data, RBD.CMP_V1_SUBJECTS_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_V1_COVERAGE()),
+                    _t(data, RBD.CMP_FULL() if native_complete else RBD.CMP_PARTIAL()),
+                    coverage_note,
+                ],
             ])
             if int(native_cmp.get("cross_revision_pairs_considered") or 0):
                 rows.extend([
-                    ["Milli útgáfa — pör metin",
-                     str(native_cmp.get("cross_revision_pairs_admitted", 0)),
-                     "Skýrt aðgreindar útgáfur sömu grunnteikningar"],
-                    ["Milli útgáfa — pör hafnuð",
-                     str(native_cmp.get("cross_revision_pairs_refused", 0)),
-                     "Óstaðfest grunnteikning, útgáfa eða samhengi"],
-                    ["Milli útgáfa — breytingar",
-                     str(native_cmp.get("cross_revision_different_comparisons", 0)),
-                     "Breyting milli útgáfa — ekki hönnunarvilla"],
+                    [
+                        _t(data, RBD.CMP_REV_PAIRS()),
+                        str(native_cmp.get("cross_revision_pairs_admitted", 0)),
+                        _t(data, RBD.CMP_REV_PAIRS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_REV_REFUSED()),
+                        str(native_cmp.get("cross_revision_pairs_refused", 0)),
+                        _t(data, RBD.CMP_REV_REFUSED_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_REV_CHANGES()),
+                        str(native_cmp.get("cross_revision_different_comparisons", 0)),
+                        _t(data, RBD.CMP_REV_CHANGES_NOTE()),
+                    ],
                 ])
             if (
                 int(native_cmp.get("grid_correspondence_systems_confirmed") or 0)
@@ -3107,30 +3494,48 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 or int(native_cmp.get("grid_correspondence_pairs_refused") or 0)
             ):
                 rows.extend([
-                    ["Hnitnetssamsvörun — staðfest kerfi",
-                     str(native_cmp.get("grid_correspondence_systems_confirmed", 0)),
-                     "Staðfest með óháðum hnitnetssönnunargögnum"],
-                    ["Hnitnetssamsvörun — gildisfrjáls kerfi",
-                     str(native_cmp.get(
-                         "grid_correspondence_value_independent_systems_confirmed", 0
-                     )),
-                     "Samsvörun byggð án þess að bera saman gildin"],
-                    ["Hnitnetssamsvörun — ásapör borin saman",
-                     str(native_cmp.get("grid_correspondence_pairs_admitted", 0)),
-                     "Tegundarlegt samræmi — ekki líkamleg hnitlína"],
-                    ["Hnitnetssamsvörun — gildisfrjáls ásapör",
-                     str(native_cmp.get(
-                         "grid_correspondence_value_independent_pairs_admitted", 0
-                     )),
-                     "Pör sem náðust án gildisjöfnuðar"],
-                    ["Hnitnetssamsvörun — frábrugðin gildi",
-                     str(native_cmp.get(
-                         "grid_correspondence_different_comparisons", 0
-                     )),
-                     "Rannsóknarathugun — ekki staðfest galli"],
-                    ["Hnitnetssamsvörun — pör hafnuð",
-                     str(native_cmp.get("grid_correspondence_pairs_refused", 0)),
-                     "Ósamræmi eða óstudd gildi í sama ásapari"],
+                    [
+                        _t(data, RBD.CMP_GRID_SYSTEMS()),
+                        str(native_cmp.get("grid_correspondence_systems_confirmed", 0)),
+                        _t(data, RBD.CMP_GRID_SYSTEMS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_GRID_VALUE_FREE_SYSTEMS()),
+                        str(
+                            native_cmp.get(
+                                "grid_correspondence_value_independent_systems_confirmed",
+                                0,
+                            )
+                        ),
+                        _t(data, RBD.CMP_GRID_VALUE_FREE_SYSTEMS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_GRID_PAIRS()),
+                        str(native_cmp.get("grid_correspondence_pairs_admitted", 0)),
+                        _t(data, RBD.CMP_GRID_PAIRS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_GRID_VALUE_FREE_PAIRS()),
+                        str(
+                            native_cmp.get(
+                                "grid_correspondence_value_independent_pairs_admitted",
+                                0,
+                            )
+                        ),
+                        _t(data, RBD.CMP_GRID_VALUE_FREE_PAIRS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_GRID_DIFFERENT()),
+                        str(
+                            native_cmp.get("grid_correspondence_different_comparisons", 0)
+                        ),
+                        _t(data, RBD.CMP_GRID_DIFFERENT_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_GRID_REFUSED()),
+                        str(native_cmp.get("grid_correspondence_pairs_refused", 0)),
+                        _t(data, RBD.CMP_GRID_REFUSED_NOTE()),
+                    ],
                 ])
             if (
                 int(native_cmp.get("project_property_pairs_admitted") or 0)
@@ -3138,43 +3543,75 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 or int(native_cmp.get("project_property_readings") or 0)
             ):
                 rows.extend([
-                    ["Verkefnaskýrðir eiginleikar — verkefni",
-                     str(native_cmp.get("project_property_scopes", 0)),
-                     "Skýrt prentað verkefnisnúmer og teikningaröð"],
-                    ["Verkefnaskýrðir eiginleikar — lesin gildi",
-                     str(native_cmp.get("project_property_readings", 0)),
-                     "Hæðarmerki og steypuhulu-fyrirmæli úr frumtexta"],
-                    ["Verkefnaskýrðir eiginleikar — pör borin saman",
-                     str(native_cmp.get("project_property_pairs_admitted", 0)),
-                     "Tegundarlegir eiginleikar — ekki líkamleg eining"],
-                    ["Verkefnaskýrðir eiginleikar — frábrugðin gildi",
-                     str(native_cmp.get(
-                         "project_property_different_comparisons", 0
-                     )),
-                     "Rannsóknarathugun — ekki staðfest galli"],
-                    ["Verkefnisnúmer sem víkja frá meirihluta",
-                     str(native_cmp.get(
-                         "project_property_identity_conflicts", 0
-                     )),
-                     "Skjalleg athugun — blað ekki blandað í samanburðinn"],
+                    [
+                        _t(data, RBD.CMP_PP_SCOPES()),
+                        str(native_cmp.get("project_property_scopes", 0)),
+                        _t(data, RBD.CMP_PP_SCOPES_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_PP_READINGS()),
+                        str(native_cmp.get("project_property_readings", 0)),
+                        _t(data, RBD.CMP_PP_READINGS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_PP_PAIRS()),
+                        str(native_cmp.get("project_property_pairs_admitted", 0)),
+                        _t(data, RBD.CMP_PP_PAIRS_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_PP_DIFFERENT()),
+                        str(
+                            native_cmp.get("project_property_different_comparisons", 0)
+                        ),
+                        _t(data, RBD.CMP_GRID_DIFFERENT_NOTE()),
+                    ],
+                    [
+                        _t(data, RBD.CMP_PP_IDENTITY()),
+                        str(native_cmp.get("project_property_identity_conflicts", 0)),
+                        _t(data, RBD.CMP_PP_IDENTITY_NOTE()),
+                    ],
                 ])
         if pc:
             rows.extend([
-                ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
-                 "Framboð úr sambandsgrafi"],
-                ["Pör áætluð", str(pc.get("planned_pairs", 0)),
-                 "Hefðu sameiginlegt viðfang"],
-                ["Pör metin", str(pc.get("pairs_compared", 0)),
-                 "Samanburði lokið"],
-                ["Pör hafnað", str(pc.get("pairs_refused", 0)),
-                 "Ekki sambærileg með ástæðu"],
-                ["Pör óskoðuð", str(pc.get("pairs_unexamined", 0)),
-                 "Áætluð en engin niðurstaða"],
-                ["Pör ekki hæf", str(pc.get("pairs_not_eligible", 0)),
-                 "Ekkert sameiginlegt viðfang"],
+                [
+                    _t(data, RBD.CMP_PAIR_CANDIDATES()),
+                    str(pc.get("candidate_pairs_total", 0)),
+                    _t(data, RBD.CMP_PAIR_CANDIDATES_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_PAIR_PLANNED()),
+                    str(pc.get("planned_pairs", 0)),
+                    _t(data, RBD.CMP_PAIR_PLANNED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_PAIR_COMPARED()),
+                    str(pc.get("pairs_compared", 0)),
+                    _t(data, RBD.CMP_PAIR_COMPARED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_PAIR_REFUSED()),
+                    str(pc.get("pairs_refused", 0)),
+                    _t(data, RBD.CMP_PAIR_REFUSED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_PAIR_UNEXAMINED()),
+                    str(pc.get("pairs_unexamined", 0)),
+                    _t(data, RBD.CMP_PAIR_UNEXAMINED_NOTE()),
+                ],
+                [
+                    _t(data, RBD.CMP_PAIR_NOT_ELIGIBLE()),
+                    str(pc.get("pairs_not_eligible", 0)),
+                    _t(data, RBD.CMP_PAIR_NOT_ELIGIBLE_NOTE()),
+                ],
             ])
         if rows:
-            w.table(["Samanburður", "Fjöldi", "Staða"], rows, [0.52, 0.14, 0.34])
+            w.table(
+                [
+                    _t(data, RBD.TABLE_COMPARISON()),
+                    _t(data, RBD.TABLE_COUNT()),
+                    _t(data, RBD.TABLE_STATUS_COL()),
+                ],
+                rows, [0.52, 0.14, 0.34])
         current_comparison_count = len(
             [
                 item
@@ -3188,10 +3625,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             and 0 < distinct_claims < current_comparison_count
         ):
             w.text(
-                f"{current_comparison_count} samanburðarfærslur byggja á "
-                f"{distinct_claims} ólíkum gildisviðföngum. Sama gerð, eiginleiki, "
-                "stefna og gildi geta endurtekið sig milli blaða og telst þá ekki "
-                "sjálfstæð verkfræðileg niðurstaða.",
+                _t(
+                    data,
+                    RBD.CMP_DISTINCT(
+                        rows=current_comparison_count, claims=distinct_claims
+                    ),
+                ),
                 size=8.4, color=MUTED, gap=4,
             )
         by_scope = comparisons.get("by_current_scope") or {}
@@ -3200,9 +3639,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             and int(by_scope.get("type_level") or 0) == current_comparison_count
         ):
             w.text(
-                "Allir sambykktir samanburðir eru á gerðarstigi (type_level): sama "
-                "skráða gerð, eiginleiki og stefna. Þeir staðfesta ekki að um sama "
-                "líkamlega einingu sé að ræða.",
+                _t(data, RBD.CMP_TYPELEVEL()),
                 size=8.4, color=MUTED, gap=4,
             )
         if comparisons.get("count"):
@@ -3228,44 +3665,44 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             included_n = len(included_current)
             stale_n = len(stale_items)
             if stale_n == 1:
-                stale_note = (
-                    " 1 þeirra er úreltur og er aðeins sýndur í sérstökum "
-                    "sögukafla; hann er ekki talinn með í núverandi tölum."
-                )
+                stale_note = _t(data, RBD.CMP_STALE_NOTE_SINGLE())
             elif stale_n > 1:
-                stale_note = (
-                    f" {stale_n} þeirra eru úreltir og eru aðeins sýndir í "
-                    "sérstökum sögukafla; þeir eru ekki taldir með í núverandi tölum."
-                )
+                stale_note = _t(data, RBD.CMP_STALE_NOTE_PLURAL(n=stale_n))
             else:
                 stale_note = ""
             intro = (
-                "Einn vistaður samanburður er hluti af gagnagrunninum."
+                _t(data, RBD.CMP_ENUM_SINGLE())
                 if total_n == 1
-                else f"Allir {total_n} vistaðir samanburðir eru hluti af gagnagrunninum."
+                else _t(data, RBD.CMP_ENUM_ALL(n=total_n))
             )
             current_phrase = (
-                f"{current_n} er núverandi"
+                _t(data, RBD.CMP_CURRENT_SINGLE(n=current_n))
                 if current_n == 1
-                else f"{current_n} eru núverandi"
+                else _t(data, RBD.CMP_CURRENT_PLURAL(n=current_n))
             )
             included_phrase = (
-                f"{included_n} þeirra er lýst"
+                _t(data, RBD.CMP_INCLUDED_SINGLE(n=included_n))
                 if included_n == 1
-                else f"{included_n} þeirra eru lýstir"
+                else _t(data, RBD.CMP_INCLUDED_PLURAL(n=included_n))
             )
             w.text(
-                f"{intro} {current_phrase} og {included_phrase} hér með hráum og "
-                "stöðluðum gildum, einingu, grundvelli/viðmiði og staðsetningu "
-                "á báðum teikningum."
+                _t(
+                    data,
+                    RBD.CMP_ENUM_TAIL(
+                        intro=intro,
+                        current=current_phrase,
+                        included=included_phrase,
+                    ),
+                )
                 + stale_note,
                 size=8.4, color=MUTED, gap=6,
             )
             if omitted:
                 w.text(
-                    f"{omitted} samanburðir eru ekki taldir upp í þessari skýrslu "
-                    f"(samtals {len(detail_items)}). Þeir eru varðveittir í gagnagrunninum "
-                    "og aðgengilegir í Niðurstöðum.",
+                    _t(
+                        data,
+                        RBD.CMP_OMITTED(n=omitted, total=len(detail_items)),
+                    ),
                     size=8.4, color=MUTED, gap=6,
                 )
 
@@ -3285,9 +3722,9 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     if not state_items:
                         continue
                     heading = (
-                        presentation_is.comparison_state_label(state)
+                        _pres(locale, "state", state)
                         if state != "other"
-                        else "Óskilgreind niðurstaða"
+                        else _t(data, RBD.CMP_OTHER())
                     )
                     w.heading(f"{heading} ({len(state_items)})")
                     group_key = {
@@ -3298,32 +3735,26 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                         "incomplete": "incomplete",
                     }.get(state, "unknown")
                     w.text(
-                        presentation_is.comparison_group_note(group_key),
+                        _pres(locale, "groupnote", group_key),
                         size=8.2, color=MUTED, gap=4,
                     )
                     for item in state_items:
-                        w.key_values(_cmp_detail_pairs(item))
+                        w.key_values(_cmp_detail_pairs(item, locale))
 
             _render_comparison_states(included_current)
             if included_stale:
                 w.heading(
-                    "Úreltir samanburðir — ekki staðfestir í núverandi greiningu "
-                    f"({len(included_stale)})"
+                    _t(data, RBD.CMP_STALE_HEADING(n=len(included_stale)))
                 )
                 w.text(
-                    "Þessi gögn eru varðveitt saga. Upprunateikningar hafa breyst, "
-                    "horfið eða eru ekki læsilegar eftir greininguna, eða aðrar "
-                    "gagnaskilyrður eru ekki lengur uppfylltar. Þau staðfesta ekki "
-                    "núverandi skrár og eru ekki talin með í núverandi tölum.",
+                    _t(data, RBD.CMP_STALE_TEXT()),
                     size=8.2, color=MUTED, gap=4,
                 )
                 for item in included_stale:
-                    w.key_values(_cmp_detail_pairs(item))
+                    w.key_values(_cmp_detail_pairs(item, locale))
         else:
             w.text(
-                "Enginn sambærilegur samanburður var vistaður þótt sjónræn "
-                "sönnunargögn liggi fyrir; það þýðir ekki að teikningarnar séu "
-                "samhljóða.",
+                _t(data, RBD.CMP_NONE()),
                 size=8.4, color=MUTED, gap=6,
             )
 
@@ -3349,10 +3780,21 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             continue
         items = data["groups"][key]
         any_included = any_included or bool(items)
-        w.heading(GROUP_TITLES_IS[key])
-        w.text(GROUP_NOTE_IS[key], size=8.6, color=MUTED, gap=6)
+        w.heading(
+            _t(data, _GROUP_TITLES_EN[key]())
+            if english
+            else GROUP_TITLES_IS[key]
+        )
+        w.text(
+            _t(data, _GROUP_NOTES_EN[key]())
+            if english
+            else GROUP_NOTE_IS[key],
+            size=8.6, color=MUTED, gap=6,
+        )
         if not items:
-            w.text("Engar niðurstöður í þessum flokki.", size=8.6, color=MUTED, gap=6)
+            w.text(
+                _t(data, RBD.GROUP_EMPTY()), size=8.6, color=MUTED, gap=6
+            )
             continue
         seen_issue_keys: set[str] = set()
         for item in items:
@@ -3367,27 +3809,26 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             _finding_block(w, item, data, options, renderer, fonts)
             if occurrence_count > 1:
                 w.text(
-                    f"Þetta mál hefur {occurrence_count} tilvik; öll eru skráð í "
-                    "tilvikaskrá hér að framan og aðgengileg í yfirferðarviðmótinu.",
+                    _t(data, RBD.GROUP_OCCURRENCES(n=occurrence_count)),
                     size=8.0, color=MUTED, gap=4,
                 )
 
     if not any_included:
-        w.callout("Engar niðurstöður féllu undir valið umfang skýrslunnar.")
+        w.callout(_t(data, RBD.GROUP_NONE_IN_SCOPE()))
 
     # Takmarkanir
-    w.heading("Takmarkanir og fyrirvarar")
+    w.heading(_t(data, RBD.HEADING_LIMITATIONS()))
     for line in data.get("limitations", []):
         w.text("- " + line, size=8.6, color=INK, gap=2)
     w.y += 6
-    w.callout(DISCLAIMER_IS)
+    w.callout(_t(data, RBD.DISCLAIMER()))
 
     _finish_report(w, data, options, generated_at, revision, report_kind)
     return w.doc
 
 
-def _incl(value: bool) -> str:
-    return "Já" if value else "Nei"
+def _incl(value: bool, locale: str = "is") -> str:
+    return _t(locale, RBD.INCL_YES() if value else RBD.INCL_NO())
 
 
 #: Human-readable scope name for each preset, used only when the *resolved*
@@ -3398,6 +3839,12 @@ _SCOPE_PRESET_LABELS = {
     "reviewed_incl_stale": "yfirfarnar niðurstöður, þ.m.t. úreltar",
     "all": "allar niðurstöður",
 }
+_SCOPE_PRESET_LABELS_EN = {
+    "confirmed": RBD.SCOPE_PRESET_CONFIRMED,
+    "reviewed": RBD.SCOPE_PRESET_REVIEWED,
+    "reviewed_incl_stale": RBD.SCOPE_PRESET_REVIEWED_INCL_STALE,
+    "all": RBD.SCOPE_PRESET_ALL,
+}
 
 #: Per-group wording for the honest fallback, in report order.
 _SCOPE_GROUP_LABELS = (
@@ -3406,6 +3853,13 @@ _SCOPE_GROUP_LABELS = (
     ("unreviewed", "óyfirfarnar niðurstöður"),
     ("rejected", "hafnaðar/leystar niðurstöður"),
     ("stale", "úreltar niðurstöður"),
+)
+_SCOPE_GROUP_LABELS_EN = (
+    ("confirmed", RBD.SCOPE_GROUP_CONFIRMED),
+    ("investigation", RBD.SCOPE_GROUP_INVESTIGATION),
+    ("unreviewed", RBD.SCOPE_GROUP_UNREVIEWED),
+    ("rejected", RBD.SCOPE_GROUP_REJECTED),
+    ("stale", RBD.SCOPE_GROUP_STALE),
 )
 
 
@@ -3419,11 +3873,22 @@ def _scope_label(options: "ReportOptions") -> str:
     unrefined preset keeps its established name.
     """
     groups = options.resolved_groups()
+    english = normalize_locale(options.locale) == "en"
     for name, defaults in options._SCOPE_DEFAULTS.items():
         if all(bool(groups[key]) == bool(defaults[key]) for key in defaults):
+            if english:
+                factory = _SCOPE_PRESET_LABELS_EN.get(name)
+                return factory().render("en") if factory is not None else name
             return _SCOPE_PRESET_LABELS.get(name, name)
-    parts = [label for key, label in _SCOPE_GROUP_LABELS if groups.get(key)]
-    return ", ".join(parts) if parts else "engar niðurstöður"
+    pairs = (
+        ((key, factory().render("en")) for key, factory in _SCOPE_GROUP_LABELS_EN)
+        if english
+        else _SCOPE_GROUP_LABELS
+    )
+    parts = [label for key, label in pairs if groups.get(key)]
+    if parts:
+        return ", ".join(parts)
+    return _t(options.locale, RBD.SCOPE_EMPTY())
 
 
 def _basename(rel_path: str) -> str:
@@ -4414,7 +4879,7 @@ def _ai_section(w: _Writer, data: dict) -> None:
         )
 
 
-def _measurement_subject_note(analysis_cov: dict) -> str:
+def _measurement_subject_note(analysis_cov: dict, locale: str = "is") -> str:
     """Truthful feature-span and withheld-subject coverage for the PDF reports.
 
     CONSTRUCTION REVIEW-18. Feature-line span subjects are a generic geometric
@@ -4433,38 +4898,21 @@ def _measurement_subject_note(analysis_cov: dict) -> str:
     )
     parts: list[str] = []
     if feature_spans:
-        parts.append(
-            f"Eiginleikaviðföng (mæld bil án einingarákvörðunar): {feature_spans}. "
-            "Þau eru rúmfræðileg bil, ekki byggingareiningar, og engin þeirra eru "
-            "sjálfkrafa borin saman eða túlkuð sem veggur, opnun eða burðareining."
-        )
+        parts.append(_t(locale, RBD.SUBJECT_FEATURE_SPANS(n=feature_spans)))
     if withheld:
         detail = (
-            f"; þar af {value_dependent} vegna þess að prentað gildi stýrði vali á "
-            "rúmfræði"
+            _t(locale, RBD.SUBJECT_WITHHELD_VALUE_DEPENDENT(n=value_dependent))
             if value_dependent
             else ""
         )
-        parts.append(
-            f"{withheld} viðfangsefnum var haldið eftir{detail}; nákvæm rök eru "
-            "varðveitt í sönnunargögnum víddarákvarðana."
-        )
+        parts.append(_t(locale, RBD.SUBJECT_WITHHELD(n=withheld, detail=detail)))
     engineering = analysis_cov.get("engineering_evidence") or {}
     geometry_first = int(engineering.get("annotations_geometry_first_applied") or 0)
     contradicted = int(engineering.get("annotations_scale_contradicted") or 0)
     if geometry_first:
-        parts.append(
-            f"{geometry_first} viðfangsefni byggja á rúmfræðilegri samsvörun þar sem "
-            "miðja prentaða textans og staðsetning hans við mælilínuna festa "
-            "mælda lengd óháð prentuðu gildi; gildið er aðeins notað til "
-            "staðfestingar."
-        )
+        parts.append(_t(locale, RBD.SUBJECT_GEOMETRY_FIRST(n=geometry_first)))
     if contradicted:
-        parts.append(
-            f"{contradicted} prentuð gildi stangast á við óháð mælda lengd á "
-            "tilgreindum kvarða; misræmið er skráð með báðum gildum og er ekki "
-            "staðfestur byggingargalli."
-        )
+        parts.append(_t(locale, RBD.SUBJECT_CONTRADICTED(n=contradicted)))
     return " ".join(parts)
 
 
