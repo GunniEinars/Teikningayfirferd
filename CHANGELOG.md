@@ -4,6 +4,10 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## EV-15B-8I F2 AND F3 FIXED (2026-11-16, UNRELEASED, for 0.10.1)
+
+- `textgroups._make_run` keeps a space between abutting OCR lines from different observations (F3); `ocr_fusion._vertical_context_direction` decides per observation from its nearest long line, so a short token no longer inherits a vertical direction from distant lines (F2). The two EV-15B-8A probes now pass (strict xfail markers removed). Isolated suite 335 files / 5,504 passed / 0 failed. Commit `ddc2139`; independent review queued as EV-15B-8E. No version constant change.
+
 ## EV-15B-8H ONE GATE FOR EVERY OCR IDENTITY; 8G HYGIENE FIXES (2026-11-16, UNRELEASED, for 0.10.1)
 
 F1 closed: a scanned sheet number counts only when at least three distinct non-revision field labels sit near the drawing-number label (`FALLBACK_MIN_DISTINCT_LABELS` 3, the revision label not counted); the test runs for every OCR-sourced identity, not only the body-tile fallback. A failing identity keeps its stored columns, carries `ocr_identity_gate.passed = false` and is blank in the effective view (`identity_guard` 1.2.0, `REASON_OCR_BLOCK_GATE`). Evidence: the five EV-15B-8A shapes are refused (probe test, and 20 real-OCR cases in both page halves, with and without a legible real block: 20/20); the paired dev-page set is unchanged (8 of 9 native-correct kept; every remaining wrong number is a project number the native engine also reads). Trade: a real scan whose title block shows fewer than three recognisable non-revision labels now has no number rather than a possibly wrong one. The shared stage-3 synthetic title blocks gained a date row for that reason. EV-15B-8G (DeepSeek): raster services require OpenCV (F5), the local vision child gets an allowlisted environment (F4), a failed local-server start no longer deadlocks. Suite 335 files / 5,477 passed / 0 failed. Open: F2, F3, two expected-failure pins (project cell not persisted upright; two values in one cell).
