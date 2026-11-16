@@ -910,7 +910,7 @@ ok(
   "the PDF origin section is neutral and still discloses external AI when present",
   /w\.heading\(_msg\(RAI\.HEADING\)\)/.test(reportPdfSource) &&
     /rai\.heading", is_="Uppruni niðurstaðna"/.test(reportPdfSource) &&
-    !/w\.heading\("Gervigreind og uppruni niðurstaðna"\)/.test(reportPdfSource),
+    !/Gervigreind og uppruni niðurstaðna/.test(reportPdfSource),
 );
 console.log("small-text contrast contract (EV-16B-1)");
 // --text-faint is used for 11-11.5 px text on the app, surface, surface-2 and

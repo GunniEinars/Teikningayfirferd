@@ -136,10 +136,15 @@ function parseParts(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Icelandic writes an ordinal dot after the day ("15. nóvember 2026"); English does not. */
+function dayLabel(d: Date): string {
+  return getLang() === "en" ? String(d.getDate()) : `${d.getDate()}.`;
+}
+
 export function formatDate(iso: string | null | undefined): string {
   const d = parseParts(iso);
   if (!d) return "–";
-  return `${d.getDate()}. ${months()[d.getMonth()]} ${d.getFullYear()}`;
+  return `${dayLabel(d)} ${months()[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /**
@@ -157,7 +162,7 @@ export function formatDateIcelandic(iso: string | null | undefined): string {
 export function formatDateShort(iso: string | null | undefined): string {
   const d = parseParts(iso);
   if (!d) return "–";
-  return `${d.getDate()}. ${months(true)[d.getMonth()]} ${d.getFullYear()}`;
+  return `${dayLabel(d)} ${months(true)[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
@@ -166,7 +171,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
   const at = getLang() === "en" ? "at" : "kl.";
-  return `${d.getDate()}. ${months(true)[d.getMonth()]} ${d.getFullYear()} ${at} ${hh}:${mm}`;
+  return `${dayLabel(d)} ${months(true)[d.getMonth()]} ${d.getFullYear()} ${at} ${hh}:${mm}`;
 }
 
 export function formatPercent(part: number, total: number): string {

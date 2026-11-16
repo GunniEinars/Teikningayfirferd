@@ -1154,6 +1154,15 @@ only: analysis findings, coverage sentences, the assistant's answers, both PDF
 reports and engine/bridge messages remain Icelandic until EV-15B. The product
 name `Teikningayfirferð`, drawing identifiers and rule ids are never translated.
 
+**Successor note (EV-15B-5, 2026-11-16, source for 0.10.1, unreleased; the installed 0.10.0
+remains interface-only as described above).** From 0.10.1 English also covers the text of the
+analysis (findings, coverage sentences, comparisons), the assistant's questions, answers and
+refusals, and both PDF reports; the desktop shows the engine's English text and never translates
+anything itself. A finding analysed before 0.10.1 has no stored English and honestly stays
+Icelandic (Results and Review say so); external-model text, notes the user writes and file and
+drawing names are never translated. A project opened by 0.10.1 is migrated to schema v19 and can no
+longer be opened by 0.10.0.
+
 ## Current functionality
 
 | Capability | Status | Where |

@@ -4,7 +4,8 @@
 // while the stored and transmitted path is unchanged.
 
 import assert from "node:assert/strict";
-import { displayPath, shortenPath } from "../src/format.ts";
+import { displayPath, formatDate, formatDateIcelandic, formatDateShort, formatDateTime, shortenPath } from "../src/format.ts";
+import { setLang } from "../src/lang.ts";
 
 assert.equal(
   displayPath("\\\\?\\C:\\drawings\\set"),
@@ -32,3 +33,18 @@ assert.ok(shortened.includes("last.pdf"), "the trailing segment is kept");
 assert.ok(shortenPath("", 64) === "–");
 
 console.log("display path: 8 assertions passed");
+
+// EV-15B-5: Icelandic writes an ordinal dot after the day, English does not; the persisted
+// Icelandic form never changes with the interface language.
+const when = "2026-11-01T13:05:00";
+setLang("is");
+assert.match(formatDate(when), /^1\. \S+ 2026$/, "Icelandic keeps the ordinal dot");
+assert.match(formatDateTime(when), /^1\. \S+ 2026 kl\. 13:05$/);
+setLang("en");
+assert.match(formatDate(when), /^1 [A-Za-z]+ 2026$/, "English has no ordinal dot");
+assert.match(formatDateShort(when), /^1 [A-Za-z]+.? 2026$/);
+assert.match(formatDateTime(when), /^1 [A-Za-z]+.? 2026 at 13:05$/);
+assert.match(formatDateIcelandic(when), /^1\. \S+ 2026$/, "persisted dates stay Icelandic in English");
+assert.equal(formatDate(null), "–");
+setLang("is");
+console.log("date format: Icelandic ordinal dot, English without, persisted form unchanged");

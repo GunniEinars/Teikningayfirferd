@@ -110,6 +110,8 @@ assert.ok(!ctx.includes("engine_text"), "assistant context never uses display te
 for (const [name, table] of [["is", is], ["en", en]]) {
   assert.ok(table["settings.language.notice"], `${name}: language notice exists`);
   assert.ok(table["results.englishFallback"], `${name}: results fallback notice exists`);
+  assert.ok(table["results.englishFallbackAll"], `${name}: all-Icelandic notice exists`);
+  assert.ok(!/1 (findings|niðurstöðum)/.test(table["results.englishFallbackAll"]), `${name}: no count in the all-Icelandic notice`);
   assert.ok(table["review.englishFallback"], `${name}: review fallback notice exists`);
 }
 assert.ok(!/remain in Icelandic/i.test(en["settings.language.notice"]), "no false 'remains Icelandic' promise");

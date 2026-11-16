@@ -1618,6 +1618,15 @@ version changes with it.
   language), and the report's `generated_by`. Findings, coverage sentences, both
   PDF reports, the assistant's answers, bridge errors and engine values stay
   Icelandic in this release (EV-15B).
+  **Successor note (EV-15B-5, 2026-11-16, source for 0.10.1, unreleased):** the sentence above
+  describes 0.10.0. In 0.10.1 findings, coverage sentences, both PDF reports, the assistant's
+  answers/questions and the English engine values are shown in English when the interface is
+  English: `desktop/src/engine_text.ts` picks the engine's `*_en` sibling (typed by
+  `SiblingBase<T>`) and falls back to the Icelandic `*_is` text when no English was stored, never
+  translating in the desktop; Results counts such findings from the contract's `english_text` and
+  Review hints at them. What is persisted or sent to the engine (review notes, bulk reasons,
+  the selected-record context, `generated_by`) still uses `tIs`/`*_is`. English dates drop the
+  Icelandic ordinal dot (`formatDate*`); the persisted `formatDateIcelandic` form never changes.
 - **Switching.** The Settings control flushes a pending review draft through
   `flushPendingReviewDraft()`, saves the locale, applies the language and reloads
   the window. The shell DOM is built once and has no live re-render path (and no

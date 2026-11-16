@@ -1341,7 +1341,11 @@ function assistantSection(
     );
 
     const candidates = answer.clarification?.candidates ?? [];
-    const candidateQuestions = answer.clarification?.questions ?? [];
+    // The engine understands both languages; in English the box shows the English question.
+    const candidateQuestions = engineList(
+      answer.clarification?.questions,
+      answer.clarification?.questions_en,
+    );
     if (candidates.length) {
       answerHost.appendChild(
         h(
@@ -1360,8 +1364,8 @@ function assistantSection(
                     const question =
                       candidateQuestions[index] ??
                       (answer.clarification?.kind === "drawing_identifier"
-                        ? tIs("assistant.question.drawing", { candidate })
-                        : tIs("assistant.question.identifier", { candidate }));
+                        ? t("assistant.question.drawing", { candidate })
+                        : t("assistant.question.identifier", { candidate }));
                     input.value = question;
                     void ask(question);
                   },
@@ -2318,10 +2322,13 @@ function findingsSection(
         { class: "callout info", style: { margin: "8px 12px" } },
         icon("info", 16),
         h("span", {
-          text: t("results.englishFallback", {
-            missing: formatNumber(fallback.missing),
-            total: formatNumber(fallback.total),
-          }),
+          text:
+            fallback.missing >= fallback.total
+              ? t("results.englishFallbackAll")
+              : t("results.englishFallback", {
+                  missing: formatNumber(fallback.missing),
+                  total: formatNumber(fallback.total),
+                }),
         }),
       )
     : null;

@@ -2146,6 +2146,8 @@ export interface ReviewAssistantAnswer {
     kind: string;
     candidates: string[];
     questions?: string[];
+    /** English wording of `questions` (EV-15B-4d), index for index. */
+    questions_en?: string[];
   };
 }
 

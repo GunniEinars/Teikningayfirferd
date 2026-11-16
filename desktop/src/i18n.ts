@@ -80,7 +80,9 @@ export const is: Record<string, string> = {
   "settings.language.notice":
     "Enska gildir um viðmótið, texta greiningarinnar, aðstoðarmanninn og báðar PDF-skýrslurnar. Niðurstöður sem greindar voru fyrir útgáfu 0.10.1, texti frá utanaðkomandi líkani, athugasemdir sem þú skrifar og heiti skráa og teikninga haldast óbreytt.",
   "results.englishFallback":
-    "Enskur texti er til fyrir hluta niðurstaðnanna: {missing} af {total} niðurstöðum eru sýndar að hluta eða öllu leyti á íslensku því enginn enskur texti var vistaður þegar þær voru greindar. Ný greining sýnir ensku.",
+    "Sýndar að hluta eða öllu leyti á íslensku því enginn enskur texti var vistaður þegar niðurstöðurnar voru greindar: {missing} af {total}. Ný greining sýnir ensku.",
+  "results.englishFallbackAll":
+    "Þessar niðurstöður voru greindar áður en enskur texti var vistaður og eru því sýndar á íslensku. Ný greining sýnir ensku.",
   "review.englishFallback":
     "Hluti textans er á íslensku því enginn enskur texti var vistaður þegar þessi niðurstaða var greind. Ný greining sýnir ensku.",
   "settings.language.unsavedNotice":
