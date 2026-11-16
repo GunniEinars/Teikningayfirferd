@@ -9,6 +9,11 @@ fix). The target is pinned to `a62bce5`; later reviewer commits (EV-15B-8D guard
 **You do not fix anything.** Find defects, prove each with a concrete reproduction on synthetic or disposable data, rank them.
 A review that finds nothing must say exactly what was attacked, not "no issues".
 
+## Review target isolation (read first)
+
+The working tree may contain later, uncommitted reviewer changes. Do not review or run against it. Create a pinned copy and work only there:
+`git worktree add "%TEMP%\kilo\EV-15B-8A\src" a62bce5` (then run the venv Python from the main repo against that copy, e.g. `cd %TEMP%\kilo\EV-15B-8A\srcim_review_engine` and `..\..\..\..\..\...` is NOT needed: use the absolute path of `.venv-ocr\Scripts\python.exe`). Your two new files are written into the main repo paths named below, not into the copy. Remove the copy with `git worktree remove --force` when done.
+
 ## Data rules
 
 * Synthetic fixtures and disposable copies under `%TEMP%\kilo\EV-15B-8A\` only. Dev data only under
