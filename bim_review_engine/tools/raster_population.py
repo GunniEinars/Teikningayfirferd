@@ -74,6 +74,7 @@ def _load_rows() -> list[dict]:
                     "path": path,
                     "page_index": int(found["page_index"]),
                     "truth_project": (label["truth_project"] or "").strip(),
+                    "truth_revision": (label["truth_revision"] or "").strip(),
                     "truth_number": (label["truth_number"] or "").strip(),
                     "truth_is_drawing": (label["truth_is_drawing"] or "").strip().lower() in ("1", "true", "yes", "y"),
                 }
@@ -120,7 +121,7 @@ def rasterise(src: str, page_index: int, variant: str, out_pdf: Path, dpi: int =
     tmp_png.unlink(missing_ok=True)
 
 
-def identity_of(pdf: Path, workdir: Path, dpi: int = 200) -> tuple[str | None, str]:
+def identity_of(pdf: Path, workdir: Path, dpi: int = 200) -> tuple[str | None, str, str | None]:
     sys.path.insert(0, ".")
     sys.path.insert(0, "tests")
     from bim_engine.config import Config
@@ -152,13 +153,13 @@ def identity_of(pdf: Path, workdir: Path, dpi: int = 200) -> tuple[str | None, s
         row = effective_identity(row)  # the product reads identities through the guard's effective view
     db.close()
     if row is None:
-        return None, "no identity row"
+        return None, "no identity row", None
     try:
         evidence = json.loads(row["evidence_json"] or "{}")
     except ValueError:
         evidence = {}
     scope = str(evidence.get("identity_text_scope") or "title_block")
-    return (row["full_identifier"] or None), scope
+    return (row["full_identifier"] or None), scope, (row["revision_issue"] or None)
 
 
 def main() -> int:
@@ -167,9 +168,14 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--dpi", type=int, default=150)
     parser.add_argument("--variants", default=",".join(VARIANTS), help="comma list; every page is run under each variant")
+    parser.add_argument("--no-fallback", action="store_true", help="measure with the body-tile identity fallback switched off")
     parser.add_argument("--one-variant-per-page", action="store_true", help="old behaviour: page i gets variant i mod n")
     args = parser.parse_args()
 
+    if args.no_fallback:
+        import bim_engine.indexing as _indexing
+
+        _indexing.fallback_block_is_title_block = lambda *a, **k: False
     rows = [r for r in _load_rows() if r["truth_is_drawing"] and r["truth_number"]]
     random.Random(15).shuffle(rows)
     chosen = rows[: args.count]
@@ -184,11 +190,12 @@ def main() -> int:
     raw: list[dict] = []
     counts = {"correct": 0, "wrong": 0, "silent": 0, "error": 0}
     vs_native: dict[str, int] = {}
+    revisions: dict[str, int] = {}
     by_variant: dict[str, dict[str, int]] = {}
     started = time.time()
 
     def flush(done: bool) -> None:
-        payload = {"dpi": args.dpi, "counts": counts, "vs_native": vs_native, "by_variant": by_variant, "pages": results, "seconds": round(time.time() - started), "done": done}
+        payload = {"dpi": args.dpi, "counts": counts, "vs_native": vs_native, "revision": revisions, "by_variant": by_variant, "pages": results, "seconds": round(time.time() - started), "done": done}
         out.write_text(json.dumps(payload, indent=1), encoding="utf-8")
         private.write_text(json.dumps(raw, indent=1, ensure_ascii=False), encoding="utf-8")
 
@@ -198,7 +205,7 @@ def main() -> int:
         tick = time.time()
         try:
             rasterise(row["path"], row["page_index"], variant, pdf, dpi=args.dpi)
-            found, scope = identity_of(pdf, work)
+            found, scope, revision = identity_of(pdf, work)
         except Exception as exc:  # noqa: BLE001 - recorded as an error class, not hidden
             counts["error"] += 1
             results.append({"i": i, "family": row["family"], "variant": variant, "class": "error", "error": exc.__class__.__name__})
@@ -219,10 +226,15 @@ def main() -> int:
         else:
             rel = "native_correct" if nat == truth else "scan_correct_native_not"
         vs_native[rel] = vs_native.get(rel, 0) + 1
+        truth_rev = norm(row["truth_revision"])
+        if truth_rev and truth_rev not in ("absent", "unreadable"):
+            got_rev = norm(revision)
+            rcls = "silent" if not got_rev else ("correct" if got_rev == truth_rev else "wrong")
+            revisions[rcls] = revisions.get(rcls, 0) + 1
         counts[cls] += 1
         by_variant.setdefault(variant, {"correct": 0, "wrong": 0, "silent": 0})[cls] += 1
         results.append({"i": i, "family": row["family"], "variant": variant, "class": cls, "vs_native": rel, "scope": scope, "seconds": round(time.time() - tick)})
-        raw.append({"i": i, "variant": variant, "truth": row["truth_number"], "native": native.get(row["sample_id"]), "scan": found})
+        raw.append({"i": i, "variant": variant, "truth": row["truth_number"], "native": native.get(row["sample_id"]), "scan": found, "truth_revision": row["truth_revision"], "scan_revision": revision})
         flush(False)
     flush(True)
     print(json.dumps({"counts": counts, "vs_native": vs_native, "by_variant": by_variant}))

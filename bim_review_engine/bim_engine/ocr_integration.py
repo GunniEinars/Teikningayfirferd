@@ -137,7 +137,7 @@ from .titleblock import (
 )
 from .visual_rendering import RenderError, open_document, render_region
 
-OCR_INTEGRATION_VERSION = "1.5.0"
+OCR_INTEGRATION_VERSION = "1.6.0"
 RENDER_PIPELINE_VERSION = "bim-render-v1"
 MAX_IMAGE_REGION_CANDIDATES = 8
 MAX_ROTATION_ATTEMPTS = 4
@@ -1210,6 +1210,12 @@ RASTER_ROTATION_CANDIDATES = (0, 90, 180, 270)
 #: starts at about 0.61 of the width; 0.50 keeps a long label/value line in one crop.
 TITLEBLOCK_PRIOR_LEFT_FRACTION = 0.50
 
+#: EV-15B-8F: a page scanned upside down (or a left-edge block after a quarter turn) puts the title
+#: block at the left edge, where the right-hand priors never look. Two left-hand priors are planned but
+#: run only when the right-hand priors did not already show a title block (at least this many distinct
+#: field labels read in title-block regions). Upright scans therefore pay nothing extra.
+TITLEBLOCK_LEFT_SKIP_LABELS = 3
+
 #: Share of OCR lines whose box shape agrees with their claimed turn below which a
 #: two-turn consensus is not treated as settled (the vertical turns are read too).
 ORIENTATION_CONSISTENT_MIN = 0.5
@@ -1393,6 +1399,46 @@ def _planned_regions(
         ]
         return prior + tiles
     return entries[: max(0, config.ocr_max_regions)]
+
+
+def _deferred_left_priors(plan: OcrPlan, config: Config) -> list[_PlannedRegion]:
+    """Left/bottom and left/top title-block priors, run only when the right-hand priors found no block."""
+    if plan.mode is not OcrMode.TILED or plan.full_page_bbox is None:
+        return []
+    x0, y0, x1, y1 = (float(v) for v in plan.full_page_bbox)
+    width = x1 - x0
+    height = y1 - y0
+    reach = width * (1.0 - TITLEBLOCK_PRIOR_LEFT_FRACTION)
+    entries: list[_PlannedRegion] = []
+    for suffix, bbox, description in (
+        ("-left", (x0, y0 + height * 0.48, x0 + reach, y1), "left/bottom"),
+        ("-left-top", (x0, y0, x0 + reach, y0 + height * 0.52), "left/top"),
+    ):
+        entries.append(
+            _PlannedRegion(
+                region_key=f"titleblock-prior{suffix}",
+                role=RegionRole.TITLE_BLOCK.value,
+                bbox=bbox,
+                dpi=_titleblock_prior_dpi(bbox, float(config.ocr_region_dpi)),
+                preprocessing="adaptive_contrast",
+                preprocessing_version="ocr-preprocess-1",
+                rotation_candidates=RASTER_ROTATION_CANDIDATES,
+                reason=f"{description} title-block region prior (upside-down or quarter-turn scans)",
+            )
+        )
+    return entries
+
+
+def _titleblock_labels_seen(observations: Sequence[Any], lookup: Mapping[str, str]) -> int:
+    """Distinct title-block field labels read so far in title-block-role regions."""
+    keys = set()
+    for observation in observations:
+        if getattr(observation, "role", None) != RegionRole.TITLE_BLOCK.value:
+            continue
+        key = label_key(str(getattr(observation, "raw_text", "") or "").strip(), lookup)
+        if key:
+            keys.add(key)
+    return len(keys)
 
 
 def _titleblock_layout_fit(runs: Sequence[Any], profile: Any, page_width: float, page_height: float) -> int:
@@ -1763,9 +1809,14 @@ def _result_score(
     # text without pre-rotation while returning a tall line box. That read is
     # real text evidence but its claimed orientation is wrong, so the correctly
     # rotated candidate must win. Confidence and line count follow.
+    # EV-15B-8F: the geometric reading-frame test ranks first. The raw-OCR-order test is only a
+    # tie-breaker: on a real upside-down title block the true 180-degree read had its value line
+    # before the label in OCR order (order 0.0) while its geometry was right (1.0), and the
+    # order test alone picked the garbled 0-degree read.
     return (
-        round(_label_order_score(result, lookup), 3),
+        1 if result.lines else 0,  # a candidate that read nothing never outranks one that read text
         round(_label_geometry_score(result, lookup, rotation), 3),
+        round(_label_order_score(result, lookup), 3),
         round(_orientation_consistency(result), 3),
         round(mean, 4),
         len(result.lines),
@@ -2899,7 +2950,16 @@ def integrate_page_ocr(
         # page-oriented pair, so a competing identity in the other half is still
         # detected; only the redundant vertical turns are elided.
         page_identity_settled = False
-        for entry_index, entry in enumerate(entries):
+        deferred_left = _deferred_left_priors(plan, config)
+
+        def _entry_stream():
+            yield from entries
+            if deferred_left and _titleblock_labels_seen(collected, lookup) < TITLEBLOCK_LEFT_SKIP_LABELS:
+                # Not registered up front: an opportunistic search is a coverage claim only
+                # when it read text (see the persistence guard below).
+                yield from deferred_left
+
+        for entry_index, entry in enumerate(_entry_stream()):
             runtime.inference_timeout_this_region = False
             if cancel_check is not None and cancel_check():
                 cancelled = True
@@ -2982,7 +3042,8 @@ def integrate_page_ocr(
                     continue
                 runtime.inspected_regions += 1
                 rotations_override: Sequence[int] | None = None
-                allow_deskew = True
+                # The opportunistic left-edge search (EV-15B-8F) never pays for deskew attempts.
+                allow_deskew = entry not in deferred_left
                 if classification in ("sparse", "linework") and entry.role != RegionRole.TITLE_BLOCK.value:
                     # Sparse/line-work tile: run one upright OCR pass first.
                     # Thin dimensions/callouts are still inspected by OCR, but
@@ -3078,6 +3139,10 @@ def integrate_page_ocr(
                     INSPECTION_TEXT if result.lines else INSPECTION_CONTENT_NO_TEXT
                 )
                 render_id = str(result.render_id or rendered.image_sha256)
+            if entry in deferred_left and not result.lines:
+                # EV-15B-8F: a left-edge title-block search that read nothing leaves no region
+                # row, so an optional search never turns a fully read page into a partial one.
+                continue
             store.upsert_region(
                 run_id=ocr_run_id,
                 page_uid=page_uid,
