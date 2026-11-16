@@ -1,4 +1,57 @@
 {
+ "ad.fail.outcome": {
+  "is_sha256": "ddf9fcd6a9fd3e88256861e7294fa2c5111824e945aecff072b7db14d441459d",
+  "placeholders": [
+   "name"
+  ]
+ },
+ "ad.fail.plan": {
+  "is_sha256": "71afceef3c7e041f3f247d0470fef3bf25fc887171364b4e772d248360fa19e3",
+  "placeholders": [
+   "name"
+  ]
+ },
+ "ad.plan.raster": {
+  "is_sha256": "992618064c48ef5b54c6eb53069fc68023e9f513190ae9b85f23b54eab62f875",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "ad.plan.unassociated": {
+  "is_sha256": "073a5d7ce38409f089e58126ee82c2c24c684bbc068a817dba82433e9a6a0a7c",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "ad.plan.unknown_discipline": {
+  "is_sha256": "75d1915e78145a1c68043c46cb6f3c21da49105060113bd7d4660a6dee02e929",
+  "placeholders": [
+   "n"
+  ]
+ },
+ "ad.plan.unsupported": {
+  "is_sha256": "e29ff9d6e34d23b39ead45fd5b9b68349d63d758bfbae63b35ccbeba52dca9b2",
+  "placeholders": []
+ },
+ "ad.summary.duplicate": {
+  "is_sha256": "24c3c3022f92d862ff86794fa5ce95bc567355959a81e643f79a16688f5f072d",
+  "placeholders": [
+   "conflicting",
+   "corroborated",
+   "pages"
+  ]
+ },
+ "ad.summary.plan": {
+  "is_sha256": "a26bb522d9649d6f14090c9f0c77bd71eff1fb3b367dfbde1edc565953daf618",
+  "placeholders": [
+   "documentary",
+   "mixed",
+   "native",
+   "pages",
+   "raster",
+   "unsupported"
+  ]
+ },
  "br.ambiguous": {
   "is_sha256": "543a52209320c03b06dde1c66d08f990967faabb241d4efb91bb65d640d8a0b7",
   "placeholders": [
@@ -1046,6 +1099,10 @@
  },
  "gl.property.generic": {
   "is_sha256": "416644226ad120c976305097ebe55fe9d86ccdb4aa468abbfb31e263ea23a13e",
+  "placeholders": []
+ },
+ "gl.segment_dimension": {
+  "is_sha256": "a3503f7266605e5c45299b62d6b38629e616deebe5e4e40e7d48c10757836106",
   "placeholders": []
  },
  "gl.specified_type": {

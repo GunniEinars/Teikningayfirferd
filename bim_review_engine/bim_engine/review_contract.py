@@ -4673,7 +4673,9 @@ def build_review_contract(
     # plan is never presented as a complete adaptive review.
     persisted_adaptive_plan = latest_adaptive_plan(db, run_id)
     adaptive_projection = adaptive_contract_projection(persisted_adaptive_plan)
-    adaptive_limitations = plan_limitations_for_contract(persisted_adaptive_plan)
+    adaptive_limitations = plan_limitations_for_contract(
+        persisted_adaptive_plan, locale=locale, english_resolver=text_resolver
+    )
     detection_coverage = dict(detection_coverage)
     detection_coverage["adaptive_analysis"] = adaptive_projection
     if adaptive_limitations:

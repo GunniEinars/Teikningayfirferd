@@ -52,6 +52,8 @@ from .level_consistency import (
     LEVEL_CONSISTENCY_RULE_ID,
     candidate_pages as level_consistency_candidate_pages,
 )
+from .messages import cat_adaptive as ADM
+from .messages import known, normalize_locale
 from .skill_dimension import classify_level_text
 
 ADAPTIVE_ANALYSIS_VERSION = "1.0.0"
@@ -1445,35 +1447,21 @@ def _plan_limitations(profiles: Sequence[PageEvidenceProfile]) -> tuple[str, ...
         if p.strategy in (STRATEGY_RASTER_OCR, STRATEGY_MIXED)
     )
     if raster:
-        out.append(
-            f"{raster} blaðsíða/-síður byggja á raster-/blandaðri sönnun; "
-            "aðeins staðbundin OCR og þær athuganir sem eigið nám er hægt að "
-            "staðfesta eru framkvæmdar."
-        )
+        # EV-15B-2b: the Icelandic text is byte-identical to the former f-string;
+        # ``icelandic()`` also records the message so the stored limitation can be
+        # rendered in English at read time (message_index).
+        out.append(ADM.PLAN_RASTER(n=raster).icelandic())
     unassociated = sum(
         1 for p in profiles if p.annotation_supported > p.annotation_associated
     )
     if unassociated:
-        out.append(
-            f"Á {unassociated} blaðsíðu/-síðum eru studdar víddarmerkingar án "
-            "lokaðs rúmfræðilegs viðfangs; sams-stæðu-/tvítektarathugun gat ekki "
-            "verið framkvæmd fyrir þær."
-        )
+        out.append(ADM.PLAN_UNASSOCIATED(n=unassociated).icelandic())
     unknown_discipline = sum(1 for p in profiles if not p.discipline)
     if unknown_discipline:
-        out.append(
-            f"{unknown_discipline} blaðsíða/-síður hafa ekki auðkennt faggrein; "
-            "eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. "
-            "Faggreinastýrðar athuganir eru ekki til í þessari útgáfu."
-        )
+        out.append(ADM.PLAN_UNKNOWN_DISCIPLINE(n=unknown_discipline).icelandic())
     callout_pages = sum(1 for p in profiles if p.reference_count and p.marker_count)
     if callout_pages:
-        out.append(
-            "R-C1 og R-G1 (einhleyp merki-til-sýnar- og númerasamræmisathugun) "
-            "eru ekki studdar í þessari útgáfu; aðeins vélræna undirmengið "
-            "(R-B1/R-F1/R-D1) er metið og sjálfstæð sýnarsamsvörun er ekki "
-            "fullyrt."
-        )
+        out.append(ADM.PLAN_UNSUPPORTED().icelandic())
     return tuple(out)
 
 
@@ -1502,6 +1490,14 @@ def record_adaptive_plan(
         ADAPTIVE_PLAN_EVENT_KIND,
         json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str),
     )
+    # EV-15B-2b: the stored limitation sentences are catalogue messages registered
+    # by ``_plan_limitations``; persist them now (append-only ``message_index``), so
+    # a run with no findings still exposes English at read time. The stored plan
+    # JSON is unchanged, and a pre-v19 database simply keeps them buffered.
+    from .messages import flush_pending
+
+    with db.transaction() as cursor:
+        flush_pending(cursor, db)
     return payload
 
 
@@ -1619,9 +1615,39 @@ def contract_projection(plan: Mapping[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def plan_limitations_for_contract(plan: Mapping[str, Any] | None) -> tuple[str, ...]:
-    """Bounded, truthful limitation lines derived from a persisted plan."""
+def _stored_limitation_english(text: str, resolver: Any = None) -> str | None:
+    """English for a STORED limitation sentence, or ``None`` (never guessed).
 
+    A plan written by 0.10.1 registered its limitation messages when the plan was
+    persisted, so the message index (or this process's registry) can render them.
+    A plan written before 0.10.1 has no message and stays Icelandic.
+    """
+    if not text:
+        return None
+    message = known(text)
+    if not message.untranslated_texts():
+        english = message.render("en")
+        if english and english != text:
+            return english
+    if resolver is not None:
+        return resolver.english(text)
+    return None
+
+
+def plan_limitations_for_contract(
+    plan: Mapping[str, Any] | None,
+    locale: str = "is",
+    english_resolver: Any = None,
+) -> tuple[str, ...]:
+    """Bounded, truthful limitation lines derived from a persisted plan.
+
+    ``locale`` (``"is"`` default) renders the two computed sentences in the
+    requested language. The stored ``_plan_limitations`` sentences render English
+    only when their stored message is available; otherwise they stay the stored
+    Icelandic text (a plan written before 0.10.1, or no message row).
+    """
+
+    locale = normalize_locale(locale)
     if not isinstance(plan, Mapping):
         return ()
     selection = plan.get("selection") if isinstance(plan.get("selection"), Mapping) else {}
@@ -1635,21 +1661,28 @@ def plan_limitations_for_contract(plan: Mapping[str, Any] | None) -> tuple[str, 
     outcome = plan.get("outcome") if isinstance(plan.get("outcome"), Mapping) else {}
     duplicate = outcome.get("duplicate_dimension") if isinstance(outcome.get("duplicate_dimension"), Mapping) else {}
     out: list[str] = [
-        (
-            f"Aðlögunarstýring: {pages} blaðsíður greindar "
-            f"(native rúmfræði {native}, native texti {documentary}, raster/OCR {raster}, "
-            f"blönduð {mixed}). {len(unsupported)} studdar athuganir eru ekki "
-            "útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki."
-        )
+        ADM.SUMMARY_PLAN(
+            pages=pages,
+            native=native,
+            documentary=documentary,
+            raster=raster,
+            mixed=mixed,
+            unsupported=len(unsupported),
+        ).render(locale)
     ]
     if duplicate:
         out.append(
-            "Tvítektar-/misræmisathugun á sama mælda bili: "
-            f"{int(duplicate.get('corroborated_groups') or 0)} staðfest samhljóða "
-            f"og {int(duplicate.get('conflicting_groups') or 0)} misræmi á "
-            f"{int(duplicate.get('pages_applicable') or 0)} blaðsíðum."
+            ADM.SUMMARY_DUPLICATE(
+                corroborated=int(duplicate.get("corroborated_groups") or 0),
+                conflicting=int(duplicate.get("conflicting_groups") or 0),
+                pages=int(duplicate.get("pages_applicable") or 0),
+            ).render(locale)
         )
-    out.extend(str(x) for x in (plan.get("limitations") or []))
+    for item in plan.get("limitations") or []:
+        text = str(item)
+        if locale == "en":
+            text = _stored_limitation_english(text, english_resolver) or text
+        out.append(text)
     # Keep the card bounded; duplicate lines are removed.
     deduped: list[str] = []
     for line in out:

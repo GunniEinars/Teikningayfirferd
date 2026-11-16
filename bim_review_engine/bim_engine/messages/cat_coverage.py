@@ -292,7 +292,7 @@ CHAIN_MEMBER_EXAMINED = define(
         "fullyrðing um hvort gildið er rétt"
     ),
     en=(
-        "{n} reconstructed dimension chain(s) were examined for a single partial "
+        "{n} reconstructed dimension chain(s) were examined for a single segment "
         "dimension that does not agree with its drawn length; the result is a "
         "mechanical indication for the reviewer, not a confirmed design defect "
         "and not an assertion about whether the value is correct"
@@ -307,8 +307,8 @@ CHAIN_MEMBER_ADVISORY = define(
         "hönnunarvilla"
     ),
     en=(
-        "{n} partial dimension(s) in a dimension chain deviate from their drawn "
-        "length while the other partial dimensions and the overall dimension "
+        "{n} segment dimension(s) in a dimension chain deviate from their drawn "
+        "length while the other segment dimensions and the overall dimension "
         "agree; that is an indication, not a confirmed design defect"
     ),
 )

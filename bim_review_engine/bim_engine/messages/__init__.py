@@ -45,6 +45,7 @@ from . import cat_coverage  # noqa: F401,E402
 from . import cat_contract  # noqa: F401,E402
 from . import cat_evidence  # noqa: F401,E402
 from . import cat_metadata  # noqa: F401,E402
+from . import cat_adaptive  # noqa: F401,E402
 
 CATALOGUE_MODULES = (
     "glossary",
@@ -66,4 +67,5 @@ CATALOGUE_MODULES = (
     "cat_contract",
     "cat_evidence",
     "cat_metadata",
+    "cat_adaptive",
 )

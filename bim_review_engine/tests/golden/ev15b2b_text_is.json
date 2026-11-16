@@ -1,0 +1,43 @@
+{
+ "adaptive_contract_clean": {
+  "adaptive_limitations": "1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu.",
+  "coverage_limitations": "experimental OCR fusion is disabled for this run\nnative evidence is complete; OCR not required\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing\nAðlögunarstýring: 1 blaðsíður greindar (native rúmfræði 1, native texti 0, raster/OCR 0, blönduð 0). 2 studdar athuganir eru ekki útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki.\n1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu.",
+  "plan_limitations": "1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu."
+ },
+ "adaptive_contract_conflict": {
+  "adaptive_limitations": "1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu.",
+  "coverage_limitations": "experimental OCR fusion is disabled for this run\nnative evidence is complete; OCR not required\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing\nAðlögunarstýring: 1 blaðsíður greindar (native rúmfræði 1, native texti 0, raster/OCR 0, blönduð 0). 2 studdar athuganir eru ekki útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki.\n1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu.",
+  "plan_limitations": "1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu."
+ },
+ "contract_plan_minimal": {
+  "line_0": "Aðlögunarstýring: 3 blaðsíður greindar (native rúmfræði 1, native texti 0, raster/OCR 0, blönduð 2). 0 studdar athuganir eru ekki útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki."
+ },
+ "contract_plan_none": {
+  "line_0": "()"
+ },
+ "contract_plan_stored": {
+  "line_0": "Aðlögunarstýring: 3 blaðsíður greindar (native rúmfræði 1, native texti 0, raster/OCR 0, blönduð 2). 2 studdar athuganir eru ekki útfærðar (R-C1/R-G1) og eru sýndar sem takmörkun, ekki sem samþykki.",
+  "line_1": "Tvítektar-/misræmisathugun á sama mælda bili: 2 staðfest samhljóða og 1 misræmi á 2 blaðsíðum.",
+  "line_2": "one explicit limitation",
+  "line_3": "second explicit limitation"
+ },
+ "plan_limitations_all": {
+  "sentence_0": "2 blaðsíða/-síður byggja á raster-/blandaðri sönnun; aðeins staðbundin OCR og þær athuganir sem eigið nám er hægt að staðfesta eru framkvæmdar.",
+  "sentence_1": "Á 1 blaðsíðu/-síðum eru studdar víddarmerkingar án lokaðs rúmfræðilegs viðfangs; sams-stæðu-/tvítektarathugun gat ekki verið framkvæmd fyrir þær.",
+  "sentence_2": "1 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu.",
+  "sentence_3": "R-C1 og R-G1 (einhleyp merki-til-sýnar- og númerasamræmisathugun) eru ekki studdar í þessari útgáfu; aðeins vélræna undirmengið (R-B1/R-F1/R-D1) er metið og sjálfstæð sýnarsamsvörun er ekki fullyrt."
+ },
+ "plan_limitations_callouts": {
+  "sentence_0": "R-C1 og R-G1 (einhleyp merki-til-sýnar- og númerasamræmisathugun) eru ekki studdar í þessari útgáfu; aðeins vélræna undirmengið (R-B1/R-F1/R-D1) er metið og sjálfstæð sýnarsamsvörun er ekki fullyrt."
+ },
+ "plan_limitations_none": {},
+ "plan_limitations_raster": {
+  "sentence_0": "2 blaðsíða/-síður byggja á raster-/blandaðri sönnun; aðeins staðbundin OCR og þær athuganir sem eigið nám er hægt að staðfesta eru framkvæmdar."
+ },
+ "plan_limitations_unassociated": {
+  "sentence_0": "Á 1 blaðsíðu/-síðum eru studdar víddarmerkingar án lokaðs rúmfræðilegs viðfangs; sams-stæðu-/tvítektarathugun gat ekki verið framkvæmd fyrir þær."
+ },
+ "plan_limitations_unknown_discipline": {
+  "sentence_0": "2 blaðsíða/-síður hafa ekki auðkennt faggrein; eingöngu almenn skjalleg og vélræn rúmfræðileg athugun var beitt. Faggreinastýrðar athuganir eru ekki til í þessari útgáfu."
+ }
+}

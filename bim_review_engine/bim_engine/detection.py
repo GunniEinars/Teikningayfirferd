@@ -31,6 +31,7 @@ from .adaptive_analysis import (
     record_adaptive_plan,
 )
 from .config import Config
+from .messages import cat_adaptive as ADM
 from .constants import (
     DET_COMPLETED,
     DET_FAILED,
@@ -315,10 +316,9 @@ class DetectionController:
             ctx.adaptive_plan = adaptive_plan.to_dict()
         except Exception as exc:  # fail closed; never claim a plan was built
             adaptive_plan = None
-            adaptive_limitation = (
-                "Aðlögunarstýring gat ekki greint sönnunargögn þessarar "
-                f"keyrslu ({type(exc).__name__}); þekja er ekki fullyrt."
-            )
+            adaptive_limitation = ADM.FAIL_PLAN(
+                name=type(exc).__name__
+            ).icelandic()
             self.db.add_error(
                 run_id,
                 "adaptive_analysis",
@@ -507,8 +507,7 @@ class DetectionController:
                 outcome.adaptive_analysis = adaptive_plan_payload
             except Exception as exc:  # fail closed; the plan stays "planned"
                 adaptive_limitations = (
-                    "Aðlögunarstýring gat ekki skráð niðurstöður sínar "
-                    f"({type(exc).__name__}); þekja er ekki fullyrt.",
+                    ADM.FAIL_OUTCOME(name=type(exc).__name__).icelandic(),
                 )
                 self.db.add_error(
                     run_id,

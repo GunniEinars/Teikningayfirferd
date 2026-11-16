@@ -50,6 +50,13 @@ BASIS_FABRICATION = define(
 )
 BASIS_HOLE = define("gl.basis.hole", is_="gatmál", en="hole dimension")
 
+# A member of a dimension chain (R-J1/R-J7). The English term is the one the
+# finding catalogues render for "hlutmál" (EV-15B-2b fixed the coverage sentence
+# that still said "partial dimension").
+SEGMENT_DIMENSION = define(
+    "gl.segment_dimension", is_="hlutmál", en="segment dimension"
+)
+
 # Generic nouns
 DIMENSION_NOM = define("gl.dimension.nom", is_="málsetning", en="dimension")
 DIMENSION_DAT = define("gl.dimension.dat", is_="málsetningu", en="dimension")
