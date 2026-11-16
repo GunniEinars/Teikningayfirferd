@@ -374,6 +374,7 @@ export const is: Record<string, string> = {
   "settings.services.role.always": "alltaf notuð",
   "settings.services.role.as_needed": "notuð á síðum sem þurfa hana",
   "settings.services.role.optional": "valfrjáls",
+  "settings.services.off": "Slökkt (valfrjáls þjónusta, ekki þörf á henni)",
   "settings.services.available": "Tiltæk",
   "settings.services.unavailable": "Ekki tiltæk",
   "settings.services.pdf_reader": "PDF-lesari",

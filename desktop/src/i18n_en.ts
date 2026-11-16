@@ -328,6 +328,7 @@ export const en: Record<string, string> = {
   "settings.services.role.always": "always used",
   "settings.services.role.as_needed": "used on pages that need it",
   "settings.services.role.optional": "optional",
+  "settings.services.off": "Off (optional service, not needed)",
   "settings.services.available": "Available",
   "settings.services.unavailable": "Not available",
   "settings.services.pdf_reader": "PDF reader",

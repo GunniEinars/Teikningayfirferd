@@ -716,7 +716,10 @@ function servicesBlock(): HTMLElement {
     const roleText = t(`settings.services.role.${service.role}`);
     const value = service.available
       ? `${t("settings.services.available")}${service.version ? ` \u00b7 ${service.version}` : ""}`
-      : `${t("settings.services.unavailable")}: ${service.reason ?? "?"}`;
+      : service.role === "optional"
+        ? // An optional service that is simply not switched on is "off", never "not available".
+          t("settings.services.off")
+        : `${t("settings.services.unavailable")}: ${service.reason ?? "?"}`;
     // An optional service that is not enabled is not a fault, so it gets no red dot.
     const ok = service.available ? true : service.role === "optional" ? undefined : false;
     block.appendChild(diagRow(`${t(`settings.services.${service.key}`)} (${roleText})`, value, ok));
