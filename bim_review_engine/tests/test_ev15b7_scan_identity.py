@@ -153,5 +153,24 @@ def test_body_tile_fallback_refuses_a_single_labelled_number():
         )
         titleblock = extract_titleblock(list(fusion.runs), profile, 842.0, 1191.0)
         evidence = {"titleblock_region": list(titleblock.region)}
-        assert fallback_block_is_title_block(evidence, fusion.runs, profile) is expected
-    assert not fallback_block_is_title_block({}, [], profile)
+        assert fallback_block_is_title_block(evidence, fusion.runs, profile, 842.0, 1191.0) is expected
+    assert not fallback_block_is_title_block({}, [], profile, 842.0, 1191.0)
+
+
+def test_fallback_label_count_is_local_to_the_block_not_the_whole_sheet():
+    from bim_engine.indexing import fallback_block_is_title_block
+
+    profile = get_profile(None)
+    # A notes pair at the top left plus an unrelated lone "SCALE" label far away.
+    observations = [
+        _obs("DRAWING NO.", (60, 100, 160, 112), region_id="b", line_index=0),
+        _obs("A-102", (60, 114, 110, 128), region_id="b", line_index=1),
+        _obs("SCALE", (600, 1100, 650, 1112), region_id="c", line_index=2),
+        _obs("1:50", (600, 1114, 640, 1128), region_id="c", line_index=3),
+    ]
+    fusion = fuse_native_and_ocr(
+        [], observations, profile=profile, page_width=842.0, page_height=1191.0
+    )
+    titleblock = extract_titleblock(list(fusion.runs), profile, 842.0, 1191.0)
+    evidence = {"titleblock_region": list(titleblock.region)}
+    assert fallback_block_is_title_block(evidence, fusion.runs, profile, 842.0, 1191.0) is False

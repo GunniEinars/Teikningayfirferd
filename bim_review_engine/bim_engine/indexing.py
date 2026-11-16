@@ -215,31 +215,47 @@ def _scale_evidence_origin(identity) -> str:
 
 
 FALLBACK_MIN_DISTINCT_LABELS = 2
+#: A title block's labels sit close together; this is the neighbourhood, as a share of
+#: the page's longer side, around the drawing-number label in which other labels count.
+FALLBACK_LABEL_NEIGHBOURHOOD = 0.20
 
 
-def fallback_block_is_title_block(evidence: dict, runs, profile) -> bool:
-    """Whether the labelled block of a body-tile identity fallback is a real title block.
+def fallback_block_is_title_block(evidence: dict, runs, profile, page_width: float, page_height: float) -> bool:
+    """Whether the labelled number of a body-tile identity fallback sits in a real title block.
 
     A title block carries several different field labels (drawing number, revision,
-    scale, title ...) in one cluster; a notes line that happens to print "Drawing no."
-    carries one. The fallback therefore requires at least two distinct field labels (a partly read, degraded block may show only two)
-    inside the block the identity was read from, so a single labelled number anywhere
-    else on the sheet is never promoted to the sheet identity.
+    scale ...) close together; a notes line that happens to print "Drawing no."
+    carries one. The fallback therefore requires, within a neighbourhood of the
+    drawing-number label (not anywhere on the sheet), at least two distinct field
+    labels including the drawing-number label itself (a partly read, degraded block
+    may show only two), so a single labelled number is never promoted to the sheet
+    identity.
     """
 
     region = evidence.get("titleblock_region") or ()
     if len(region) != 4:
         return False
-    x0, y0, x1, y1 = (float(v) for v in region)
     lookup = titleblock_label_lookup(profile)
-    keys = set()
+    x0, y0, x1, y1 = (float(v) for v in region)
+    labels = []
     for run in runs:
         if not (x0 <= run.cx <= x1 and y0 <= run.cy <= y1):
             continue
         key = label_key(run.text.strip(), lookup)
         if key:
-            keys.add(key)
-    return len(keys) >= FALLBACK_MIN_DISTINCT_LABELS
+            labels.append((run, key))
+    reach = FALLBACK_LABEL_NEIGHBOURHOOD * max(float(page_width), float(page_height))
+    for anchor, key in labels:
+        if key not in ("drawing_number", "drawing_label"):
+            continue
+        near = {
+            other_key
+            for run, other_key in labels
+            if abs(run.cx - anchor.cx) <= reach and abs(run.cy - anchor.cy) <= reach
+        }
+        if len(near) >= FALLBACK_MIN_DISTINCT_LABELS:
+            return True
+    return False
 
 
 class IndexingController:
@@ -418,7 +434,7 @@ class IndexingController:
                 collection_hints=collection_hints,
                 profile_selection=profile_selection,
             )
-            real_block = fallback_block_is_title_block(fallback.evidence, runs, profile)
+            real_block = fallback_block_is_title_block(fallback.evidence, runs, profile, page_w, page_h)
             if (
                 fallback.identifier_authority == IDENTITY_AUTHORITY_OCR
                 and fallback.full_identifier
