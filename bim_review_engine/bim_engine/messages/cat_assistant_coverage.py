@@ -157,14 +157,16 @@ OCR_NONE_COMPLETED = define(
 OCR_PARTIAL = define(
     "acov.ocr.partial",
     is_=(
-        "OCR var keyrð á þeim síðum sem þurftu hana (fjöldi síðna: {required}; "
-        "svæði lesin: {regions_completed} af {regions_total}), en engin þeirra var "
-        "lesin að fullu. OCR-texti af þeim er því aðeins að hluta."
+        "OCR var keyrð á síðum sem þurftu hana (fjöldi síðna: {required}). Á þeim "
+        "voru {regions_completed} af {regions_total} svæðum lesin. Á hinum svæðunum "
+        "fann OCR engan texta (til dæmis línur eða tákn) eða las hann ekki, svo "
+        "síðurnar teljast aðeins lesnar að hluta með OCR."
     ),
     en=(
-        "OCR was run on {required} page(s) that needed it (regions read: "
-        "{regions_completed} of {regions_total}), but none was read completely. "
-        "OCR text from them is therefore partial."
+        "OCR was run on {required} page(s) that needed it. On them, "
+        "{regions_completed} of {regions_total} regions were read. In the other regions "
+        "OCR found no text (for example lines or symbols) or did not read it, so the "
+        "pages count as only partly read with OCR."
     ),
 )
 OCR_ONE = define(

@@ -337,7 +337,7 @@
   "placeholders": []
  },
  "acov.ocr.partial": {
-  "is_sha256": "852765f93f2b8aee5729d515d012b8cd70bd25c005d80aa440ac7dff5dbc1640",
+  "is_sha256": "3c1f0a7d7dc3072b48a18209fec5f2925d9a3381117fa4af386279ee5bd5e048",
   "placeholders": [
    "regions_completed",
    "regions_total",

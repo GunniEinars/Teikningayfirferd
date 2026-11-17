@@ -25,6 +25,7 @@ import {
   emit,
 } from "./state";
 import type { View } from "./state";
+import type { ServicesStatus } from "./types";
 import { mountToastHost } from "./components/ui";
 import {
   applyTheme,
@@ -43,6 +44,9 @@ import { mountNidurstodur } from "./views/nidurstodur";
 import { mountTeikningayfirferd } from "./views/teikningayfirferd";
 import { mountV2Dev } from "./views/v2dev";
 import { mountPilot } from "./views/pilot";
+
+/** Local analysis services as probed at start-up; the sidebar footer names OCR from this. */
+let footServices: ServicesStatus | null = null;
 
 const BASE_NAV: { view: View; icon: string; labelKey: string }[] = [
   { view: "verkefni", icon: "projects", labelKey: "nav.projects" },
@@ -284,9 +288,11 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
     const diag = state.diagnostics;
     engineDot.className = `dot ${diag?.engine_importable ? "ok" : "bad"}`;
     clear(engineText);
+    const ocrService = footServices?.services.find((s) => s.key === "ocr");
+    const ocrText = ocrService ? ` · ${t(ocrService.available ? "sidebar.ocrReady" : "sidebar.ocrMissing")}` : "";
     engineText.append(
       diag?.engine_importable
-        ? `${t("settings.diag.engineImportable")} · PyMuPDF ${diag.pymupdf_version ?? "?"} · Shapely ${diag.shapely_version ?? "?"}`
+        ? `${t("settings.diag.engineImportable")} · PyMuPDF ${diag.pymupdf_version ?? "?"} · Shapely ${diag.shapely_version ?? "?"}${ocrText}`
         : t("error.bridgeFailed"),
     );
   };
@@ -375,6 +381,15 @@ async function bootstrap(): Promise<void> {
   } catch {
     state.diagnostics = null;
   }
+  // The footer also names the local OCR service (the probe Settings shows); a failed probe
+  // leaves the footer as it was.
+  api
+    .servicesStatus(null)
+    .then((info) => {
+      footServices = info;
+      emit("project"); // re-renders the sidebar footer
+    })
+    .catch(() => undefined);
 
   await loadProjects();
   if (!state.selectedProjectId && state.projects.length > 0) {

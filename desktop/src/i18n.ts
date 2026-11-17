@@ -381,6 +381,8 @@ export const is: Record<string, string> = {
   "settings.services.vector_geometry": "Vigurrúmfræði",
   "settings.services.raster_stack": "Myndvinnsla (rastar)",
   "settings.services.ocr": "Staðbundin OCR",
+  "sidebar.ocrReady": "OCR tiltækt",
+  "sidebar.ocrMissing": "OCR ekki tiltækt",
   "settings.services.raster_dimension_apparatus": "Málsetningagreining á rastamyndum",
   "settings.services.local_vlm": "Staðbundið sjónlíkan",
   "settings.services.aiNote": "Utanaðkomandi gervigreind er sérstök, valfrjáls viðbót sem notar lykilinn þinn aðeins með sérstakri heimild. Öll greiningin hér að ofan keyrir án hennar.",
@@ -1697,9 +1699,9 @@ export const is: Record<string, string> = {
   "analysis.stage.readingDetail": "{done} / {total} síður lesnar",
   "analysis.stage.localOcr": "Staðbundinn lestur og OCR",
   "analysis.stage.localOcrDetail":
-    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu.",
+    "OCR var keyrð á síðum sem þurftu hana (fjöldi síðna: {required}); fjöldi lesinna að fullu: {completed}.",
   "analysis.stage.localOcrDetailPartial":
-    "OCR var keyrð á {required} síðum sem þurftu hana; {completed} lesnar að fullu, {partial} að hluta ({regions} svæði þar sem OCR þekkti engan texta).",
+    "OCR var keyrð á síðum sem þurftu hana (fjöldi síðna: {required}); fjöldi lesinna að fullu: {completed}, að hluta: {partial}. Á {regions} svæðum fann OCR engan texta (til dæmis línur eða tákn), og þess vegna teljast síðurnar aðeins lesnar að hluta.",
   "analysis.stage.engineeringComplete": "Allur skipulagður staðbundinn samanburður lauk.",
   "analysis.stage.engineeringLimited":
     "Verkfræðilegri yfirferð lauk með takmörkunum; {n} skilyrt atriði eru óleyst.",

@@ -226,7 +226,7 @@ def test_assistant_never_says_no_page_was_ocr_processed_when_regions_were_read()
             },
         }
     }
-    for locale, must, mustnot in (("is", "að hluta", "engin síða var OCR-uð"), ("en", "partial", "no page was OCR-processed")):
+    for locale, must, mustnot in (("is", "að hluta", "engin síða var OCR-uð"), ("en", "partly", "no page was OCR-processed")):
         answer, _ = ra._coverage_answer(facts, "ocr")
         text = answer.render(locale) if hasattr(answer, "render") else str(answer)
         assert must in text and mustnot not in text, (locale, text)
