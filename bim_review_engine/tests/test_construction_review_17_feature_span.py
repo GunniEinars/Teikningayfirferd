@@ -450,7 +450,7 @@ def test_coverage_and_contract_report_subjects_without_a_comparison(tmp_path):
         assert cov["qualified_distinct_identities"] == 1
         assert cov["comparison_admitted_subjects"] == 0
         assert cov["comparison_authority"] == "not_established"
-        assert any("feature-line span" in text for text in summary.limitations)
+        assert any("eiginleikaviðfanga" in text for text in summary.limitations)
 
         contract = build_review_contract(db, run_id)
         projected = contract["analysis_coverage"]["measurement_subject_coverage"]

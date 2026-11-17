@@ -184,7 +184,10 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: 1.69.1 (EV-15B-8J) takes comparison-side and input-accountability drawing
 #: identifiers from the identity guard's effective view: a rejected sheet number
 #: is shown exactly like a page with no number.
-CONTRACT_VERSION = "1.69.1"
+#: 1.69.2 (EV-15B-8B) carries the coverage limitation sentences in the requested
+#: locale (Icelandic is now Icelandic, English bytes unchanged). Additive text
+#: only; no field, count or stored value changed.
+CONTRACT_VERSION = "1.69.2"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

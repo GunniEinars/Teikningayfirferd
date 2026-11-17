@@ -139,7 +139,7 @@ def test_mixed_raster_numeric_annotation_is_persisted_with_ocr_provenance(tmp_pa
         assert ocr_stats["annotations_total"] == 1
         assert ocr_stats["pages"] == 1
         assert any(
-            "recovered by local OCR" in reason
+            "staðbundnu OCR" in reason
             for reason in outcome.analysis_coverage["limitations"]
         )
         # An OCR-only numeric observation is not a confirmed engineering finding.
@@ -385,7 +385,7 @@ def test_alternative_required_page_is_never_full_analysis(tmp_path):
 
         summary = build_coverage_summary(db, "run-1", task_complete=True)
         assert summary.status != "fully_analyzed"
-        assert any("alternative read" in reason for reason in summary.limitations)
+        assert any("annan lestur" in reason for reason in summary.limitations)
 
 
 def test_cli_offline_ocr_switch_enables_both_existing_flags(tmp_path):

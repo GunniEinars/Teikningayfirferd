@@ -88,7 +88,9 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: is unchanged.
 #: 1.5.43 (EV-15B-8J) takes the drawing-set identifiers from the identity guard's
 #: effective view: a rejected sheet number is listed like a page with no number.
-REPORT_VERSION = "1.5.43"
+#: 1.5.44 (EV-15B-8B) prints the coverage limitation sentences from the catalogue:
+#: the Icelandic report no longer carries English sentences; English is unchanged.
+REPORT_VERSION = "1.5.44"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps

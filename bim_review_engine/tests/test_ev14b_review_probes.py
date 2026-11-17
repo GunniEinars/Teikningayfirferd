@@ -314,7 +314,7 @@ def test_contract_zero_findings_and_legacy_null_rows_are_strict_json(tmp_path):
 
 
 def test_contract_ts_field_names_and_required_finding_fields(tmp_path):
-    assert CONTRACT_VERSION == "1.69.1"
+    assert CONTRACT_VERSION == "1.69.2"
     db, _cfg, _src, _sheet, _puid = _make_env(tmp_path / "fields")
     try:
         report_detection(db, "det-1")

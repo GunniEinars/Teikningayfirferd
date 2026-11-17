@@ -93,7 +93,7 @@ def test_raster_only_page_is_ocred_and_fully_covered(tmp_path):
         assert no_findings.engineering_analysis_status == "partial"
         assert no_findings.overall_status == "partially_analyzed"
         assert any(
-            "required a raster/OCR read but" in reason
+            "raster/OCR-lestur" in reason
             for reason in no_findings.limitations
         )
         with_findings = build_coverage_summary(

@@ -131,7 +131,7 @@ def _assert_coverage(
     assert coverage["engineering_rules"] == engineering_rules
     if overall_status == "partially_analyzed":
         assert any(
-            "coverage is incomplete" in text
+            "Heildarþekja greiningarinnar er ófullnægjandi" in text
             or "coverage cannot be claimed" in text
             or "engineering coverage is partial" in text
             for text in coverage["limitations"]

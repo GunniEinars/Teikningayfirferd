@@ -338,7 +338,7 @@ def test_normal_full_analysis_projects_subject_coverage_without_fabricating_a_co
     assert measurement["comparison_admitted_subjects"] == 0
     assert measurement["comparison_authority"] == "not_established"
     assert any(
-        "grid-axis span subject" in text for text in coverage.get("limitations") or []
+        "grid-ásviðfanga" in text for text in coverage.get("limitations") or []
     )
     # No comparison or finding is manufactured from a grid subject.
     assert contract["comparisons"]["count"] == 0

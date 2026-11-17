@@ -1,0 +1,53 @@
+{
+ "extraction_and_index": {
+  "limitations": "1 page(s) failed native extraction\n1 page(s) required an alternative read\n1 page(s) were not indexed\n1 page(s) failed indexing\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "geometry_first_and_contradiction": {
+  "limitations": "1 annotation(s) used a geometry-first correspondence: the printed text centre and reading-side placement fixed the dimension line and measured extent independently of the printed value. The value was used only to corroborate the measured span\n1 printed value(s) disagree with an independently measured extent at the declared scale. The disagreement is recorded with both values and is not a confirmed construction defect\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "identity_competing": {
+  "limitations": "OCR was not run in this analysis; sheets without a readable text layer in the PDF were therefore not read with OCR.\n1 page(s) retain an explicitly ambiguous drawing identity\n1 page(s) have competing title-block identifiers; the selected identity is retained but is not independently confirmed\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "identity_stale": {
+  "limitations": "OCR was not run in this analysis; sheets without a readable text layer in the PDF were therefore not read with OCR.\n1 page(s) have no resolved or explicitly ambiguous drawing identity\n1 page(s) retain a historical identity that the current coverage pass did not resolve or revalidate\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "identity_states": {
+  "limitations": "OCR was not run in this analysis; sheets without a readable text layer in the PDF were therefore not read with OCR.\n1 page(s) have no resolved or explicitly ambiguous drawing identity\n1 page(s) retain an explicitly ambiguous drawing identity\n1 page(s) have insufficient evidence to classify as drawing-like or non-drawing\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "many_counts": {
+  "limitations": "2 page(s) failed native extraction\n2 page(s) required an alternative read\n1 page(s) were not indexed\n1 page(s) failed indexing\nOn 6 of 7 sheets no drawing number was found, so duplicates, the identity convention and cross-sheet references could not be assessed.\n3 reference(s) are unresolved or ambiguous\n4 reference(s) point to drawings that are not present in the supplied collection. That is recorded as document completeness information, not as an engineering defect and not as proof that the reference is wrong\n3 native grid-axis span subject(s) and 2 native feature-line span subject(s) (5 distinct identities) were qualified as value-independent subject evidence. A subject is not a comparison: a grid subject requires a confirmed cross-page grid-system correspondence, and a feature-span subject is a generic geometric spacing that asserts no building-element class and has no cross-page identity\n3 measurement-subject candidate(s) were withheld from admission; their exact refusal reasons are preserved in the annotation evidence\n2 annotation(s) used a geometry-first correspondence: the printed text centre and reading-side placement fixed the dimension line and measured extent independently of the printed value. The value was used only to corroborate the measured span\n2 printed value(s) disagree with an independently measured extent at the declared scale. The disagreement is recorded with both values and is not a confirmed construction defect\n6 printed dimension annotation(s) were recovered by local OCR; an OCR value is advisory unless independent native vector geometry and scale corroborate it\n4 OCR-derived annotation(s) have independent native geometry and scale agreement; they remain candidates for human review, not confirmed defects\n4 OCR-derived value(s) were also corroborated by an existing admitted element-bound chain and entered the existing deterministic V1 type-level comparison; each remains an advisory candidate, not a confirmed native text reading or a confirmed defect\n2 OCR-derived annotation(s) carry an older engineering-admission contract and are excluded from current engineering coverage; their derived comparison is deferred until the page is revalidated. Raw OCR observations remain reusable and are not re-inferred merely because this interpretation changed\n2 stale OCR value(s) were historically comparison-eligible but are NOT currently admitted to a valid engineering comparison; they are awaiting revalidation, not a current result\nOCR-tilvísanir í meginmáli (R-D2) voru ekki metnar: engar OCR-athuganir á teikningum lágu fyrir í þessari keyrslu. Því er ekki hægt að fullyrða að slíkar tilvísanir vanti eða samræmist; niðurstaðan er ekki hrein niðurstaða fyrir þann þátt.\n7 page(s) have no completed read-coverage result under the current index policy\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "measurement_feature_only": {
+  "limitations": "1 native feature-line span subject(s) (1 distinct identities) were qualified as value-independent subject evidence. A subject is not a comparison: a grid subject requires a confirmed cross-page grid-system correspondence, and a feature-span subject is a generic geometric spacing that asserts no building-element class and has no cross-page identity\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "measurement_grid_only": {
+  "limitations": "1 native grid-axis span subject(s) (1 distinct identities) were qualified as value-independent subject evidence. A subject is not a comparison: a grid subject requires a confirmed cross-page grid-system correspondence, and a feature-span subject is a generic geometric spacing that asserts no building-element class and has no cross-page identity\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "measurement_mixed": {
+  "limitations": "1 native grid-axis span subject(s) and 1 native feature-line span subject(s) (2 distinct identities) were qualified as value-independent subject evidence. A subject is not a comparison: a grid subject requires a confirmed cross-page grid-system correspondence, and a feature-span subject is a generic geometric spacing that asserts no building-element class and has no cross-page identity\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "measurement_other": {
+  "limitations": "1 native measurement subject(s) (1 distinct identities) were qualified as value-independent subject evidence. A subject is not a comparison: a grid subject requires a confirmed cross-page grid-system correspondence, and a feature-span subject is a generic geometric spacing that asserts no building-element class and has no cross-page identity\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "measurement_withheld": {
+  "limitations": "1 measurement-subject candidate(s) were withheld from admission; their exact refusal reasons are preserved in the annotation evidence\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "merged_missing_pages": {
+  "limitations": "1 page(s) have no completed read-coverage result under the current index policy\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "no_pages_evaluated": {
+  "limitations": "no page has a recorded read-coverage result; coverage is not evaluated\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "ocr_evidence": {
+  "limitations": "2 printed dimension annotation(s) were recovered by local OCR; an OCR value is advisory unless independent native vector geometry and scale corroborate it\n1 OCR-derived annotation(s) have independent native geometry and scale agreement; they remain candidates for human review, not confirmed defects\n1 OCR-derived value(s) were also corroborated by an existing admitted element-bound chain and entered the existing deterministic V1 type-level comparison; each remains an advisory candidate, not a confirmed native text reading or a confirmed defect\n1 OCR-derived annotation(s) carry an older engineering-admission contract and are excluded from current engineering coverage; their derived comparison is deferred until the page is revalidated. Raw OCR observations remain reusable and are not re-inferred merely because this interpretation changed\n1 stale OCR value(s) were historically comparison-eligible but are NOT currently admitted to a valid engineering comparison; they are awaiting revalidation, not a current result\ntask completion does not establish that the drawings were read or engineering-assessed"
+ },
+ "pass_and_missing_pages": {
+  "limitations": "OCR was not run in this analysis; sheets without a readable text layer in the PDF were therefore not read with OCR.\nthe current coverage pass is running; coverage is not final\n1 page(s) were not evaluated in the current coverage pass\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "raster_regions": {
+  "limitations": "OCR was not run in this analysis; sheets without a readable text layer in the PDF were therefore not read with OCR.\n1 required OCR region(s) contained visible content but OCR recognized no text; they remain unread (inspection status content_no_text), not confidently blank\n1 required OCR region(s) were confidently blank and inspected without inference (inspection status inspected_no_text); that is an accounted-for inspection, not a text read\n2 page(s) required a raster/OCR read but no scale-corroborated dimension annotation or qualified geometric measurement was established on those pages. Raster engineering coverage is partial and the absence of findings is not a clean result\noverall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+ },
+ "references": {
+  "limitations": "2 reference(s) are unresolved or ambiguous\n3 reference(s) point to drawings that are not present in the supplied collection. That is recorded as document completeness information, not as an engineering defect and not as proof that the reference is wrong\ntask completion does not establish that the drawings were read or engineering-assessed"
+ }
+}

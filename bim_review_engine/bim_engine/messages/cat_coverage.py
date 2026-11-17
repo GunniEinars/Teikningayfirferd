@@ -1,19 +1,25 @@
-"""Coverage limitation sentences (EV-15B-2).
+"""Coverage limitation sentences (EV-15B-2, EV-15B-8B).
 
 These texts are computed on read from the persisted coverage projection; they are
 never stored, so their language follows the ``locale`` of the contract build.
-Only the limitations that were Icelandic before this slice live here: the
-limitations that were already produced in English keep their exact bytes and are
-deliberately left unconverted (see ``docs/deepseek/reports/EV-15B-2.md``).
+EV-15B-2 converted the sentences that were Icelandic before it. EV-15B-8B
+converts the sentences that were still English literals, so an Icelandic run no
+longer shows English inside its coverage panel, PDFs or assistant answer. The
+English bytes of those sentences are unchanged (the golden captured before the
+conversion proves it).
 
-The Icelandic templates are copied character for character from the former
-f-strings. A coverage sentence is CLAIM-BEARING: what was and was not examined.
-Every English template keeps the same limits, negations and "not a confirmed
-design defect" statements as its Icelandic source.
+Except where EV-15B-8B says otherwise, the Icelandic templates are copied
+character for character from the former f-strings. A coverage sentence is
+CLAIM-BEARING: what was and was not examined. Every English template keeps the
+same limits, negations and "not a confirmed design defect" statements as its
+Icelandic source. The EV-15B-8B Icelandic text is new (it was English before);
+it uses "Fjöldi <noun>: {n}" so that the noun form is correct for every count,
+never the "1 síða/síður" slash form.
 """
 from __future__ import annotations
 
 from .core import define
+from .glossary import LIST_AND
 
 # -- OCR was not run in this analysis (EV-15B-6) ----------------------------
 # States only what happened: OCR was not run. It never claims why, and never
@@ -338,5 +344,357 @@ CHAIN_MEMBER_SKIPPED = define(
         "{n} dimension annotation(s) or chain(s) were not assessed in the chain "
         "check because of insufficient end marks, selection conditions or unit; "
         "zero indications therefore do not mean a clean result for them"
+    ),
+)
+
+# -- read coverage and indexing (EV-15B-8B) ---------------------------------
+# These were English literals before EV-15B-8B. The English templates are the
+# former bytes exactly; the Icelandic templates are new and use "Fjöldi
+# <noun>: {n}" so the noun form is correct for every count.
+EXTRACTION_FAILED = define(
+    "cov.extraction.failed_native",
+    is_="Fjöldi blaðsíðna þar sem ekki tókst að draga út innbyggðan texta: {n}",
+    en="{n} page(s) failed native extraction",
+)
+EXTRACTION_ALTERNATIVE = define(
+    "cov.extraction.alternative_read",
+    is_="Fjöldi blaðsíðna sem þurftu annan lestur: {n}",
+    en="{n} page(s) required an alternative read",
+)
+INDEX_NOT_INDEXED = define(
+    "cov.index.not_indexed",
+    is_="Fjöldi blaðsíðna sem ekki voru skráðar fyrir greiningu: {n}",
+    en="{n} page(s) were not indexed",
+)
+INDEX_FAILED = define(
+    "cov.index.failed",
+    is_="Fjöldi blaðsíðna þar sem skráning fyrir greiningu mistókst: {n}",
+    en="{n} page(s) failed indexing",
+)
+PASS_NOT_FINAL = define(
+    "cov.pass.not_final",
+    is_="Núverandi þekjukeyrsla er {status}; þekjan er ekki endanleg",
+    en="the current coverage pass is {status}; coverage is not final",
+)
+
+# -- identity provenance (EV-15B-8B) ----------------------------------------
+IDENTITY_UNRESOLVED = define(
+    "cov.identity.unresolved",
+    is_="Fjöldi blaðsíðna án leysts eða skýrt tvíræðs teikningaauðkennis: {n}",
+    en=(
+        "{n} page(s) have no resolved or explicitly ambiguous drawing identity"
+    ),
+)
+IDENTITY_AMBIGUOUS = define(
+    "cov.identity.ambiguous",
+    is_="Fjöldi blaðsíðna með skýrt tvírætt teikningaauðkenni: {n}",
+    en="{n} page(s) retain an explicitly ambiguous drawing identity",
+)
+IDENTITY_COMPETING_TITLEBLOCK = define(
+    "cov.identity.competing_titleblock",
+    is_=(
+        "Fjöldi blaðsíðna með fleiri en eitt auðkenni í titilblokk: {n}; valda "
+        "auðkenninu er haldið en það er ekki staðfest sjálfstætt"
+    ),
+    en=(
+        "{n} page(s) have competing title-block identifiers; the selected "
+        "identity is retained but is not independently confirmed"
+    ),
+)
+IDENTITY_STALE = define(
+    "cov.identity.stale",
+    is_=(
+        "Fjöldi blaðsíðna með sögulegu auðkenni sem núverandi þekjukeyrsla "
+        "leysti ekki eða endursannreyndi: {n}"
+    ),
+    en=(
+        "{n} page(s) retain a historical identity that the current coverage "
+        "pass did not resolve or revalidate"
+    ),
+)
+IDENTITY_INSUFFICIENT = define(
+    "cov.identity.insufficient",
+    is_=(
+        "Fjöldi blaðsíðna þar sem ekki eru næg gögn til að flokka þær sem "
+        "teikningu eða ekki teikningu: {n}"
+    ),
+    en=(
+        "{n} page(s) have insufficient evidence to classify as drawing-like or "
+        "non-drawing"
+    ),
+)
+
+# -- references (EV-15B-8B) -------------------------------------------------
+REFERENCE_UNRESOLVED = define(
+    "cov.reference.unresolved",
+    is_="Fjöldi tilvísana sem eru óleystar eða tvíræðar: {n}",
+    en="{n} reference(s) are unresolved or ambiguous",
+)
+REFERENCE_DOCUMENT_COMPLETENESS = define(
+    "cov.reference.document_completeness",
+    is_=(
+        "Fjöldi tilvísana sem benda á teikningar sem eru ekki í afhenta safninu: "
+        "{n}. Það er skráð sem upplýsingar um skjalheild, ekki sem "
+        "verkfræðilegur galli og ekki sem sönnun þess að tilvísunin sé röng"
+    ),
+    en=(
+        "{n} reference(s) point to drawings that are not present in the "
+        "supplied collection. That is recorded as document completeness "
+        "information, not as an engineering defect and not as proof that the "
+        "reference is wrong"
+    ),
+)
+
+# -- measurement subjects (EV-15B-8B) ---------------------------------------
+SUBJECT_GRID = define(
+    "cov.measurement.grid_subjects",
+    is_="Fjöldi innbyggðra grid-ásviðfanga: {n}",
+    en="{n} native grid-axis span subject(s)",
+)
+SUBJECT_FEATURE = define(
+    "cov.measurement.feature_subjects",
+    is_="Fjöldi innbyggðra eiginleikaviðfanga: {n}",
+    en="{n} native feature-line span subject(s)",
+)
+SUBJECT_GENERIC = define(
+    "cov.measurement.subjects",
+    is_="Fjöldi innbyggðra viðfangsefna: {n}",
+    en="{n} native measurement subject(s)",
+)
+SUBJECTS_QUALIFIED = define(
+    "cov.measurement.subjects_qualified",
+    is_=(
+        "Viðföng voru metin sem verðmætisóháð viðfangssönnun ({described}; ólík "
+        "auðkenni: {identities}). Viðfang er ekki samanburður: grid-viðfang "
+        "krefst staðfestrar samsvörunar á grid-kerfi milli síðna, og eiginleikabil "
+        "er almennt rúmfræðilegt bil sem fullyrðir enga byggingareiningu og "
+        "hefur ekkert auðkenni milli síðna"
+    ),
+    en=(
+        "{described} ({identities} distinct identities) were qualified as "
+        "value-independent subject evidence. A subject is not a comparison: a "
+        "grid subject requires a confirmed cross-page grid-system "
+        "correspondence, and a feature-span subject is a generic geometric "
+        "spacing that asserts no building-element class and has no cross-page "
+        "identity"
+    ),
+)
+SUBJECTS_WITHHELD = define(
+    "cov.measurement.withheld",
+    is_=(
+        "Fjöldi viðfangsefna mælinga sem haldið var frá samþykki: {n}; nákvæmar "
+        "ástæður synjunar eru varðveittar í sönnunargögnum víddarákvarðana"
+    ),
+    en=(
+        "{n} measurement-subject candidate(s) were withheld from admission; "
+        "their exact refusal reasons are preserved in the annotation evidence"
+    ),
+)
+
+
+def measurement_subjects_description(grid: int, feature: int, total: int):
+    """The catalogue message naming which measurement subjects were qualified.
+
+    Keeps the English ``X and Y`` form and gives Icelandic a "Fjöldi ..." label
+    so the noun form does not depend on the count.
+    """
+    if grid and feature:
+        return LIST_AND(
+            head=SUBJECT_GRID(n=grid), last=SUBJECT_FEATURE(n=feature)
+        )
+    if grid:
+        return SUBJECT_GRID(n=grid)
+    if feature:
+        return SUBJECT_FEATURE(n=feature)
+    return SUBJECT_GENERIC(n=total)
+
+
+# -- geometry-first and scale (EV-15B-8B) -----------------------------------
+GEOMETRY_FIRST_USED = define(
+    "cov.geometry_first.used",
+    is_=(
+        "Fjöldi víddarmerkinga sem byggja á rúmfræðilegri samsvörun: {n}; miðja "
+        "prentaða textans og staðsetning hans við mælilínuna festu mælilínuna og "
+        "mælda lengd óháð prentuðu gildi. Gildið var aðeins notað til að "
+        "staðfesta mælda lengdina"
+    ),
+    en=(
+        "{n} annotation(s) used a geometry-first correspondence: the printed "
+        "text centre and reading-side placement fixed the dimension line and "
+        "measured extent independently of the printed value. The value was used "
+        "only to corroborate the measured span"
+    ),
+)
+SCALE_CONTRADICTED = define(
+    "cov.scale.contradicted",
+    is_=(
+        "Fjöldi prentaðra gilda sem stangast á við óháða mælda lengd á "
+        "tilgreindum kvarða: {n}. Misræmið er skráð með báðum gildum og er ekki "
+        "staðfestur byggingargalli"
+    ),
+    en=(
+        "{n} printed value(s) disagree with an independently measured extent at "
+        "the declared scale. The disagreement is recorded with both values and "
+        "is not a confirmed construction defect"
+    ),
+)
+
+# -- local OCR evidence (EV-15B-8B) -----------------------------------------
+OCR_RECOVERED = define(
+    "cov.ocr.recovered",
+    is_=(
+        "Fjöldi prentaðra víddarmerkinga sem fundust með staðbundnu OCR: {n}; "
+        "OCR-gildi er ráðgefandi nema sjálfstæð innbyggð vektorrúmfræði og "
+        "mælikvarði staðfesti það"
+    ),
+    en=(
+        "{n} printed dimension annotation(s) were recovered by local OCR; an OCR "
+        "value is advisory unless independent native vector geometry and scale "
+        "corroborate it"
+    ),
+)
+OCR_CORROBORATED = define(
+    "cov.ocr.geometry_corroborated",
+    is_=(
+        "Fjöldi OCR-víddarmerkinga með sjálfstæða innbyggða rúmfræði og "
+        "samræmi við mælikvarða: {n}; þær eru áfram efni til mannlegrar "
+        "yfirferðar, ekki staðfestir gallar"
+    ),
+    en=(
+        "{n} OCR-derived annotation(s) have independent native geometry and "
+        "scale agreement; they remain candidates for human review, not "
+        "confirmed defects"
+    ),
+)
+OCR_COMPARISON_ADMITTED = define(
+    "cov.ocr.comparison_admitted",
+    is_=(
+        "Fjöldi OCR-gilda sem einnig voru staðfest með fyrirliggjandi samþykktri "
+        "keðju bundinni byggingarhluta og gengu í fyrirliggjandi "
+        "ákvörðunarbundinn V1-samanburð á gerðarstigi: {n}; hvert þeirra er "
+        "áfram ráðgefandi tillaga, ekki staðfestur lestur innbyggðs texta og "
+        "ekki staðfestur galli"
+    ),
+    en=(
+        "{n} OCR-derived value(s) were also corroborated by an existing admitted "
+        "element-bound chain and entered the existing deterministic V1 "
+        "type-level comparison; each remains an advisory candidate, not a "
+        "confirmed native text reading or a confirmed defect"
+    ),
+)
+OCR_STALE = define(
+    "cov.ocr.stale",
+    is_=(
+        "Fjöldi OCR-víddarmerkinga sem bera eldri skilmála um verkfræðilegt "
+        "samþykki og eru ekki taldar með í núverandi verkfræðilegri þekju: "
+        "{n}; samanburður sem leiddur er af þeim bíður endursannprófunar "
+        "blaðsíðunnar. Hráar OCR-athuganir eru áfram endurnýtanlegar og eru ekki "
+        "endurleiddar eingöngu vegna þess að þessi túlkun breyttist"
+    ),
+    en=(
+        "{n} OCR-derived annotation(s) carry an older engineering-admission "
+        "contract and are excluded from current engineering coverage; their "
+        "derived comparison is deferred until the page is revalidated. Raw OCR "
+        "observations remain reusable and are not re-inferred merely because "
+        "this interpretation changed"
+    ),
+)
+OCR_STALE_COMPARISON_ADMITTED = define(
+    "cov.ocr.comparison_admitted_stale",
+    is_=(
+        "Fjöldi úreltra OCR-gilda sem voru áður samanburðarhæf en eru EKKI "
+        "samþykkt í gildan verkfræðilegan samanburð núna: {n}; þau bíða "
+        "endursannprófunar og eru ekki núverandi niðurstaða"
+    ),
+    en=(
+        "{n} stale OCR value(s) were historically comparison-eligible but are "
+        "NOT currently admitted to a valid engineering comparison; they are "
+        "awaiting revalidation, not a current result"
+    ),
+)
+OCR_REGIONS_NO_TEXT = define(
+    "cov.ocr.regions_no_text",
+    is_=(
+        "Fjöldi OCR-svæða sem þurfti að lesa og innihéldu sýnilegt efni en OCR "
+        "fann engan texta: {n}; þau eru áfram ólesin (skoðunarstaða "
+        "content_no_text), ekki með vissu auð"
+    ),
+    en=(
+        "{n} required OCR region(s) contained visible content but OCR "
+        "recognized no text; they remain unread (inspection status "
+        "content_no_text), not confidently blank"
+    ),
+)
+OCR_REGIONS_INSPECTED_NO_TEXT = define(
+    "cov.ocr.regions_inspected_no_text",
+    is_=(
+        "Fjöldi OCR-svæða sem þurfti að lesa og voru með vissu auð og skoðuð án "
+        "ályktunar (skoðunarstaða inspected_no_text): {n}; það er skoðun sem "
+        "gerð er skil, ekki lestur texta"
+    ),
+    en=(
+        "{n} required OCR region(s) were confidently blank and inspected "
+        "without inference (inspection status inspected_no_text); that is an "
+        "accounted-for inspection, not a text read"
+    ),
+)
+
+# -- completeness and overall status (EV-15B-8B) ----------------------------
+RASTER_COVERAGE_PARTIAL = define(
+    "cov.raster.partial",
+    is_=(
+        "Fjöldi blaðsíðna sem þurftu raster/OCR-lestur án "
+        "mælikvarðastaðfestrar víddarmerkingar eða hæfrar rúmfræðilegrar "
+        "mælingar: {n}. Rasterverkfræðileg þekja er hlutaþekja og fjarvera "
+        "niðurstaðna jafngildir ekki hreinni niðurstöðu"
+    ),
+    en=(
+        "{n} page(s) required a raster/OCR read but no scale-corroborated "
+        "dimension annotation or qualified geometric measurement was "
+        "established on those pages. Raster engineering coverage is partial and "
+        "the absence of findings is not a clean result"
+    ),
+)
+PAGES_MERGED_MISSING = define(
+    "cov.pages.merged_missing",
+    is_=(
+        "Fjöldi blaðsíðna án fullbúinnar lestrarþekju samkvæmt núverandi "
+        "skráningarreglum: {n}"
+    ),
+    en=(
+        "{n} page(s) have no completed read-coverage result under the current "
+        "index policy"
+    ),
+)
+PAGES_MISSING = define(
+    "cov.pages.missing",
+    is_="Fjöldi blaðsíðna sem ekki voru metnar í núverandi þekjukeyrslu: {n}",
+    en="{n} page(s) were not evaluated in the current coverage pass",
+)
+PAGES_NONE_RECORDED = define(
+    "cov.pages.none_recorded",
+    is_="Engin blaðsíða hefur skráða lestrarþekju; þekjan er ekki metin",
+    en="no page has a recorded read-coverage result; coverage is not evaluated",
+)
+OVERALL_INCOMPLETE = define(
+    "cov.overall.incomplete",
+    is_=(
+        "Heildarþekja greiningarinnar er ófullnægjandi; fjarvera niðurstaðna er "
+        "ekki sönnun þess að teikningin sé hrein"
+    ),
+    en=(
+        "overall analysis coverage is incomplete; absence of findings is not "
+        "evidence of a clean drawing"
+    ),
+)
+OVERALL_NOT_EVALUATED = define(
+    "cov.overall.not_evaluated",
+    is_=(
+        "Lok vinnslu staðfesta ekki að teikningarnar hafi verið lesnar eða "
+        "verkfræðilega metnar"
+    ),
+    en=(
+        "task completion does not establish that the drawings were read or "
+        "engineering-assessed"
     ),
 )

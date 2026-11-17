@@ -284,9 +284,16 @@ def test_stale_ocr_annotation_is_not_current_engineering_evidence(tmp_path):
         assert ocr["deferred_comparison_candidates"] >= 1
         assert coverage.engineering_analysis_status == "partial"
         assert coverage.overall_status == "partially_analyzed"
+        # EV-15B-8B: the Icelandic summary now says it in Icelandic; the English bytes are unchanged.
         limitations = " ".join(coverage.limitations)
-        assert "excluded from current engineering coverage" in limitations
-        assert "NOT currently admitted" in limitations
+        assert "EKKI samþykkt í gildan verkfræðilegan samanburð" in limitations
+        english = " ".join(
+            build_coverage_summary(
+                db, run_id, engineering_rules="complete", locale="en"
+            ).limitations
+        )
+        assert "excluded from current engineering coverage" in english
+        assert "NOT currently admitted" in english
 
         contract = build_review_contract(db, run_id)
         native = contract["coverage"]["native_dimension_comparison"]

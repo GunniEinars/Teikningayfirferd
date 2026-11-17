@@ -304,7 +304,7 @@ def test_coverage_and_contract_report_the_contradiction_truthfully(tmp_path):
         assert engineering["annotations_geometry_first_applied"] == 1
         assert engineering["annotations_scale_contradicted"] == 1
         assert any(
-            "disagree with an independently" in text
+            "stangast á við óháða mælda lengd" in text
             for text in summary.limitations
         )
         contract = build_review_contract(db, run_id)

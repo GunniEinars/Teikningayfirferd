@@ -123,8 +123,8 @@ def test_twelve_page_fixture_routing_evidence_and_coverage(tmp_path):
             "not_evaluated",
         )
         limitations = " | ".join(coverage["limitations"]).lower()
-        assert "unread" in limitations or "alternative read" in limitations
-        assert "local ocr" in limitations
+        assert "unread" in limitations or "annan lestur" in limitations
+        assert "staðbundnu ocr" in limitations
         assert coverage["ocr_engineering_evidence"]["annotations_total"] == len(
             annotations
         )

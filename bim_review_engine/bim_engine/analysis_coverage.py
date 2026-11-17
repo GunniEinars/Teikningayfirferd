@@ -88,7 +88,11 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: view: a rejected sheet number is counted like a page with no number in the
 #: live row (the per-pass snapshot status is unchanged). It changes no read, finding or comparison
 #: count; `guard_rejected_pages` keeps its own truthful count.
-COVERAGE_VERSION = "1.31.0"
+#: 1.32.0 (EV-15B-8B) renders the remaining read/index/reference/subject/OCR/
+#: completeness limitation sentences from the message catalogue: the Icelandic
+#: output is now Icelandic (it was English before) and the English bytes are
+#: unchanged. Counts, statuses and claims are unchanged.
+COVERAGE_VERSION = "1.32.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -744,18 +748,22 @@ def build_coverage_summary(
     if feature_enabled is False:
         limitations.append(CVM.OCR_NOT_RUN().render(locale))
     if extraction.get(PAGE_FAILED, 0):
-        limitations.append(f"{extraction[PAGE_FAILED]} page(s) failed native extraction")
+        limitations.append(
+            CVM.EXTRACTION_FAILED(n=extraction[PAGE_FAILED]).render(locale)
+        )
     if extraction.get(PAGE_ALTERNATIVE_REQUIRED, 0):
         limitations.append(
-            f"{extraction[PAGE_ALTERNATIVE_REQUIRED]} page(s) required an alternative read"
+            CVM.EXTRACTION_ALTERNATIVE(
+                n=extraction[PAGE_ALTERNATIVE_REQUIRED]
+            ).render(locale)
         )
     if pending_index:
-        limitations.append(f"{pending_index} page(s) were not indexed")
+        limitations.append(CVM.INDEX_NOT_INDEXED(n=pending_index).render(locale))
     if failed_index:
-        limitations.append(f"{failed_index} page(s) failed indexing")
+        limitations.append(CVM.INDEX_FAILED(n=failed_index).render(locale))
     if selected_pass is not None and str(selected_pass["status"]) != "completed":
         limitations.append(
-            f"the current coverage pass is {selected_pass['status']}; coverage is not final"
+            CVM.PASS_NOT_FINAL(status=selected_pass["status"]).render(locale)
         )
 
     fully = partial = unread = 0
@@ -1069,29 +1077,25 @@ def build_coverage_summary(
 
     if identity_unresolved_pages:
         limitations.append(
-            f"{identity_unresolved_pages} page(s) have no resolved or explicitly "
-            "ambiguous drawing identity"
+            CVM.IDENTITY_UNRESOLVED(n=identity_unresolved_pages).render(locale)
         )
     if identity_ambiguous_pages:
         limitations.append(
-            f"{identity_ambiguous_pages} page(s) retain an explicitly ambiguous "
-            "drawing identity"
+            CVM.IDENTITY_AMBIGUOUS(n=identity_ambiguous_pages).render(locale)
         )
     if provenance["competing_titleblock_pages"]:
         limitations.append(
-            f"{provenance['competing_titleblock_pages']} page(s) have competing "
-            "title-block identifiers; the selected identity is retained but is "
-            "not independently confirmed"
+            CVM.IDENTITY_COMPETING_TITLEBLOCK(
+                n=provenance["competing_titleblock_pages"]
+            ).render(locale)
         )
     if identity_stale_pages:
         limitations.append(
-            f"{identity_stale_pages} page(s) retain a historical identity that the "
-            "current coverage pass did not resolve or revalidate"
+            CVM.IDENTITY_STALE(n=identity_stale_pages).render(locale)
         )
     if identity_insufficient_pages:
         limitations.append(
-            f"{identity_insufficient_pages} page(s) have insufficient evidence to "
-            "classify as drawing-like or non-drawing"
+            CVM.IDENTITY_INSUFFICIENT(n=identity_insufficient_pages).render(locale)
         )
     unresolved_references = sum(
         count
@@ -1100,7 +1104,7 @@ def build_coverage_summary(
     )
     if unresolved_references:
         limitations.append(
-            f"{unresolved_references} reference(s) are unresolved or ambiguous"
+            CVM.REFERENCE_UNRESOLVED(n=unresolved_references).render(locale)
         )
     # CR31 reference completeness.  A target drawing that is simply not in the
     # supplied subset is document-completeness information, not an engineering
@@ -1129,10 +1133,9 @@ def build_coverage_summary(
     )
     if document_completeness_references:
         limitations.append(
-            f"{document_completeness_references} reference(s) point to drawings "
-            "that are not present in the supplied collection. That is recorded as "
-            "document completeness information, not as an engineering defect and "
-            "not as proof that the reference is wrong"
+            CVM.REFERENCE_DOCUMENT_COMPLETENESS(
+                n=document_completeness_references
+            ).render(locale)
         )
 
     # Offline Core 1 engineering-evidence accounting. This reports what evidence
@@ -1446,96 +1449,76 @@ def build_coverage_summary(
     if measurement_subject_coverage["qualified_observations"]:
         grid_count = int(subject_classes.get("grid_axis_span", 0))
         feature_count = int(subject_classes.get("feature_span", 0))
-        parts: list[str] = []
-        if grid_count:
-            parts.append(f"{grid_count} native grid-axis span subject(s)")
-        if feature_count:
-            parts.append(f"{feature_count} native feature-line span subject(s)")
-        described = " and ".join(parts) or (
-            f"{measurement_subject_coverage['qualified_observations']} native "
-            "measurement subject(s)"
-        )
         limitations.append(
-            f"{described} "
-            f"({measurement_subject_coverage['qualified_distinct_identities']} "
-            "distinct identities) were qualified as value-independent subject "
-            "evidence. A subject is not a comparison: a grid subject requires a "
-            "confirmed cross-page grid-system correspondence, and a feature-span "
-            "subject is a generic geometric spacing that asserts no "
-            "building-element class and has no cross-page identity"
+            CVM.SUBJECTS_QUALIFIED(
+                described=CVM.measurement_subjects_description(
+                    grid=grid_count,
+                    feature=feature_count,
+                    total=measurement_subject_coverage["qualified_observations"],
+                ),
+                identities=measurement_subject_coverage[
+                    "qualified_distinct_identities"
+                ],
+            ).render(locale)
         )
     if measurement_subject_coverage["withheld_observations"]:
         limitations.append(
-            f"{measurement_subject_coverage['withheld_observations']} measurement-"
-            "subject candidate(s) were withheld from admission; their exact "
-            "refusal reasons are preserved in the annotation evidence"
+            CVM.SUBJECTS_WITHHELD(
+                n=measurement_subject_coverage["withheld_observations"]
+            ).render(locale)
         )
     geometry_first_qualified = int(
         engineering_evidence["annotations_geometry_first_applied"]
     )
     if geometry_first_qualified:
         limitations.append(
-            f"{geometry_first_qualified} annotation(s) used a geometry-first "
-            "correspondence: the printed text centre and reading-side placement "
-            "fixed the dimension line and measured extent independently of the "
-            "printed value. The value was used only to corroborate the measured "
-            "span"
+            CVM.GEOMETRY_FIRST_USED(n=geometry_first_qualified).render(locale)
         )
     scale_contradicted = int(engineering_evidence["annotations_scale_contradicted"])
     if scale_contradicted:
         limitations.append(
-            f"{scale_contradicted} printed value(s) disagree with an independently "
-            "measured extent at the declared scale. The disagreement is recorded "
-            "with both values and is not a confirmed construction defect"
+            CVM.SCALE_CONTRADICTED(n=scale_contradicted).render(locale)
         )
 
     if ocr_engineering_evidence["annotations_total"]:
         limitations.append(
-            f"{ocr_engineering_evidence['annotations_total']} printed dimension "
-            "annotation(s) were recovered by local OCR; an OCR value is advisory "
-            "unless independent native vector geometry and scale corroborate it"
+            CVM.OCR_RECOVERED(
+                n=ocr_engineering_evidence["annotations_total"]
+            ).render(locale)
         )
     if ocr_engineering_evidence["geometry_corroborated"]:
         limitations.append(
-            f"{ocr_engineering_evidence['geometry_corroborated']} OCR-derived "
-            "annotation(s) have independent native geometry and scale agreement; "
-            "they remain candidates for human review, not confirmed defects"
+            CVM.OCR_CORROBORATED(
+                n=ocr_engineering_evidence["geometry_corroborated"]
+            ).render(locale)
         )
     if ocr_engineering_evidence["comparison_admitted"]:
         limitations.append(
-            f"{ocr_engineering_evidence['comparison_admitted']} OCR-derived "
-            "value(s) were also corroborated by an existing admitted element-bound "
-            "chain and entered the existing deterministic V1 type-level comparison; "
-            "each remains an advisory candidate, not a confirmed native text reading "
-            "or a confirmed defect"
+            CVM.OCR_COMPARISON_ADMITTED(
+                n=ocr_engineering_evidence["comparison_admitted"]
+            ).render(locale)
         )
     if ocr_engineering_evidence["annotations_stale"]:
         limitations.append(
-            f"{ocr_engineering_evidence['annotations_stale']} OCR-derived "
-            "annotation(s) carry an older engineering-admission contract and are "
-            "excluded from current engineering coverage; their derived comparison is "
-            "deferred until the page is revalidated. Raw OCR observations remain "
-            "reusable and are not re-inferred merely because this interpretation "
-            "changed"
+            CVM.OCR_STALE(
+                n=ocr_engineering_evidence["annotations_stale"]
+            ).render(locale)
         )
     if ocr_engineering_evidence["comparison_admitted_stale"]:
         limitations.append(
-            f"{ocr_engineering_evidence['comparison_admitted_stale']} stale OCR "
-            "value(s) were historically comparison-eligible but are NOT currently "
-            "admitted to a valid engineering comparison; they are awaiting "
-            "revalidation, not a current result"
+            CVM.OCR_STALE_COMPARISON_ADMITTED(
+                n=ocr_engineering_evidence["comparison_admitted_stale"]
+            ).render(locale)
         )
     if regions_no_text:
         limitations.append(
-            f"{regions_no_text} required OCR region(s) contained visible content "
-            "but OCR recognized no text; they remain unread (inspection status "
-            "content_no_text), not confidently blank"
+            CVM.OCR_REGIONS_NO_TEXT(n=regions_no_text).render(locale)
         )
     if regions_inspected_no_text:
         limitations.append(
-            f"{regions_inspected_no_text} required OCR region(s) were confidently "
-            "blank and inspected without inference (inspection status "
-            "inspected_no_text); that is an accounted-for inspection, not a text read"
+            CVM.OCR_REGIONS_INSPECTED_NO_TEXT(
+                n=regions_inspected_no_text
+            ).render(locale)
         )
 
     # CONSTRUCTION REVIEW-5: advisory OCR drawing-body documentary candidates.
@@ -1791,10 +1774,7 @@ def build_coverage_summary(
     if effective_engineering_rules == "complete" and unqualified_ocr_pages:
         effective_engineering_rules = "partial"
         limitations.append(
-            f"{len(unqualified_ocr_pages)} page(s) required a raster/OCR read but "
-            "no scale-corroborated dimension annotation or qualified geometric "
-            "measurement was established on those pages. Raster engineering "
-            "coverage is partial and the absence of findings is not a clean result"
+            CVM.RASTER_COVERAGE_PARTIAL(n=len(unqualified_ocr_pages)).render(locale)
         )
 
     engineering_status = ENGINEERING_NOT_EVALUATED
@@ -1808,23 +1788,17 @@ def build_coverage_summary(
         missing = pages_total - pages_evaluated
         if merged_current:
             limitations.append(
-                f"{missing} page(s) have no completed read-coverage result "
-                "under the current index policy"
+                CVM.PAGES_MERGED_MISSING(n=missing).render(locale)
             )
         else:
-            limitations.append(
-                f"{missing} page(s) were not evaluated in the "
-                "current coverage pass"
-            )
+            limitations.append(CVM.PAGES_MISSING(n=missing).render(locale))
 
     if pages_total == 0:
         status = NOT_EVALUATED
     elif not completeness_rows:
         status = NOT_EVALUATED
         if feature_enabled:
-            limitations.append(
-                "no page has a recorded read-coverage result; coverage is not evaluated"
-            )
+            limitations.append(CVM.PAGES_NONE_RECORDED().render(locale))
     elif (
         fully == pages_total
         and pages_evaluated == pages_total
@@ -1874,13 +1848,9 @@ def build_coverage_summary(
         overall_status = PARTIALLY_ANALYZED
 
     if overall_status in (NOT_ANALYZED, PARTIALLY_ANALYZED):
-        limitations.append(
-            "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
-        )
+        limitations.append(CVM.OVERALL_INCOMPLETE().render(locale))
     if overall_status == NOT_EVALUATED:
-        limitations.append(
-            "task completion does not establish that the drawings were read or engineering-assessed"
-        )
+        limitations.append(CVM.OVERALL_NOT_EVALUATED().render(locale))
 
     return CoverageSummary(
         run_id=run_id,

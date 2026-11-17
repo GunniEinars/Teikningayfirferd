@@ -25,7 +25,7 @@ from tests._stage3_fixtures import (
 )
 
 NUMBER_BOX = (80.0, 80.0, 140.0, 87.0)
-TEXT_ONLY_LIMITATION = "required a raster/OCR read but"
+TEXT_ONLY_LIMITATION = "raster/OCR-lestur"
 
 
 def _config(tmp_path) -> Config:

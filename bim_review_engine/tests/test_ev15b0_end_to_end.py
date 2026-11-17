@@ -20,7 +20,7 @@ def _revision_run(tmp_path: Path):
 def test_contract_carries_english_next_to_unchanged_icelandic(tmp_path):
     db, run_id = _revision_run(tmp_path)
     contract = build_review_contract(db, run_id)
-    assert CONTRACT_VERSION == contract["contract_version"] == "1.69.1"
+    assert CONTRACT_VERSION == contract["contract_version"] == "1.69.2"
     findings = [f for f in contract["findings"] if f.get("category") == "revision_dimension_change"]
     assert len(findings) == 2
     for finding in findings:
