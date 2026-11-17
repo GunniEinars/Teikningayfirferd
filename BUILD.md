@@ -63,8 +63,9 @@ and four runtime *distributions* (`portable`, `installed`, `installed-dev`,
 > collision. See `PILOT_6_ISOLATION_VERIFICATION.md`.
 
 > A production installer **does exist** and is the normal release-channel
-> artifact: **0.9.7 is installed** (2026-11-12, over 0.9.6) and both were built
-> from clean source (see "Verified production build 0.9.7" below). The portable
+> artifact: **0.10.1 is installed** (2026-11-17, over 0.10.0; see "Verified production build
+> 0.10.1" below), and 0.10.0, 0.9.7 and earlier were also built from clean source (see
+> "Verified production build 0.9.7" below for the procedure). The portable
 > ZIP mode (`-Mode portable`) is not a user release.
 >
 > The **SELF-CONTAINED OFFLINE TEST** build is a private packaging variant, not a
@@ -261,7 +262,7 @@ root *is* the git repository itself.
 | **Authoritative source** | `%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða` | the only repository; contains `.git` |
 | **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
-| **Release artifacts** | `<repo>\dist\phase6c\release\` | installed 0.9.7 installer and previous 0.9.6 rollback installer, retained 0.9.5/0.9.4 rollback artifacts + all `build-manifest-<ver>.json` records |
+| **Release artifacts** | `<repo>\dist\phase6c\release\` | installed 0.10.1 installer, rollback installers 0.10.0 and 0.9.7 (a project migrated by 0.10.1 cannot be opened by 0.10.0), retained older rollback artifacts + all `build-manifest-<ver>.json` records |
 | **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt`; historical records are archived, not kept as active output |
 | **Pilot artifacts** | `<repo>\dist\pilot\<pilot-id>\` | isolated technical-drafter installer + `build-manifest-pilot-<id>.json` + `SHA256SUMS.txt`; never a release asset |
 | **Qualification / pilot evidence** | `<repo>\snapshots\` | immutable, versioned |
@@ -656,6 +657,36 @@ A `-Channel qualification` build produces the same kind of installer but writes
 it (with its manifest and `SHA256SUMS.txt`) under
 `dist/qualification/<qualification-id>/` and never advances the version; see
 "Build channels" above.
+
+### Verified production build 0.10.1 (2026-11-17; the current installed release)
+
+Same procedure as 0.9.7 below, run from clean commit `cf350ae03e94ade83cca18d2ce42264e660de8f8`
+(tag `v0.10.1`, created after the build with the installer hash in its message). Before the build:
+`-ValidateOnly` passed, Rust `cargo test` (193 + 3) and the four packaging guards passed, and the
+isolated engine suite was 338 files / 5,564 passed / 0 failed. Run it with
+`PATH = C:\msys64\mingw64\bin;<repo>\.venv-ocr\Scripts`, log to a file, one bundling process at a
+time (freeze to installer took roughly 11 minutes by the manifest timestamps):
+
+```powershell
+.\build_release.ps1 -Mode installed -Channel release -Version 0.10.1 `
+    -OfflineWebView2 -ReleaseOcr
+```
+
+| Artifact | Value |
+|---|---|
+| Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.10.1-x64.exe` |
+| Bytes | 348,548,850 |
+| Installer SHA-256 | `A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044` |
+| Manifest SHA-256 | `457D633E9153000B43FFCE4E3E1E517B55B4B9983CF820237B46D5C8BF437543` |
+| Main executable SHA-256 | `70EA11FD54D78AD4E44F1D6CBBEB0561C90F16153D1819C2805A55CC04F12672` |
+| Frozen engine | 129 files, `bim_bridge.exe` `ABC55350…35BF1`, tree `f0954f1e…137f61` |
+| Source commit | `cf350ae`, `source_dirty=false`, `source_override=false` |
+| OCR / WebView2 | `-ReleaseOcr` approved payload (`ppocrv6-small-onnx-rapidocr-3.10.0`); offline WebView2 `1.3.315.17` |
+
+The build restored the stamped version files (the tree stayed clean). The installer was installed over
+0.10.0 on 2026-11-17 and copied to the drafter's USB drive; see `OWNER_INSTALL_0101_ACCEPTANCE.md`.
+The release exe refuses a fresh analysis outside the production data root, so a full-journey test of a
+release build needs a qualification (DEV-identity) build or the source app.
 
 ### Verified production build 0.9.7 (2026-11-12)
 

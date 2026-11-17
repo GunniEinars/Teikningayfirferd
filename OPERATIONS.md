@@ -14,6 +14,26 @@ recovery, diagnostics, and protecting data.
 The Installed DEV app and any SOURCE DEV app keep **separate** data roots. Treat
 `%LOCALAPPDATA%\Teikningayfirferd` as production state.
 
+## 1a. Installing, upgrading and rolling back (0.10.1, 2026-11-17)
+
+- **Upgrade = run the new installer over the old app** (per-user, no administrator rights; the app must be
+  closed). It does not touch `%LOCALAPPDATA%\Teikningayfirferd` (proved on this computer: 2,856 files unchanged).
+  The installer is unsigned, so Windows shows a warning ("Frekari upplýsingar" -> "Keyra samt"). Upgrading from
+  versions older than 0.10.0 was not re-tested for 0.10.1.
+- **A project is migrated on its first write** (saving a decision, a new analysis, resume, `upgrade-database`);
+  merely viewing it changes nothing. After that 0.10.0 cannot open the project. Before the first real use on a
+  computer that holds real projects, copy `%LOCALAPPDATA%\Teikningayfirferd` (backup), as done here into
+  `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.10.1\` with a SHA-256 manifest.
+- **Rollback** = reinstall the older installer and restore the data root from the pre-install backup
+  (work done in 0.10.1 is lost).
+- **Test on a copy, never on the real root:** a data-root copy needs `BIM_APP_ROOT` = the copy, `BIM_ENGINE_DATA_ROOT`
+  = its `engine` folder and a repointed `projects.json` (it stores absolute paths; an unrepointed copy opens the
+  live databases). The release exe refuses fresh analyses outside the production root by design.
+- **Footer and Settings** show whether OCR and the other local services are available ("OCR tiltækt"); a page that
+  needed OCR but was not fully read is reported as partly read, not as a failure of OCR.
+- **Known operational limits:** OCR takes about 38 s per scanned page; scanned sheets with a title block of fewer than
+  three clear labels get no sheet number (silent by design); no fresh analysis has been run in the installed build yet.
+
 ## 2. Running an analysis
 
 In the GUI: pick a project/source folder, **authorize** the analysis (content-

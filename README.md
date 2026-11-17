@@ -40,7 +40,63 @@ internal development/testing designations only.
 
 See `RELEASING.md`, `BUILD.md` and `CONSTRUCTION_REVIEW_34_ACCEPTANCE.md`.
 
-**Current installed production release: 0.9.7 (installed 2026-11-12),
+## Current state (2026-11-17) — read this first
+
+**Installed production release: 0.10.1** (installed 2026-11-17 over 0.10.0, unsigned,
+non-elevated per-user, release channel; source commit
+`cf350ae03e94ade83cca18d2ce42264e660de8f8` = tag `v0.10.1`). Installer
+`dist/phase6c/release/Teikningayfirferd-Setup-0.10.1-x64.exe`, 348,548,850 bytes, SHA-256
+`A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044`; installed
+`Teikningayfirferd.exe` `70EA11FD…12672`, engine `bim_bridge.exe` `ABC55350…35BF1` (129
+files). **USB copy for the technical drafter: COMPLETE** at
+`D:\Teikningayfirferð-0.10.1\` (installer, `SHA256.txt`, Icelandic `LESTU_MIG.txt`), SHA-256
+verified, Defender custom scan 0 detections, drive confirmed by the owner. Evidence and
+backups: `OWNER_INSTALL_0101_ACCEPTANCE.md`, `docs/RELEASE_0.10.1_READINESS.md`,
+`C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.10.1\`. The statements about 0.9.7 and
+0.10.0 below and in older sections are **historical**.
+
+**What 0.10.1 adds over 0.10.0:** an Icelandic/English toggle that now covers engine text
+(findings, coverage, assistant answers, both PDFs) as well as the interface; a local review
+that needs **no AI key** (scanned-sheet identity from local OCR, all-services status in
+Settings and the sidebar footer, a visible Basic fallback); one identity gate for OCR sheet
+numbers (>= 3 distinct title-block labels) and an identity guard whose effective view every
+reader uses; mechanical UI fixes and a review-workspace width budget; schema v19
+(additive `message_index`).
+
+**Measured and working** (2026-11-17): isolated engine suite 338 files / 5,564 passed / 0
+failed / 70 skipped; Rust 193 + 3 passed; four packaging guards; desktop gates (typecheck,
+layout 162/162, i18n parity 1,727 keys, localization, analysis, assistant, language switch,
+ev14c); the installed app opened all 16 projects of a data copy without errors; the installed
+engine upgraded all 18 databases of a copy to v19 (integrity ok, no row lost); the no-key local
+review ran end to end in the source app (Icelandic PDF included); English toggle verified in
+the installed app.
+
+**Needs attention (not done / known gaps)** — full table in
+`docs/RELEASE_0.10.1_READINESS.md`:
+- The installer is **unsigned** (Windows warning); no genuinely isolated Windows acceptance
+  environment exists.
+- **No fresh analysis has been run in the installed build** (the release exe refuses analyses
+  outside the production data root by design); the drafter's first real project is the real test.
+  Not exercised in the installed build: English/management PDF, the Basic-fallback notice, the
+  saved-key path.
+- **Scanned sheets:** a title block with fewer than three non-revision labels yields no sheet
+  number (silent by design); a revision table or legend with three labels can still pass the
+  gate; job-number-as-sheet-number and project-value-in-sheet-field defects are known and
+  unfixed; revision recall on scans is low (3 correct / 9 silent of 12 in a small sample); OCR
+  takes about 38 s per page; no census on real scanned sets.
+- **Scan versus native comparison** is not done locally (reported as linked, not compared);
+  the optional AI assistance was not exercised and the local vision model is not packaged.
+- **Language:** analyses made before 0.10.1 stay Icelandic; some stored coverage/adaptive
+  sentences stay in their original language; the Icelandic text written by the model needs a
+  native proofreader.
+- **Data:** a project is migrated to schema v19 on its **first write** (review decision, new
+  analysis, resume, `upgrade-database`); viewing does not migrate; after migration 0.10.0 cannot
+  open the project (rollback = the pre-install backup). Never open the real data root with a
+  test build.
+- **Process:** `docs/deepseek/QUEUE.md` lists parked work (title-block locator, EV-15B-8C scan
+  comparison design, page role for text documents, bulk confirm).
+
+**Previous record — installed production release 0.9.7 (installed 2026-11-12),
 unsigned, release channel.** It was installed over the owner's 0.9.6
 application with the verified existing 0.9.7 installer, using ordinary
 non-elevated per-user Windows permissions. It is the owner's live application
@@ -1154,14 +1210,14 @@ only: analysis findings, coverage sentences, the assistant's answers, both PDF
 reports and engine/bridge messages remain Icelandic until EV-15B. The product
 name `Teikningayfirferð`, drawing identifiers and rule ids are never translated.
 
-**Successor note (EV-15B-5, 2026-11-16, source for 0.10.1, unreleased; the installed 0.10.0
-remains interface-only as described above).** From 0.10.1 English also covers the text of the
+**Successor note (EV-15B-5, 2026-11-16; 0.10.1 is now INSTALLED, 2026-11-17, so this applies to the
+installed application; the paragraph above describes 0.10.0).** From 0.10.1 English also covers the text of the
 analysis (findings, coverage sentences, comparisons), the assistant's questions, answers and
 refusals, and both PDF reports; the desktop shows the engine's English text and never translates
 anything itself. A finding analysed before 0.10.1 has no stored English and honestly stays
 Icelandic (Results and Review say so); external-model text, notes the user writes and file and
-drawing names are never translated. A project opened by 0.10.1 is migrated to schema v19 and can no
-longer be opened by 0.10.0.
+drawing names are never translated. A project is migrated to schema v19 on its first write in
+0.10.1 (viewing does not migrate it) and can then no longer be opened by 0.10.0.
 
 ## Current functionality
 

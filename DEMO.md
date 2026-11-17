@@ -1,5 +1,12 @@
 # DEMO — Five-minute management demonstration (MAIN 0.7.2)
 
+> **Status note (2026-11-17): this runbook is OUT OF DATE.** It was written for MAIN 0.7.2. The installed release is now
+> **0.10.1** (`README.md` "Current state"). Navigation is Verkefni / Niðurstöður / Teikningayfirferð only in a release build,
+> the interface can be switched to English, the local review needs no AI key, and the sidebar footer shows the local services
+> (including OCR). Steps that mention the 0.7.2 version, the DeepSeek adapter or the 0.6.16 rollback must be re-verified
+> against 0.10.1 before this runbook is used for a demonstration; it has not been re-run on 0.10.1.
+
+
 A short, factual walkthrough of the **installed MAIN release** using the fresh
 116-drawing project prepared for the demonstration. It shows what the product
 establishes and what it deliberately does **not** claim.

@@ -264,8 +264,16 @@ Every qualified installer must map to one exact Git commit. Procedure
 8. Create an **annotated tag** on the exact accepted commit:
    `git tag -a v<ver> -m "Teikningayfirferd <ver> — <summary>"` and
    `git push origin v<ver>`.
+
 9. Verify the tag resolves to the commit actually built:
    `git rev-list -n1 v<ver>` must equal the recorded SHA.
+
+**Release tags (state 2026-11-17).** Annotated tags `v0.10.0` (commit `e695727`) and `v0.10.1` (commit
+`cf350ae03e94ade83cca18d2ce42264e660de8f8`, installer SHA-256 `A6D8D8B1…03B044` in the tag message) exist on the
+branch `review/stage3-source-freeze-2026-10-23`, which is pushed to the private origin. The 0.10.1 tag was created
+after the build, on the exact commit recorded in `build-manifest-0.10.1.json` (`source_dirty=false`). The tag message says "NOT installed" because it was
+written before the install on the same day; the installed state is recorded in `OWNER_INSTALL_0101_ACCEPTANCE.md`. Commits after
+`cf350ae` are documentation, release records and queue state only.
 
 A tag must never identify a different revision than the installer was built
 from. If a change is needed after the build, create a **new commit** and rebuild

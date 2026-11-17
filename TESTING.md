@@ -24,6 +24,24 @@ correctness.
   `BIM_APP_ROOT`, `BIM_ENGINE_DATA_ROOT` and `WEBVIEW2_USER_DATA_FOLDER`, and
   record the verified target and isolation method in the evidence.
 
+### Current measured gates and acceptance state (2026-11-17, release 0.10.1)
+
+- **Engine:** isolated per-file suite under `.venv-ocr` (`python tools/run_suite_isolated.py --json <path> --timeout 2400`;
+  the long real-OCR file needs more than the 900 s default): 338 files, **5,564 passed, 70 skipped, 0 failed**. The gate
+  rule is zero failures; strict xfails pin declared defects. Catalogue snapshot: `python tools/ev15b_catalogue_snapshot.py --check`.
+- **Rust:** `cargo test` 193 + 3 passed (1 ignored). **Packaging:** the four `desktop\packaging\*.tests.ps1` guards pass; the
+  release build also runs `-ValidateOnly` first. **Desktop:** typecheck, layout 162/162, i18n parity (1,727 keys), localization,
+  analysis, analysis-copy, assistant, assistant-context, assistant-state, language-switch, engine-text and ev14c pass.
+- **Installed-app acceptance (2026-11-17):** the installed exe was run against a disposable copy of the data root (isolated
+  `BIM_APP_ROOT` = the copy, `BIM_ENGINE_DATA_ROOT` = its `engine` folder, repointed `projects.json`, WebView2 debug port on the single
+  `http://tauri.localhost/` target): 16/16 projects open in Results and Review with 0 toasts and 0 console errors; the installed
+  engine's `upgrade-database` took 18/18 databases to v19 (integrity ok, no row lost); the English toggle works. Evidence:
+  `OWNER_INSTALL_0101_ACCEPTANCE.md`.
+- **Not covered by any measurement yet:** a fresh analysis in the installed build (the release exe refuses analyses outside the
+  production data root, so this needs a qualification build or the source app); the English/management PDF, the Basic-fallback
+  notice and the saved-key path in the installed build; `test:layout:browser` and a single-process full run on the final tree;
+  real scanned-sheet populations (no census); the signed-installer and isolated-Windows acceptance.
+
 - **PHASE 1S AI-key removal confirmation:** `cd desktop; npm run test:settings-remove` exercises the pure `nextRemoveState` arm/confirm state machine directly (first click never deletes; confirm after arm deletes once; confirm without arm, cancel, timeout, re-render and double-confirm do not delete) and asserts `settings.ts` contains no `window.confirm`/`window.alert`. Isolated native check derived from the Phase 1V launcher (`BIM_DEBUG_WS_PORT`, `%TEMP%\kilo\phase1s\`): save a throwaway fake key, Remove → Cancel, and Remove → Confirm; the key survives until the confirm and is then deleted once with the success toast and 0 page exceptions/errors. See `PHASE1S_ACCEPTANCE.md`.
 
 - **PHASE 1V native review-workflow acceptance:** build the isolated synthetic fixture (`python snapshots/phase1v/tools/build_fixture.py --force`), launch with `snapshots/phase1v/tools/launch_gui.ps1` (`BIM_DEBUG_WS_PORT=9344`), verify exactly one `http://127.0.0.1:1420/` page target, run `node snapshots/phase1v/tools/native_acceptance_probe.mjs` and `python snapshots/phase1v/tools/verify_db.py`; 11/11 Phase 1A/1B/1B-R journeys pass and the report-only settings AI-key check records that removal is not gated by confirmation. See `PHASE1V_ACCEPTANCE.md`.

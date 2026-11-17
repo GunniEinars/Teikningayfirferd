@@ -39,6 +39,19 @@ build with a new immutable version greater than 0.9.5, signing/vendor
 determination and the isolated installed acceptance. See
 `CONSTRUCTION_REVIEW_34_R1_FROZEN_CANDIDATE_CLOSEOUT.md`.
 
+**Successor (2026-11-17): release record 0.10.1.** Built on the release channel from clean source
+`cf350ae03e94ade83cca18d2ce42264e660de8f8` (tag `v0.10.1`, unsigned, `-OfflineWebView2 -ReleaseOcr`),
+installer `Teikningayfirferd-Setup-0.10.1-x64.exe`, 348,548,850 bytes, SHA-256
+`A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044`; installed by the owner's
+authorisation on 2026-11-17 over 0.10.0 (verified pre-install backup, hashes equal to the manifest, live
+data byte-identical after the install); USB copy to the drafter's drive `D:\Teikningayfirferð-0.10.1\`
+SHA-256 verified, Defender custom scan clean. Installed acceptance on a disposable data copy passed
+(16/16 projects, 18/18 databases upgraded to v19, English toggle). **Open before a general
+distribution:** code signing/vendor determination, an isolated Windows acceptance environment, a fresh
+analysis in the installed build (the release exe refuses analyses outside the production root; use a
+qualification build), English/management PDF and Basic-fallback checks in the installed build. Evidence:
+`OWNER_INSTALL_0101_ACCEPTANCE.md`, `docs/RELEASE_0.10.1_READINESS.md`, `CHANGELOG.md`.
+
 **Successor (2026-11-12).** The release-channel 0.9.6 build was produced from
 clean source and installed. The follow-up 0.9.7 build was produced from clean
 source, verified, USB-delivered, and then **installed by the owner on
@@ -91,9 +104,7 @@ are in `OWNER_INSTALL_097_ACCEPTANCE.md`, `snapshots/owner_install_097/`,
   release; live DeepSeek **not** authorized in this milestone). Later controlled
   pilot releases 0.8.x–0.9.x are recorded in `CHANGELOG.md`; 0.9.3 was the
   accepted bulk-review pilot and **0.9.4** (2026-11-05) is the report-performance
-  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.10.0** (2026-11-15) is the current installed production build (see `OWNER_INSTALL_0100_ACCEPTANCE.md`); **0.9.7** (2026-11-12,
-  installed 2026-11-12) is the installed production build; **0.9.6** is the
-  previous installed release retained for rollback. 0.9.5 (2026-11-06) is the
+  release delivered to USB `D:\Teikningayferd-0.9.4`. **0.10.1** (built and installed 2026-11-17, USB `D:\Teikningayfirferð-0.10.1`) is the current installed production build (see `OWNER_INSTALL_0101_ACCEPTANCE.md`); **0.10.0** (2026-11-15, `OWNER_INSTALL_0100_ACCEPTANCE.md`) and **0.9.7** (2026-11-12) are the previous installed releases retained for rollback; **0.9.6** is older still. 0.9.5 (2026-11-06) is the
   retained review-visibility production release.
   `0.6.13` is **not** in this list: it is a retained, unapproved development
   qualification artifact, not an accepted release (see `BUILD.md` → "Retained
@@ -251,10 +262,13 @@ rights**. Installing over an existing version upgrades the app in place.
 
 ## Rollback precautions
 
-- Keep the previous installer so a rollback is possible. The 0.9.7 (installed),
-  0.9.6 (previous installed, rollback) and retained 0.9.5/0.9.4 installers are in
-  `dist\phase6c\release\`. The verified pre-install 0.9.6 application and data
-  backup is at `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.9.7\`.
+- Keep the previous installer so a rollback is possible. The 0.10.1 (installed),
+  0.10.0 and 0.9.7 (previous installed, rollback) and retained older installers are in
+  `dist\phase6c\release\`. The verified pre-install backups are at
+  `C:\Users\goe\Build\_teikningayfirferd_backups\pre-0.10.1\` (0.10.0 application and data
+  root), `pre-0.10.0\` and `pre-0.9.7\`. **Rollback limit:** a project that 0.10.1 has migrated to
+  schema v19 (on its first write) can no longer be opened by 0.10.0; rolling back therefore means
+  restoring the data root from the pre-install backup, which discards work done in 0.10.1.
 - Older installers (0.7.6–0.9.3) were removed in PROJECT-HYGIENE-1 after their
   SHA-256 hashes and build manifests were preserved in the deletion manifest
   and the per-version manifests. Do not treat a missing historical installer as

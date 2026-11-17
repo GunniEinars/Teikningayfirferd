@@ -3,6 +3,20 @@
 Security and privacy assumptions, consent, credentials and transmission
 boundaries. This describes the implemented behaviour.
 
+## 0. Status in the installed 0.10.1 (2026-11-17)
+
+- The local review (PDF reading, geometry, OCR, rules, both PDFs, the offline assistant) needs **no API key and
+  sends nothing off the computer**; the sidebar footer and Settings show which local services are available.
+- A bridge process that carries no credential explicitly **removes** the key variable from its environment, so an
+  ambient key is never inherited by a credential-free run (`desktop/src-tauri/src/bridge.rs`); consent remains
+  separate and content-bound (section 1). The optional AI path, a saved key and a real provider call were **not**
+  exercised in the 0.10.1 acceptance, and the local vision model is not packaged.
+- The installer is **unsigned**; Windows shows a warning on install. The installer was scanned with Microsoft
+  Defender (custom scan, 2026-11-17): 0 detections. Signing and vendor determination remain open.
+- The release exe confines full reviews to the canonical production data root (`paths::v2_allowed_root`), by design.
+- Test builds and acceptance runs must never use the real data root or the owner's live projects; use a disposable
+  copy with its registry repointed (`OPERATIONS.md` 1a).
+
 ## 1. Content-bound cloud consent
 
 Cloud (DeepSeek) transmission requires **explicit, content-bound consent**:

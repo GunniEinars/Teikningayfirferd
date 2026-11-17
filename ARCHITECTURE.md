@@ -80,6 +80,31 @@ not rebuilt, so filters, search text, comparison paging, expanded `<details>` an
 the scroll position survive the round trip. See
 `PHASE24_RELEASE_AUDIT_AND_NAVIGATION_FIX_2026-10-19.md`.
 
+### 1a. State of the architecture in the installed 0.10.1 (2026-11-17)
+
+Installed production is **0.10.1** (commit `cf350ae`). Facts that apply to every section below:
+
+- **Schema v19** (additive `message_index`). The read paths (`bim_bridge._open_readonly`, `mode=ro`, `query_only`)
+  never migrate a project; migration happens only on a write-capable open (review decision, new analysis,
+  resume) or the explicit `upgrade-database` command, proved on all 18 databases of a data copy with the
+  installed engine (2026-11-17). A migrated project cannot be opened by 0.10.0.
+- **Bilingual engine text:** `bim_engine/messages/` catalogues (`define(key, is_=, en=)`, `.render(locale)`,
+  frozen catalogue snapshot `tests/golden/ev15b_catalogue_snapshot.json`, 1,889 keys) feed findings, coverage,
+  contract `*_en` fields, assistant answers and both PDFs; stored text is never rewritten, and an analysis made
+  before 0.10.1 has no stored English and honestly stays Icelandic. The desktop only selects (`engine_text.ts`).
+- **Identity:** OCR sheet numbers pass one gate (at least three distinct non-revision title-block labels near the
+  drawing-number label, `identity_guard` 1.2.0); every reader of a sheet number uses the guard's **effective view**
+  (`effective_identity`, `effective_identity_rows`, `effective_identifier_by_page`), enforced by the tripwire
+  `tests/test_ev15b8j_identity_readers.py`; stored identifier columns are never rewritten
+  (`INDEX_RULE_VERSION` 2.9.23). Declared gaps: `docs/RELEASE_0.10.1_READINESS.md`.
+- **Local-first:** the review needs no AI key; `services_status` (probed with `--offline-full-review`) is shown in
+  Settings and the sidebar footer; the key reaches the bridge child only for a cloud request (Rust-pinned). The
+  local vision model is not packaged.
+- **Release-root guard:** the release exe confines V2/full reviews to the canonical production data root
+  (`paths::v2_allowed_root`); isolated end-to-end tests use the source app or a qualification build.
+- Versions: `COVERAGE_VERSION` 1.32.0, `CONTRACT_VERSION` 1.69.2, `REPORT_VERSION` 1.5.44, `RULE_SET_VERSION` 3.19.3,
+  `ASSISTANT_VERSION` 1.4.0.
+
 ## 2. Frozen engine integration
 
 - At release the Python engine is frozen with PyInstaller (onedir) into
