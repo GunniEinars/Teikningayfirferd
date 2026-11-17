@@ -3215,6 +3215,14 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[Msg, list[str
         if required == 0 and annotations:
             text = AC.OCR_PRIOR()
             annotations_separator = " "
+        elif completed == 0 and regions_completed:
+            # EV-15B-9: OCR ran and read some regions; it is partial, never "no page was OCR-processed".
+            text = AC.OCR_PARTIAL(
+                required=_n(required),
+                regions_completed=_n(regions_completed),
+                regions_total=_n(regions_total),
+            )
+            annotations_separator = " "
         elif completed == 0:
             text = AC.OCR_NONE_COMPLETED(required=_n(required))
             # The former string had no trailing space here; a missing separator
@@ -3455,9 +3463,20 @@ def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[Msg, list[str
     if _int(ocr.get("required_pages")):
         ocr_required = _int(ocr.get("required_pages"))
         ocr_completed = _int(ocr.get("completed_pages"))
-        parts.append(
-            AC.LIM_OCR_PAGES(completed=_n(ocr_completed), required=_n(ocr_required))
-        )
+        if ocr_completed == 0 and _int(ocr.get("regions_completed")):
+            parts.append(
+                AC.LIM_OCR_PARTIAL(
+                    required=_n(ocr_required),
+                    regions_completed=_n(_int(ocr.get("regions_completed"))),
+                    regions_total=_n(_int(ocr.get("regions_total"))),
+                )
+            )
+        else:
+            parts.append(
+                AC.LIM_OCR_PAGES(
+                    completed=_n(ocr_completed), required=_n(ocr_required)
+                )
+            )
     if _int(ocr.get("annotations_total")):
         annotations = _int(ocr.get("annotations_total"))
         corroborated = _int(ocr.get("geometry_corroborated"))

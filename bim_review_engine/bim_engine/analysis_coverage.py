@@ -575,6 +575,40 @@ def _identity_is_current_pass(
     return True
 
 
+_STORED_EXACT = {
+    "native evidence is complete; OCR not required": CVM.STORED_NATIVE_COMPLETE,
+    "page has no readable native text": CVM.STORED_NO_NATIVE_TEXT,
+    "native extraction is incomplete": CVM.STORED_NATIVE_INCOMPLETE,
+}
+
+
+def _localize_stored_reason(text: str, locale: str) -> str:
+    """Show a persisted English per-page reason in the requested language (EV-15B-9).
+
+    English returns the stored text unchanged. Icelandic translates the known sentences and
+    drops the internal region id; an unknown sentence is shown as stored (never guessed).
+    """
+
+    import re
+
+    if normalize_locale(locale) != "is":
+        return text
+    message = _STORED_EXACT.get(text)
+    if message is not None:
+        return message().render("is")
+    if re.fullmatch(
+        r"region \S+: inspected with visible content but OCR recognized no text", text
+    ):
+        return CVM.STORED_REGION_NO_TEXT().render("is")
+    if re.fullmatch(r"region \S+: OCR completed with no text", text):
+        return CVM.STORED_REGION_EMPTY().render("is")
+    failed = re.fullmatch(r"region \S+: OCR failed(?:: (.*))?", text)
+    if failed:
+        detail = f": {failed.group(1)}" if failed.group(1) else ""
+        return CVM.STORED_REGION_FAILED(detail=detail).render("is")
+    return text
+
+
 def build_coverage_summary(
     db: Any,
     run_id: str,
@@ -1006,7 +1040,9 @@ def build_coverage_summary(
                     and not text.startswith("drawing identity resolved")
                     and not text.startswith("drawing identity is not applicable")
                 ):
-                    limitations.append(text)
+                    shown = _localize_stored_reason(text, locale)
+                    if shown not in limitations:
+                        limitations.append(shown)
         except (TypeError, ValueError):
             if row["reasons_json"]:
                 limitations.append(str(row["reasons_json"]))

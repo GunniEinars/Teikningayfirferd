@@ -456,7 +456,7 @@ export const en: Record<string, string> = {
   "results.assistant.pairsAdmitted": "Pairs admitted",
   "results.assistant.pairsRefused": "Pairs refused",
   "results.assistant.ocrRequired": "Pages that needed OCR",
-  "results.assistant.ocrCompleted": "Pages OCR'd",
+  "results.assistant.ocrCompleted": "Pages read completely with OCR",
   "results.assistant.ocrRegions": "OCR regions",
   "results.assistant.ocrAnnotationsShort": "OCR annotations",
   "results.assistant.ocrCorroboratedShort": "Confirmed with geometry",

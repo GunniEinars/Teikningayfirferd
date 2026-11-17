@@ -133,7 +133,8 @@ def test_icelandic_output_contains_no_english_sentence(name, monkeypatch):
 
 def test_every_new_key_has_clean_english_and_no_english_plural_in_icelandic():
     cov_keys = [key for key in m.registry_keys() if key.startswith("cov.")]
-    assert len(cov_keys) == 21 + len(NEW_KEYS)
+    # +6: the stored-reason translations added by EV-15B-9 (`cov.stored.*`).
+    assert len(cov_keys) == 21 + len(NEW_KEYS) + 6
     for key in NEW_KEYS:
         pair = m.template_pair(key)
         assert pair is not None, key
@@ -207,3 +208,47 @@ def _coverage_for_locale():
     db, _cfg = _coverage_db("ev15b8b-locale")
     _seed_pages(db, ["a.pdf"], "ev15b8b-locale")
     return db, _cfg
+
+
+def test_assistant_never_says_no_page_was_ocr_processed_when_regions_were_read():
+    """EV-15B-9 (walkthrough finding): OCR ran and read regions, so it is partial, not 'none'."""
+    from bim_engine import review_assistant as ra
+
+    facts = {
+        "coverage": {
+            "status": "partial",
+            "ocr": {
+                "required_pages": 1,
+                "completed_pages": 0,
+                "regions_total": 6,
+                "regions_completed": 4,
+                "annotations_total": 0,
+            },
+        }
+    }
+    for locale, must, mustnot in (("is", "að hluta", "engin síða var OCR-uð"), ("en", "partial", "no page was OCR-processed")):
+        answer, _ = ra._coverage_answer(facts, "ocr")
+        text = answer.render(locale) if hasattr(answer, "render") else str(answer)
+        assert must in text and mustnot not in text, (locale, text)
+
+
+# -- EV-15B-9: stored per-page reasons are shown in Icelandic, never with internal ids ----------
+def test_stored_reasons_are_localised_for_icelandic_only():
+    from bim_engine.analysis_coverage import _localize_stored_reason as loc
+
+    cases = [
+        "native evidence is complete; OCR not required",
+        "page has no readable native text",
+        "native extraction is incomplete",
+        "region ocrr-ABC123: inspected with visible content but OCR recognized no text",
+        "region ocrr-ABC123: OCR completed with no text",
+        "region ocrr-ABC123: OCR failed: timeout",
+    ]
+    for text in cases:
+        assert loc(text, "en") == text
+        shown = loc(text, "is")
+        assert shown != text
+        assert "ocrr-" not in shown
+        assert "region" not in shown.lower()
+    assert loc("region ocrr-ABC123: OCR failed: timeout", "is").endswith(": timeout")
+    assert loc("an unknown stored sentence", "is") == "an unknown stored sentence"

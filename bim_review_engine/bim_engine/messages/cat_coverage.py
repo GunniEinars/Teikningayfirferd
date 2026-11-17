@@ -377,6 +377,41 @@ PASS_NOT_FINAL = define(
     en="the current coverage pass is {status}; coverage is not final",
 )
 
+# -- stored per-page reasons shown in the limitations (EV-15B-9) ----------------
+# The reasons are persisted in English (`reasons_json`, matched by prefix elsewhere), so the stored
+# text is never changed; the coverage summary shows these translations of the known sentences when
+# the requested locale is Icelandic. The internal region id is not shown to the user.
+STORED_NATIVE_COMPLETE = define(
+    "cov.stored.native_complete",
+    is_="Innbyggð gögn eru fullnægjandi; OCR er ekki nauðsynlegt",
+    en="native evidence is complete; OCR not required",
+)
+STORED_NO_NATIVE_TEXT = define(
+    "cov.stored.no_native_text",
+    is_="Síðan hefur engan læsilegan innbyggðan texta",
+    en="page has no readable native text",
+)
+STORED_NATIVE_INCOMPLETE = define(
+    "cov.stored.native_incomplete",
+    is_="Útdráttur innbyggðs texta er ófullnægjandi",
+    en="native extraction is incomplete",
+)
+STORED_REGION_NO_TEXT = define(
+    "cov.stored.region_no_text",
+    is_="OCR-svæði var skoðað með sýnilegu efni en OCR fann engan texta",
+    en="an OCR region was inspected with visible content but OCR recognized no text",
+)
+STORED_REGION_EMPTY = define(
+    "cov.stored.region_empty",
+    is_="OCR-svæði var keyrt án þess að finna texta",
+    en="an OCR region was completed with no text",
+)
+STORED_REGION_FAILED = define(
+    "cov.stored.region_failed",
+    is_="OCR mistókst á svæði{detail}",
+    en="OCR failed on a region{detail}",
+)
+
 # -- identity provenance (EV-15B-8B) ----------------------------------------
 IDENTITY_UNRESOLVED = define(
     "cov.identity.unresolved",

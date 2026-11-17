@@ -154,6 +154,19 @@ OCR_NONE_COMPLETED = define(
         "therefore cannot be stated that OCR produced text."
     ),
 )
+OCR_PARTIAL = define(
+    "acov.ocr.partial",
+    is_=(
+        "OCR var keyrð á þeim síðum sem þurftu hana (fjöldi síðna: {required}; "
+        "svæði lesin: {regions_completed} af {regions_total}), en engin þeirra var "
+        "lesin að fullu. OCR-texti af þeim er því aðeins að hluta."
+    ),
+    en=(
+        "OCR was run on {required} page(s) that needed it (regions read: "
+        "{regions_completed} of {regions_total}), but none was read completely. "
+        "OCR text from them is therefore partial."
+    ),
+)
 OCR_ONE = define(
     "acov.ocr.one",
     is_=(
@@ -510,6 +523,17 @@ LIM_UNRESOLVED_MANY = define(
     "acov.lim.unresolved_many",
     is_="{n} síður hafa óleyst auðkenni.",
     en="{n} pages have an unresolved identifier.",
+)
+LIM_OCR_PARTIAL = define(
+    "acov.lim.ocr_partial",
+    is_=(
+        "OCR: síður sem þurftu OCR voru lesnar að hluta (fjöldi síðna: {required}; "
+        "svæði lesin: {regions_completed} af {regions_total})."
+    ),
+    en=(
+        "OCR: {required} page(s) needing OCR were read partially (regions read: "
+        "{regions_completed} of {regions_total})."
+    ),
 )
 LIM_OCR_PAGES = define(
     "acov.lim.ocr_pages",

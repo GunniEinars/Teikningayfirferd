@@ -517,7 +517,7 @@ export const is: Record<string, string> = {
   "results.assistant.pairsAdmitted": "Pör samþykkt",
   "results.assistant.pairsRefused": "Pör hafnað",
   "results.assistant.ocrRequired": "Síður sem þurftu OCR",
-  "results.assistant.ocrCompleted": "Síður OCR-aðar",
+  "results.assistant.ocrCompleted": "Síður lesnar að fullu með OCR",
   "results.assistant.ocrRegions": "OCR-svæði",
   "results.assistant.ocrAnnotationsShort": "OCR-málsetningar",
   "results.assistant.ocrCorroboratedShort": "Staðfestar með rúmfræði",
