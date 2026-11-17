@@ -1,6 +1,6 @@
 # 0.10.1 readiness: what is proven, what is declared, what the owner decides (2026-11-17, reviewer)
 
-Installed production remains **0.10.0**. **Update 2026-11-17:** the owner authorised the build; the 0.10.1 installer is BUILT (`dist/phase6c/release/Teikningayfirferd-Setup-0.10.1-x64.exe`, SHA-256 `A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044`, commit `cf350ae` = tag `v0.10.1`, see `CHANGELOG.md`). It is NOT installed anywhere and NOT copied to USB; install and USB copy each need fresh owner authorisation.
+Installed production remains **0.10.0**. **Update 2026-11-17:** the owner authorised the build; the 0.10.1 installer is BUILT (`dist/phase6c/release/Teikningayfirferd-Setup-0.10.1-x64.exe`, SHA-256 `A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044`, commit `cf350ae` = tag `v0.10.1`, see `CHANGELOG.md`). **Update (same day, later): the owner authorised the install and 0.10.1 is INSTALLED on this computer over 0.10.0** (backup and hash checks in `OWNER_INSTALL_0101_ACCEPTANCE.md`); the installed GUI has not been launched yet and the USB copy is NOT done (it still holds 0.10.0 and needs fresh owner authorisation).
 This document is the honest status of the 0.10.1 working tree (branch `review/stage3-source-freeze-2026-10-23`); it is not a release claim.
 
 ## What 0.10.1 contains (all unreleased)
