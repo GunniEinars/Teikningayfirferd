@@ -253,8 +253,9 @@ def _vertical_context_direction(
 ) -> dict[str, tuple[float, float]]:
     """``observation_id -> direction`` for short tokens whose nearest long line reads sideways.
 
-    A region qualifies only when at least two of its long lines are strongly
-    vertical under a horizontal claim. EV-15B-8A F2: inside a qualifying region a
+    A region qualifies only when at least two of its long lines, and a majority of them, are strongly
+    vertical under a horizontal claim (EV-15B-8E F6: a minority of vertical dimension strings must not
+    turn an upright block sideways). EV-15B-8A F2: inside a qualifying region a
     short token (a revision letter, a scale) takes the vertical direction only when
     its NEAREST long line in the same region is one of those contradicted lines, so
     an upright title block that shares a crop with a majority of vertical
@@ -282,6 +283,7 @@ def _vertical_context_direction(
         key: lines
         for key, lines in long_lines.items()
         if sum(1 for line in lines if line[2]) >= 2
+        and 2 * sum(1 for line in lines if line[2]) > len(lines)
     }
     result: dict[str, tuple[float, float]] = {}
     for observation in observations:

@@ -1805,10 +1805,10 @@ def _result_score(
     confidences = [line.confidence for line in result.lines]
     mean = sum(confidences) / len(confidences) if confidences else 0.0
     chars = sum(len(line.raw_text.strip()) for line in result.lines)
-    # Orientation consistency comes first: RapidOCR can sometimes read vertical
-    # text without pre-rotation while returning a tall line box. That read is
-    # real text evidence but its claimed orientation is wrong, so the correctly
-    # rotated candidate must win. Confidence and line count follow.
+    # Order of the tuple: has-text, label geometry, label order, orientation consistency, then
+    # confidence and line count. RapidOCR can sometimes read vertical text without pre-rotation
+    # while returning a tall line box; that read is real text but its claimed orientation is
+    # wrong, which is what the consistency term (after geometry and order) still penalises.
     # EV-15B-8F: the geometric reading-frame test ranks first. The raw-OCR-order test is only a
     # tie-breaker: on a real upside-down title block the true 180-degree read had its value line
     # before the label in OCR order (order 0.0) while its geometry was right (1.0), and the
@@ -2972,10 +2972,17 @@ def integrate_page_ocr(
                 # resume them. The page must never be reported as fully read.
                 timed_out = True
                 remaining = max(0, len(entries) - entry_index)
+                # EV-15B-8E F7: the stream also yields the deferred left-edge priors after the
+                # planned entries, so a deadline there leaves no *planned* region uninspected.
+                what = (
+                    f"{remaining} planned region(s)"
+                    if remaining
+                    else "the left-edge title-block region(s)"
+                )
                 errors.append(
                     "local OCR page time budget "
-                    f"({page_time_budget:.0f} s) exceeded; {remaining} planned "
-                    "region(s) were not inspected, so coverage is partial"
+                    f"({page_time_budget:.0f} s) exceeded; {what} "
+                    "were not inspected, so coverage is partial"
                 )
                 break
             storage_key = storage_region_key(entry.region_key, generation_id)
