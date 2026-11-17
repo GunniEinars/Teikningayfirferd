@@ -364,7 +364,12 @@ class VisualPlanner:
         )
 
     def _identities(self, run_id: str) -> dict[str, dict]:
-        return {i["page_uid"]: dict(i) for i in self.store.iter_identities(run_id)}
+        # EV-15B-8J: the guard's effective view; a rejected sheet number never
+        # labels a planned visual task.
+        return {
+            i["page_uid"]: dict(i)
+            for i in self.store.iter_effective_identities(run_id)
+        }
 
     def plan_discovery(
         self,

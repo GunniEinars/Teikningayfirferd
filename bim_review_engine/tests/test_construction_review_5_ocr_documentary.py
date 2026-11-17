@@ -377,7 +377,7 @@ def test_coverage_summary_exposes_counts_and_advisory_limitation(seeded):
 
     summary = build_coverage_summary(db, RUN, pass_id=pass_id)
     coverage = summary.to_dict()["ocr_documentary_coverage"]
-    assert coverage["version"] == "1.0.0"
+    assert coverage["version"] == "1.1.0"
     assert coverage["candidates_total"] == 1
     assert coverage["pages_with_candidates"] == 1
     assert coverage["corroborated_total"] == 1

@@ -120,7 +120,7 @@ def test_english_report_uses_english_finding_text_and_limitations(tmp_path):
     assert "The analysis engine's findings are proposals built from local" in text
     assert "Skýrslan endurspeglar eingöngu" not in text
     assert "Niðurstöður greiningarvélarinnar eru tillögur" not in text
-    assert rp.REPORT_VERSION == "1.5.42"
+    assert rp.REPORT_VERSION == "1.5.43"
 
 
 def test_english_management_labels_are_localised(tmp_path):

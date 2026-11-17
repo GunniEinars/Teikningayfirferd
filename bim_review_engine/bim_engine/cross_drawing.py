@@ -48,6 +48,7 @@ from .constants import (
     TARGET_ABSENT,
 )
 from .index_store import IndexStore, stable_hash
+from .identity_guard import effective_identity
 
 __all__ = [
     "RELATIONSHIP_EDGE_TYPES",
@@ -357,7 +358,12 @@ def _drawing_nodes(db, store: IndexStore, run_id: str) -> tuple[tuple[DrawingNod
     for i in store.iter_identities(run_id):
         seen.add(i["page_uid"])
     for puid in sorted(seen):
-        ident = store.get_identity_for_page(run_id, puid)
+        raw_ident = store.get_identity_for_page(run_id, puid)
+        # EV-15B-8J: the guard's effective view; a rejected sheet number is a
+        # node with no printed identifier, exactly like a page with no number.
+        ident = (
+            effective_identity(raw_ident) if raw_ident is not None else None
+        )
         provenance: list[str] = []
         if ident is not None:
             provenance.append("drawing_identities")

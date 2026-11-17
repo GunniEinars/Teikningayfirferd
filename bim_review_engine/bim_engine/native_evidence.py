@@ -56,7 +56,9 @@ from .storage import Database
 # five-drawing trial truncated two A1 sheets), so the budget now scales with the
 # sheet's own area. It is never reduced below the configured bound and never
 # becomes unbounded.
-NATIVE_EVIDENCE_ADAPTER_VERSION = "1.1.0"
+# 1.2.0 (EV-15B-8J): the native dimension ``source_identifier`` comes from the
+# identity guard's effective view.
+NATIVE_EVIDENCE_ADAPTER_VERSION = "1.2.0"
 
 #: The reference drawing-sheet area (A3 landscape, pt²) that a configured
 #: ``max_native_spans`` budget is calibrated for. Sheets of this area keep the
@@ -399,8 +401,14 @@ def native_source_regions(
             )
         )
 
+    from .identity_guard import effective_identity
+
     identity_row = store.get_identity_for_page(run_id, page_uid)
-    source_identifier = identity_row["full_identifier"] if identity_row else None
+    source_identifier = (
+        effective_identity(identity_row)["full_identifier"]
+        if identity_row is not None
+        else None
+    )
     default_unit = detect_default_unit(db, run_id)
     spans = _native_span_rows(db, page_uid)
     for d in extract_native_dimensions(

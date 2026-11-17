@@ -86,7 +86,9 @@ REPORT_TYPE = "bim_review_engine.engineering_review_report"
 #: stored message index, limitations and execution status from the catalogue, and
 #: one notice about findings that still render Icelandic. The Icelandic report text
 #: is unchanged.
-REPORT_VERSION = "1.5.42"
+#: 1.5.43 (EV-15B-8J) takes the drawing-set identifiers from the identity guard's
+#: effective view: a rejected sheet number is listed like a page with no number.
+REPORT_VERSION = "1.5.43"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -935,9 +937,17 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
 
 
 def _drawing_set(db: Database, run_id: str) -> dict:
-    """The analyzed drawing set: files with drawing numbers, revisions, scale."""
+    """The analyzed drawing set: files with drawing numbers, revisions, scale.
+
+    EV-15B-8J: the printed identifier comes from the identity guard's effective
+    view, so a rejected sheet number is shown exactly like a page with no
+    number. Revision, scale and category stay the stored extractor values.
+    """
+    from .identity_guard import effective_identifier_by_page
+
     files: dict[str, dict] = {}
     try:
+        identifiers_by_page = effective_identifier_by_page(db.conn, run_id)
         rows = db.conn.execute(
             """
             SELECT rf.rel_path AS rel_path, rf.sha256 AS sha256, rf.page_count AS page_count,
@@ -947,8 +957,8 @@ def _drawing_set(db: Database, run_id: str) -> dict:
                        WHERE rp_alt.run_file_id = rf.run_file_id
                          AND rp_alt.status = 'alternative_required'
                    ) AS needs_alternative,
-                   rp.page_index AS page_index,
-                   di.full_identifier AS identifier, di.revision_issue AS revision,
+                   rp.page_index AS page_index, rp.page_uid AS page_uid,
+                   di.revision_issue AS revision,
                    di.scale AS scale, di.drawing_category AS category
             FROM run_files rf
             JOIN run_pages rp ON rp.run_file_id = rf.run_file_id
@@ -960,6 +970,7 @@ def _drawing_set(db: Database, run_id: str) -> dict:
             (run_id,),
         ).fetchall()
     except Exception:  # pragma: no cover - defensive
+        identifiers_by_page = {}
         rows = []
     for r in rows:
         rel = r["rel_path"]
@@ -975,7 +986,7 @@ def _drawing_set(db: Database, run_id: str) -> dict:
             "categories": [],
         })
         for bucket, value in (
-            ("identifiers", r["identifier"]),
+            ("identifiers", identifiers_by_page.get(str(r["page_uid"]))),
             ("revisions", r["revision"]),
             ("scales", r["scale"]),
             ("categories", r["category"]),

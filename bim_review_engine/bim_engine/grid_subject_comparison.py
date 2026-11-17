@@ -43,6 +43,8 @@ contract.
 
 from __future__ import annotations
 
+import sqlite3
+
 import json
 import math
 from dataclasses import dataclass, field
@@ -67,7 +69,9 @@ from .skill_dimension import DimensionObservation
 #: structural grid correspondence. The printed span values are not used to
 #: establish the correspondence, so a genuinely corresponding pair with
 #: different values reaches the unchanged comparator.
-GRID_SUBJECT_COMPARISON_VERSION = "1.1.0"
+#: 1.2.0 (EV-15B-8J) reads the compared page's identifier through the identity
+#: guard's effective view (a rejected sheet number reads as no number).
+GRID_SUBJECT_COMPARISON_VERSION = "1.2.0"
 
 #: The comparison basis recorded on every observation produced by this adapter.
 DIM_BASIS_NATIVE_GRID_AXIS_SPAN = "native_grid_axis_span"
@@ -388,17 +392,25 @@ def _observation(
 
 
 def _source_identifier_for(db: Any, run_id: str, page_uid: str) -> str | None:
+    from .identity_guard import effective_identity
+
     try:
-        row = db.conn.execute(
-            "SELECT full_identifier FROM drawing_identities "
-            "WHERE run_id = ? AND page_uid = ? LIMIT 1",
+        # A cursor-level row factory: this reader's connection need not return named rows.
+        cursor = db.conn.cursor()
+        cursor.row_factory = sqlite3.Row
+        row = cursor.execute(
+            "SELECT * FROM drawing_identities "
+            "WHERE run_id = ? AND page_uid = ? ORDER BY identity_id LIMIT 1",
             (run_id, page_uid),
         ).fetchone()
     except Exception:
         return None
     if row is None:
         return None
-    return str(row[0]) if row[0] else None
+    # EV-15B-8J: the guard's effective view; a rejected sheet number is shown
+    # exactly like a page with no number.
+    value = effective_identity(row)["full_identifier"]
+    return str(value) if value else None
 
 
 def _merge_independent_shared_section(

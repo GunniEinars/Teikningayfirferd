@@ -102,7 +102,9 @@ from .visual_store import VisualStore
 # adapter the V1 comparison consumes) into the canonical dimension model, so the
 # V2 drawing model and its planner/executor see the same source-grounded
 # type-level subjects. No new extractor, evidence or comparison rule is added.
-DRAWING_MODEL_VERSION = "1.4.0"
+# 1.5.0 (EV-15B-8J) reads the page identity through the identity guard's
+# effective view; a rejected sheet number is projected as no number.
+DRAWING_MODEL_VERSION = "1.5.0"
 
 
 def native_span_anchor_key(
@@ -763,23 +765,35 @@ def _frame(db: Database, page_uid: str) -> PageFrame | None:
 
 
 def _identity(store: IndexStore, run_id: str, page_uid: str) -> IdentityEvidence | None:
+    """The page identity as the page model must see it (EV-15B-8J).
+
+    Read through the identity guard's effective view, so a sheet number the
+    guard rejected is exactly like a page with no number.
+    """
+    from .identity_guard import effective_identity
+
     row = store.get_identity_for_page(run_id, page_uid)
     if row is None:
         return None
+    effective = effective_identity(row)
     return IdentityEvidence(
-        full_identifier=row["full_identifier"],
-        normalized_identifier=row["normalized_identifier"],
-        filename_identifier=row["filename_identifier"],
-        titleblock_identifier=row["titleblock_identifier"],
-        agreement=row["agreement"],
-        discipline=row["discipline"],
-        drawing_type=row["drawing_type"],
-        drawing_category=row["drawing_category"],
-        revision=row["revision_issue"],
-        scale=row["scale"],
-        confidence=float(row["confidence"]) if row["confidence"] is not None else None,
-        method=row["method"],
-        rule_version=row["rule_version"],
+        full_identifier=effective["full_identifier"],
+        normalized_identifier=effective["normalized_identifier"],
+        filename_identifier=effective["filename_identifier"],
+        titleblock_identifier=effective["titleblock_identifier"],
+        agreement=effective["agreement"],
+        discipline=effective["discipline"],
+        drawing_type=effective["drawing_type"],
+        drawing_category=effective["drawing_category"],
+        revision=effective["revision_issue"],
+        scale=effective["scale"],
+        confidence=(
+            float(effective["confidence"])
+            if effective["confidence"] is not None
+            else None
+        ),
+        method=effective["method"],
+        rule_version=effective["rule_version"],
     )
 
 

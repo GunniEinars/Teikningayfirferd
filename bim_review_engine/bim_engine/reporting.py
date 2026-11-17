@@ -184,17 +184,33 @@ def export_reports(
 # ---------------------------------------------------------------------------
 
 def _identity_rows(db: Database, run_id: str) -> list[dict]:
+    from .identity_guard import effective_identity
+
     rows = db.conn.execute(
         "SELECT d.page_uid, d.full_identifier, d.filename_identifier, d.titleblock_identifier, "
         "d.agreement, d.drawing_type, d.drawing_title, d.drawing_category, d.discipline, "
-        "d.revision_issue, d.scale, rf.rel_path "
+        "d.revision_issue, d.scale, rf.rel_path, "
+        "d.evidence_json "
         "FROM drawing_identities d "
         "LEFT JOIN run_pages rp ON rp.run_id = d.run_id AND rp.page_uid = d.page_uid "
         "LEFT JOIN run_files rf ON rf.run_file_id = rp.run_file_id "
         "WHERE d.run_id = ? ORDER BY rf.rel_path",
         (run_id,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    out: list[dict] = []
+    for row in rows:
+        # EV-15B-8J: the guard's effective view. A rejected sheet number is
+        # reported exactly like a page with no number; the guard evidence itself
+        # is not part of this coverage projection.
+        effective = effective_identity(row)
+        out.append(
+            {
+                key: effective[key]
+                for key in effective.keys()
+                if key != "evidence_json"
+            }
+        )
+    return out
 
 
 def build_index_coverage(db: Database, run_id: str, duration_s: float | None = None) -> dict:

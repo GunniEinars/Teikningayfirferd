@@ -360,6 +360,8 @@ def _raw_reader_values(db, run_id, uid, number):
     return values
 
 
+# EV-15B-8J routed every reader below through the identity guard's effective
+# view, so this probe is a plain passing test now (a regression re-fails it).
 @pytest.mark.parametrize(
     "reader",
     [
@@ -370,10 +372,6 @@ def _raw_reader_values(db, run_id, uid, number):
         "grid_subject_comparison._source_identifier_for",
         "ocr_documentary_evidence._identity_index",
     ],
-)
-@pytest.mark.xfail(
-    strict=True,
-    reason="EV-15B-8E F3: a guard-rejected OCR number still reaches a user-visible reader",
 )
 def test_a_gated_number_does_not_reach_a_raw_identity_reader(tmp_path, reader):
     db, run_id, uid = _indexed(tmp_path, run_id=f"run-8e-{reader.split('.')[0]}")

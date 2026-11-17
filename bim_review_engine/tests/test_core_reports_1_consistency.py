@@ -131,7 +131,7 @@ def test_changed_source_report_text_is_valid_icelandic(tmp_path):
                 output_path=out,
             )
             text = _pdf_text(out)
-            assert result.to_dict()["report_version"] == REPORT_VERSION == "1.5.42"
+            assert result.to_dict()["report_version"] == REPORT_VERSION == "1.5.43"
             assert "Upprunateikningar hafa breyst" in text
             if kind == "detailed":
                 assert "Úreltar niðurstöður" in text

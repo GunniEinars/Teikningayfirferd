@@ -38,7 +38,9 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_evidence"
-CONTRACT_VERSION = "1.2.0"
+#: 1.3.0 (EV-15B-8J): drawing identifiers come from the identity guard's
+#: effective view; a rejected sheet number reads as no number.
+CONTRACT_VERSION = "1.3.0"
 
 # Location status vocabulary.
 STATUS_EXACT = "exact"
@@ -182,15 +184,32 @@ def _pdf_ref(meta: dict | None) -> dict:
 
 
 def _identity_map(db: Database, run_id: str) -> dict[str, dict]:
-    """Canonical drawing identity per page (read-only, deterministic)."""
+    """Canonical drawing identity per page (read-only, deterministic).
+
+    EV-15B-8J: read through the identity guard's effective view, so a sheet
+    number the guard rejected is shown exactly like a page with no number. The
+    existing precedence (highest confidence first, one row per page) is kept;
+    only the sheet-number columns of a rejected row are blank.
+    """
+    from .identity_guard import effective_identity
+
     out: dict[str, dict] = {}
     for row in db.conn.execute(
-        "SELECT page_uid, full_identifier, normalized_identifier, agreement, confidence "
-        "FROM drawing_identities WHERE run_id = ? "
+        "SELECT * FROM drawing_identities WHERE run_id = ? "
         "ORDER BY page_uid, confidence DESC, rowid",
         (run_id,),
     ):
-        out.setdefault(row["page_uid"], dict(row))
+        effective = effective_identity(row)
+        out.setdefault(
+            effective["page_uid"],
+            {
+                "page_uid": effective["page_uid"],
+                "full_identifier": effective["full_identifier"],
+                "normalized_identifier": effective["normalized_identifier"],
+                "agreement": effective["agreement"],
+                "confidence": effective["confidence"],
+            },
+        )
     return out
 
 
@@ -984,8 +1003,10 @@ def build_comparison_evidence(
 def _drawing_id(index_store: IndexStore, run_id, page_uid):
     if not page_uid:
         return None
+    from .identity_guard import effective_identity
+
     ident = index_store.get_identity_for_page(run_id, page_uid)
-    return ident["full_identifier"] if ident else None
+    return effective_identity(ident)["full_identifier"] if ident else None
 
 
 def build_visual_finding_evidence(

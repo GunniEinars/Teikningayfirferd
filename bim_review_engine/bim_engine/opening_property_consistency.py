@@ -66,7 +66,9 @@ from .skill_dimension import (
     compare_dimension_pairs,
 )
 
-OPENING_PROPERTY_VERSION = "1.0.1"
+#: 1.1.0 (EV-15B-8J): the page identity is read through the identity guard's
+#: effective view, so a rejected sheet number never forms a series or a label.
+OPENING_PROPERTY_VERSION = "1.1.0"
 OPENING_PROPERTY_RULE_ID = "R-J4"
 OPENING_PROPERTY_AUTHORITY = "advisory_type_level_opening_property"
 
@@ -490,14 +492,21 @@ def _page_rows(db: Any, run_id: str) -> list[dict[str, Any]]:
 def _identity_by_page(db: Any, run_id: str) -> dict[str, dict[str, Any]]:
     if not _table_exists(db, "drawing_identities"):
         return {}
+    from .identity_guard import effective_identity_rows
+
     out: dict[str, dict[str, Any]] = {}
-    for row in db.conn.execute(
-        "SELECT page_uid, full_identifier, normalized_identifier, drawing_title, "
-        "drawing_type, titleblock_identifier, scale FROM drawing_identities "
-        "WHERE run_id = ?",
-        (run_id,),
-    ):
-        out[str(row["page_uid"])] = dict(row)
+    for row in effective_identity_rows(db.conn, run_id):
+        # EV-15B-8J: the guard's effective view; a rejected sheet number is
+        # shown exactly like a page with no number.
+        out[str(row["page_uid"])] = {
+            "page_uid": row["page_uid"],
+            "full_identifier": row["full_identifier"],
+            "normalized_identifier": row["normalized_identifier"],
+            "drawing_title": row["drawing_title"],
+            "drawing_type": row["drawing_type"],
+            "titleblock_identifier": row["titleblock_identifier"],
+            "scale": row["scale"],
+        }
     return out
 
 

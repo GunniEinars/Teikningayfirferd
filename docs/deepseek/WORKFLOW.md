@@ -80,6 +80,8 @@ for. Noticed problems outside scope go in the report under "Observations", not i
    not open. Put only aggregated counts in reports and in `snapshots/`.
 3. **Held-out family.** `case-USK23080234` is never indexed, opened or counted except in a phase
    that explicitly says so.
+   **Root discovery (EV-15B-8J incident, 2026-11-17):** never sweep `%TEMP%\kilo` or any copy directory by opening databases to find roots.
+   Take root lists only from the private family map or a list the phase names; a database you cannot attribute to a dev family is not opened.
 4. **No network, no provider calls, no OCR** unless the phase explicitly allows it. No
    installers, no `build_release.ps1` (except `-ValidateOnly` if the phase says so), no install,
    no push, no tag, no publish.

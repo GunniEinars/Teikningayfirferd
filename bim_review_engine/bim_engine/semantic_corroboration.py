@@ -95,7 +95,9 @@ from .skill_dimension import (
 from .storage import Database
 from .visual_comparison import Quantity
 
-SEMANTIC_VERIFICATION_VERSION = "1.0.0"
+#: 1.1.0 (EV-15B-8J): identity claims are verified against the identity guard's
+#: effective view, so a rejected sheet number cannot bind a page.
+SEMANTIC_VERIFICATION_VERSION = "1.1.0"
 
 # -- outcomes ---------------------------------------------------------------
 SEMANTIC_VERIFIED = "verified"
@@ -402,8 +404,13 @@ class _VerifyContext:
 
     def identity(self, page_uid: str):
         if page_uid not in self._identities:
-            self._identities[page_uid] = IndexStore(self.db).get_identity_for_page(
-                self.run_id, page_uid
+            from .identity_guard import effective_identity
+
+            row = IndexStore(self.db).get_identity_for_page(self.run_id, page_uid)
+            # EV-15B-8J: the guard's effective view; a rejected sheet number is
+            # treated like no number by every verification path here.
+            self._identities[page_uid] = (
+                effective_identity(row) if row is not None else None
             )
         return self._identities[page_uid]
 

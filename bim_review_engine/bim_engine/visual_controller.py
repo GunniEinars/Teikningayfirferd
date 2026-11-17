@@ -1943,8 +1943,12 @@ class VisualController:
 
     # -- storing validated output ------------------------------------------
     def _discovery_source_context(self, run_id: str, page_uid: str) -> tuple[str | None, str | None, int | None]:
+        from .identity_guard import effective_identity
+
         ident = self.index_store.get_identity_for_page(run_id, page_uid)
-        source_identifier = ident["full_identifier"] if ident else None
+        source_identifier = (
+            effective_identity(ident)["full_identifier"] if ident is not None else None
+        )
         meta = self._page_meta(run_id).get(page_uid, {})
         return source_identifier, meta.get("rel_path"), meta.get("page_index")
 
@@ -2596,7 +2600,11 @@ class VisualController:
 
     # -- engineering skills (Phase 8) ---------------------------------------
     def _identities_map(self, run_id: str) -> dict[str, dict]:
-        return {i["page_uid"]: dict(i) for i in self.index_store.iter_identities(run_id)}
+        # EV-15B-8J: the guard's effective view for every skill/routing context.
+        return {
+            i["page_uid"]: dict(i)
+            for i in self.index_store.iter_effective_identities(run_id)
+        }
 
     def _connected_page_pairs(self, run_id: str) -> frozenset[frozenset]:
         """Distinct relationship-connected page pairs (deterministic)."""
@@ -3206,8 +3214,10 @@ class VisualController:
 
     # -- helpers ------------------------------------------------------------
     def _known_identifiers(self, run_id: str) -> set[str]:
+        # EV-15B-8J: a guard-rejected sheet number is not a known identity, so a
+        # validated model answer cannot be bound to it.
         ids: set[str] = set()
-        for ident in self.index_store.iter_identities(run_id):
+        for ident in self.index_store.iter_effective_identities(run_id):
             for value in (
                 ident["full_identifier"], ident["normalized_identifier"],
                 ident["filename_identifier"], ident["titleblock_identifier"],
@@ -3235,8 +3245,12 @@ class VisualController:
     def _drawing_id(self, run_id: str, page_uid: str | None) -> str | None:
         if not page_uid:
             return None
+        from .identity_guard import effective_identity
+
         ident = self.index_store.get_identity_for_page(run_id, page_uid)
-        return ident["full_identifier"] if ident else None
+        return (
+            effective_identity(ident)["full_identifier"] if ident is not None else None
+        )
 
     def _spent(self, visual_run_id: str, extra_tasks: int = 0) -> dict:
         usage = self.store.usage_totals(visual_run_id)

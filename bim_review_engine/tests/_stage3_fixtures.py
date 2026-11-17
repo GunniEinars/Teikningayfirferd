@@ -216,13 +216,16 @@ def title_lines(request, *, number: str = "A-101") -> list[tuple[str, tuple[floa
     clip = request.image.clip
     width = max(1.0, clip[2] - clip[0])
     height = max(1.0, clip[3] - clip[1])
+    # EV-15B-8J: compact rows so the three distinct non-revision labels (Drawing No., Date, Scale) sit within the
+    # OCR block gate's neighbourhood; the block is a real title block for the gate.
     rows = (
-        ("Drawing No.", 0.08, 0.10, 0.90),
-        (number, 0.08, 0.23, 0.93),
-        ("Revision", 0.08, 0.38, 0.90),
-        ("C", 0.08, 0.51, 0.90),
-        ("Scale", 0.08, 0.66, 0.90),
-        ("1:50", 0.08, 0.79, 0.90),
+        ("Drawing No.", 0.08, 0.03, 0.90),
+        (number, 0.08, 0.11, 0.93),
+        ("Date", 0.08, 0.19, 0.90),
+        ("Revision", 0.08, 0.27, 0.90),
+        ("C", 0.08, 0.35, 0.90),
+        ("Scale", 0.08, 0.43, 0.90),
+        ("1:50", 0.08, 0.51, 0.90),
     )
     return [
         (

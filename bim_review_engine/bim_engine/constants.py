@@ -236,7 +236,10 @@ INDEX_RULE_VERSION = "2.9.23"
 # ``insufficient_evidence`` instead of clean when no collection identity exists.
 # 3.19.2 (EV-14F) changes R-E1 only: two or more unread-project pages of one
 # printed number are reported once, unscoped, instead of once per project group.
-RULE_SET_VERSION = "3.19.2"
+# 3.19.3 (EV-15B-8J) carries R-J3 (opening schedule 1.1.0) and R-J4 (opening
+# property 1.1.0), whose page identity now reads the identity guard's effective
+# view; no rule logic changed.
+RULE_SET_VERSION = "3.19.3"
 
 # Semantic version of the generalized measurement-subject representation
 # (ADAPTIVE ENGINE-2A / CONSTRUCTION REVIEW-17). It describes subject evidence

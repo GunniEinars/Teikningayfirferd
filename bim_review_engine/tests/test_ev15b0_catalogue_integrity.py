@@ -130,7 +130,7 @@ def test_review_carry_inputs_are_unchanged_by_this_slice():
     from bim_engine.skill_dimension import SKILL_DIMENSION_CONSISTENCY_VERSION
 
     assert ENGINE_VERSION == "0.4.0"
-    assert RULE_SET_VERSION == "3.19.2"
+    assert RULE_SET_VERSION == "3.19.3"
     assert INDEX_RULE_VERSION == "2.9.23"
     assert NATIVE_DIMENSION_COMPARISON_VERSION
     assert SKILL_DIMENSION_CONSISTENCY_VERSION

@@ -57,7 +57,9 @@ from .references import (
     _valid_body_code,
 )
 
-OCR_DOCUMENTARY_EVIDENCE_VERSION = "1.0.0"
+#: 1.1.0 (EV-15B-8J): the identity index is built from the identity guard's
+#: effective view, so a rejected sheet number never corroborates a reference.
+OCR_DOCUMENTARY_EVIDENCE_VERSION = "1.1.0"
 
 #: The only authority string any candidate may carry.
 AUTHORITY = "ocr_advisory_documentary_candidate"
@@ -219,12 +221,12 @@ def _identity_index(db: Any, run_id: str) -> dict[str, dict[str, Any]]:
     index: dict[str, dict[str, Any]] = {}
     if not _table_exists(db, "drawing_identities"):
         return index
-    rows = db.conn.execute(
-        "SELECT page_uid, full_identifier, filename_identifier, "
-        "titleblock_identifier, identifier_source, agreement, evidence_json "
-        "FROM drawing_identities WHERE run_id = ?",
-        (run_id,),
-    ).fetchall()
+    from .identity_guard import effective_identity_rows
+
+    # EV-15B-8J: the guard's effective view. A sheet number the guard rejected
+    # is not a corroborating printed identity (it reads like a page with no
+    # number, so it never corroborates a reference by itself).
+    rows = effective_identity_rows(db.conn, run_id)
     for row in rows:
         page_uid = str(row["page_uid"] or "")
         full = str(row["full_identifier"] or "").strip()

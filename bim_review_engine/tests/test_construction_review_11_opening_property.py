@@ -341,7 +341,7 @@ def test_real_architectural_opening_properties():
     ).fetchone()["run_id"]
     cov = build_coverage_summary_compat(db, run_id, "opening_property_coverage")
     db.close()
-    assert cov["version"] == "1.0.1"
+    assert cov["version"] == "1.1.0"
     # The real run's raw observation pairs were 10; after one page is treated as
     # one view, two independent cross-page type/property claims remain.
     assert cov["completed_checks"] == 2

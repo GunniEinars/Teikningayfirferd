@@ -181,7 +181,10 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: or no message is stored) and the top-level `english_text` coverage block. `*_is` fields are
 #: unchanged and remain the authority. EV-15B-1c adds the comparison-level
 #: `type_level_scope_note_en` sibling; it is additive and no stored field changed.
-CONTRACT_VERSION = "1.69.0"
+#: 1.69.1 (EV-15B-8J) takes comparison-side and input-accountability drawing
+#: identifiers from the identity guard's effective view: a rejected sheet number
+#: is shown exactly like a page with no number.
+CONTRACT_VERSION = "1.69.1"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -2551,14 +2554,19 @@ def _comparisons(
     evidence_state = dict(evidence_state or {})
     drawing_ids: dict[str, str] = {}
     try:
+        from .identity_guard import effective_identity
+
         for row in db.conn.execute(
-            "SELECT page_uid, full_identifier FROM drawing_identities "
+            "SELECT * FROM drawing_identities "
             "WHERE run_id = ? ORDER BY page_uid, confidence DESC, rowid",
             (run_id,),
         ):
             puid = str(row["page_uid"] or "")
-            if puid and row["full_identifier"]:
-                drawing_ids.setdefault(puid, str(row["full_identifier"]))
+            # EV-15B-8J: a guard-rejected sheet number is a comparison side with
+            # no printed identifier, exactly like a page with no number.
+            identifier = effective_identity(row)["full_identifier"]
+            if puid and identifier:
+                drawing_ids.setdefault(puid, str(identifier))
     except sqlite3.OperationalError:
         drawing_ids = {}
     if vrids:
@@ -3080,14 +3088,15 @@ def _inventory(db: Database, run_id: str) -> dict:
     # Deterministic pick: the primary identity row for the file's first page. The
     # index normally keeps one row per page; the explicit ORDER BY makes the
     # projection order-independent if a future migration ever stores more than one.
+    from .identity_guard import effective_identity
+
     identities: dict[str, object] = {}
     for row in db.conn.execute(
-        "SELECT page_uid, full_identifier, agreement, confidence "
-        "FROM drawing_identities WHERE run_id = ? "
+        "SELECT * FROM drawing_identities WHERE run_id = ? "
         "ORDER BY page_uid, confidence DESC, rowid",
         (run_id,),
     ):
-        identities.setdefault(row["page_uid"], row)
+        identities.setdefault(row["page_uid"], effective_identity(row))
 
     reconciliation = reconcile_inputs(db, run_id)
     page_states = reconciliation["page_states"]

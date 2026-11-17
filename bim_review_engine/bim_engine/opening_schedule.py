@@ -71,7 +71,9 @@ from .messages import glossary as GL
 
 #: Version of the opening-schedule coverage method. A behavioural change to the
 #: admission rules is a new version recorded in every finding and coverage row.
-OPENING_SCHEDULE_VERSION = "1.0.1"
+#: 1.1.0 (EV-15B-8J): the page identity is read through the identity guard's
+#: effective view, so a rejected sheet number never groups or labels a mark.
+OPENING_SCHEDULE_VERSION = "1.1.0"
 OPENING_SCHEDULE_RULE_ID = "R-J3"
 OPENING_SCHEDULE_CATEGORY = CAT_OPENING_SCHEDULE
 
@@ -444,10 +446,9 @@ def _page_rows(db: Any, run_id: str) -> list[dict[str, Any]]:
         """,
         (run_id,),
     ).fetchall()
-    identities = db.conn.execute(
-        "SELECT * FROM drawing_identities WHERE run_id = ? ORDER BY identity_id",
-        (run_id,),
-    ).fetchall()
+    from .identity_guard import effective_identity_rows
+
+    identities = effective_identity_rows(db.conn, run_id)
     # Match DetectionController._build_context: keep the last identity row for a
     # page (the primary identity), so a page is never duplicated by a secondary
     # identity row.

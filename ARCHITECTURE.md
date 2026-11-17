@@ -855,6 +855,37 @@ rule keeps composite title-block lines from splitting real sets. Counts:
 
 OCR identity for scanned sheets: the right-hand title-block priors start at 0.50 of the page width; among rotation candidates the score prefers the reading in which the drawing number follows its label (`_label_geometry_score`) and the vertical turns are read when 0/180 give tall boxes (`ORIENTATION_CONSISTENT_MIN`); `ocr_fusion.observation_to_span` takes the stored axis only for a claimed-horizontal line on a strongly vertical box (sign by `_fuse_identity_observations`, short tokens inherit per region); `IndexingController` retries identity once from all OCR text only when the title-block-role reading gave no qualified identity and at least two distinct field labels lie near the drawing-number label (`fallback_block_is_title_block`; a lone "Drawing no." notes line is refused). `INDEX_RULE_VERSION` 2.9.23, `OCR_INTEGRATION_VERSION` 1.5.0. `services_status.py` probes every local service (bridge `services-status`, Rust `services_status`, Settings); the external AI is not probed and is never needed by any of them.
 
+### 2a-7k4. Every identity reader uses the guard's effective view (EV-15B-8J, 2026-11-17 - production, unreleased, for 0.10.1)
+
+The identity guard's decision was applied to the cross-sheet rules and comparisons but not to
+every reader of `drawing_identities`, so a rejected sheet number still reached evidence labels,
+the PDF drawing set, the page model, the coverage provenance counts, two rule families and the
+assistant contexts. `identity_guard.effective_identity_rows(conn, run_id)` and
+`effective_identifier_by_page(conn, run_id)` are now the shared loaders: they select the whole
+row (so the guard evidence is visible) and blank the sheet-number columns of a rejected page
+exactly like a page the extractor found no number for. Converted readers: `drawing_evidence`
+(map and visual finding ids), `report_pdf._drawing_set`, `opening_schedule`, `opening_property_consistency`,
+`grid_subject_comparison`, `ocr_documentary_evidence`, `review_contract` (comparison sides and
+input accountability), `drawing_model` (and therefore the planner/skill contexts), `native_evidence`,
+`cross_drawing`, `visual_controller`, `visual_planning`, `semantic_corroboration`, `reporting` and
+`analysis_coverage` (provenance counts, including the pass snapshot). A page whose number is
+rejected is shown with each reader's existing no-number wording; nothing else about it changes.
+This **reverses the EV-9F documented limit** that report and contract labels keep the printed
+value. The stored columns and `INDEX_RULE_VERSION` (2.9.23) are untouched; the guard rules are
+unchanged (`IDENTITY_GUARD_VERSION` 1.2.0). `project_property_consistency` stays raw (the
+identifier is the project/series grouping key of a project-identity check), as do the producers
+and the dev/evaluation tools, each named with its reason in
+`tests/test_ev15b8j_identity_readers.py`, whose tripwire scan fails for an unclassified new raw
+reader. Versions: `OPENING_SCHEDULE_VERSION` 1.1.0, `OPENING_PROPERTY_VERSION` 1.1.0,
+`RULE_SET_VERSION` 3.19.3, `COVERAGE_VERSION` 1.31.0, `CONTRACT_VERSION` 1.69.1,
+`REPORT_VERSION` 1.5.43, `DRAWING_MODEL_VERSION` 1.5.0, `NATIVE_EVIDENCE_ADAPTER_VERSION` 1.2.0,
+`GRID_SUBJECT_COMPARISON_VERSION` 1.2.0, `OCR_DOCUMENTARY_EVIDENCE_VERSION` 1.1.0,
+`SEMANTIC_VERIFICATION_VERSION` 1.1.0, drawing-evidence contract 1.3.0. Census on disposable
+copies of 41 distinct families (pinned base HEAD `c265a9e` vs the new tree): 40 silent roots
+identical in findings, references, edges, drawing-set labels and the normalised contract; the one
+firing root (16 per-file-constant pages) lost and gained no finding, and only its labels and
+coverage counts changed. Counts: `snapshots/ev11/results_8j_census.json`.
+
 ### 2a-7k2. Bilingual engine text (EV-15B-0, 2026-11-15 - production, unreleased, for 0.10.1)
 
 `bim_engine/messages/` holds the catalogue: a message is `Msg(key, params)` (params are neutral scalars or nested messages), rendered by `render(locale)` for "is" (authority) or "en". Persisted finding text keeps its `*_is` columns unchanged; the message behind each Icelandic text is stored in the additive schema v19 table `message_index`, keyed by the SHA-256 of the exact Icelandic text, flushed inside `FindingsStore.upsert_finding` and `VisualStore.upsert_visual_finding`. The review contract resolves English siblings (`*_en`) through `EnglishResolver`, which returns English only if the stored message still renders exactly the stored Icelandic text; findings without a row stay Icelandic and are counted in `english_text`. Computed-on-read text (coverage, notes, assistant, PDF) takes `locale`, carried from the persisted interface language by the Rust shell and the bridge `--locale` flag. Every `cat_*` module is imported statically by `messages/__init__.py` so any process that renders a stored message has the keys. See `docs/EV-15B_BILINGUAL_ENGINE_TEXT_DESIGN.md`.

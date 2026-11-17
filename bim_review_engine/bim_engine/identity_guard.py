@@ -41,6 +41,8 @@ Scope (exactly what was tested, nothing wider):
 
 from __future__ import annotations
 
+import sqlite3
+
 import hashlib
 import json
 from typing import Any, Iterable, Mapping
@@ -353,6 +355,39 @@ def effective_identities(rows: Iterable[Any]) -> list[Any]:
     return [effective_identity(row) for row in rows]
 
 
+def effective_identity_rows(conn, run_id: str) -> list[Any]:
+    """Every identity row of one run through the effective view (EV-15B-8J).
+
+    The one shared loader for readers that need the guard's decision: it
+    selects the whole row (so ``evidence_json`` is available to
+    :func:`guard_reason`) and blanks the sheet-number columns of a rejected
+    page exactly like :func:`effective_identity`. The stored rows are never
+    changed.
+    """
+    # A cursor-level row factory: the caller's connection may be a plain tuple connection (EV-15B-8J:
+    # the grid subject reader's), and the guard needs column access by name.
+    cursor = conn.cursor()
+    cursor.row_factory = sqlite3.Row
+    rows = cursor.execute(
+        "SELECT * FROM drawing_identities WHERE run_id = ? ORDER BY identity_id",
+        (run_id,),
+    ).fetchall()
+    return effective_identities(rows)
+
+
+def effective_identifier_by_page(conn, run_id: str) -> dict[str, str | None]:
+    """``page_uid -> effective sheet number`` for one run (EV-15B-8J).
+
+    A page whose number the guard rejects maps to ``None``, exactly like a page
+    the extractor found no number for. The index keeps one identity row per
+    page, so the mapping has one entry per page.
+    """
+    out: dict[str, str | None] = {}
+    for row in effective_identity_rows(conn, run_id):
+        out[str(row["page_uid"])] = row["full_identifier"]
+    return out
+
+
 __all__ = [
     "EVIDENCE_KEY",
     "IDENTITY_GUARD_VERSION",
@@ -362,6 +397,8 @@ __all__ = [
     "compute_rejections",
     "effective_identities",
     "effective_identity",
+    "effective_identity_rows",
+    "effective_identifier_by_page",
     "guard_reason",
     "input_digest",
 ]

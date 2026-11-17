@@ -331,7 +331,7 @@ def test_review_contract_exposes_opening_schedule_coverage(tmp_path):
     detect(db, cfg, run)
     contract = build_review_contract(db, run)
     cov = contract["analysis_coverage"]["opening_schedule_coverage"]
-    assert cov["version"] == "1.0.1"
+    assert cov["version"] == "1.1.0"
     assert cov["completed_checks"] == 3
     assert cov["inconsistent"] == 0
     assert cov["authority"] == (

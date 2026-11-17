@@ -107,7 +107,7 @@ def contract(*, with_findings: bool = True) -> dict[str, Any]:
     )
     return {
         "contract": "bim_review_engine.drawing_review",
-        "contract_version": "1.69.0",
+        "contract_version": "1.69.1",
         "generated_at": "2026-11-16T00:00:00+00:00",
         "run": {
             "run_id": "run-test",

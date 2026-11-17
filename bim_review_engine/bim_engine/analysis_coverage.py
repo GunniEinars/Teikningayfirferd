@@ -84,7 +84,11 @@ APPLICABILITY_INSUFFICIENT = "insufficient"
 #: 1.30.0 (EV-9F) honours the file-level identity guard: a rejected sheet number
 #: does not count as an extracted number, `guard_rejected_pages` is reported and
 #: a limitation says so. It changes no read, finding or comparison count.
-COVERAGE_VERSION = "1.30.0"
+#: 1.31.0 (EV-15B-8J) reads the identity provenance through the guard's effective
+#: view: a rejected sheet number is counted like a page with no number in the
+#: live row (the per-pass snapshot status is unchanged). It changes no read, finding or comparison
+#: count; `guard_rejected_pages` keeps its own truthful count.
+COVERAGE_VERSION = "1.31.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -714,21 +718,27 @@ def build_coverage_summary(
             (run_id,),
         )
 
-    identity_rows = _rows(
+    from .identity_guard import effective_identities, guard_reason
+
+    # EV-15B-8J: every provenance count below reads the identity guard's
+    # effective view, so a rejected sheet number is counted exactly like a page
+    # the extractor found no number for. The reason is read from the stored row
+    # (the guard's own evidence), which keeps the guard-aware limitation truthful.
+    raw_identity_rows = _rows(
         db,
-        """
-        SELECT page_uid, full_identifier, titleblock_identifier,
-               filename_identifier, identifier_source, agreement,
-               confidence, evidence_json, drawing_title, created_at
-        FROM drawing_identities WHERE run_id = ?
-        """,
+        "SELECT * FROM drawing_identities WHERE run_id = ? ORDER BY identity_id",
         (run_id,),
     )
+    identity_rows = effective_identities(raw_identity_rows)
     identity_by_page: dict[str, Any] = {}
-    for row in identity_rows:
-        existing = identity_by_page.get(str(row["page_uid"]))
+    rejected_pages: set[str] = set()
+    for raw_row, row in zip(raw_identity_rows, identity_rows):
+        page_uid = str(row["page_uid"])
+        if guard_reason(raw_row) is not None:
+            rejected_pages.add(page_uid)
+        existing = identity_by_page.get(page_uid)
         if existing is None or (row["full_identifier"] and not existing["full_identifier"]):
-            identity_by_page[str(row["page_uid"])] = row
+            identity_by_page[page_uid] = row
 
     limitations: list[str] = []
     if feature_enabled is False:
@@ -1002,7 +1012,6 @@ def build_coverage_summary(
     # (``classify_page_role`` on the persisted drawing title); a page already
     # classified non-applicable by the identity layer is excluded.
     from .dimension_annotations import classify_page_role
-    from .identity_guard import guard_reason
 
     # EV-9F (1.30.0): a sheet number rejected by the file-level identity guard
     # (a per-file constant or the project number) is not an extracted sheet
@@ -1023,12 +1032,13 @@ def build_coverage_summary(
         if classify_page_role(title) != "drawing":
             continue
         drawing_pages += 1
-        if identity_row is not None and str(
-            _row_value(identity_row, "full_identifier") or ""
-        ).strip():
-            if guard_reason(identity_row) is not None:
+        if identity_row is not None:
+            if page_uid in rejected_pages:
+                # The guard's effective view has already blanked this row's
+                # number; count it as a guard-rejected page, not as a page with
+                # an extracted number (EV-15B-8J).
                 identity_guard_rejected_pages += 1
-            else:
+            elif str(_row_value(identity_row, "full_identifier") or "").strip():
                 drawing_pages_with_identifier += 1
     identity_coverage_state = "not_applicable"
     identity_coverage_limitation: str | None = None
