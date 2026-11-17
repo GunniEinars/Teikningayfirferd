@@ -4,7 +4,11 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
-## 0.10.1 INSTALLED (2026-11-17, owner-authorised; installed over 0.10.0, NOT yet copied to USB)
+## 0.10.1 USB COPY (2026-11-17, owner-authorised): COMPLETE
+
+Staged `dist/usb/Teikningayfirferd-0.10.1/` (installer, `SHA256.txt`, Icelandic `LESTU_MIG.txt`), Defender custom scan 0 detections, copied to `D:\Teikningayfirferð-0.10.1\` and SHA-256 verified equal to the built installer (`A6D8D8B1…03B044`). Drive D: showed no earlier `Teikningayfirferð` folder, so nothing was overwritten. See `OWNER_INSTALL_0101_ACCEPTANCE.md`.
+
+## 0.10.1 INSTALLED (2026-11-17, owner-authorised; installed over 0.10.0)
 
 Verified pre-install backup (`_teikningayfirferd_backups/pre-0.10.1/`, 0 differences), silent per-user install (exit 0, registry `DisplayVersion` 0.10.1), installed exe and engine hashes equal the build manifest, live data root byte-identical after the install, installed frozen engine smoke test passed (OCR available as the app calls it). Installed-GUI acceptance on a disposable data copy (same day): all 16 projects open in Results and Review with 0 toasts/errors; the installed engine `upgrade-database` took all 18 databases of a copy to schema v19 (integrity ok, no row lost); English toggle verified; viewing a project does not migrate it (read-only opens), migration happens on the first write. The real data root was not opened by the app (0 differences). Evidence: `OWNER_INSTALL_0101_ACCEPTANCE.md`. A project is no longer readable by 0.10.0 once it has been migrated. The section below describes the build and is unchanged.
 

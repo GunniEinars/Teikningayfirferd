@@ -1,7 +1,7 @@
 # Release 0.10.1 — build, install and installed checks (2026-11-17)
 
 Installed production: **0.10.1** (installed 2026-11-17 over 0.10.0, silent per-user `/S`, non-elevated, owner-authorised: "Yes, back up and install"). Unsigned.
-USB delivery: **NOT DONE**. The USB drive still holds the 0.10.0 installer; the 0.10.1 USB copy needs fresh owner authorisation.
+USB delivery: **COMPLETE (2026-11-17, owner-authorised: "Yes, copy")**. Copied to `D:\Teikningayfirferð-0.10.1\` on the removable 14.6 GB drive D: (installer, `SHA256.txt`, Icelandic `LESTU_MIG.txt`); the copied installer's SHA-256 `A6D8D8B11ECAAC1AC6050A39F55A8F1A565CA185E1476B8B2A933CDE4D03B044` equals the built installer, and all three files are byte-identical to the staged folder `dist\usb\Teikningayfirferd-0.10.1\`. The staged folder was scanned with Microsoft Defender (custom scan, signatures of 2026-11-17, real-time protection on): 0 detections. The drive's existing `Forritun` folder was not touched. The `D:\Teikningayfirferð\` folder with the 0.10.0 installer recorded on 2026-11-15 was **not present** on D: at this time (only `Forritun`), so nothing was overwritten and the 0.10.0 USB state could not be re-checked; whether this is the drafter's drive is the owner's to confirm. The read-me describes the 0.10.1 behaviour (bilingual results, local OCR, migration on first write, scan/OCR limits).
 0.10.0 remains the rollback (see the backup below), with one constraint: a project opened by 0.10.1 is migrated to schema v19 and 0.10.0 can no longer read it.
 
 ## Build
@@ -34,4 +34,4 @@ The INSTALLED `Teikningayfirferd.exe` (hash above) was run against a disposable 
 
 ## Not done
 * The installed app has not been launched on the REAL data root, so no live project has been opened or migrated by 0.10.1. A project is migrated to schema v19 on its first write (review decision, new analysis, resume), which 0.10.0 cannot read afterwards; the backup above is the way back.
-* A fresh analysis in the installed build, the management PDF and the English PDF from the installed build, the Basic-fallback notice, the saved-key path, a Defender scan of the 0.10.1 installer, signing, the 0.10.1 USB copy, and a genuinely isolated Windows acceptance environment.
+* A fresh analysis in the installed build, the management PDF and the English PDF from the installed build, the Basic-fallback notice, the saved-key path, signing, and a genuinely isolated Windows acceptance environment. (The Defender scan and the USB copy were done later the same day; see the top of this file.)
